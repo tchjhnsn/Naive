@@ -1,0 +1,242 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "loyalty-program.schema.json",
+  "title": "Loyalty program",
+  "description": "A standing program customers belong to: who may join, what they earn, what they can redeem and what one redemption costs the business. A member's own standing is kept on their customer record, not here. At <business>/customers/loyalty-programs/<id>.json (Schema.org ProgramMembership (programName, hostingOrganization, membershipPointsEarned)).",
+  "type": "object",
+  "required": [
+    "id",
+    "name",
+    "earns",
+    "redeems"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "venture": {
+      "type": "string",
+      "description": "The business this record belongs to"
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9-]+$"
+    },
+    "status": {
+      "enum": [
+        "proposed",
+        "active",
+        "on-hold",
+        "completed",
+        "cancelled"
+      ],
+      "description": "Where it stands in the program lifecycle; it starts proposed and moves only along that lifecycle's rows"
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1
+    },
+    "purpose": {
+      "type": "string",
+      "description": "What the business wants it to change, such as how often a customer buys again"
+    },
+    "who_can_join": {
+      "type": "string",
+      "description": "Who is eligible, written so a customer can be placed with no judgment"
+    },
+    "earns": {
+      "type": "string",
+      "minLength": 1,
+      "description": "How a member earns credit, in the words the member will read"
+    },
+    "redeems": {
+      "type": "string",
+      "minLength": 1,
+      "description": "What a member can get and what it takes"
+    },
+    "tiers": {
+      "type": "array",
+      "description": "The levels a member moves through, when the program has them",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "name"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9-]+$"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "threshold": {
+            "type": "number",
+            "description": "What a member must reach to be in it"
+          },
+          "threshold_measure": {
+            "type": "string",
+            "description": "What that threshold counts"
+          },
+          "benefits": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "cost_per_redemption": {
+      "type": "object",
+      "required": [
+        "value",
+        "currency"
+      ],
+      "additionalProperties": false,
+      "description": "What the business gives up each time a member redeems",
+      "properties": {
+        "value": {
+          "type": "number",
+          "minimum": 0
+        },
+        "currency": {
+          "type": "string",
+          "pattern": "^[A-Z]{3}$"
+        }
+      }
+    },
+    "starts": {
+      "type": "string",
+      "format": "date"
+    },
+    "ends": {
+      "type": "string",
+      "format": "date"
+    },
+    "terms": {
+      "type": "string",
+      "description": "The published terms a member is held to"
+    },
+    "obligation": {
+      "type": "string",
+      "description": "The legal obligation id the published terms created, when counsel recorded one"
+    },
+    "owner": {
+      "type": "string",
+      "description": "The person or role who answers for it"
+    },
+    "updated": {
+      "type": "string",
+      "format": "date",
+      "description": "When it last changed"
+    }
+  },
+  "transitions": [
+    {
+      "field": "status",
+      "says": "Loyalty program follows the program lifecycle",
+      "default": "proposed",
+      "states": {
+        "proposed": {
+          "stage": "proposed"
+        },
+        "active": {
+          "stage": "open"
+        },
+        "on-hold": {
+          "stage": "open"
+        },
+        "completed": {
+          "stage": "done",
+          "absorbing": true
+        },
+        "cancelled": {
+          "stage": "gone",
+          "absorbing": true
+        }
+      },
+      "events": {
+        "create": {
+          "class": "act",
+          "by": "anyone",
+          "agent": "hold",
+          "why": "anyone writes {id} first as proposed"
+        },
+        "activate": {
+          "class": "act",
+          "by": "person",
+          "agent": "hold",
+          "why": "Only a person puts {id} in force."
+        },
+        "pause": {
+          "class": "act",
+          "by": "anyone",
+          "agent": "hold",
+          "why": "Anyone pauses {id}."
+        },
+        "resume": {
+          "class": "act",
+          "by": "person",
+          "agent": "hold",
+          "why": "Only a person resumes {id}."
+        },
+        "complete": {
+          "class": "act",
+          "by": "anyone",
+          "agent": "hold",
+          "why": "Anyone marks {id} completed."
+        },
+        "cancel": {
+          "class": "act",
+          "by": "person",
+          "agent": "hold",
+          "why": "Only a person cancels {id} once it is past a draft; anyone may drop a draft."
+        }
+      },
+      "moves": [
+        {
+          "from": "absent",
+          "on": "create",
+          "to": "proposed"
+        },
+        {
+          "from": "proposed",
+          "on": "activate",
+          "to": "active"
+        },
+        {
+          "from": "active",
+          "on": "pause",
+          "to": "on-hold"
+        },
+        {
+          "from": "on-hold",
+          "on": "resume",
+          "to": "active"
+        },
+        {
+          "from": "active",
+          "on": "complete",
+          "to": "completed"
+        },
+        {
+          "from": "proposed",
+          "on": "cancel",
+          "to": "cancelled"
+        },
+        {
+          "from": "active",
+          "on": "cancel",
+          "to": "cancelled"
+        },
+        {
+          "from": "on-hold",
+          "on": "cancel",
+          "to": "cancelled"
+        }
+      ]
+    }
+  ]
+}

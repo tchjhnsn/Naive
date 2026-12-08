@@ -1,0 +1,93 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "interaction.schema.json",
+  "title": "Interaction",
+  "description": "One dated exchange between the business and someone outside it: a call, a visit, an email, a post or a mention. It is appended once and never moved, and the pipeline, campaign and coverage counts are read from the interactions rather than stored. At <business>/customers/interactions/<id>.json (Schema.org CommunicateAction (agent, recipient, about, startTime, instrument, result)).",
+  "type": "object",
+  "required": [
+    "id",
+    "happened_at",
+    "kind",
+    "about"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "venture": {
+      "type": "string",
+      "description": "The business this record belongs to"
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9-]+$"
+    },
+    "happened_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When it happened (startTime)"
+    },
+    "kind": {
+      "enum": [
+        "call",
+        "visit",
+        "meeting",
+        "demo",
+        "email",
+        "message",
+        "post",
+        "mention",
+        "event"
+      ],
+      "description": "What sort of exchange it was; a visit is a sales visit and a mention is press or community coverage"
+    },
+    "direction": {
+      "enum": [
+        "outbound",
+        "inbound"
+      ],
+      "description": "Whether the business reached out or was reached"
+    },
+    "about": {
+      "type": "string",
+      "minLength": 1,
+      "description": "What it was about, in one line"
+    },
+    "party": {
+      "type": "string",
+      "description": "The party id on the other side, when there is one named record for them"
+    },
+    "customer": {
+      "type": "string",
+      "description": "The customer id, when the other side is a customer"
+    },
+    "opportunity": {
+      "type": "string",
+      "description": "The opportunity id this exchange moved"
+    },
+    "campaign": {
+      "type": "string",
+      "description": "The campaign id it belongs to"
+    },
+    "channel": {
+      "type": "string",
+      "description": "The channel id it went out on or came in through"
+    },
+    "by": {
+      "type": "string",
+      "description": "The person or role who held it, by their id in people/people.json"
+    },
+    "outcome": {
+      "type": "string",
+      "description": "What was said or agreed, in the other side's own words where they gave them"
+    },
+    "link": {
+      "type": "string",
+      "format": "uri",
+      "description": "Where a public post or mention can be read"
+    },
+    "updated": {
+      "type": "string",
+      "format": "date",
+      "description": "When it last changed"
+    }
+  }
+}

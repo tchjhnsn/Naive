@@ -57,11 +57,11 @@ Commissioning is what separates built from working: schedule the checks that pro
 
 ## Records
 
-Read: `venture`, `assets/register`, `assets/leases`, `finance/budget`, `finance/spend`, `foundation/goals`, `people`, `people/team-plan`, `product`, `legal/risks`, `supply-chain/suppliers`, `supply-chain/purchase-orders`, `decisions`.
+Read: `venture`, `assets/register`, `assets/leases`, `assets/plans`, `assets/work-orders`, `assets/permits`, `finance/budget`, `finance/spend`, `foundation/goals`, `people`, `people/team-plan`, `product`, `legal/risks`, `supply-chain/suppliers`, `supply-chain/purchase-orders`, `decisions`.
 
-Write: `assets/register/[id]` for every asset the work creates, extends or replaces, `decisions/[id]`, and `operations/handoff/[id]` for progress and evidence.
+Write: `assets/plans/[id]` for the capital plan, one line per planned purchase with the month it is needed, how it is paid for and the goal it serves; `assets/permits/[id]` for every permission, consent, occupancy certificate and insurance endorsement, with the inspections it requires, the fee, the date it lapses and what it asks of the venture while the venture holds it; `assets/work-orders/[id]` for each piece of construction work, which is where the schedule, the job as it was done and the defect list sit; `assets/register/[id]` for every asset the work creates, extends or replaces; `decisions/[id]`; and `operations/handoff/[id]` for progress and evidence.
 
-Not built: Naive has no record for a capital plan, a construction schedule, a work order, a milestone, a defect list, a permission or a commissioning result. Each of those goes on the handoff as evidence and into the decision it serves, and the asset record carries only what its schema holds (cost, dates, warranty, useful life, status and a note). Purchase orders belong to the supply chain function, so an order is a handoff to it rather than a record you write.
+A milestone is the construction work order the payment follows, with its own due date and its own defect list, so progress is compared order by order instead of at the end. The capital project that gathers a whole build into one plan is the capabilities function's project record, and a commissioning result is written as an inspection, which the supply chain function owns; each reaches you as a handoff. Purchase orders belong to the supply chain function too, so an order is a handoff to it rather than a record you write.
 
 ## Standards
 

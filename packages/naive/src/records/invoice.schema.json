@@ -1,0 +1,336 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "invoice.schema.json",
+  "title": "Invoice",
+  "description": "One invoice the business issued to a customer or one bill it received from a supplier: its lines, its tax, what is payable and when. What is still owed on it is read from the payments against it, so a receivable is derived and never stored, and a payment plan is the installments it is due in. At <business>/finance/invoices/<id>.json (UBL 2.3 Invoice; EN 16931 core invoice model (IssueDate, DueDate, InvoiceLine, TaxTotal, LegalMonetaryTotal)).",
+  "type": "object",
+  "required": [
+    "id",
+    "direction",
+    "issue_date",
+    "currency",
+    "lines",
+    "payable_amount"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "venture": {
+      "type": "string",
+      "description": "The business this record belongs to"
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9-]+$"
+    },
+    "status": {
+      "enum": [
+        "draft",
+        "issued",
+        "settled",
+        "disputed",
+        "void"
+      ],
+      "description": "Where it stands in the commitment lifecycle; it starts draft and moves only along that lifecycle's rows"
+    },
+    "direction": {
+      "enum": [
+        "issued",
+        "received"
+      ],
+      "description": "Issued to a customer, or received from a supplier or carrier"
+    },
+    "invoice_number": {
+      "type": "string",
+      "description": "The number on the document, which is the supplier's number on a bill received"
+    },
+    "issue_date": {
+      "type": "string",
+      "format": "date"
+    },
+    "due_date": {
+      "type": "string",
+      "format": "date"
+    },
+    "currency": {
+      "type": "string",
+      "pattern": "^[A-Z]{3}$",
+      "description": "The document currency"
+    },
+    "customer": {
+      "type": "string",
+      "description": "The customer id, on an invoice issued"
+    },
+    "supplier": {
+      "type": "string",
+      "description": "The supplier id, on a bill received"
+    },
+    "order": {
+      "type": "string",
+      "description": "The purchase order id it is matched to"
+    },
+    "lines": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "description",
+          "line_amount"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "description": {
+            "type": "string",
+            "minLength": 1
+          },
+          "quantity": {
+            "type": "number"
+          },
+          "unit_price": {
+            "type": "object",
+            "required": [
+              "value",
+              "currency"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "value": {
+                "type": "number",
+                "minimum": 0
+              },
+              "currency": {
+                "type": "string",
+                "pattern": "^[A-Z]{3}$"
+              }
+            }
+          },
+          "line_amount": {
+            "type": "object",
+            "required": [
+              "value",
+              "currency"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "value": {
+                "type": "number"
+              },
+              "currency": {
+                "type": "string",
+                "pattern": "^[A-Z]{3}$"
+              }
+            }
+          },
+          "tax_percent": {
+            "type": "number",
+            "minimum": 0,
+            "description": "The tax rate applied to the line"
+          },
+          "account": {
+            "type": "string",
+            "description": "The ledger account id the line is coded to"
+          },
+          "product": {
+            "type": "string",
+            "description": "The product id the line sells, when it sells one"
+          }
+        }
+      }
+    },
+    "tax_total": {
+      "type": "object",
+      "required": [
+        "value",
+        "currency"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "value": {
+          "type": "number",
+          "minimum": 0
+        },
+        "currency": {
+          "type": "string",
+          "pattern": "^[A-Z]{3}$"
+        }
+      }
+    },
+    "payable_amount": {
+      "type": "object",
+      "required": [
+        "value",
+        "currency"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "value": {
+          "type": "number",
+          "minimum": 0
+        },
+        "currency": {
+          "type": "string",
+          "pattern": "^[A-Z]{3}$"
+        }
+      },
+      "description": "The amount due in full, tax included"
+    },
+    "payment_terms": {
+      "type": "string",
+      "description": "The terms as they are written, such as 2/10 net 30"
+    },
+    "installments": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "due_date",
+          "amount"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "due_date": {
+            "type": "string",
+            "format": "date"
+          },
+          "amount": {
+            "type": "object",
+            "required": [
+              "value",
+              "currency"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "value": {
+                "type": "number",
+                "minimum": 0
+              },
+              "currency": {
+                "type": "string",
+                "pattern": "^[A-Z]{3}$"
+              }
+            }
+          }
+        }
+      },
+      "description": "The payment plan, when the amount is due in parts rather than at once"
+    },
+    "spend": {
+      "type": "string",
+      "description": "The spend register id a bill received was recorded under"
+    },
+    "updated": {
+      "type": "string",
+      "format": "date",
+      "description": "When it last changed"
+    }
+  },
+  "transitions": [
+    {
+      "field": "status",
+      "says": "Invoice follows the commitment lifecycle",
+      "default": "draft",
+      "states": {
+        "draft": {
+          "stage": "proposed"
+        },
+        "issued": {
+          "stage": "open"
+        },
+        "settled": {
+          "stage": "done",
+          "absorbing": true
+        },
+        "disputed": {
+          "stage": "open"
+        },
+        "void": {
+          "stage": "gone",
+          "absorbing": true
+        }
+      },
+      "events": {
+        "create": {
+          "class": "act",
+          "by": "anyone",
+          "agent": "hold",
+          "why": "anyone writes {id} first as draft"
+        },
+        "issue": {
+          "class": "act",
+          "by": "person",
+          "agent": "hold",
+          "why": "Only a person issues {id}, because issuing commits the business to it."
+        },
+        "settle": {
+          "class": "observation",
+          "by": {
+            "system": "evidence"
+          },
+          "agent": "refuse",
+          "refuse_rule": "wrong-party",
+          "why": "{id} is settled when the records that settle it show it; the system reports it."
+        },
+        "dispute": {
+          "class": "act",
+          "by": "anyone",
+          "agent": "hold",
+          "why": "Anyone records that {id} is disputed."
+        },
+        "void": {
+          "class": "act",
+          "by": "person",
+          "agent": "hold",
+          "why": "Only a person voids {id} once it is issued; anyone may void a draft."
+        },
+        "void-draft": {
+          "class": "act",
+          "by": "anyone",
+          "agent": "hold",
+          "why": "Only a person voids {id} once it is issued; anyone may void a draft."
+        }
+      },
+      "moves": [
+        {
+          "from": "absent",
+          "on": "create",
+          "to": "draft"
+        },
+        {
+          "from": "draft",
+          "on": "issue",
+          "to": "issued"
+        },
+        {
+          "from": "issued",
+          "on": "settle",
+          "to": "settled"
+        },
+        {
+          "from": "issued",
+          "on": "dispute",
+          "to": "disputed"
+        },
+        {
+          "from": "disputed",
+          "on": "settle",
+          "to": "settled"
+        },
+        {
+          "from": "issued",
+          "on": "void",
+          "to": "void"
+        },
+        {
+          "from": "disputed",
+          "on": "void",
+          "to": "void"
+        },
+        {
+          "from": "draft",
+          "on": "void-draft",
+          "to": "void"
+        }
+      ]
+    }
+  ]
+}

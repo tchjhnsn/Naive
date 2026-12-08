@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "lifecycle-shapes.schema.json",
   "title": "Lifecycle shapes",
-  "description": "The lifecycle shapes catalog record types share, at packages/naive/src/records/lifecycle-shapes.json (F-record-types): each shape's start state, absorbing states and rows, each row an event from one state to another and who may fire it.",
+  "description": "The lifecycle shapes catalog record types share, at packages/naive/src/records/lifecycle-shapes.json (F-record-types): each shape's start state, absorbing states and rows, each state's stage, each event's rule in a sentence, and the rows, each an event from one state to another and who may fire it.",
   "type": "object",
   "required": ["shapes"],
   "additionalProperties": false,
@@ -12,18 +12,20 @@
       "type": "object",
       "additionalProperties": {
         "type": "object",
-        "required": ["start", "absorbing", "rows"],
+        "required": ["start", "absorbing", "stages", "why", "rows"],
         "additionalProperties": false,
         "properties": {
           "start": { "type": "string" },
           "absorbing": { "type": "array", "items": { "type": "string" } },
+          "stages": { "type": "object", "description": "Each state's stage, the word every surface reads", "additionalProperties": { "enum": ["proposed", "open", "done", "gone"] } },
+          "why": { "type": "object", "description": "Each event's rule in one sentence, which a refusal prints; {id} is the record's id", "additionalProperties": { "type": "string", "minLength": 1 } },
           "rows": {
             "type": "array",
             "items": {
               "type": "object",
               "required": ["event", "from", "to", "who"],
               "additionalProperties": false,
-              "properties": { "event": { "type": "string" }, "from": { "type": "string" }, "to": { "type": "string" }, "who": { "enum": ["person", "anyone", "system"] } }
+              "properties": { "event": { "type": "string" }, "from": { "type": "string" }, "to": { "type": "string" }, "who": { "enum": ["person", "anyone", "system"] }, "system": { "enum": ["clock", "projector", "evidence", "evaluator", "release", "sync", "judge", "runner"], "description": "For a system row, which system reports it" } }
             }
           }
         }

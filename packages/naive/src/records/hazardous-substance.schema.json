@@ -1,0 +1,205 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "hazardous-substance.schema.json",
+  "title": "Hazardous substance",
+  "description": "One hazardous material the venture holds, read from its safety data sheet: what it is, how it is classified, how much there is, where it is kept, what the sheet requires for storage and handling, and whether those controls are actually in place. At <business>/assets/hazardous-substances/<id>.json (GHS rev. 10 safety data sheet sections 1, 2, 7, 8 and 14; OSHA Hazard Communication Standard 29 CFR 1910.1200).",
+  "type": "object",
+  "required": [
+    "id",
+    "name"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "venture": {
+      "type": "string",
+      "description": "The business this record belongs to"
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9-]+$"
+    },
+    "status": {
+      "enum": [
+        "proposed",
+        "active",
+        "retired"
+      ],
+      "description": "Where it stands in the register lifecycle; it starts proposed and moves only along that lifecycle's rows"
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The product identifier as the sheet gives it (GHS section 1)"
+    },
+    "supplier": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]*$",
+      "description": "Who supplies it, by supplier id"
+    },
+    "un_number": {
+      "type": "string",
+      "pattern": "^UN[0-9]{4}$",
+      "description": "The UN number for transport (GHS section 14), such as UN3480 for lithium ion batteries"
+    },
+    "shipping_name": {
+      "type": "string",
+      "description": "The proper shipping name a carrier asks for (GHS section 14)"
+    },
+    "hazard_classes": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "The GHS hazard class and category (section 2), such as Flammable liquid category 2"
+    },
+    "hazard_statements": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^H[0-9]{3}[A-Za-z]*$"
+      },
+      "description": "The H codes of the sheet (section 2)"
+    },
+    "storage": {
+      "type": "string",
+      "description": "What the sheet requires for storage and incompatible materials (section 7)"
+    },
+    "protection": {
+      "type": "string",
+      "description": "The protective equipment and controls the sheet requires (section 8)"
+    },
+    "controls_held": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "labelling",
+          "storage",
+          "protective-equipment",
+          "spill-kit",
+          "training"
+        ]
+      },
+      "description": "What is actually on the shelf, not what the sheet asks for. The gap between the two is the finding"
+    },
+    "sds": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Where the current safety data sheet is kept and when it was last read, because these sheets are revised",
+      "properties": {
+        "source": {
+          "type": "string",
+          "description": "Where it is kept or where it was downloaded from"
+        },
+        "version": {
+          "type": "string"
+        },
+        "read_on": {
+          "type": "string",
+          "format": "date"
+        }
+      }
+    },
+    "quantity": {
+      "type": "object",
+      "required": [
+        "amount",
+        "unit"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "amount": {
+          "type": "number",
+          "minimum": 0
+        },
+        "unit": {
+          "enum": [
+            "kg",
+            "l",
+            "units"
+          ]
+        }
+      }
+    },
+    "location": {
+      "type": "string",
+      "description": "Where it is kept"
+    },
+    "expires": {
+      "type": "string",
+      "format": "date",
+      "description": "When it must leave, by its own shelf life or by a rule on how long it may be held"
+    },
+    "updated": {
+      "type": "string",
+      "format": "date",
+      "description": "When it last changed"
+    }
+  },
+  "transitions": [
+    {
+      "field": "status",
+      "says": "Hazardous substance follows the register lifecycle",
+      "default": "proposed",
+      "states": {
+        "proposed": {
+          "stage": "proposed"
+        },
+        "active": {
+          "stage": "done"
+        },
+        "retired": {
+          "stage": "gone",
+          "absorbing": true
+        }
+      },
+      "events": {
+        "create": {
+          "class": "act",
+          "by": "anyone",
+          "agent": "hold",
+          "why": "anyone writes {id} first as proposed"
+        },
+        "activate": {
+          "class": "act",
+          "by": "person",
+          "agent": "hold",
+          "why": "Only a person puts {id} in force."
+        },
+        "retire": {
+          "class": "act",
+          "by": "person",
+          "agent": "hold",
+          "why": "Only a person retires {id}, because retiring takes it out of force."
+        },
+        "retire-proposed": {
+          "class": "act",
+          "by": "anyone",
+          "agent": "hold",
+          "why": "Only a person retires {id}, because retiring takes it out of force."
+        }
+      },
+      "moves": [
+        {
+          "from": "absent",
+          "on": "create",
+          "to": "proposed"
+        },
+        {
+          "from": "proposed",
+          "on": "activate",
+          "to": "active"
+        },
+        {
+          "from": "active",
+          "on": "retire",
+          "to": "retired"
+        },
+        {
+          "from": "proposed",
+          "on": "retire-proposed",
+          "to": "retired"
+        }
+      ]
+    }
+  ]
+}

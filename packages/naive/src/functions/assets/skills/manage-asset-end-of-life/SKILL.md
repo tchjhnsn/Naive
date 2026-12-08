@@ -91,11 +91,11 @@ Keep the current safety data sheet for every hazardous material the venture hold
 
 ## Records
 
-Read: `venture`, `assets/register`, `assets/leases`, `finance/budget`, `finance/spend`, `people`, `product`, `legal/risks`, `it/connections`, `supply-chain/suppliers`, `supply-chain/purchase-orders`, `decisions`.
+Read: `venture`, `assets/register`, `assets/leases`, `assets/hazardous-substances`, `assets/waste-manifests`, `assets/work-orders`, `finance/budget`, `finance/spend`, `people`, `product`, `legal/risks`, `legal/obligations`, `it/connections`, `supply-chain/suppliers`, `supply-chain/purchase-orders`, `decisions`.
 
-Write: `assets/register/[id]` (status, and the disposal block with its date, method, whether it was wiped, the evidence and the proceeds), `assets/leases/[id]` when a lease ends or a handover changes it, `decisions/[id]`, and `operations/handoff/[id]` for the lists, routes and paperwork.
+Write: `assets/register/[id]` (status, and the disposal block with its date, method, whether it was wiped, the evidence and the proceeds); `assets/hazardous-substances/[id]` for every hazardous material the venture holds, read from its current safety data sheet, with the quantity, where it is kept, the UN number and shipping name a carrier asks for, what the sheet requires and which of those controls are actually on the shelf; `assets/waste-manifests/[id]` for each shipment of hazardous waste off the site, naming the transporter, the receiving facility, what is in it and the register items it takes away, which a person certifies and which settles when the facility's signed copy comes back; `assets/leases/[id]` when a lease ends or a handover changes it; `decisions/[id]`; and `operations/handoff/[id]` for the lists, routes and paperwork.
 
-Not built: Naive has no record for a parts list, a take-back route, a hazardous material inventory, a safety data sheet, a disposal manifest, a government filing or a site monitoring obligation. Each of those goes on the handoff as evidence and into the decision it serves; the only disposal fields that persist are the ones the asset record's disposal block holds.
+An obligation that outlives the lease, such as monitoring a regulator requires, is written at `legal/obligations/[id]`, so it goes to risk and compliance as a handoff rather than into a footnote. A parts list is the supply chain function's bill of materials, a take-back route sits in a contract the external relationships function holds, and a return to a government body is a filing the risk and compliance function makes; each reaches you as a handoff.
 
 ## Standards
 

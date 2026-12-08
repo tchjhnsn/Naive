@@ -1,0 +1,235 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "timesheet.schema.json",
+  "title": "Timesheet",
+  "description": "One person's hours over one period, entry by entry, with what each was for and whether it is billable. It is submitted, approved by a named person and only then read as the hours worked, because payroll and customer billing both read it. At <business>/people/timesheets/<id>.json (HR Open Standards TimeCard (worker, period, time entries, pay code, approval)).",
+  "type": "object",
+  "required": [
+    "id",
+    "person",
+    "period_start",
+    "period_end",
+    "entries"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "venture": {
+      "type": "string",
+      "description": "The business this record belongs to"
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9-]+$"
+    },
+    "status": {
+      "enum": [
+        "draft",
+        "submitted",
+        "approved",
+        "rejected",
+        "fulfilled",
+        "cancelled"
+      ],
+      "description": "Where it stands in the request lifecycle; it starts draft and moves only along that lifecycle's rows"
+    },
+    "person": {
+      "type": "string",
+      "description": "The person of the business whose hours these are"
+    },
+    "period_start": {
+      "type": "string",
+      "format": "date"
+    },
+    "period_end": {
+      "type": "string",
+      "format": "date"
+    },
+    "entries": {
+      "type": "array",
+      "minItems": 1,
+      "description": "One line per day and reason, in hours",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "date",
+          "hours"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9-]+$"
+          },
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "hours": {
+            "type": "number",
+            "minimum": 0
+          },
+          "pay_code": {
+            "enum": [
+              "regular",
+              "overtime",
+              "holiday",
+              "sick",
+              "leave",
+              "unpaid"
+            ],
+            "description": "The HR Open pay code the hours are paid under"
+          },
+          "task": {
+            "type": "string",
+            "description": "What the hours were spent on"
+          },
+          "customer": {
+            "type": "string",
+            "description": "The customer the hours were worked for, when they were"
+          },
+          "billable": {
+            "type": "boolean"
+          }
+        }
+      }
+    },
+    "schedule": {
+      "type": "string",
+      "description": "The shift schedule the period was planned against, when there was one"
+    },
+    "total_hours": {
+      "type": "number",
+      "minimum": 0,
+      "description": "The hours the entries add up to"
+    },
+    "approver": {
+      "type": "string",
+      "description": "The person who approves it; approving it is what lets payroll and billing read it"
+    },
+    "approved_on": {
+      "type": "string",
+      "format": "date"
+    },
+    "note": {
+      "type": "string",
+      "description": "Gaps and corrections stated plainly, because estimating hours from memory is not a record"
+    },
+    "updated": {
+      "type": "string",
+      "format": "date",
+      "description": "When it last changed"
+    }
+  },
+  "transitions": [
+    {
+      "field": "status",
+      "says": "Timesheet follows the request lifecycle",
+      "default": "draft",
+      "states": {
+        "draft": {
+          "stage": "proposed"
+        },
+        "submitted": {
+          "stage": "open"
+        },
+        "approved": {
+          "stage": "open"
+        },
+        "rejected": {
+          "stage": "gone",
+          "absorbing": true
+        },
+        "fulfilled": {
+          "stage": "done",
+          "absorbing": true
+        },
+        "cancelled": {
+          "stage": "gone",
+          "absorbing": true
+        }
+      },
+      "events": {
+        "create": {
+          "class": "act",
+          "by": "anyone",
+          "agent": "hold",
+          "why": "anyone writes {id} first as draft"
+        },
+        "submit": {
+          "class": "act",
+          "by": "anyone",
+          "agent": "hold",
+          "why": "Anyone puts {id} forward for a person to look at."
+        },
+        "approve": {
+          "class": "act",
+          "by": "person",
+          "agent": "hold",
+          "why": "Only a person approves {id}, because approving is the business standing behind it."
+        },
+        "reject": {
+          "class": "act",
+          "by": "person",
+          "agent": "hold",
+          "why": "Only a person turns {id} down."
+        },
+        "fulfil": {
+          "class": "act",
+          "by": "anyone",
+          "agent": "hold",
+          "why": "Anyone records that an approved {id} was carried out."
+        },
+        "cancel": {
+          "class": "act",
+          "by": "person",
+          "agent": "hold",
+          "why": "Only a person cancels {id} once it is past a draft; anyone may drop a draft."
+        },
+        "cancel-draft": {
+          "class": "act",
+          "by": "anyone",
+          "agent": "hold",
+          "why": "Only a person cancels {id} once it is past a draft; anyone may drop a draft."
+        }
+      },
+      "moves": [
+        {
+          "from": "absent",
+          "on": "create",
+          "to": "draft"
+        },
+        {
+          "from": "draft",
+          "on": "submit",
+          "to": "submitted"
+        },
+        {
+          "from": "submitted",
+          "on": "approve",
+          "to": "approved"
+        },
+        {
+          "from": "submitted",
+          "on": "reject",
+          "to": "rejected"
+        },
+        {
+          "from": "approved",
+          "on": "fulfil",
+          "to": "fulfilled"
+        },
+        {
+          "from": "approved",
+          "on": "cancel",
+          "to": "cancelled"
+        },
+        {
+          "from": "draft",
+          "on": "cancel-draft",
+          "to": "cancelled"
+        }
+      ]
+    }
+  ]
+}

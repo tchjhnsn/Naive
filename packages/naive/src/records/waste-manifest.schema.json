@@ -1,0 +1,316 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "waste-manifest.schema.json",
+  "title": "Waste manifest",
+  "description": "One shipment of hazardous waste off the venture's site, from the venture to a transporter to a receiving facility: what is in it, who carries it, who takes it and the date it arrived. A person certifies it, and it settles when the facility's signed copy comes back. At <business>/assets/waste-manifests/<id>.json (US EPA Form 8700-22 uniform hazardous waste manifest; 40 CFR 262 subpart B).",
+  "type": "object",
+  "required": [
+    "id",
+    "wastes"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "venture": {
+      "type": "string",
+      "description": "The business this record belongs to"
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9-]+$"
+    },
+    "status": {
+      "enum": [
+        "draft",
+        "issued",
+        "settled",
+        "disputed",
+        "void"
+      ],
+      "description": "Where it stands in the commitment lifecycle; it starts draft and moves only along that lifecycle's rows"
+    },
+    "tracking_number": {
+      "type": "string",
+      "pattern": "^[0-9]{9}[A-Z]{3}$",
+      "description": "The manifest tracking number, nine digits and a three letter suffix (item 4)"
+    },
+    "epa_ids": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "The identification numbers the form requires of each party (items 1, 5 and 8)",
+      "properties": {
+        "generator": {
+          "type": "string",
+          "description": "The venture's own EPA identification number"
+        },
+        "transporter": {
+          "type": "string"
+        },
+        "facility": {
+          "type": "string"
+        }
+      }
+    },
+    "transporter": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]*$",
+      "description": "Who carries it, by supplier id. Confirm the handler is licensed for this material before anything moves"
+    },
+    "facility": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]*$",
+      "description": "The designated receiving facility, by supplier id"
+    },
+    "wastes": {
+      "type": "array",
+      "minItems": 1,
+      "description": "What is in the shipment, one line per waste (items 9 to 13)",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "shipping_name"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9-]+$"
+          },
+          "substance": {
+            "type": "string",
+            "pattern": "^[a-z0-9-]+$",
+            "description": "The hazardous substance record it is, by id"
+          },
+          "shipping_name": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The US DOT description: proper shipping name, hazard class and packing group"
+          },
+          "un_number": {
+            "type": "string",
+            "pattern": "^UN[0-9]{4}$"
+          },
+          "containers": {
+            "type": "object",
+            "required": [
+              "count",
+              "type"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "count": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "type": {
+                "type": "string",
+                "description": "The container code, such as DM for a metal drum"
+              }
+            }
+          },
+          "quantity": {
+            "type": "object",
+            "required": [
+              "amount",
+              "unit"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "amount": {
+                "type": "number",
+                "minimum": 0
+              },
+              "unit": {
+                "enum": [
+                  "kg",
+                  "l",
+                  "pounds",
+                  "gallons"
+                ]
+              }
+            }
+          },
+          "waste_codes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The federal and state waste codes (item 13)"
+          }
+        }
+      }
+    },
+    "assets": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z0-9-]+$"
+      },
+      "description": "The register items this shipment takes away, by id, so each one's disposal can cite it"
+    },
+    "special_handling": {
+      "type": "string",
+      "description": "Special handling instructions and additional information (item 14)"
+    },
+    "shipped": {
+      "type": "string",
+      "format": "date",
+      "description": "The date a person certified and the transporter took it (item 15)"
+    },
+    "received": {
+      "type": "string",
+      "format": "date",
+      "description": "The date the facility signed for it (item 20). This is what settles the manifest"
+    },
+    "discrepancy": {
+      "type": "string",
+      "description": "What the facility reported as different from the manifest (item 18)"
+    },
+    "certified_by": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]*$",
+      "description": "The person who signed the generator's certification, by people record id. Only a person signs one"
+    },
+    "cost": {
+      "type": "object",
+      "required": [
+        "value",
+        "currency"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "value": {
+          "type": "number",
+          "minimum": 0
+        },
+        "currency": {
+          "type": "string",
+          "pattern": "^[A-Z]{3}$"
+        }
+      }
+    },
+    "spend": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]*$",
+      "description": "The spend register line that paid for it, by id"
+    },
+    "evidence": {
+      "type": "string",
+      "description": "Where the signed copy, the weight receipt and any certificate of destruction are kept. These are asked for years later"
+    },
+    "updated": {
+      "type": "string",
+      "format": "date",
+      "description": "When it last changed"
+    }
+  },
+  "transitions": [
+    {
+      "field": "status",
+      "says": "Waste manifest follows the commitment lifecycle",
+      "default": "draft",
+      "states": {
+        "draft": {
+          "stage": "proposed"
+        },
+        "issued": {
+          "stage": "open"
+        },
+        "settled": {
+          "stage": "done",
+          "absorbing": true
+        },
+        "disputed": {
+          "stage": "open"
+        },
+        "void": {
+          "stage": "gone",
+          "absorbing": true
+        }
+      },
+      "events": {
+        "create": {
+          "class": "act",
+          "by": "anyone",
+          "agent": "hold",
+          "why": "anyone writes {id} first as draft"
+        },
+        "issue": {
+          "class": "act",
+          "by": "person",
+          "agent": "hold",
+          "why": "Only a person issues {id}, because issuing commits the business to it."
+        },
+        "settle": {
+          "class": "observation",
+          "by": {
+            "system": "evidence"
+          },
+          "agent": "refuse",
+          "refuse_rule": "wrong-party",
+          "why": "{id} is settled when the records that settle it show it; the system reports it."
+        },
+        "dispute": {
+          "class": "act",
+          "by": "anyone",
+          "agent": "hold",
+          "why": "Anyone records that {id} is disputed."
+        },
+        "void": {
+          "class": "act",
+          "by": "person",
+          "agent": "hold",
+          "why": "Only a person voids {id} once it is issued; anyone may void a draft."
+        },
+        "void-draft": {
+          "class": "act",
+          "by": "anyone",
+          "agent": "hold",
+          "why": "Only a person voids {id} once it is issued; anyone may void a draft."
+        }
+      },
+      "moves": [
+        {
+          "from": "absent",
+          "on": "create",
+          "to": "draft"
+        },
+        {
+          "from": "draft",
+          "on": "issue",
+          "to": "issued"
+        },
+        {
+          "from": "issued",
+          "on": "settle",
+          "to": "settled"
+        },
+        {
+          "from": "issued",
+          "on": "dispute",
+          "to": "disputed"
+        },
+        {
+          "from": "disputed",
+          "on": "settle",
+          "to": "settled"
+        },
+        {
+          "from": "issued",
+          "on": "void",
+          "to": "void"
+        },
+        {
+          "from": "disputed",
+          "on": "void",
+          "to": "void"
+        },
+        {
+          "from": "draft",
+          "on": "void-draft",
+          "to": "void"
+        }
+      ]
+    }
+  ]
+}

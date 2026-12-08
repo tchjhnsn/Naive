@@ -97,7 +97,7 @@ Read: `product/[id]`, `customers/[id]`, `deals/[id]`, `supply-chain/suppliers`, 
 
 Write: `finance/spend/[id]` for conversion cost, duty and landed cost, `money/[id]` for a balance or a recovery the statement proves, `decisions/[id]` to put a classification, a licence, a claim or a credit term in front of the founder, and `operations/handoff/[id]` for the screening records, the control determinations, the classifications, the duty workings, the document sets and the credit reviews.
 
-Not built: Naive has no record for a screening result, an export control determination, a tariff classification, a shipment, a customs declaration, a duty calculation, a preference claim, a reclaim or a letter of credit. All of them live on the handoff as evidence, with the money consequences in `finance/spend/[id]` and `money/[id]`, and a continuing obligation such as a retention period or a licence condition belongs in `legal/obligations`, which the legal side owns.
+A screening result and the export control determination that goes with it are written at `finance/trade-screenings/[id]`, appended once and never edited, because what matters is what was known on the day. The tariff classification, the duty calculation and any preference claimed are the goods lines of `finance/customs-declarations/[id]`, which names the screening it rests on. A reclaim is a payment of kind reclaim at `finance/payments/[id]`, and a letter of credit is an instrument at `finance/instruments/[id]`. The shipment itself is the supply chain function's record, the money consequences still reach `finance/spend/[id]` and `money/[id]`, and a continuing obligation such as a retention period or a licence condition belongs in `legal/obligations`, which the legal side owns.
 
 ## Standards
 

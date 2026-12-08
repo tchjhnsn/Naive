@@ -15,7 +15,7 @@ The function's purpose: Know who works on the venture, person or agent, in which
 
 ## What you own
 
-Writes: the people record (`people`) and founders (`people/founders/*`), plus `decisions/*` to raise a question and `operations/handoff/*` for progress and evidence on handoffs addressed to you.
+Writes: the people record (`people`) and founders (`people/founders/*`), its catalog record types (`people/org-units/*`, `people/schedules/*`, `people/skills/*`, `people/timesheets/*`, `people/training-plans/*`, `people/training-records/*`), plus `decisions/*` to raise a question and `operations/handoff/*` for progress and evidence on handoffs addressed to you.
 
 Reads: every record, the team plan and the agent capability register included. The team plan (`people/team-plan`) is never yours to write, whichever function owns its record type: it sets every agent's reach, so only a person writes it and you propose it as a decision.
 

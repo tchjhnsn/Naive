@@ -1,0 +1,197 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "measure.schema.json",
+  "title": "Measure",
+  "description": "One measure the business computes the same way every window: the question it answers, what is measured, how the figure is derived, its unit and frequency, the records it is computed from, and the reading that would make the business do something different. A definition that has to change becomes a new measure dated from the day it takes force, so a break in the series is never read as a trend. At <business>/capabilities/measures/<id>.json (ISO/IEC 15939:2017 measurement information model (information need, entity, attribute, base and derived measure, measurement function, indicator, decision criteria)).",
+  "type": "object",
+  "required": [
+    "id",
+    "name",
+    "information_need",
+    "kind",
+    "attribute",
+    "unit"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "venture": {
+      "type": "string",
+      "description": "The business this record belongs to"
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9-]+$"
+    },
+    "status": {
+      "enum": [
+        "proposed",
+        "active",
+        "retired"
+      ],
+      "description": "Where it stands in the register lifecycle; it starts proposed and moves only along that lifecycle's rows"
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1
+    },
+    "information_need": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The question a reading of it answers, in one sentence (ISO/IEC 15939 information need)"
+    },
+    "kind": {
+      "enum": [
+        "base",
+        "derived",
+        "indicator"
+      ],
+      "description": "A base measure is counted directly, a derived measure is computed from base measures, an indicator is read against a target"
+    },
+    "entity": {
+      "type": "string",
+      "description": "What is measured: a process id, a function, a product or the business itself"
+    },
+    "attribute": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The property of that entity the measure quantifies, such as days from trigger to done"
+    },
+    "measurement_function": {
+      "type": "string",
+      "description": "How a derived measure or an indicator is computed, written so a reader could recompute it from the named sources"
+    },
+    "unit": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The unit the figure is in: days, percent, a currency code, a count"
+    },
+    "frequency": {
+      "enum": [
+        "per-run",
+        "daily",
+        "weekly",
+        "monthly",
+        "quarterly",
+        "yearly"
+      ],
+      "description": "How often it is read, set from how fast it can move and how long the business would take to act"
+    },
+    "sources": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "The record routes the figure is computed from, such as capabilities/processes or finance/spend"
+    },
+    "target": {
+      "type": "object",
+      "required": [
+        "value",
+        "direction"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "value": {
+          "type": "number"
+        },
+        "direction": {
+          "enum": [
+            "up",
+            "down",
+            "hold"
+          ],
+          "description": "Which way is better"
+        }
+      }
+    },
+    "decision_criteria": {
+      "type": "string",
+      "description": "What reading would make the business do something different (ISO/IEC 15939 decision criteria). A measure with none is dropped"
+    },
+    "goal": {
+      "type": "string",
+      "description": "The goal it serves, as a goal id or <goal>/<measure>"
+    },
+    "owner": {
+      "type": "string",
+      "description": "The person or role who answers for the definition and the reading"
+    },
+    "defined_on": {
+      "type": "string",
+      "format": "date",
+      "description": "The day this definition took force; readings before it belong to the measure it replaced"
+    },
+    "updated": {
+      "type": "string",
+      "format": "date",
+      "description": "When it last changed"
+    }
+  },
+  "transitions": [
+    {
+      "field": "status",
+      "says": "Measure follows the register lifecycle",
+      "default": "proposed",
+      "states": {
+        "proposed": {
+          "stage": "proposed"
+        },
+        "active": {
+          "stage": "done"
+        },
+        "retired": {
+          "stage": "gone",
+          "absorbing": true
+        }
+      },
+      "events": {
+        "create": {
+          "class": "act",
+          "by": "anyone",
+          "agent": "hold",
+          "why": "anyone writes {id} first as proposed"
+        },
+        "activate": {
+          "class": "act",
+          "by": "person",
+          "agent": "hold",
+          "why": "Only a person puts {id} in force."
+        },
+        "retire": {
+          "class": "act",
+          "by": "person",
+          "agent": "hold",
+          "why": "Only a person retires {id}, because retiring takes it out of force."
+        },
+        "retire-proposed": {
+          "class": "act",
+          "by": "anyone",
+          "agent": "hold",
+          "why": "Only a person retires {id}, because retiring takes it out of force."
+        }
+      },
+      "moves": [
+        {
+          "from": "absent",
+          "on": "create",
+          "to": "proposed"
+        },
+        {
+          "from": "proposed",
+          "on": "activate",
+          "to": "active"
+        },
+        {
+          "from": "active",
+          "on": "retire",
+          "to": "retired"
+        },
+        {
+          "from": "proposed",
+          "on": "retire-proposed",
+          "to": "retired"
+        }
+      ]
+    }
+  ]
+}

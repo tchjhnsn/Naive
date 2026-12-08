@@ -44,7 +44,7 @@ The workflows read `people`, `people/founders`, `people/team-plan`, `foundation/
 
 They write `people`, `decisions/[id]` and the handoff they run under.
 
-An onboarding checklist, a performance objective, a training record and a certification register: not built. Naive has no route for any of them, so each lives on the handoff as evidence, with the dates written out, and anything that commits money or a promise lives in the decision that settles it.
+The plan for what the venture will learn is written at `people/training-plans/[id]`, with the competency gap behind each action, the real task it is practised on and the money and hours it may cost, and what each person was trained on is appended at `people/training-records/[id]`, with the test result and the expiry of any certificate the work may not lawfully be done without. A certification register of its own is not built: the expiry sits on the training record that earned it, so read the records for what runs out when. An onboarding checklist and a performance objective are not built either, so each lives on the handoff as evidence with its dates written out, and anything that commits money or a promise lives in the decision that settles it.
 
 ## Standards
 

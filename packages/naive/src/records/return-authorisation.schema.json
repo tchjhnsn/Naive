@@ -105,5 +105,116 @@
       "format": "date",
       "description": "When it last changed"
     }
-  }
+  },
+  "transitions": [
+    {
+      "field": "status",
+      "says": "Return authorisation follows the request lifecycle",
+      "default": "draft",
+      "states": {
+        "draft": {
+          "stage": "proposed"
+        },
+        "submitted": {
+          "stage": "open"
+        },
+        "approved": {
+          "stage": "open"
+        },
+        "rejected": {
+          "stage": "gone",
+          "absorbing": true
+        },
+        "fulfilled": {
+          "stage": "done",
+          "absorbing": true
+        },
+        "cancelled": {
+          "stage": "gone",
+          "absorbing": true
+        }
+      },
+      "events": {
+        "create": {
+          "class": "act",
+          "by": "anyone",
+          "agent": "hold",
+          "why": "anyone writes {id} first as draft"
+        },
+        "submit": {
+          "class": "act",
+          "by": "anyone",
+          "agent": "hold",
+          "why": "Anyone puts {id} forward for a person to look at."
+        },
+        "approve": {
+          "class": "act",
+          "by": "person",
+          "agent": "hold",
+          "why": "Only a person approves {id}, because approving is the business standing behind it."
+        },
+        "reject": {
+          "class": "act",
+          "by": "person",
+          "agent": "hold",
+          "why": "Only a person turns {id} down."
+        },
+        "fulfil": {
+          "class": "act",
+          "by": "anyone",
+          "agent": "hold",
+          "why": "Anyone records that an approved {id} was carried out."
+        },
+        "cancel": {
+          "class": "act",
+          "by": "person",
+          "agent": "hold",
+          "why": "Only a person cancels {id} once it is past a draft; anyone may drop a draft."
+        },
+        "cancel-draft": {
+          "class": "act",
+          "by": "anyone",
+          "agent": "hold",
+          "why": "Only a person cancels {id} once it is past a draft; anyone may drop a draft."
+        }
+      },
+      "moves": [
+        {
+          "from": "absent",
+          "on": "create",
+          "to": "draft"
+        },
+        {
+          "from": "draft",
+          "on": "submit",
+          "to": "submitted"
+        },
+        {
+          "from": "submitted",
+          "on": "approve",
+          "to": "approved"
+        },
+        {
+          "from": "submitted",
+          "on": "reject",
+          "to": "rejected"
+        },
+        {
+          "from": "approved",
+          "on": "fulfil",
+          "to": "fulfilled"
+        },
+        {
+          "from": "approved",
+          "on": "cancel",
+          "to": "cancelled"
+        },
+        {
+          "from": "draft",
+          "on": "cancel-draft",
+          "to": "cancelled"
+        }
+      ]
+    }
+  ]
 }

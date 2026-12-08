@@ -18,7 +18,7 @@ description: >
 
 You find out who outside the venture can say no to it, what each of them decides, and what each date and fee is. The founder makes every approach, every call and every filing. You contact nobody and file nothing.
 
-This group produces almost no records of its own. The obligations register is risk and compliance's, so a rule change you find is handed on, not written over.
+This group keeps two records of its own: a partner record per body or group, and an advocacy position where the venture wants a rule changed. The obligations register is risk and compliance's, so a rule change you find is handed on, not written over.
 
 ## The processes
 
@@ -26,7 +26,7 @@ This group produces almost no records of its own. The obligations register is ri
 
 Runs `workflows/12-2-1-manage-government-relations.json`.
 
-Work outward from the obligations the venture already has. Read `legal/obligations` and the venture's industry and places of business, and for each body answer three questions: what does it decide about the venture, what happens if it decides against, and does the venture have any contact there now. A body with no decision over the venture does not belong on the list, however large it is.
+Work outward from the obligations the venture already has. Read `legal/obligations` and the venture's industry and places of business, and write one partner record at `relationships/partners/[id]` per body, kind government-body, answering three questions: what does it decide about the venture, which goes in `topics`, what happens if it decides against, which is the obligation ids in `obligations`, and does the venture have any contact there now, which is `contacts`. A body with no decision over the venture does not belong on the list, however large it is.
 
 Monitoring is only worth doing with dates on it. Read each body's own rulemaking, guidance and deadline pages on the day of the run, and record every change against the obligation it affects with the source and the date read. The trap is a summary of a rule written from memory or from a secondary article: read the body's own page or write nothing. A change that moves a deadline goes to the function that owns that obligation as a handoff, because this function does not write the register.
 
@@ -38,7 +38,7 @@ To the person: who may speak to a body and sign what it asks for, which is `stra
 
 Runs `workflows/12-2-2-manage-relations-with-quasi-government-bodies.json`.
 
-These are the bodies that are not government but act with its force: standards bodies, accreditation bodies, self-regulatory organizations, registries a buyer checks. For each one, say what it grants and what it costs in fees and in hours, because the hours are what a small venture actually cannot pay.
+These are the bodies that are not government but act with its force: standards bodies, accreditation bodies, self-regulatory organizations, registries a buyer checks. Each one is a partner record at `relationships/partners/[id]`, kind standards-body, saying what it grants in `topics` and what it costs in `fee`, with the hours in the proposal, because the hours are what a small venture actually cannot pay.
 
 An inquiry is answered from the records, with the record named behind every fact, and what the records cannot answer is listed as such. Good evidence is a dated contact log: who was spoken to, what was asked, what was said, and what the venture promised with its date. Never write down a promise the founder did not make, and never take a meeting's silence as agreement.
 
@@ -48,9 +48,9 @@ To the person: joining or registering, which costs money and is `spend-money`, e
 
 Runs `workflows/12-2-3-manage-relations-with-trade-or-industry-groups.json`.
 
-Judge a membership by what it returned, not by whether it sounded useful. Put the fee from `finance/spend` beside what it produced since joining, counted from `deals`, `sales/opportunities` and `customers`: introductions, deals in the pipeline, a standard met. When it produced nothing, say so in those words.
+Judge a membership by what it returned, not by whether it sounded useful. Each group is a partner record at `relationships/partners/[id]`, kind trade-group, carrying its `fee` and its `renews_on`. Put the fee from `finance/spend` beside what it produced since joining, counted from `deals`, `sales/opportunities` and `customers`: introductions, deals in the pipeline, a standard met. When it produced nothing, say so in those words.
 
-The renewal date is the only cheap moment to leave, so the work is worth doing in the ninety days before one. The trap is counting attendance and brochures as a return.
+The renewal date on the record is the only cheap moment to leave, so the work is worth doing in the ninety days before one. The trap is counting attendance and brochures as a return.
 
 To the person: joining, renewing, changing tier and leaving, each of which is `spend-money`.
 
@@ -58,7 +58,7 @@ To the person: joining, renewing, changing tier and leaving, each of which is `s
 
 Runs `workflows/12-2-4-manage-lobby-activities.json`.
 
-Most ventures do not lobby, and the right outcome of a first run is a record that says so plainly. When the founder does want a rule changed, two things come before any contact: the position in one sentence, and the registration and reporting line it would cross, read from the published thresholds where the venture operates and cited with the date read. Mark that reading as something counsel confirms, because crossing a registration threshold without knowing it is the whole risk here.
+Most ventures do not lobby, and the right outcome of a first run is a record that says so plainly. When the founder does want a rule changed, two things come before any contact, and both go on one advocacy position at `relationships/advocacy/[id]`: the `position` in one sentence, and the registration and reporting line it would cross, which is `registration` with the published threshold and the date read in `threshold`. Leave `counsel_confirmed` false until counsel has confirmed that reading, because crossing a registration threshold without knowing it is the whole risk here.
 
 The case itself is drafted from the venture's own records and public sources with every claim cited. The founder sends it, takes the meeting and makes any public statement.
 
@@ -68,9 +68,9 @@ To the person: whether to pursue a position at all, and every statement, meeting
 
 Read: `legal/obligations`, `legal/risks`, `industries`, `markets`, `finance/spend`, `deals`, `sales/opportunities`, `customers`, `evidence`, `operations/meeting`, `governance/delegation`, `governance/publication-policy`, `people/founders`, `people/team`, `knowledge/knowledge-sources`, `raw/sources`, `foundation/goals` and the open decisions.
 
-Write: `operations/handoff/[id]` for every assessment, log and list, and `decisions/[id]` to raise a question.
+Write: `relationships/partners/[id]` for every government body, quasi-government body, standards body and trade group, `relationships/advocacy/[id]` for a position on a rule, `operations/handoff/[id]` for every assessment and comparison, and `decisions/[id]` to raise a question.
 
-A government body, a standards body and a trade group have no record type, and neither has a contact log nor a lobbying position: these are not built, so each one lives on the handoff as evidence until a record type exists. The obligations register itself is risk and compliance's to write, so a rule change is handed to it.
+A dated contact log is not written here. A meeting held with a body is a meeting record at `operations/meeting/[id]`, and a single logged contact is the interaction record marketing and sales owns, so it is handed to that function. The obligations register itself is risk and compliance's to write, so a rule change is handed to it.
 
 ## Standards
 

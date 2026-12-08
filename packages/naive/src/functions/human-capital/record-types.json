@@ -1,0 +1,350 @@
+{
+  "function": "human-capital",
+  "types": [
+    {
+      "id": "org-unit",
+      "title": "Organisational unit",
+      "description": "One unit of the business and the seats in it: what it is for, which unit it sits under, who heads it and which role each seat carries, held by a person or by a digital worker. The chart is the set of units, read on each call from the units that are active.",
+      "folder": "people/org-units",
+      "data": "master",
+      "lifecycle": "register",
+      "standard": "W3C Organization Ontology (org:OrganizationalUnit, org:unitOf, org:Post, org:headOf, org:classification)",
+      "required": ["name"],
+      "properties": {
+        "name": { "type": "string", "minLength": 1, "description": "The unit's name, its skos:prefLabel" },
+        "purpose": { "type": "string", "description": "What the unit is for, in a sentence (org:purpose)" },
+        "unit_of": { "type": "string", "pattern": "^[a-z0-9-]+$", "description": "The org unit this one sits under (org:unitOf); left out for the business itself" },
+        "classification": { "enum": ["company", "division", "department", "team", "board", "committee"], "description": "What kind of unit it is (org:classification)" },
+        "function": { "type": "string", "description": "The function of the 13 this unit carries, when it carries one" },
+        "head": {
+          "type": "object", "additionalProperties": false,
+          "description": "Who answers for the unit (org:headOf): a person of the business, a role, or both",
+          "properties": { "person": { "type": "string" }, "role": { "type": "string" } }
+        },
+        "posts": {
+          "type": "array",
+          "description": "The seats in the unit (org:Post) and who holds each (org:Membership); a seat with neither a person nor a worker is vacant",
+          "items": {
+            "type": "object", "required": ["id", "role"], "additionalProperties": false,
+            "properties": {
+              "id": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+              "role": { "type": "string", "description": "The role the seat carries" },
+              "person": { "type": "string", "description": "The person holding it" },
+              "worker": { "type": "string", "description": "The digital worker holding it" },
+              "since": { "type": "string", "format": "date" },
+              "note": { "type": "string" }
+            }
+          }
+        },
+        "team": { "type": "string", "description": "The team record this unit is run as, when it is run as one" },
+        "reports_to": { "type": "string", "description": "The unit or role this one reports into when that is not its parent" }
+      },
+      "refs": [
+        { "field": "unit_of", "to": "org-unit" },
+        { "field": "head.person", "to": "people" },
+        { "field": "head.role", "to": "role" },
+        { "field": "posts[].role", "to": "role" },
+        { "field": "posts[].person", "to": "people" },
+        { "field": "posts[].worker", "to": "worker" },
+        { "field": "team", "to": "team" }
+      ],
+      "need_now": { "discovery": 0.0, "validation": 0.0, "beachhead": 0.2, "scale": 0.5, "platform": 0.6 },
+      "why": "Once the business is more than its founders, who answers for what has to be written down once instead of being remembered differently by each person"
+    },
+    {
+      "id": "skill",
+      "title": "Skill",
+      "description": "One competency the work takes, in the business's own words: what it is, the levels it is judged at, who holds it and which roles need it. The register is the business's skills taxonomy, and a skill nobody holds is a gap a person decides about.",
+      "folder": "people/skills",
+      "data": "reference",
+      "lifecycle": "register",
+      "standard": "ESCO v1 skill pillar (preferredLabel, skillType, reuseLevel); O*NET content model elements",
+      "required": ["name"],
+      "properties": {
+        "name": { "type": "string", "minLength": 1, "description": "The competency's name, its preferred label" },
+        "alt_names": { "type": "array", "items": { "type": "string" }, "description": "Other names the business or its sources use for it" },
+        "description": { "type": "string", "description": "What someone who holds it can do, in plain words" },
+        "kind": { "enum": ["skill", "knowledge", "attitude"], "description": "ESCO skillType: a thing done, a thing known, or a way of working" },
+        "reuse_level": { "enum": ["transversal", "cross-sector", "sector-specific", "occupation-specific"], "description": "ESCO reuseLevel: how widely the competency carries" },
+        "onet": { "type": "string", "description": "The O*NET element or occupation code this maps to, when one fits" },
+        "esco": { "type": "string", "description": "The ESCO concept id this maps to, when one fits" },
+        "levels": {
+          "type": "array",
+          "description": "The levels it is judged at; two are enough for a small business, enough to do it alone and enough to do it under review",
+          "items": {
+            "type": "object", "required": ["level", "name"], "additionalProperties": false,
+            "properties": {
+              "level": { "type": "integer", "minimum": 1 },
+              "name": { "type": "string", "minLength": 1 },
+              "description": { "type": "string" }
+            }
+          }
+        },
+        "held_by": {
+          "type": "array",
+          "description": "Who holds it now, at which level, and the dated evidence that says so",
+          "items": {
+            "type": "object", "required": ["person"], "additionalProperties": false,
+            "properties": {
+              "person": { "type": "string" },
+              "level": { "type": "integer", "minimum": 1 },
+              "assessed_on": { "type": "string", "format": "date" },
+              "evidence": { "type": "string", "description": "The training record, work or assessment it was read from" }
+            }
+          }
+        },
+        "needed_by": {
+          "type": "array",
+          "description": "The roles the work says need it, and at which level",
+          "items": {
+            "type": "object", "required": ["role"], "additionalProperties": false,
+            "properties": { "role": { "type": "string" }, "level": { "type": "integer", "minimum": 1 }, "why": { "type": "string" } }
+          }
+        },
+        "gap": {
+          "type": "object", "additionalProperties": false,
+          "description": "What the business decided to do about a competency nobody holds",
+          "properties": {
+            "action": { "enum": ["learn", "hire", "contract", "drop"] },
+            "decision": { "type": "string", "description": "The decision a person took" },
+            "blocks": { "type": "string", "description": "The goal the gap blocks" }
+          }
+        }
+      },
+      "refs": [
+        { "field": "held_by[].person", "to": "people" },
+        { "field": "needed_by[].role", "to": "role" },
+        { "field": "gap.decision", "to": "decision-record" },
+        { "field": "gap.blocks", "to": "goal" }
+      ],
+      "need_now": { "discovery": 0.0, "validation": 0.1, "beachhead": 0.4, "scale": 0.6, "platform": 0.6 },
+      "why": "A business cannot say what to learn, hire or contract until the competencies its work takes are named once and mapped to who holds them"
+    },
+    {
+      "id": "training-plan",
+      "title": "Training plan",
+      "description": "What the business will have learned over a period and how: the competency gaps it starts from, the action against each one with the real task it will be practised on, how each will be judged, and the money and hours it may cost.",
+      "folder": "people/training-plans",
+      "data": "transactional",
+      "lifecycle": "document",
+      "standard": "ISO 10015:2019 (defining needs, designing and planning, providing for, evaluating outcomes)",
+      "required": ["name", "needs"],
+      "properties": {
+        "name": { "type": "string", "minLength": 1 },
+        "starts": { "type": "string", "format": "date" },
+        "ends": { "type": "string", "format": "date" },
+        "owner": { "type": "string", "description": "The person or role who answers for the plan" },
+        "needs": {
+          "type": "array", "minItems": 1,
+          "description": "ISO 10015 defining needs: each competency gap, who has it and what it blocks",
+          "items": {
+            "type": "object", "required": ["id", "competency"], "additionalProperties": false,
+            "properties": {
+              "id": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+              "competency": { "type": "string", "description": "The skill id the gap is in" },
+              "people": { "type": "array", "items": { "type": "string" }, "description": "The people of the business who have the gap" },
+              "level": { "type": "integer", "minimum": 1, "description": "The level the work needs" },
+              "blocks": { "type": "string", "description": "The goal the gap blocks" }
+            }
+          }
+        },
+        "actions": {
+          "type": "array",
+          "description": "ISO 10015 designing and planning: one way to close each need",
+          "items": {
+            "type": "object", "required": ["id", "need", "method"], "additionalProperties": false,
+            "properties": {
+              "id": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+              "need": { "type": "string", "description": "The need id it answers" },
+              "method": { "enum": ["on-the-job", "coaching", "course", "certification", "self-study", "hire", "contract"] },
+              "provider": { "type": "string", "description": "The party delivering it, when it is bought" },
+              "practised_on": { "type": "string", "description": "The real task it will be practised on" },
+              "starts": { "type": "string", "format": "date" },
+              "hours": { "type": "number", "minimum": 0 },
+              "cost": {
+                "type": "object", "required": ["value", "currency"], "additionalProperties": false,
+                "properties": { "value": { "type": "number", "minimum": 0 }, "currency": { "type": "string", "pattern": "^[A-Z]{3}$" } }
+              }
+            }
+          }
+        },
+        "evaluation": { "type": "string", "description": "ISO 10015 evaluating outcomes: the measure read before and after on the task it was practised on" },
+        "budget": {
+          "type": "object", "required": ["value", "currency"], "additionalProperties": false,
+          "description": "What the business will pay for learning over the period",
+          "properties": { "value": { "type": "number", "minimum": 0 }, "currency": { "type": "string", "pattern": "^[A-Z]{3}$" } }
+        },
+        "hours_allowed": { "type": "number", "minimum": 0, "description": "The working hours the business will give to learning over the period" },
+        "decision": { "type": "string", "description": "The decision a person took to adopt the plan and its budget" }
+      },
+      "refs": [
+        { "field": "needs[].competency", "to": "skill" },
+        { "field": "needs[].people", "to": "people" },
+        { "field": "needs[].blocks", "to": "goal" },
+        { "field": "actions[].provider", "to": "party" },
+        { "field": "decision", "to": "decision-record" }
+      ],
+      "decision_class": "spend-money",
+      "need_now": { "discovery": 0.0, "validation": 0.0, "beachhead": 0.3, "scale": 0.5, "platform": 0.6 },
+      "why": "Buying or building training costs money and hours, so the gaps, the actions and the limits are written and approved before anything is bought"
+    },
+    {
+      "id": "training-record",
+      "title": "Training record",
+      "description": "One dated statement that a person was trained on something and what it changed: the competency, what was done, the result of any test, and the certificate expiry where the work may not lawfully be done without one. It is appended once and never moved.",
+      "folder": "people/training-records",
+      "data": "transactional",
+      "lifecycle": null,
+      "standard": "ISO 10015:2019 7.4 evaluation records; xAPI 1.0.3 statement (actor, verb, object, result, timestamp)",
+      "required": ["person", "title", "verb", "completed_on"],
+      "properties": {
+        "person": { "type": "string", "description": "The person of the business who was trained, its xAPI actor" },
+        "title": { "type": "string", "minLength": 1, "description": "What the training was, its xAPI object" },
+        "verb": { "enum": ["attended", "completed", "passed", "failed", "experienced"], "description": "What happened, its xAPI verb" },
+        "completed_on": { "type": "string", "format": "date", "description": "The day it happened, its xAPI timestamp" },
+        "competency": { "type": "string", "description": "The skill id it was training in" },
+        "plan": { "type": "string", "description": "The training plan it was an action of, when it was planned" },
+        "provider": { "type": "string", "description": "The party that delivered it, when it was bought" },
+        "hours": { "type": "number", "minimum": 0 },
+        "result": {
+          "type": "object", "additionalProperties": false,
+          "description": "The xAPI result of any test: the score out of its maximum, the level reached and whether it passed",
+          "properties": {
+            "score": { "type": "number" },
+            "max": { "type": "number" },
+            "level": { "type": "integer", "minimum": 1, "description": "The level of the competency it demonstrated" },
+            "success": { "type": "boolean" }
+          }
+        },
+        "certificate_expires": { "type": "string", "format": "date", "description": "When a certificate the work may not lawfully be done without runs out; it is a compliance date" },
+        "cost": {
+          "type": "object", "required": ["value", "currency"], "additionalProperties": false,
+          "properties": { "value": { "type": "number", "minimum": 0 }, "currency": { "type": "string", "pattern": "^[A-Z]{3}$" } }
+        },
+        "evidence": { "type": "string", "description": "Where the proof sits: the task it was practised on, the measure before and after, or the certificate" }
+      },
+      "refs": [
+        { "field": "person", "to": "people" },
+        { "field": "competency", "to": "skill" },
+        { "field": "plan", "to": "training-plan" },
+        { "field": "provider", "to": "party" }
+      ],
+      "need_now": { "discovery": 0.0, "validation": 0.0, "beachhead": 0.3, "scale": 0.6, "platform": 0.6 },
+      "why": "A business has to be able to show who was trained on what, what the training changed and when a required certificate runs out"
+    },
+    {
+      "id": "shift-schedule",
+      "title": "Shift schedule",
+      "description": "Who works when and where over one period: the shifts as dated intervals against a person or a role, the places the work is done from, and the labour rules the schedule has to satisfy.",
+      "folder": "people/schedules",
+      "data": "transactional",
+      "lifecycle": "document",
+      "standard": "ISO 8601-1:2019 time intervals; IANA time zone names",
+      "required": ["name", "starts", "ends"],
+      "properties": {
+        "name": { "type": "string", "minLength": 1 },
+        "purpose": { "type": "string", "description": "What the period has to cover, in a sentence" },
+        "starts": { "type": "string", "format": "date", "description": "The first day of the period the schedule covers" },
+        "ends": { "type": "string", "format": "date", "description": "The last day of the period the schedule covers" },
+        "timezone": { "type": "string", "description": "The IANA time zone the shifts are read in, such as America/Chicago" },
+        "workplaces": {
+          "type": "array",
+          "description": "The places the work is done from over the period",
+          "items": {
+            "type": "object", "required": ["id", "kind"], "additionalProperties": false,
+            "properties": {
+              "id": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+              "name": { "type": "string" },
+              "kind": { "enum": ["site", "remote", "customer-site", "hybrid"] },
+              "asset": { "type": "string", "description": "The fixed asset the place is, when the business holds one" }
+            }
+          }
+        },
+        "shifts": {
+          "type": "array",
+          "description": "One dated interval of work each, against a person or, while the seat is unfilled, a role",
+          "items": {
+            "type": "object", "required": ["id", "starts", "ends"], "additionalProperties": false,
+            "properties": {
+              "id": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+              "person": { "type": "string" },
+              "role": { "type": "string", "description": "The role the shift needs while no person is named" },
+              "skill": { "type": "string", "description": "The competency the shift needs" },
+              "starts": { "type": "string", "format": "date-time" },
+              "ends": { "type": "string", "format": "date-time" },
+              "workplace": { "type": "string", "description": "The workplace id it is worked from" },
+              "note": { "type": "string" }
+            }
+          }
+        },
+        "rules": {
+          "type": "array",
+          "description": "The labour rules the schedule has to satisfy, each citing the obligation behind it",
+          "items": {
+            "type": "object", "required": ["id", "rule"], "additionalProperties": false,
+            "properties": {
+              "id": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+              "rule": { "type": "string", "minLength": 1, "description": "The rule in plain words, such as a rest break or a maximum week" },
+              "obligation": { "type": "string", "description": "The obligation record it comes from" }
+            }
+          }
+        },
+        "owner": { "type": "string", "description": "The person or role who answers for the schedule" }
+      },
+      "refs": [
+        { "field": "workplaces[].asset", "to": "fixed-asset" },
+        { "field": "shifts[].person", "to": "people" },
+        { "field": "shifts[].role", "to": "role" },
+        { "field": "shifts[].skill", "to": "skill" },
+        { "field": "rules[].obligation", "to": "obligation" }
+      ],
+      "need_now": { "discovery": 0.0, "validation": 0.0, "beachhead": 0.2, "scale": 0.5, "platform": 0.5 },
+      "why": "A business whose work is covered in shifts needs one approved answer to who works when and where, and it is the plan the hours are then recorded against"
+    },
+    {
+      "id": "timesheet",
+      "title": "Timesheet",
+      "description": "One person's hours over one period, entry by entry, with what each was for and whether it is billable. It is submitted, approved by a named person and only then read as the hours worked, because payroll and customer billing both read it.",
+      "folder": "people/timesheets",
+      "data": "transactional",
+      "lifecycle": "request",
+      "standard": "HR Open Standards TimeCard (worker, period, time entries, pay code, approval)",
+      "required": ["person", "period_start", "period_end", "entries"],
+      "properties": {
+        "person": { "type": "string", "description": "The person of the business whose hours these are" },
+        "period_start": { "type": "string", "format": "date" },
+        "period_end": { "type": "string", "format": "date" },
+        "entries": {
+          "type": "array", "minItems": 1,
+          "description": "One line per day and reason, in hours",
+          "items": {
+            "type": "object", "required": ["id", "date", "hours"], "additionalProperties": false,
+            "properties": {
+              "id": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+              "date": { "type": "string", "format": "date" },
+              "hours": { "type": "number", "minimum": 0 },
+              "pay_code": { "enum": ["regular", "overtime", "holiday", "sick", "leave", "unpaid"], "description": "The HR Open pay code the hours are paid under" },
+              "task": { "type": "string", "description": "What the hours were spent on" },
+              "customer": { "type": "string", "description": "The customer the hours were worked for, when they were" },
+              "billable": { "type": "boolean" }
+            }
+          }
+        },
+        "schedule": { "type": "string", "description": "The shift schedule the period was planned against, when there was one" },
+        "total_hours": { "type": "number", "minimum": 0, "description": "The hours the entries add up to" },
+        "approver": { "type": "string", "description": "The person who approves it; approving it is what lets payroll and billing read it" },
+        "approved_on": { "type": "string", "format": "date" },
+        "note": { "type": "string", "description": "Gaps and corrections stated plainly, because estimating hours from memory is not a record" }
+      },
+      "refs": [
+        { "field": "person", "to": "people" },
+        { "field": "approver", "to": "people" },
+        { "field": "entries[].customer", "to": "customer" },
+        { "field": "schedule", "to": "shift-schedule" }
+      ],
+      "decision_class": "spend-money",
+      "need_now": { "discovery": 0.0, "validation": 0.0, "beachhead": 0.2, "scale": 0.5, "platform": 0.5 },
+      "why": "As soon as anyone is paid by the hour or billed to a customer by the hour, the hours have to be recorded against a period and approved by a person"
+    }
+  ]
+}

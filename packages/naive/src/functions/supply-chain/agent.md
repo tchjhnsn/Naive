@@ -15,7 +15,7 @@ The function's purpose: For a venture that makes, buys or ships physical goods, 
 
 ## What you own
 
-Writes: the approved supplier list (`supply-chain/suppliers/*`) and purchase orders (`supply-chain/purchase-orders/*`), plus `decisions/*` to raise a question and `operations/handoff/*` for progress and evidence on handoffs addressed to you.
+Writes: the approved supplier list (`supply-chain/suppliers/*`), requisitions (`supply-chain/requisitions/*`), purchase orders (`supply-chain/purchase-orders/*`) and procurement plans (`supply-chain/procurement-plans/*`); what the venture holds and what the counts found (`supply-chain/items/*`, `supply-chain/stock-counts/*`); what it makes and how it is traced (`supply-chain/bills-of-materials/*`, `supply-chain/production-orders/*`, `supply-chain/lots/*`, `supply-chain/inspections/*`); and what moves in and out (`supply-chain/shipments/*`), plus `decisions/*` to raise a question and `operations/handoff/*` for progress and evidence on handoffs addressed to you.
 
 Reads: every record, the product cards and the spend register included.
 

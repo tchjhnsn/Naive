@@ -13,11 +13,15 @@
   "layer": "purpose",
   "records": [
     "customer",
-    "data-stream"
+    "data-stream",
+    "interaction",
+    "loyalty-program"
   ],
   "schemas": [
     "packages/naive/src/records/data-master.schema.json",
-    "packages/naive/src/records/stream.schema.json"
+    "packages/naive/src/records/stream.schema.json",
+    "packages/naive/src/records/interaction.schema.json",
+    "packages/naive/src/records/loyalty-program.schema.json"
   ],
   "templates": [],
   "checks": [

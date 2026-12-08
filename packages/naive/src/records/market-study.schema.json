@@ -1,0 +1,356 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "market-study.schema.json",
+  "title": "Market study",
+  "description": "One piece of research into a market: the question it set out to answer, how it was done, what was found, the trends and counts it produced and what it cannot say. It is the record a market cell, a segment and a plan cite. At <business>/marketing/market-studies/<id>.json (ISO 20252:2019 market, opinion and social research (objectives, methodology, fieldwork, reporting, limitations)).",
+  "type": "object",
+  "required": [
+    "id",
+    "title",
+    "question",
+    "method"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "venture": {
+      "type": "string",
+      "description": "The business this record belongs to"
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9-]+$"
+    },
+    "status": {
+      "enum": [
+        "draft",
+        "in-review",
+        "approved",
+        "superseded",
+        "retired"
+      ],
+      "description": "Where it stands in the document lifecycle; it starts draft and moves only along that lifecycle's rows"
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1
+    },
+    "question": {
+      "type": "string",
+      "minLength": 1,
+      "description": "What it set out to answer"
+    },
+    "method": {
+      "type": "object",
+      "required": [
+        "design"
+      ],
+      "additionalProperties": false,
+      "description": "How it was done, so a reader can judge what the findings carry",
+      "properties": {
+        "design": {
+          "enum": [
+            "desk-research",
+            "secondary-data",
+            "survey",
+            "interviews",
+            "observation"
+          ]
+        },
+        "sample": {
+          "type": "string",
+          "description": "Who was asked or what was read"
+        },
+        "size": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "collected_from": {
+          "type": "string",
+          "format": "date"
+        },
+        "collected_to": {
+          "type": "string",
+          "format": "date"
+        }
+      }
+    },
+    "sources": {
+      "type": "array",
+      "description": "Where the numbers and statements came from",
+      "items": {
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "url": {
+            "type": "string",
+            "format": "uri"
+          },
+          "published": {
+            "type": "string",
+            "format": "date"
+          }
+        }
+      }
+    },
+    "findings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "statement"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9-]+$"
+          },
+          "statement": {
+            "type": "string",
+            "minLength": 1
+          },
+          "confidence": {
+            "enum": [
+              "high",
+              "medium",
+              "low"
+            ]
+          },
+          "evidence": {
+            "type": "string",
+            "description": "The source or record behind it"
+          }
+        }
+      }
+    },
+    "trends": {
+      "type": "array",
+      "description": "What is moving and which way, including social and cultural change",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "statement"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9-]+$"
+          },
+          "statement": {
+            "type": "string",
+            "minLength": 1
+          },
+          "direction": {
+            "enum": [
+              "rising",
+              "flat",
+              "falling",
+              "unclear"
+            ]
+          },
+          "horizon": {
+            "type": "string",
+            "description": "Over what period it is said to hold"
+          },
+          "evidence": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "counts": {
+      "type": "array",
+      "description": "The numbers the study produced, demographic counts included, each dated and sourced",
+      "items": {
+        "type": "object",
+        "required": [
+          "measure",
+          "value"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "measure": {
+            "type": "string",
+            "minLength": 1
+          },
+          "value": {
+            "type": "number"
+          },
+          "unit": {
+            "type": "string"
+          },
+          "as_of": {
+            "type": "string",
+            "format": "date"
+          },
+          "source": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "environment": {
+      "type": "array",
+      "description": "The outside factors that bear on the market, political, economic, social, technological, legal or environmental",
+      "items": {
+        "type": "object",
+        "required": [
+          "factor",
+          "kind"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "factor": {
+            "type": "string",
+            "minLength": 1
+          },
+          "kind": {
+            "enum": [
+              "political",
+              "economic",
+              "social",
+              "technological",
+              "legal",
+              "environmental"
+            ]
+          },
+          "effect": {
+            "type": "string",
+            "description": "What it would do to the business"
+          }
+        }
+      }
+    },
+    "limitations": {
+      "type": "string",
+      "description": "What the study cannot say, and why"
+    },
+    "market": {
+      "type": "string",
+      "description": "The market id it studied"
+    },
+    "segments": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "The segment ids it bears on"
+    },
+    "updated": {
+      "type": "string",
+      "format": "date",
+      "description": "When it last changed"
+    }
+  },
+  "transitions": [
+    {
+      "field": "status",
+      "says": "Market study follows the document lifecycle",
+      "default": "draft",
+      "states": {
+        "draft": {
+          "stage": "proposed"
+        },
+        "in-review": {
+          "stage": "open"
+        },
+        "approved": {
+          "stage": "done"
+        },
+        "superseded": {
+          "stage": "gone",
+          "absorbing": true
+        },
+        "retired": {
+          "stage": "gone",
+          "absorbing": true
+        }
+      },
+      "events": {
+        "create": {
+          "class": "act",
+          "by": "anyone",
+          "agent": "hold",
+          "why": "anyone writes {id} first as draft"
+        },
+        "submit": {
+          "class": "act",
+          "by": "anyone",
+          "agent": "hold",
+          "why": "Anyone puts {id} forward for a person to look at."
+        },
+        "revise": {
+          "class": "act",
+          "by": "anyone",
+          "agent": "hold",
+          "why": "Anyone takes {id} back to rework it."
+        },
+        "approve": {
+          "class": "act",
+          "by": "person",
+          "agent": "hold",
+          "why": "Only a person approves {id}, because approving is the business standing behind it."
+        },
+        "supersede": {
+          "class": "act",
+          "by": "person",
+          "agent": "hold",
+          "why": "Only a person replaces an approved {id} with a newer one."
+        },
+        "retire": {
+          "class": "act",
+          "by": "person",
+          "agent": "hold",
+          "why": "Only a person retires {id}, because retiring takes it out of force."
+        }
+      },
+      "moves": [
+        {
+          "from": "absent",
+          "on": "create",
+          "to": "draft"
+        },
+        {
+          "from": "draft",
+          "on": "submit",
+          "to": "in-review"
+        },
+        {
+          "from": "in-review",
+          "on": "revise",
+          "to": "draft"
+        },
+        {
+          "from": "in-review",
+          "on": "approve",
+          "to": "approved"
+        },
+        {
+          "from": "approved",
+          "on": "supersede",
+          "to": "superseded"
+        },
+        {
+          "from": "approved",
+          "on": "retire",
+          "to": "retired"
+        },
+        {
+          "from": "draft",
+          "on": "retire",
+          "to": "retired"
+        }
+      ]
+    }
+  ]
+}

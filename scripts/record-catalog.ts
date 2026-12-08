@@ -5,14 +5,15 @@
 //
 //   node scripts/record-catalog.ts           write every generated file
 //   node scripts/record-catalog.ts --check   fail when one is stale, a catalog has a problem, or nothing would change
-import { join } from "node:path";
+import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { Effect } from "effect";
 import { VentureFs } from "../packages/naive/src/core/effect/fs.ts";
 import { CannotRun } from "../packages/naive/src/core/effect/errors.ts";
 import { runPromise } from "../packages/naive/src/core/effect/run.ts";
 import { PACKAGE_FUNCTION } from "../packages/naive/src/core/venture-paths.ts";
-import { catalogProblems, dataModelEntryOf, generatorOf, mergeDataModel, schemaOf, type Catalog, type Shapes } from "../packages/naive/src/records/record-catalog.ts";
+import { catalogProblems, functionLayer, dataModelEntryOf, generatorOf, mergeDataModel, schemaOf, type Catalog, type Shapes } from "../packages/naive/src/records/record-catalog.ts";
+import { recordsIn } from "../packages/naive/src/records/index.ts";
 
 export const ROOT = fileURLToPath(new URL("..", import.meta.url));
 const json = (v: unknown): string => `${JSON.stringify(v, null, 2)}\n`;
@@ -42,8 +43,9 @@ export const catalogs = Effect.fn("catalogs")(function* (root: string) {
 /** Every file the catalogs generate, as path and text, after checking each catalog. */
 export const plan = Effect.fn("plan")(function* (root: string) {
   const fs = yield* VentureFs;
-  const shapes = (yield* readJson<{ shapes: Shapes }>(join(root, "packages/naive/src/records/lifecycle-shapes.json"))).shapes;
-  const dmPath = join(root, "packages/naive/src/records/data-model.json");
+  const recs = recordsIn(root);
+  const shapes = (yield* readJson<{ shapes: Shapes }>(join(recs.RECORDS, "lifecycle-shapes.json"))).shapes;
+  const dmPath = recs.dataModelFile();
   const nnPath = join(root, "packages/naive/src/engine/need-now.json");
   const dm = yield* readJson<DataModelFile>(dmPath);
   const nn = yield* readJson<NeedNow>(nnPath);
@@ -64,12 +66,13 @@ export const plan = Effect.fn("plan")(function* (root: string) {
       const mPath = join(root, "packages/naive/library/packages", pkg, "package.json");
       if (!manifests.has(mPath)) manifests.set(mPath, (yield* fs.exists(mPath)) ? yield* readJson<Manifest>(mPath) : {});
       const m = manifests.get(mPath) ?? {};
-      files.push({ path: join(root, `packages/naive/src/records/${e.id}.schema.json`), text: json(schemaOf(e, shapes)) });
+      m.layer ??= functionLayer(dm.records, c.function);
+      files.push({ path: recs.schemaFile(e.id), text: json(schemaOf(e, shapes)) });
       files.push({ path: join(root, `packages/naive/src/engine/generators/${e.id}.ts`), text: generatorOf(e, c.function) });
-      entries.push(dataModelEntryOf(e, c.function === "shared" ? null : c.function, m.layer ?? "operations") as { id: string; catalog: string });
+      entries.push(dataModelEntryOf(e, c.function === "shared" ? null : c.function, m.layer) as { id: string; catalog: string });
       nn.records[e.id] = { base: e.need_now, why: e.why };
       m.records = [...new Set([...(m.records ?? []), e.id])];
-      m.schemas = [...new Set([...(m.schemas ?? []), `packages/naive/src/records/${e.id}.schema.json`])];
+      m.schemas = [...new Set([...(m.schemas ?? []), relative(root, recs.schemaFile(e.id))])];
     }
   }
   files.push({ path: dmPath, text: json({ ...dm, records: mergeDataModel(dm.records, entries) }) });

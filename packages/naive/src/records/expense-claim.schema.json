@@ -1,0 +1,269 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "expense-claim.schema.json",
+  "title": "Expense claim",
+  "description": "One person's claim for costs they paid, or one period of company card lines to account for: each line with its date, its receipt and the account it is coded to. It names the person by people id and the card by money account id, and never a card number. At <business>/finance/expenses/<id>.json (UBL 2.3 expense report fields (IssueDate, lines with Item and Price, TaxTotal, LegalMonetaryTotal)).",
+  "type": "object",
+  "required": [
+    "id",
+    "person",
+    "claim_date",
+    "lines",
+    "total"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "venture": {
+      "type": "string",
+      "description": "The business this record belongs to"
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9-]+$"
+    },
+    "status": {
+      "enum": [
+        "draft",
+        "submitted",
+        "approved",
+        "rejected",
+        "fulfilled",
+        "cancelled"
+      ],
+      "description": "Where it stands in the request lifecycle; it starts draft and moves only along that lifecycle's rows"
+    },
+    "person": {
+      "type": "string",
+      "description": "The people id of whoever claims it"
+    },
+    "claim_date": {
+      "type": "string",
+      "format": "date"
+    },
+    "paid_with": {
+      "enum": [
+        "own-money",
+        "company-card",
+        "company-account"
+      ],
+      "description": "Whose money went out, which decides whether anything is reimbursed"
+    },
+    "money_account": {
+      "type": "string",
+      "description": "The money account id of the card or account used, when the business paid"
+    },
+    "lines": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "date",
+          "description",
+          "amount"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "description": {
+            "type": "string",
+            "minLength": 1
+          },
+          "amount": {
+            "type": "object",
+            "required": [
+              "value",
+              "currency"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "value": {
+                "type": "number",
+                "minimum": 0
+              },
+              "currency": {
+                "type": "string",
+                "pattern": "^[A-Z]{3}$"
+              }
+            }
+          },
+          "tax": {
+            "type": "object",
+            "required": [
+              "value",
+              "currency"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "value": {
+                "type": "number",
+                "minimum": 0
+              },
+              "currency": {
+                "type": "string",
+                "pattern": "^[A-Z]{3}$"
+              }
+            }
+          },
+          "account": {
+            "type": "string",
+            "description": "The ledger account id the cost belongs to"
+          },
+          "receipt": {
+            "type": "string",
+            "description": "The path or artifact id of the receipt"
+          },
+          "statement_line": {
+            "type": "string",
+            "description": "The card statement line it reconciles to, as the statement names it"
+          }
+        }
+      }
+    },
+    "total": {
+      "type": "object",
+      "required": [
+        "value",
+        "currency"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "value": {
+          "type": "number",
+          "minimum": 0
+        },
+        "currency": {
+          "type": "string",
+          "pattern": "^[A-Z]{3}$"
+        }
+      }
+    },
+    "payment": {
+      "type": "string",
+      "description": "The payment id that reimbursed it"
+    },
+    "spend": {
+      "type": "string",
+      "description": "The spend register id the cost was recorded under"
+    },
+    "updated": {
+      "type": "string",
+      "format": "date",
+      "description": "When it last changed"
+    }
+  },
+  "transitions": [
+    {
+      "field": "status",
+      "says": "Expense claim follows the request lifecycle",
+      "default": "draft",
+      "states": {
+        "draft": {
+          "stage": "proposed"
+        },
+        "submitted": {
+          "stage": "open"
+        },
+        "approved": {
+          "stage": "open"
+        },
+        "rejected": {
+          "stage": "gone",
+          "absorbing": true
+        },
+        "fulfilled": {
+          "stage": "done",
+          "absorbing": true
+        },
+        "cancelled": {
+          "stage": "gone",
+          "absorbing": true
+        }
+      },
+      "events": {
+        "create": {
+          "class": "act",
+          "by": "anyone",
+          "agent": "hold",
+          "why": "anyone writes {id} first as draft"
+        },
+        "submit": {
+          "class": "act",
+          "by": "anyone",
+          "agent": "hold",
+          "why": "Anyone puts {id} forward for a person to look at."
+        },
+        "approve": {
+          "class": "act",
+          "by": "person",
+          "agent": "hold",
+          "why": "Only a person approves {id}, because approving is the business standing behind it."
+        },
+        "reject": {
+          "class": "act",
+          "by": "person",
+          "agent": "hold",
+          "why": "Only a person turns {id} down."
+        },
+        "fulfil": {
+          "class": "act",
+          "by": "anyone",
+          "agent": "hold",
+          "why": "Anyone records that an approved {id} was carried out."
+        },
+        "cancel": {
+          "class": "act",
+          "by": "person",
+          "agent": "hold",
+          "why": "Only a person cancels {id} once it is past a draft; anyone may drop a draft."
+        },
+        "cancel-draft": {
+          "class": "act",
+          "by": "anyone",
+          "agent": "hold",
+          "why": "Only a person cancels {id} once it is past a draft; anyone may drop a draft."
+        }
+      },
+      "moves": [
+        {
+          "from": "absent",
+          "on": "create",
+          "to": "draft"
+        },
+        {
+          "from": "draft",
+          "on": "submit",
+          "to": "submitted"
+        },
+        {
+          "from": "submitted",
+          "on": "approve",
+          "to": "approved"
+        },
+        {
+          "from": "submitted",
+          "on": "reject",
+          "to": "rejected"
+        },
+        {
+          "from": "approved",
+          "on": "fulfil",
+          "to": "fulfilled"
+        },
+        {
+          "from": "approved",
+          "on": "cancel",
+          "to": "cancelled"
+        },
+        {
+          "from": "draft",
+          "on": "cancel-draft",
+          "to": "cancelled"
+        }
+      ]
+    }
+  ]
+}

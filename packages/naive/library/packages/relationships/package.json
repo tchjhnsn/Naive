@@ -41,12 +41,29 @@
     "a person has confirmed every required record and every record this package reads"
   ],
   "schemas": [
-    "packages/naive/src/records/account.schema.json"
+    "packages/naive/src/records/account.schema.json",
+    "packages/naive/src/records/partner.schema.json",
+    "packages/naive/src/records/advocacy-position.schema.json",
+    "packages/naive/src/records/press-release.schema.json",
+    "packages/naive/src/records/board-meeting.schema.json",
+    "packages/naive/src/records/contract.schema.json",
+    "packages/naive/src/records/legal-matter.schema.json",
+    "packages/naive/src/records/ip-asset.schema.json"
   ],
   "templates": [],
   "checks": [
     "packages/naive/src/checks/check-ventures.ts"
   ],
   "skill": null,
-  "use_model": []
+  "use_model": [],
+  "records": [
+    "partner",
+    "advocacy-position",
+    "press-release",
+    "board-meeting",
+    "contract",
+    "legal-matter",
+    "ip-asset"
+  ],
+  "layer": "purpose"
 }

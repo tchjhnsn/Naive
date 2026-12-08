@@ -1,0 +1,264 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "legal-hold.schema.json",
+  "title": "Legal hold",
+  "description": "One dated instruction to stop changing or deleting what a live matter touches: what set the duty off, who holds the material, which sources are frozen and which routine deletions are suspended. It names records and systems, never a credential. At <business>/legal/legal-holds/<id>.json (EDRM preservation; Federal Rule of Civil Procedure 37(e), United States).",
+  "type": "object",
+  "required": [
+    "id",
+    "matter",
+    "trigger",
+    "issued_on",
+    "sources"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "venture": {
+      "type": "string",
+      "description": "The business this record belongs to"
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9-]+$"
+    },
+    "status": {
+      "enum": [
+        "proposed",
+        "active",
+        "on-hold",
+        "completed",
+        "cancelled"
+      ],
+      "description": "Where it stands in the program lifecycle; it starts proposed and moves only along that lifecycle's rows"
+    },
+    "matter": {
+      "type": "string",
+      "minLength": 1,
+      "description": "What the hold is for: the claim, investigation or dispute, in a sentence"
+    },
+    "trigger": {
+      "type": "string",
+      "minLength": 1,
+      "description": "What made the matter reasonably foreseeable, and the date it did"
+    },
+    "issued_on": {
+      "type": "string",
+      "format": "date"
+    },
+    "custodians": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Who holds the material, by people record id or role, with no contact details"
+    },
+    "sources": {
+      "type": "array",
+      "minItems": 1,
+      "description": "What must not change while the matter is live",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "what",
+          "kind"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9-]+$"
+          },
+          "what": {
+            "type": "string",
+            "minLength": 1
+          },
+          "kind": {
+            "enum": [
+              "record",
+              "message",
+              "log",
+              "file",
+              "account",
+              "device"
+            ]
+          },
+          "where": {
+            "type": "string",
+            "description": "The record route or the system it sits in, never a credential"
+          }
+        }
+      }
+    },
+    "scope_from": {
+      "type": "string",
+      "format": "date",
+      "description": "The first day the hold covers"
+    },
+    "scope_to": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "date",
+      "description": "The last day it covers, or null while the matter is live"
+    },
+    "suspends": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "The retention rules and routine deletions it suspends, each named. A deletion a rule or a customer request would otherwise make goes to a person first"
+    },
+    "instructions": {
+      "type": "string",
+      "description": "What custodians must do and must not do, in plain sentences"
+    },
+    "acknowledged": {
+      "type": "array",
+      "description": "Who confirmed the hold and when. An unacknowledged hold is a message, not a hold",
+      "items": {
+        "type": "object",
+        "required": [
+          "custodian",
+          "at"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "custodian": {
+            "type": "string"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      }
+    },
+    "released_on": {
+      "type": "string",
+      "format": "date",
+      "description": "When the hold was lifted, which only a person does"
+    },
+    "counsel": {
+      "type": "string",
+      "pattern": "^[a-z0-9-]+$",
+      "description": "The party id of the firm advising, when one is"
+    },
+    "decision": {
+      "type": "string",
+      "description": "The decision record id the person settled it with"
+    },
+    "updated": {
+      "type": "string",
+      "format": "date",
+      "description": "When it last changed"
+    }
+  },
+  "transitions": [
+    {
+      "field": "status",
+      "says": "Legal hold follows the program lifecycle",
+      "default": "proposed",
+      "states": {
+        "proposed": {
+          "stage": "proposed"
+        },
+        "active": {
+          "stage": "open"
+        },
+        "on-hold": {
+          "stage": "open"
+        },
+        "completed": {
+          "stage": "done",
+          "absorbing": true
+        },
+        "cancelled": {
+          "stage": "gone",
+          "absorbing": true
+        }
+      },
+      "events": {
+        "create": {
+          "class": "act",
+          "by": "anyone",
+          "agent": "hold",
+          "why": "anyone writes {id} first as proposed"
+        },
+        "activate": {
+          "class": "act",
+          "by": "person",
+          "agent": "hold",
+          "why": "Only a person puts {id} in force."
+        },
+        "pause": {
+          "class": "act",
+          "by": "anyone",
+          "agent": "hold",
+          "why": "Anyone pauses {id}."
+        },
+        "resume": {
+          "class": "act",
+          "by": "person",
+          "agent": "hold",
+          "why": "Only a person resumes {id}."
+        },
+        "complete": {
+          "class": "act",
+          "by": "anyone",
+          "agent": "hold",
+          "why": "Anyone marks {id} completed."
+        },
+        "cancel": {
+          "class": "act",
+          "by": "person",
+          "agent": "hold",
+          "why": "Only a person cancels {id} once it is past a draft; anyone may drop a draft."
+        }
+      },
+      "moves": [
+        {
+          "from": "absent",
+          "on": "create",
+          "to": "proposed"
+        },
+        {
+          "from": "proposed",
+          "on": "activate",
+          "to": "active"
+        },
+        {
+          "from": "active",
+          "on": "pause",
+          "to": "on-hold"
+        },
+        {
+          "from": "on-hold",
+          "on": "resume",
+          "to": "active"
+        },
+        {
+          "from": "active",
+          "on": "complete",
+          "to": "completed"
+        },
+        {
+          "from": "proposed",
+          "on": "cancel",
+          "to": "cancelled"
+        },
+        {
+          "from": "active",
+          "on": "cancel",
+          "to": "cancelled"
+        },
+        {
+          "from": "on-hold",
+          "on": "cancel",
+          "to": "cancelled"
+        }
+      ]
+    }
+  ]
+}

@@ -45,7 +45,8 @@
     "packages/naive/src/records/goal.schema.json",
     "packages/naive/src/records/requirement.schema.json",
     "packages/naive/src/records/exit-criteria.schema.json",
-    "packages/naive/src/records/constraints.schema.json"
+    "packages/naive/src/records/constraints.schema.json",
+    "packages/naive/src/records/corporate-transaction.schema.json"
   ],
   "templates": [
     "packages/naive/src/functions/strategy/templates/telos-based-smart.md"
@@ -70,5 +71,9 @@
       "level": "record",
       "life": "hours"
     }
-  ]
+  ],
+  "records": [
+    "corporate-transaction"
+  ],
+  "layer": "purpose"
 }

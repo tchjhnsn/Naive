@@ -1,0 +1,90 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "stock-count.schema.json",
+  "title": "Stock count",
+  "description": "One counting of one item at one place: what was counted, when, how many were found against how many the record held, and who counted. It is appended once and never edited; the item's position is corrected with the count named as its source. At <business>/supply-chain/stock-counts/<id>.json (GS1 EPCIS 2.0 ObjectEvent (action observe, business step cycle counting)).",
+  "type": "object",
+  "required": [
+    "id",
+    "item",
+    "counted_at",
+    "quantity"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "venture": {
+      "type": "string",
+      "description": "The business this record belongs to"
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9-]+$"
+    },
+    "item": {
+      "type": "string",
+      "description": "The inventory item id counted"
+    },
+    "lot": {
+      "type": "string",
+      "description": "The lot id counted, when the item is traced by lot"
+    },
+    "counted_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "place": {
+      "type": "string",
+      "description": "Where it was counted (EPCIS business location)"
+    },
+    "quantity": {
+      "type": "number",
+      "minimum": 0,
+      "description": "How many were found"
+    },
+    "expected": {
+      "type": "number",
+      "description": "How many the record held before the count, so the difference is the accuracy measure"
+    },
+    "business_step": {
+      "enum": [
+        "cycle-counting",
+        "receiving",
+        "shipping",
+        "inventory-check"
+      ],
+      "description": "The EPCIS business step the count sits in"
+    },
+    "disposition": {
+      "enum": [
+        "sellable",
+        "committed",
+        "damaged",
+        "expired",
+        "quarantined",
+        "scrapped"
+      ],
+      "description": "The state the counted units are in"
+    },
+    "method": {
+      "enum": [
+        "cycle",
+        "full",
+        "spot",
+        "partner-report"
+      ],
+      "description": "How it was counted; a partner's report is their figure, not the business's own"
+    },
+    "counted_by": {
+      "type": "string",
+      "description": "The person or partner who counted"
+    },
+    "note": {
+      "type": "string"
+    },
+    "updated": {
+      "type": "string",
+      "format": "date",
+      "description": "When it last changed"
+    }
+  }
+}

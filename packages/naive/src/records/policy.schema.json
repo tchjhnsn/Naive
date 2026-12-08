@@ -1,0 +1,277 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "policy.schema.json",
+  "title": "Policy",
+  "description": "One written rule set the business binds itself to, on one topic: what it is for, who it binds, the rules themselves and the figures they fix, such as the risk tolerance. A person approves it, and every later duty, control and exception points back at the rule it serves. At <business>/legal/policies/<id>.json (ISO 37301:2021 clause 5.2 compliance policy; ISO/IEC 27001:2022 clause 5.2 policy).",
+  "type": "object",
+  "required": [
+    "id",
+    "title",
+    "topic",
+    "purpose",
+    "scope",
+    "owner",
+    "rules",
+    "effective_from",
+    "review_date"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "venture": {
+      "type": "string",
+      "description": "The business this record belongs to"
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9-]+$"
+    },
+    "status": {
+      "enum": [
+        "draft",
+        "in-review",
+        "approved",
+        "superseded",
+        "retired"
+      ],
+      "description": "Where it stands in the document lifecycle; it starts draft and moves only along that lifecycle's rows"
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1
+    },
+    "topic": {
+      "enum": [
+        "treasury",
+        "accounting",
+        "budget",
+        "pricing",
+        "risk",
+        "security",
+        "privacy",
+        "ethics",
+        "labour",
+        "partner",
+        "service-delivery",
+        "maintenance",
+        "knowledge",
+        "compliance",
+        "it",
+        "other"
+      ],
+      "description": "The one subject it governs, so a reader finds the rule by topic instead of reading every policy"
+    },
+    "purpose": {
+      "type": "string",
+      "minLength": 1,
+      "description": "What it is for, in a sentence (ISO 37301 5.2: appropriate to the purpose of the organisation)"
+    },
+    "scope": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Who and what it binds, and what it leaves out"
+    },
+    "owner": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Who answers for it, by people record id or role"
+    },
+    "rules": {
+      "type": "array",
+      "minItems": 1,
+      "description": "The rules it sets, each one sentence a reader could follow or break",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "text"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9-]+$"
+          },
+          "text": {
+            "type": "string",
+            "minLength": 1
+          },
+          "basis": {
+            "type": "string",
+            "description": "The law, standard clause or decision the rule comes from, cited"
+          }
+        }
+      }
+    },
+    "limits": {
+      "type": "array",
+      "description": "The figures the policy fixes, such as the most one risk may carry and the most the whole register may carry. A tolerance written as low or moderate cannot be compared with anything, so it is a figure here or it is not a limit",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "name"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9-]+$"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "amount": {
+            "type": "object",
+            "required": [
+              "value",
+              "currency"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "value": {
+                "type": "number"
+              },
+              "currency": {
+                "type": "string",
+                "pattern": "^[A-Z]{3}$"
+              }
+            }
+          },
+          "text": {
+            "type": "string",
+            "description": "The limit when it is not money, such as a count or a share"
+          },
+          "basis": {
+            "type": "string",
+            "description": "What the figure rests on: a record route or a reference id"
+          }
+        }
+      }
+    },
+    "effective_from": {
+      "type": "string",
+      "format": "date"
+    },
+    "review_date": {
+      "type": "string",
+      "format": "date",
+      "description": "When the owner next reads it against what the business actually does"
+    },
+    "supersedes": {
+      "type": "string",
+      "pattern": "^[a-z0-9-]+$",
+      "description": "The policy id this one replaces"
+    },
+    "decision": {
+      "type": "string",
+      "description": "The decision record id the person settled it with"
+    },
+    "updated": {
+      "type": "string",
+      "format": "date",
+      "description": "When it last changed"
+    }
+  },
+  "transitions": [
+    {
+      "field": "status",
+      "says": "Policy follows the document lifecycle",
+      "default": "draft",
+      "states": {
+        "draft": {
+          "stage": "proposed"
+        },
+        "in-review": {
+          "stage": "open"
+        },
+        "approved": {
+          "stage": "done"
+        },
+        "superseded": {
+          "stage": "gone",
+          "absorbing": true
+        },
+        "retired": {
+          "stage": "gone",
+          "absorbing": true
+        }
+      },
+      "events": {
+        "create": {
+          "class": "act",
+          "by": "anyone",
+          "agent": "hold",
+          "why": "anyone writes {id} first as draft"
+        },
+        "submit": {
+          "class": "act",
+          "by": "anyone",
+          "agent": "hold",
+          "why": "Anyone puts {id} forward for a person to look at."
+        },
+        "revise": {
+          "class": "act",
+          "by": "anyone",
+          "agent": "hold",
+          "why": "Anyone takes {id} back to rework it."
+        },
+        "approve": {
+          "class": "act",
+          "by": "person",
+          "agent": "hold",
+          "why": "Only a person approves {id}, because approving is the business standing behind it."
+        },
+        "supersede": {
+          "class": "act",
+          "by": "person",
+          "agent": "hold",
+          "why": "Only a person replaces an approved {id} with a newer one."
+        },
+        "retire": {
+          "class": "act",
+          "by": "person",
+          "agent": "hold",
+          "why": "Only a person retires {id}, because retiring takes it out of force."
+        }
+      },
+      "moves": [
+        {
+          "from": "absent",
+          "on": "create",
+          "to": "draft"
+        },
+        {
+          "from": "draft",
+          "on": "submit",
+          "to": "in-review"
+        },
+        {
+          "from": "in-review",
+          "on": "revise",
+          "to": "draft"
+        },
+        {
+          "from": "in-review",
+          "on": "approve",
+          "to": "approved"
+        },
+        {
+          "from": "approved",
+          "on": "supersede",
+          "to": "superseded"
+        },
+        {
+          "from": "approved",
+          "on": "retire",
+          "to": "retired"
+        },
+        {
+          "from": "draft",
+          "on": "retire",
+          "to": "retired"
+        }
+      ]
+    }
+  ]
+}

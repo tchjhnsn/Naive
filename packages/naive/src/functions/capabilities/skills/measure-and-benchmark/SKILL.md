@@ -49,11 +49,11 @@ The report is one page in the same shape every window: indicator, figure, count,
 
 ## Records
 
-Read: `foundation/telos`, `foundation/goals`, `capabilities/processes`, `operations/handoff`, `evidence`, `system/vitals`, `finance/spend`, `knowledge/knowledge-sources`, `raw/sources`, `industries/[id]`, `markets/[id]`, `operations/lead`.
+Read: `foundation/telos`, `foundation/goals`, `capabilities/processes`, `capabilities/measures`, `capabilities/measure-readings`, `capabilities/benchmarks`, `operations/handoff`, `evidence`, `system/vitals`, `finance/spend`, `knowledge/knowledge-sources`, `raw/sources`, `industries/[id]`, `markets/[id]`, `operations/lead`.
 
-Write: `capabilities/processes/[id]` for the measurement model, the indicators and the frequency, `operations/handoff/[id]` for the readings, the comparisons and the report, and `decisions/*` to raise what to work on.
+Write: `capabilities/measures/[id]` for each definition, the records it is computed from, its frequency and what reading would change a decision, `capabilities/measure-readings/[id]` for each window's figure with the count behind it, `capabilities/benchmarks/[id]` for each comparison with a peer figure, `capabilities/processes/[id]` for the measurement model that holds them together, `operations/handoff/[id]` for the report, and `decisions/*` to raise what to work on.
 
-A measure record, a time series store and a benchmark record are not built: a process record carries its current measures with one as-of date, each reading is evidence on a handoff, and earlier values are read from provenance.
+All three are built. A measure is defined once at `capabilities/measures/[id]`, each window's figure is appended at `capabilities/measure-readings/[id]` with the count behind it, and each comparison with a public peer figure is appended at `capabilities/benchmarks/[id]` with its peer group, the date the figure was read and whether the two are comparable at all. So a reading is no longer evidence on a handoff and a series is no longer read back from provenance. A definition that has to change becomes a new measure record dated from the day it takes force, which is what keeps the old series separate.
 
 ## Standards
 

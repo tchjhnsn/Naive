@@ -1,0 +1,235 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "fraud-case.schema.json",
+  "title": "Fraud case",
+  "description": "One suspected or proven fraud against the business: the scheme it follows, how it came to light, what it cost, what was recovered and who it was reported to. People and organisations are named by record id, and nothing about an investigation that is not for the whole business belongs here. At <business>/finance/fraud-cases/<id>.json (ACFE fraud tree (asset misappropriation, corruption, financial statement fraud) and its detection methods).",
+  "type": "object",
+  "required": [
+    "id",
+    "scheme",
+    "discovered_on",
+    "summary"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "venture": {
+      "type": "string",
+      "description": "The business this record belongs to"
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9-]+$"
+    },
+    "status": {
+      "enum": [
+        "open",
+        "in-progress",
+        "resolved",
+        "closed",
+        "withdrawn"
+      ],
+      "description": "Where it stands in the case lifecycle; it starts open and moves only along that lifecycle's rows"
+    },
+    "scheme": {
+      "enum": [
+        "asset-misappropriation",
+        "corruption",
+        "financial-statement-fraud"
+      ],
+      "description": "The branch of the fraud tree it falls under"
+    },
+    "sub_scheme": {
+      "type": "string",
+      "description": "The scheme as the tree names it, such as billing, payroll, skimming, expense reimbursement or invoice redirection"
+    },
+    "discovered_on": {
+      "type": "string",
+      "format": "date"
+    },
+    "detected_by": {
+      "enum": [
+        "tip",
+        "internal-audit",
+        "management-review",
+        "account-reconciliation",
+        "external-audit",
+        "by-accident",
+        "notified-by-bank"
+      ],
+      "description": "How it was found, in the ACFE detection categories"
+    },
+    "summary": {
+      "type": "string",
+      "minLength": 1,
+      "description": "What happened, in plain words"
+    },
+    "suspected_loss": {
+      "type": "object",
+      "required": [
+        "value",
+        "currency"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "value": {
+          "type": "number",
+          "minimum": 0
+        },
+        "currency": {
+          "type": "string",
+          "pattern": "^[A-Z]{3}$"
+        }
+      }
+    },
+    "recovered": {
+      "type": "object",
+      "required": [
+        "value",
+        "currency"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "value": {
+          "type": "number",
+          "minimum": 0
+        },
+        "currency": {
+          "type": "string",
+          "pattern": "^[A-Z]{3}$"
+        }
+      }
+    },
+    "accounts": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "The money account ids affected"
+    },
+    "involves": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "The party ids involved, which is how an outside supplier or an impersonated bank is named"
+    },
+    "reported_to": {
+      "type": "string",
+      "description": "The party id of the bank, insurer or authority it was reported to"
+    },
+    "decision": {
+      "type": "string",
+      "description": "The decision id a person took to report it, write off the loss or change a control"
+    },
+    "risk": {
+      "type": "string",
+      "description": "The risk id it realises, where one was already on the register"
+    },
+    "updated": {
+      "type": "string",
+      "format": "date",
+      "description": "When it last changed"
+    }
+  },
+  "transitions": [
+    {
+      "field": "status",
+      "says": "Fraud case follows the case lifecycle",
+      "default": "open",
+      "states": {
+        "open": {
+          "stage": "open"
+        },
+        "in-progress": {
+          "stage": "open"
+        },
+        "resolved": {
+          "stage": "done"
+        },
+        "closed": {
+          "stage": "done",
+          "absorbing": true
+        },
+        "withdrawn": {
+          "stage": "gone",
+          "absorbing": true
+        }
+      },
+      "events": {
+        "create": {
+          "class": "act",
+          "by": "anyone",
+          "agent": "hold",
+          "why": "anyone writes {id} first as open"
+        },
+        "start": {
+          "class": "act",
+          "by": "anyone",
+          "agent": "hold",
+          "why": "Anyone starts work on {id}."
+        },
+        "resolve": {
+          "class": "act",
+          "by": "anyone",
+          "agent": "hold",
+          "why": "Anyone marks {id} resolved once the work is done."
+        },
+        "reopen": {
+          "class": "act",
+          "by": "anyone",
+          "agent": "hold",
+          "why": "Anyone reopens {id} when the resolution did not hold."
+        },
+        "close": {
+          "class": "act",
+          "by": "person",
+          "agent": "hold",
+          "why": "Only a person closes {id}, confirming the resolution."
+        },
+        "withdraw": {
+          "class": "act",
+          "by": "person",
+          "agent": "hold",
+          "why": "Only a person withdraws {id}."
+        }
+      },
+      "moves": [
+        {
+          "from": "absent",
+          "on": "create",
+          "to": "open"
+        },
+        {
+          "from": "open",
+          "on": "start",
+          "to": "in-progress"
+        },
+        {
+          "from": "in-progress",
+          "on": "resolve",
+          "to": "resolved"
+        },
+        {
+          "from": "resolved",
+          "on": "reopen",
+          "to": "in-progress"
+        },
+        {
+          "from": "resolved",
+          "on": "close",
+          "to": "closed"
+        },
+        {
+          "from": "open",
+          "on": "withdraw",
+          "to": "withdrawn"
+        },
+        {
+          "from": "in-progress",
+          "on": "withdraw",
+          "to": "withdrawn"
+        }
+      ]
+    }
+  ]
+}

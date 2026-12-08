@@ -1,0 +1,194 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "control.schema.json",
+  "title": "Control",
+  "description": "One thing the business actually does to keep a risk down or a duty met: what it is for, who performs it, how often, and which catalogue entry it comes from. The register of them is what an audit and a control test read. At <business>/legal/controls/<id>.json (COSO Internal Control, Integrated Framework (2013); ISO/IEC 27001:2022 Annex A).",
+  "type": "object",
+  "required": [
+    "id",
+    "name",
+    "objective",
+    "kind",
+    "owner"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "venture": {
+      "type": "string",
+      "description": "The business this record belongs to"
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9-]+$"
+    },
+    "status": {
+      "enum": [
+        "proposed",
+        "active",
+        "retired"
+      ],
+      "description": "Where it stands in the register lifecycle; it starts proposed and moves only along that lifecycle's rows"
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1
+    },
+    "objective": {
+      "type": "string",
+      "minLength": 1,
+      "description": "What it is there to prevent, detect or put right, in a sentence"
+    },
+    "component": {
+      "enum": [
+        "control-environment",
+        "risk-assessment",
+        "control-activity",
+        "information-and-communication",
+        "monitoring"
+      ],
+      "description": "The COSO 2013 component it belongs to"
+    },
+    "kind": {
+      "enum": [
+        "preventive",
+        "detective",
+        "corrective",
+        "directive"
+      ]
+    },
+    "operation": {
+      "enum": [
+        "manual",
+        "automated",
+        "hybrid"
+      ],
+      "description": "Whether a person performs it, a tool performs it, or both"
+    },
+    "frequency": {
+      "enum": [
+        "continuous",
+        "daily",
+        "weekly",
+        "monthly",
+        "quarterly",
+        "annual",
+        "on-event"
+      ]
+    },
+    "owner": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Who performs it, by people record id or role"
+    },
+    "risks": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z0-9-]+$"
+      },
+      "description": "The risk ids it treats"
+    },
+    "obligations": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z0-9-]+$"
+      },
+      "description": "The obligation ids it serves"
+    },
+    "reference": {
+      "type": "string",
+      "description": "The catalogue entry it comes from, such as an ISO/IEC 27001 Annex A control id or a NIST Cybersecurity Framework subcategory"
+    },
+    "connection": {
+      "type": "string",
+      "pattern": "^[a-z0-9-]+$",
+      "description": "The it/connections id of the tool that enforces it or leaves its evidence, when one does"
+    },
+    "tested_every": {
+      "enum": [
+        "monthly",
+        "quarterly",
+        "annual",
+        "never"
+      ],
+      "description": "How often a control test is due. A control nobody has tried is an intention"
+    },
+    "evidence": {
+      "type": "string",
+      "description": "What one run of it leaves behind that a test can read, named as a record route or a place, never a credential"
+    },
+    "updated": {
+      "type": "string",
+      "format": "date",
+      "description": "When it last changed"
+    }
+  },
+  "transitions": [
+    {
+      "field": "status",
+      "says": "Control follows the register lifecycle",
+      "default": "proposed",
+      "states": {
+        "proposed": {
+          "stage": "proposed"
+        },
+        "active": {
+          "stage": "done"
+        },
+        "retired": {
+          "stage": "gone",
+          "absorbing": true
+        }
+      },
+      "events": {
+        "create": {
+          "class": "act",
+          "by": "anyone",
+          "agent": "hold",
+          "why": "anyone writes {id} first as proposed"
+        },
+        "activate": {
+          "class": "act",
+          "by": "person",
+          "agent": "hold",
+          "why": "Only a person puts {id} in force."
+        },
+        "retire": {
+          "class": "act",
+          "by": "person",
+          "agent": "hold",
+          "why": "Only a person retires {id}, because retiring takes it out of force."
+        },
+        "retire-proposed": {
+          "class": "act",
+          "by": "anyone",
+          "agent": "hold",
+          "why": "Only a person retires {id}, because retiring takes it out of force."
+        }
+      },
+      "moves": [
+        {
+          "from": "absent",
+          "on": "create",
+          "to": "proposed"
+        },
+        {
+          "from": "proposed",
+          "on": "activate",
+          "to": "active"
+        },
+        {
+          "from": "active",
+          "on": "retire",
+          "to": "retired"
+        },
+        {
+          "from": "proposed",
+          "on": "retire-proposed",
+          "to": "retired"
+        }
+      ]
+    }
+  ]
+}

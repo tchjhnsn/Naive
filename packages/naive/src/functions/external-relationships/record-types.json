@@ -1,0 +1,340 @@
+{
+  "function": "external-relationships",
+  "types": [
+    {
+      "id": "partner",
+      "title": "Partner",
+      "description": "One outside organization the business keeps a standing relationship with, and the role it plays: a partner or alliance, an analyst, a publication or outlet, a government body, a standards body, a trade group or a community. The organization itself is a party record; this says what it is to the business, who holds the relationship, what it costs and when it is next up for renewal.",
+      "folder": "relationships/partners",
+      "data": "master",
+      "lifecycle": "register",
+      "standard": "W3C ORG organization and membership; a role held on a party",
+      "required": ["party", "kind"],
+      "properties": {
+        "party": { "type": "string", "description": "The party id of the organization" },
+        "kind": {
+          "enum": ["partner", "alliance", "reseller", "analyst", "publication", "outlet", "government-body", "standards-body", "trade-group", "community"],
+          "description": "The role this organization plays for the business, which is what the relationship is managed as"
+        },
+        "purpose": { "type": "string", "description": "What the relationship is for, in one sentence" },
+        "tier": { "enum": ["strategic", "active", "watch"], "description": "How much attention it is worth now" },
+        "owner": { "type": "string", "description": "The person or role who holds the relationship" },
+        "since": { "type": "string", "format": "date" },
+        "until": { "type": "string", "format": "date", "description": "When the relationship ends or lapses, where it has an end" },
+        "contacts": {
+          "type": "array",
+          "description": "The people the business deals with there, as W3C ORG memberships: a party id and the role each holds. No contact detail is kept here.",
+          "items": {
+            "type": "object", "required": ["party"], "additionalProperties": false,
+            "properties": {
+              "party": { "type": "string", "description": "The party id of the person" },
+              "role": { "type": "string", "description": "The role they hold in that organization" },
+              "since": { "type": "string", "format": "date" }
+            }
+          }
+        },
+        "topics": { "type": "array", "items": { "type": "string" }, "description": "What this body decides, covers or sets standards for, in the words it uses" },
+        "agreement": { "type": "string", "description": "The contract id behind the relationship, where one is signed" },
+        "obligations": { "type": "array", "items": { "type": "string" }, "description": "The obligation ids this body's rules create for the business, which risk and compliance owns" },
+        "fee": {
+          "type": "object", "required": ["value", "currency"], "additionalProperties": false,
+          "description": "What membership or the relationship costs each period",
+          "properties": { "value": { "type": "number", "minimum": 0 }, "currency": { "type": "string", "pattern": "^[A-Z]{3}$" } }
+        },
+        "renews_on": { "type": "string", "format": "date", "description": "The next renewal date, which is the cheap moment to leave" }
+      },
+      "refs": [
+        { "field": "party", "to": "party" },
+        { "field": "contacts[].party", "to": "party" },
+        { "field": "agreement", "to": "contract" },
+        { "field": "obligations", "to": "obligation" }
+      ],
+      "need_now": { "discovery": 0.0, "validation": 0.1, "beachhead": 0.4, "scale": 0.7, "platform": 0.8 },
+      "why": "Once a business depends on bodies it does not control, it needs one place saying who each is, what each decides for it, what each costs and when each is next up for renewal"
+    },
+    {
+      "id": "advocacy-position",
+      "title": "Advocacy position",
+      "description": "One position the business takes on a rule or a public question: what it asks for, why, which bodies it would be put to, and whether asking crosses a lobbying registration or reporting line. Most businesses hold none, and a record saying the business does not lobby is a real answer.",
+      "folder": "relationships/advocacy",
+      "data": "transactional",
+      "lifecycle": "document",
+      "standard": "US Lobbying Disclosure Act LD-1 and LD-2 disclosure fields",
+      "required": ["issue", "position"],
+      "properties": {
+        "issue": { "type": "string", "minLength": 1, "description": "The rule or question at stake, in a short title" },
+        "issue_area": { "type": "string", "description": "The general issue area code the disclosure form uses, such as TAX or TRD" },
+        "position": { "type": "string", "minLength": 1, "description": "What the business asks for, in one sentence" },
+        "rationale": { "type": "string", "description": "Why it matters to this business, read against its own records" },
+        "bodies": { "type": "array", "items": { "type": "string" }, "description": "The partner ids of the chambers, agencies and bodies the position would be put to" },
+        "represented_by": { "type": "string", "description": "Who would speak for the business: a person id, or the party id of the firm engaged" },
+        "registration": { "enum": ["unknown", "not-required", "required", "registered"], "description": "Where the business stands against the registration threshold that applies" },
+        "threshold": {
+          "type": "object", "additionalProperties": false,
+          "description": "Where the threshold was read and when, because a threshold crossed unknowingly is the whole risk here",
+          "properties": { "source": { "type": "string" }, "read_on": { "type": "string", "format": "date" } }
+        },
+        "counsel_confirmed": { "type": "boolean", "description": "Whether counsel has confirmed the registration reading" },
+        "period": { "type": "string", "pattern": "^[0-9]{4}-Q[1-4]$", "description": "The quarter a report would cover" },
+        "spend": {
+          "type": "object", "required": ["value", "currency"], "additionalProperties": false,
+          "description": "What the business spent on the activity in the period, as a disclosure would state it",
+          "properties": { "value": { "type": "number", "minimum": 0 }, "currency": { "type": "string", "pattern": "^[A-Z]{3}$" } }
+        },
+        "risk": { "type": "string", "description": "The risk id this position is read against, which is where a political risk assessment lives" }
+      },
+      "refs": [
+        { "field": "bodies", "to": "partner" },
+        { "field": "risk", "to": "risk" }
+      ],
+      "decision_class": "public-commitment",
+      "need_now": { "discovery": 0.0, "validation": 0.0, "beachhead": 0.1, "scale": 0.2, "platform": 0.3 },
+      "why": "A business that wants a rule changed needs its position, the bodies it goes to and the registration line written down before anyone makes contact"
+    },
+    {
+      "id": "press-release",
+      "title": "Press release",
+      "description": "One announcement the business issues outside: the headline, the words, the quote, the records behind each claim, where it went and when. The text a person approves is the text that goes out, so issuing it is a commitment and not a draft.",
+      "folder": "relationships/press-releases",
+      "data": "transactional",
+      "lifecycle": "commitment",
+      "standard": "Schema.org NewsArticle",
+      "required": ["headline", "body"],
+      "properties": {
+        "headline": { "type": "string", "minLength": 1 },
+        "dateline": { "type": "string", "description": "The place and date it is issued from" },
+        "summary": { "type": "string", "description": "The opening line a reader sees first" },
+        "body": { "type": "string", "minLength": 1, "description": "The release as it is issued, word for word" },
+        "quotes": {
+          "type": "array",
+          "description": "The quotes in it, each in the words the person gave",
+          "items": {
+            "type": "object", "required": ["said_by", "text"], "additionalProperties": false,
+            "properties": {
+              "said_by": { "type": "string", "description": "The person id, or the party id of someone outside" },
+              "text": { "type": "string", "minLength": 1 }
+            }
+          }
+        },
+        "about": { "type": "array", "items": { "type": "string" }, "description": "The records that show the thing announced happened, each named by its route" },
+        "embargo_until": { "type": "string", "format": "date-time" },
+        "published_at": { "type": "string", "format": "date-time" },
+        "url": { "type": "string", "format": "uri", "description": "Where it sits on the business's own pages" },
+        "issued_to": { "type": "array", "items": { "type": "string" }, "description": "The partner ids of the outlets, journalists' publications and communities it went to" },
+        "publication": { "type": "string", "description": "The entry in the publications register, which marketing and sales writes once it is out" },
+        "approval": { "type": "string", "description": "The decision id in which a person approved this exact text" }
+      },
+      "refs": [
+        { "field": "issued_to", "to": "partner" },
+        { "field": "publication", "to": "publications" },
+        { "field": "approval", "to": "decision-record" }
+      ],
+      "decision_class": "public-commitment",
+      "need_now": { "discovery": 0.0, "validation": 0.0, "beachhead": 0.2, "scale": 0.4, "platform": 0.5 },
+      "why": "Once a business announces things, the approved words and where they went have to be the record, so a later version cannot quietly differ from the one a person approved"
+    },
+    {
+      "id": "board-meeting",
+      "title": "Board meeting",
+      "description": "One meeting of the board: when and where it was held, the notice given, who attended and whether a quorum was present, what was on the agenda, the motions and how they were voted, and the minutes once they are approved.",
+      "folder": "relationships/board-meetings",
+      "data": "transactional",
+      "lifecycle": "program",
+      "standard": "Model Business Corporation Act 8.20 to 8.24; Robert's Rules of Order",
+      "required": ["held_on"],
+      "properties": {
+        "board": { "type": "string", "description": "The board record this meeting belongs to" },
+        "kind": { "enum": ["regular", "special", "annual", "committee"], "description": "Which kind of meeting the bylaws make it" },
+        "held_on": { "type": "string", "format": "date" },
+        "place": { "type": "string", "description": "Where it was held, or that it was held by remote communication" },
+        "notice_sent": { "type": "string", "format": "date", "description": "When notice went out, which a special meeting must be able to show" },
+        "attendees": {
+          "type": "array",
+          "items": {
+            "type": "object", "required": ["person"], "additionalProperties": false,
+            "properties": {
+              "person": { "type": "string", "description": "A person id from the people record, or a party id for a director from outside" },
+              "role": { "enum": ["director", "observer", "officer", "guest"] },
+              "present": { "type": "boolean" }
+            }
+          }
+        },
+        "quorum": { "type": "boolean", "description": "Whether a quorum was present, without which nothing carried" },
+        "agenda": {
+          "type": "array",
+          "items": {
+            "type": "object", "required": ["id", "item"], "additionalProperties": false,
+            "properties": {
+              "id": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+              "item": { "type": "string", "minLength": 1 },
+              "presenter": { "type": "string" }
+            }
+          }
+        },
+        "motions": {
+          "type": "array",
+          "items": {
+            "type": "object", "required": ["id", "text"], "additionalProperties": false,
+            "properties": {
+              "id": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+              "text": { "type": "string", "minLength": 1 },
+              "moved_by": { "type": "string" },
+              "seconded_by": { "type": "string" },
+              "result": { "enum": ["carried", "failed", "withdrawn", "tabled"] },
+              "votes": {
+                "type": "object", "additionalProperties": false,
+                "properties": { "for": { "type": "integer", "minimum": 0 }, "against": { "type": "integer", "minimum": 0 }, "abstain": { "type": "integer", "minimum": 0 } }
+              }
+            }
+          }
+        },
+        "minutes": { "type": "string", "description": "The minutes as the board approved them" },
+        "materials": { "type": "array", "items": { "type": "string" }, "description": "The artifact ids of the pack the board was given" },
+        "decisions": { "type": "array", "items": { "type": "string" }, "description": "The decision ids this meeting settled or raised" }
+      },
+      "refs": [
+        { "field": "board", "to": "board" },
+        { "field": "materials", "to": "artifact" },
+        { "field": "decisions", "to": "decision-record" }
+      ],
+      "need_now": { "discovery": 0.0, "validation": 0.1, "beachhead": 0.3, "scale": 0.5, "platform": 0.6 },
+      "why": "Once a business has a board, each meeting's notice, quorum, motions and minutes are what later shows a matter the board reserved was actually decided by it"
+    },
+    {
+      "id": "contract",
+      "title": "Contract",
+      "description": "One signed agreement between the business and someone outside: a service contract, a supply agreement, an employment agreement, a licence, a loan or a partnership. Its terms are held one by one, so a covenant or a promise can be read, dated and handed to the function that must meet it.",
+      "folder": "relationships/contracts",
+      "data": "transactional",
+      "lifecycle": "commitment",
+      "standard": "UBL 2.3 Contract; OASIS LegalRuleML deontic statements",
+      "required": ["title", "counterparty", "contract_type"],
+      "properties": {
+        "title": { "type": "string", "minLength": 1 },
+        "counterparty": { "type": "string", "description": "The party id of the person or organization on the other side" },
+        "contract_type": {
+          "enum": ["service", "supply", "employment", "contractor", "licence", "lease", "loan", "nda", "partnership", "reseller", "other"],
+          "description": "What kind of agreement it is"
+        },
+        "our_role": { "enum": ["buyer", "seller", "employer", "borrower", "lender", "licensor", "licensee", "partner"], "description": "Which side of it the business is on" },
+        "signed_on": { "type": "string", "format": "date" },
+        "starts": { "type": "string", "format": "date" },
+        "ends": { "type": "string", "format": "date" },
+        "renewal": { "enum": ["none", "automatic", "on-notice"], "description": "How it continues past its end date" },
+        "notice_days": { "type": "integer", "minimum": 0, "description": "The days of notice needed to end it or stop a renewal" },
+        "amount": {
+          "type": "object", "required": ["value", "currency"], "additionalProperties": false,
+          "description": "What it is worth over its term",
+          "properties": { "value": { "type": "number" }, "currency": { "type": "string", "pattern": "^[A-Z]{3}$" } }
+        },
+        "terms": {
+          "type": "array",
+          "description": "The terms that bind someone, one per line: an obligation, a permission, a prohibition or a lender's covenant, with the figure it tests and when it is tested",
+          "items": {
+            "type": "object", "required": ["id", "kind", "text"], "additionalProperties": false,
+            "properties": {
+              "id": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+              "kind": { "enum": ["obligation", "permission", "prohibition", "covenant"] },
+              "text": { "type": "string", "minLength": 1 },
+              "on": { "enum": ["us", "them"], "description": "Which side the term binds" },
+              "owner": { "type": "string", "description": "The function or role that must meet it" },
+              "measured_by": { "type": "string", "description": "The route of the record the figure comes from, where the term tests one" },
+              "due": { "type": "string", "format": "date", "description": "When it is next tested or owed" }
+            }
+          }
+        },
+        "document": { "type": "string", "description": "The artifact id or path where the signed file sits; the file itself is kept outside this record" },
+        "governing_law": { "type": "string", "description": "The law it is governed by, and the forum where it names one" },
+        "obligations": { "type": "array", "items": { "type": "string" }, "description": "The obligation ids risk and compliance opened from its terms" }
+      },
+      "refs": [
+        { "field": "counterparty", "to": "party" },
+        { "field": "document", "to": "artifact" },
+        { "field": "obligations", "to": "obligation" }
+      ],
+      "decision_class": "legal-or-terms",
+      "need_now": { "discovery": 0.0, "validation": 0.5, "beachhead": 0.6, "scale": 0.8, "platform": 0.8 },
+      "why": "From the first customer, supplier or hire, a business is bound by terms it signed, and a contract nobody can read again is a promise nobody will keep"
+    },
+    {
+      "id": "legal-matter",
+      "title": "Legal matter",
+      "description": "One matter the business opens with outside counsel or carries itself: a dispute, a piece of litigation, a counselling question or a registration. It holds who is acting, what is at stake, what it is budgeted at and how it ended. Fees are spend register lines that name this matter.",
+      "folder": "relationships/matters",
+      "data": "transactional",
+      "lifecycle": "case",
+      "standard": "LEDES 1998B matter fields; UTBMS practice areas",
+      "required": ["name", "matter_type"],
+      "properties": {
+        "name": { "type": "string", "minLength": 1 },
+        "matter_type": {
+          "enum": ["litigation", "dispute", "counselling", "transaction", "regulatory", "employment", "ip-prosecution", "bankruptcy"],
+          "description": "The practice area it falls under, which decides the task codes counsel bills against"
+        },
+        "counsel": { "type": "string", "description": "The party id of the law firm acting, where one is engaged" },
+        "client_matter_id": { "type": "string", "description": "The matter id counsel bills under, so an invoice line can be matched to it" },
+        "counterparty": { "type": "string", "description": "The party id of the other side, where there is one" },
+        "forum": { "type": "string", "description": "The court, tribunal, agency or registry it sits before" },
+        "opened_on": { "type": "string", "format": "date" },
+        "closed_on": { "type": "string", "format": "date" },
+        "exposure": {
+          "type": "object", "required": ["value", "currency"], "additionalProperties": false,
+          "description": "What is at stake if it goes the wrong way",
+          "properties": { "value": { "type": "number", "minimum": 0 }, "currency": { "type": "string", "pattern": "^[A-Z]{3}$" } }
+        },
+        "budget": {
+          "type": "object", "required": ["value", "currency"], "additionalProperties": false,
+          "description": "The fee cap or budget a person approved",
+          "properties": { "value": { "type": "number", "minimum": 0 }, "currency": { "type": "string", "pattern": "^[A-Z]{3}$" } }
+        },
+        "risk": { "type": "string", "description": "The risk id it was opened against, where the register holds one" },
+        "hold": { "type": "string", "description": "Which records must be kept and from what date while the matter is open" },
+        "privileged": { "type": "boolean", "description": "Whether what it holds came from counsel, in which case it stays out of anything public" },
+        "outcome": { "type": "string", "description": "How it ended, and whether that matched what counsel predicted" }
+      },
+      "refs": [
+        { "field": "counsel", "to": "party" },
+        { "field": "counterparty", "to": "party" },
+        { "field": "risk", "to": "risk" }
+      ],
+      "decision_class": "legal-or-terms",
+      "need_now": { "discovery": 0.0, "validation": 0.0, "beachhead": 0.2, "scale": 0.4, "platform": 0.5 },
+      "why": "A dispute or a matter with counsel runs on dates, documents and fees, and a business that keeps them in email pays twice for the same work"
+    },
+    {
+      "id": "ip-asset",
+      "title": "Intellectual property asset",
+      "description": "One piece of intellectual property the business holds or claims: a patent, a trademark, a design, a copyright work, a trade secret or a domain name. It says where it is registered, who holds it on paper, who made it, what it protects and when the next renewal falls due.",
+      "folder": "relationships/ip",
+      "data": "master",
+      "lifecycle": "register",
+      "standard": "WIPO Standard ST.96 intellectual property data; WIPO ST.3 jurisdiction codes",
+      "required": ["title", "right_type"],
+      "properties": {
+        "title": { "type": "string", "minLength": 1, "description": "What the asset is: the mark, the invention, the work or the name" },
+        "right_type": {
+          "enum": ["patent", "utility-model", "trademark", "design", "copyright", "trade-secret", "domain-name"],
+          "description": "The kind of right claimed"
+        },
+        "jurisdiction": { "type": "string", "pattern": "^[A-Z]{2}$", "description": "The two letter office or country code it is filed in, such as US, EP or WO" },
+        "application_number": { "type": "string" },
+        "registration_number": { "type": "string" },
+        "filing_date": { "type": "string", "format": "date" },
+        "registration_date": { "type": "string", "format": "date" },
+        "expiry_date": { "type": "string", "format": "date", "description": "When the right itself ends" },
+        "renewal_due": { "type": "string", "format": "date", "description": "The next renewal, annuity or filing date, which is the one that lapses while nobody is looking" },
+        "classification": { "type": "array", "items": { "type": "string" }, "description": "The classes it is filed under, such as Nice classes for a mark or IPC symbols for a patent" },
+        "holder": { "type": "string", "description": "The party id of whoever holds it on paper, which is not always the business" },
+        "creators": { "type": "array", "items": { "type": "string" }, "description": "The person or party ids of the inventors, authors or designers" },
+        "assignment": { "type": "string", "description": "Where the assignment from each founder or contractor sits, or that none has been signed, which is the most expensive gap here" },
+        "products": { "type": "array", "items": { "type": "string" }, "description": "The product ids it protects" }
+      },
+      "refs": [
+        { "field": "holder", "to": "party" },
+        { "field": "products", "to": "product" }
+      ],
+      "need_now": { "discovery": 0.0, "validation": 0.1, "beachhead": 0.3, "scale": 0.5, "platform": 0.6 },
+      "why": "A business that ships a product owns names, code and written work, and the register is what shows who holds each on paper before anyone has a reason to argue"
+    }
+  ]
+}

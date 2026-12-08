@@ -1,0 +1,259 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "campaign.schema.json",
+  "title": "Campaign",
+  "description": "One promotion, launch, trade program or run of outreach: what it offers, who it goes to, which channels carry it, when it runs and what came back. A person activates it, because a campaign speaks in public and usually spends money. At <business>/marketing/campaigns/<id>.json (Schema.org Event (name, startDate, endDate, audience, offers); UTM parameters for attribution).",
+  "type": "object",
+  "required": [
+    "id",
+    "name",
+    "kind"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "venture": {
+      "type": "string",
+      "description": "The business this record belongs to"
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9-]+$"
+    },
+    "status": {
+      "enum": [
+        "proposed",
+        "active",
+        "on-hold",
+        "completed",
+        "cancelled"
+      ],
+      "description": "Where it stands in the program lifecycle; it starts proposed and moves only along that lifecycle's rows"
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1
+    },
+    "kind": {
+      "enum": [
+        "promotion",
+        "launch",
+        "content",
+        "outreach",
+        "advertising",
+        "event",
+        "trade-program"
+      ],
+      "description": "A trade program is a run of incentives aimed at resellers or partners rather than end buyers"
+    },
+    "goal": {
+      "type": "string",
+      "description": "The goal id it serves"
+    },
+    "audience": {
+      "type": "string",
+      "description": "The segment id it goes to"
+    },
+    "channels": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "The channel ids that carry it"
+    },
+    "offer": {
+      "type": "string",
+      "description": "What is promised, in the words a buyer will read"
+    },
+    "starts": {
+      "type": "string",
+      "format": "date"
+    },
+    "ends": {
+      "type": "string",
+      "format": "date"
+    },
+    "time_box": {
+      "type": "string",
+      "description": "The operations time box id that covers it, when a person opened one"
+    },
+    "utm": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "The UTM parameters every link in the campaign carries, so arrivals can be counted against it",
+      "properties": {
+        "source": {
+          "type": "string"
+        },
+        "medium": {
+          "type": "string"
+        },
+        "campaign": {
+          "type": "string"
+        },
+        "term": {
+          "type": "string"
+        },
+        "content": {
+          "type": "string"
+        }
+      }
+    },
+    "budget": {
+      "type": "object",
+      "required": [
+        "value",
+        "currency"
+      ],
+      "additionalProperties": false,
+      "description": "What it is allowed to cost; the spend itself is finance's register",
+      "properties": {
+        "value": {
+          "type": "number",
+          "minimum": 0
+        },
+        "currency": {
+          "type": "string",
+          "pattern": "^[A-Z]{3}$"
+        }
+      }
+    },
+    "result": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "What came back, each counted from records rather than estimated",
+      "properties": {
+        "reached": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "replies": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "opportunities": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "customers": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "counted_on": {
+          "type": "string",
+          "format": "date"
+        }
+      }
+    },
+    "updated": {
+      "type": "string",
+      "format": "date",
+      "description": "When it last changed"
+    }
+  },
+  "transitions": [
+    {
+      "field": "status",
+      "says": "Campaign follows the program lifecycle",
+      "default": "proposed",
+      "states": {
+        "proposed": {
+          "stage": "proposed"
+        },
+        "active": {
+          "stage": "open"
+        },
+        "on-hold": {
+          "stage": "open"
+        },
+        "completed": {
+          "stage": "done",
+          "absorbing": true
+        },
+        "cancelled": {
+          "stage": "gone",
+          "absorbing": true
+        }
+      },
+      "events": {
+        "create": {
+          "class": "act",
+          "by": "anyone",
+          "agent": "hold",
+          "why": "anyone writes {id} first as proposed"
+        },
+        "activate": {
+          "class": "act",
+          "by": "person",
+          "agent": "hold",
+          "why": "Only a person puts {id} in force."
+        },
+        "pause": {
+          "class": "act",
+          "by": "anyone",
+          "agent": "hold",
+          "why": "Anyone pauses {id}."
+        },
+        "resume": {
+          "class": "act",
+          "by": "person",
+          "agent": "hold",
+          "why": "Only a person resumes {id}."
+        },
+        "complete": {
+          "class": "act",
+          "by": "anyone",
+          "agent": "hold",
+          "why": "Anyone marks {id} completed."
+        },
+        "cancel": {
+          "class": "act",
+          "by": "person",
+          "agent": "hold",
+          "why": "Only a person cancels {id} once it is past a draft; anyone may drop a draft."
+        }
+      },
+      "moves": [
+        {
+          "from": "absent",
+          "on": "create",
+          "to": "proposed"
+        },
+        {
+          "from": "proposed",
+          "on": "activate",
+          "to": "active"
+        },
+        {
+          "from": "active",
+          "on": "pause",
+          "to": "on-hold"
+        },
+        {
+          "from": "on-hold",
+          "on": "resume",
+          "to": "active"
+        },
+        {
+          "from": "active",
+          "on": "complete",
+          "to": "completed"
+        },
+        {
+          "from": "proposed",
+          "on": "cancel",
+          "to": "cancelled"
+        },
+        {
+          "from": "active",
+          "on": "cancel",
+          "to": "cancelled"
+        },
+        {
+          "from": "on-hold",
+          "on": "cancel",
+          "to": "cancelled"
+        }
+      ]
+    }
+  ]
+}

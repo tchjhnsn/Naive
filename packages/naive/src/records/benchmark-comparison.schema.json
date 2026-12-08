@@ -1,0 +1,100 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "benchmark-comparison.schema.json",
+  "title": "Benchmark comparison",
+  "description": "One comparison of one of the business's measures with a peer figure, from public sources only: what the business reads, what the peer group reads, which peer group it is, and whether the two are comparable at all. It is appended once and dated, and a figure that is not comparable is marked so rather than adjusted into agreement. At <business>/capabilities/benchmarks/<id>.json (APQC Open Standards Benchmarking (measure, peer group and quartiles)).",
+  "type": "object",
+  "required": [
+    "id",
+    "measure",
+    "as_of",
+    "our_value"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "venture": {
+      "type": "string",
+      "description": "The business this record belongs to"
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9-]+$"
+    },
+    "measure": {
+      "type": "string",
+      "pattern": "^[a-z0-9-]+$",
+      "description": "The measure id compared"
+    },
+    "as_of": {
+      "type": "string",
+      "format": "date",
+      "description": "The day the peer figure was read"
+    },
+    "our_value": {
+      "type": "number",
+      "description": "The business's own reading at that date"
+    },
+    "unit": {
+      "type": "string",
+      "description": "The unit both sides are in; a comparison in two units is not a comparison"
+    },
+    "peer_group": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "industry": {
+          "type": "string",
+          "description": "The peer group's industry as a NAICS code"
+        },
+        "size": {
+          "type": "string",
+          "description": "The size band the peers sit in, such as under 10 people"
+        },
+        "region": {
+          "type": "string",
+          "description": "Where the peers are"
+        },
+        "description": {
+          "type": "string",
+          "description": "What counts as the same work, in a sentence"
+        }
+      }
+    },
+    "median": {
+      "type": "number",
+      "description": "The peer group's median"
+    },
+    "top_quartile": {
+      "type": "number"
+    },
+    "bottom_quartile": {
+      "type": "number"
+    },
+    "our_position": {
+      "enum": [
+        "bottom-quartile",
+        "below-median",
+        "above-median",
+        "top-quartile",
+        "unknown"
+      ]
+    },
+    "comparable": {
+      "type": "boolean",
+      "description": "False when the definitions, the window or the size of the business make the two figures incomparable"
+    },
+    "source": {
+      "type": "string",
+      "description": "The reference id of the public source the peer figure was read from"
+    },
+    "note": {
+      "type": "string",
+      "description": "What the gap would be worth in hours or money a month, and what closing it would take"
+    },
+    "updated": {
+      "type": "string",
+      "format": "date",
+      "description": "When it last changed"
+    }
+  }
+}

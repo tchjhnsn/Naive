@@ -1,0 +1,295 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "board-meeting.schema.json",
+  "title": "Board meeting",
+  "description": "One meeting of the board: when and where it was held, the notice given, who attended and whether a quorum was present, what was on the agenda, the motions and how they were voted, and the minutes once they are approved. At <business>/relationships/board-meetings/<id>.json (Model Business Corporation Act 8.20 to 8.24; Robert's Rules of Order).",
+  "type": "object",
+  "required": [
+    "id",
+    "held_on"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "venture": {
+      "type": "string",
+      "description": "The business this record belongs to"
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9-]+$"
+    },
+    "status": {
+      "enum": [
+        "proposed",
+        "active",
+        "on-hold",
+        "completed",
+        "cancelled"
+      ],
+      "description": "Where it stands in the program lifecycle; it starts proposed and moves only along that lifecycle's rows"
+    },
+    "board": {
+      "type": "string",
+      "description": "The board record this meeting belongs to"
+    },
+    "kind": {
+      "enum": [
+        "regular",
+        "special",
+        "annual",
+        "committee"
+      ],
+      "description": "Which kind of meeting the bylaws make it"
+    },
+    "held_on": {
+      "type": "string",
+      "format": "date"
+    },
+    "place": {
+      "type": "string",
+      "description": "Where it was held, or that it was held by remote communication"
+    },
+    "notice_sent": {
+      "type": "string",
+      "format": "date",
+      "description": "When notice went out, which a special meeting must be able to show"
+    },
+    "attendees": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "person"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "person": {
+            "type": "string",
+            "description": "A person id from the people record, or a party id for a director from outside"
+          },
+          "role": {
+            "enum": [
+              "director",
+              "observer",
+              "officer",
+              "guest"
+            ]
+          },
+          "present": {
+            "type": "boolean"
+          }
+        }
+      }
+    },
+    "quorum": {
+      "type": "boolean",
+      "description": "Whether a quorum was present, without which nothing carried"
+    },
+    "agenda": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "item"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9-]+$"
+          },
+          "item": {
+            "type": "string",
+            "minLength": 1
+          },
+          "presenter": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "motions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "text"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9-]+$"
+          },
+          "text": {
+            "type": "string",
+            "minLength": 1
+          },
+          "moved_by": {
+            "type": "string"
+          },
+          "seconded_by": {
+            "type": "string"
+          },
+          "result": {
+            "enum": [
+              "carried",
+              "failed",
+              "withdrawn",
+              "tabled"
+            ]
+          },
+          "votes": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "for": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "against": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "abstain": {
+                "type": "integer",
+                "minimum": 0
+              }
+            }
+          }
+        }
+      }
+    },
+    "minutes": {
+      "type": "string",
+      "description": "The minutes as the board approved them"
+    },
+    "materials": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "The artifact ids of the pack the board was given"
+    },
+    "decisions": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "The decision ids this meeting settled or raised"
+    },
+    "updated": {
+      "type": "string",
+      "format": "date",
+      "description": "When it last changed"
+    }
+  },
+  "transitions": [
+    {
+      "field": "status",
+      "says": "Board meeting follows the program lifecycle",
+      "default": "proposed",
+      "states": {
+        "proposed": {
+          "stage": "proposed"
+        },
+        "active": {
+          "stage": "open"
+        },
+        "on-hold": {
+          "stage": "open"
+        },
+        "completed": {
+          "stage": "done",
+          "absorbing": true
+        },
+        "cancelled": {
+          "stage": "gone",
+          "absorbing": true
+        }
+      },
+      "events": {
+        "create": {
+          "class": "act",
+          "by": "anyone",
+          "agent": "hold",
+          "why": "anyone writes {id} first as proposed"
+        },
+        "activate": {
+          "class": "act",
+          "by": "person",
+          "agent": "hold",
+          "why": "Only a person puts {id} in force."
+        },
+        "pause": {
+          "class": "act",
+          "by": "anyone",
+          "agent": "hold",
+          "why": "Anyone pauses {id}."
+        },
+        "resume": {
+          "class": "act",
+          "by": "person",
+          "agent": "hold",
+          "why": "Only a person resumes {id}."
+        },
+        "complete": {
+          "class": "act",
+          "by": "anyone",
+          "agent": "hold",
+          "why": "Anyone marks {id} completed."
+        },
+        "cancel": {
+          "class": "act",
+          "by": "person",
+          "agent": "hold",
+          "why": "Only a person cancels {id} once it is past a draft; anyone may drop a draft."
+        }
+      },
+      "moves": [
+        {
+          "from": "absent",
+          "on": "create",
+          "to": "proposed"
+        },
+        {
+          "from": "proposed",
+          "on": "activate",
+          "to": "active"
+        },
+        {
+          "from": "active",
+          "on": "pause",
+          "to": "on-hold"
+        },
+        {
+          "from": "on-hold",
+          "on": "resume",
+          "to": "active"
+        },
+        {
+          "from": "active",
+          "on": "complete",
+          "to": "completed"
+        },
+        {
+          "from": "proposed",
+          "on": "cancel",
+          "to": "cancelled"
+        },
+        {
+          "from": "active",
+          "on": "cancel",
+          "to": "cancelled"
+        },
+        {
+          "from": "on-hold",
+          "on": "cancel",
+          "to": "cancelled"
+        }
+      ]
+    }
+  ]
+}

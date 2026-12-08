@@ -1,0 +1,187 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "service.schema.json",
+  "title": "IT service",
+  "description": "One service the business must keep running, for its own people or for its customers: what it does, who depends on it, the hours it is kept up and the systems it runs on. The set of them is the service catalog. At <business>/it/services/<id>.json (ISO/IEC 20000-1:2018 8.2.4 service catalogue management).",
+  "type": "object",
+  "required": [
+    "id",
+    "name",
+    "description"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "venture": {
+      "type": "string",
+      "description": "The business this record belongs to"
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9-]+$"
+    },
+    "status": {
+      "enum": [
+        "proposed",
+        "active",
+        "retired"
+      ],
+      "description": "Where it stands in the register lifecycle; it starts proposed and moves only along that lifecycle's rows"
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1
+    },
+    "description": {
+      "type": "string",
+      "minLength": 1,
+      "description": "What the service does for the people who use it, in plain words"
+    },
+    "kind": {
+      "enum": [
+        "customer-facing",
+        "internal",
+        "supporting"
+      ],
+      "description": "Whether customers use it, the business's own people use it, or it holds another service up"
+    },
+    "users": {
+      "type": "string",
+      "description": "Who depends on it: the founder, a function, an agent role, a kind of customer"
+    },
+    "owner": {
+      "type": "string",
+      "description": "The person or role who answers for it"
+    },
+    "supplier": {
+      "type": "string",
+      "description": "The supplier id, when the service is bought from outside rather than run by the business"
+    },
+    "connections": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "The connection ids of the outside systems it runs on"
+    },
+    "configuration_items": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "The configuration item ids it is made of"
+    },
+    "operating_schedule": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "The hours the service is kept up and watched, which is not a promise to a customer: a service level target is the service delivery function's own record",
+      "properties": {
+        "days": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "monday",
+              "tuesday",
+              "wednesday",
+              "thursday",
+              "friday",
+              "saturday",
+              "sunday"
+            ]
+          }
+        },
+        "from": {
+          "type": "string",
+          "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$"
+        },
+        "to": {
+          "type": "string",
+          "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$"
+        },
+        "timezone": {
+          "type": "string",
+          "description": "The IANA time zone the hours are read in, such as America/Chicago"
+        },
+        "note": {
+          "type": "string",
+          "description": "What happens outside those hours"
+        }
+      }
+    },
+    "support": {
+      "type": "string",
+      "description": "How a person gets help with it and where a request for it goes"
+    },
+    "updated": {
+      "type": "string",
+      "format": "date",
+      "description": "When it last changed"
+    }
+  },
+  "transitions": [
+    {
+      "field": "status",
+      "says": "IT service follows the register lifecycle",
+      "default": "proposed",
+      "states": {
+        "proposed": {
+          "stage": "proposed"
+        },
+        "active": {
+          "stage": "done"
+        },
+        "retired": {
+          "stage": "gone",
+          "absorbing": true
+        }
+      },
+      "events": {
+        "create": {
+          "class": "act",
+          "by": "anyone",
+          "agent": "hold",
+          "why": "anyone writes {id} first as proposed"
+        },
+        "activate": {
+          "class": "act",
+          "by": "person",
+          "agent": "hold",
+          "why": "Only a person puts {id} in force."
+        },
+        "retire": {
+          "class": "act",
+          "by": "person",
+          "agent": "hold",
+          "why": "Only a person retires {id}, because retiring takes it out of force."
+        },
+        "retire-proposed": {
+          "class": "act",
+          "by": "anyone",
+          "agent": "hold",
+          "why": "Only a person retires {id}, because retiring takes it out of force."
+        }
+      },
+      "moves": [
+        {
+          "from": "absent",
+          "on": "create",
+          "to": "proposed"
+        },
+        {
+          "from": "proposed",
+          "on": "activate",
+          "to": "active"
+        },
+        {
+          "from": "active",
+          "on": "retire",
+          "to": "retired"
+        },
+        {
+          "from": "proposed",
+          "on": "retire-proposed",
+          "to": "retired"
+        }
+      ]
+    }
+  ]
+}

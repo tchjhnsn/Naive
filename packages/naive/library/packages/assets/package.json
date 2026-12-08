@@ -16,11 +16,25 @@
   "layer": "operations",
   "records": [
     "fixed-asset",
-    "lease"
+    "lease",
+    "work-order",
+    "maintenance-plan",
+    "permit",
+    "hazardous-substance",
+    "waste-manifest",
+    "access-grant",
+    "property-option"
   ],
   "schemas": [
     "packages/naive/src/records/fixed-asset.schema.json",
-    "packages/naive/src/records/lease.schema.json"
+    "packages/naive/src/records/lease.schema.json",
+    "packages/naive/src/records/work-order.schema.json",
+    "packages/naive/src/records/maintenance-plan.schema.json",
+    "packages/naive/src/records/permit.schema.json",
+    "packages/naive/src/records/hazardous-substance.schema.json",
+    "packages/naive/src/records/waste-manifest.schema.json",
+    "packages/naive/src/records/access-grant.schema.json",
+    "packages/naive/src/records/property-option.schema.json"
   ],
   "templates": [],
   "checks": [],

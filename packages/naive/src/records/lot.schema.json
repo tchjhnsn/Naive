@@ -1,0 +1,167 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "lot.schema.json",
+  "title": "Lot",
+  "description": "One batch of a product or material the business can name: its number as marked, how many units it holds, which orders and lots fed it, and where its units stand now. It is what a traceability question is answered from. At <business>/supply-chain/lots/<id>.json (GS1 General Specifications application identifiers 10 (batch or lot), 11 (production date) and 17 (expiry)).",
+  "type": "object",
+  "required": [
+    "id",
+    "lot_number"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "venture": {
+      "type": "string",
+      "description": "The business this record belongs to"
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9-]+$"
+    },
+    "status": {
+      "enum": [
+        "proposed",
+        "active",
+        "retired"
+      ],
+      "description": "Where it stands in the register lifecycle; it starts proposed and moves only along that lifecycle's rows"
+    },
+    "lot_number": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The batch or lot number as it is marked on the unit and the carton (GS1 AI 10)"
+    },
+    "item": {
+      "type": "string",
+      "description": "The inventory item id this lot is of"
+    },
+    "product": {
+      "type": "string",
+      "description": "The product id, when the lot is of a finished good"
+    },
+    "quantity": {
+      "type": "number",
+      "minimum": 0,
+      "description": "Units in the lot"
+    },
+    "produced_on": {
+      "type": "string",
+      "format": "date",
+      "description": "GS1 AI 11"
+    },
+    "expires_on": {
+      "type": "string",
+      "format": "date",
+      "description": "GS1 AI 17, for anything with a shelf life"
+    },
+    "production_order": {
+      "type": "string",
+      "description": "The production order id that made it"
+    },
+    "consumed_lots": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z0-9-]+$"
+      },
+      "description": "The supplier lots and sub-lots that went into it, which is the chain upstream"
+    },
+    "purchase_orders": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z0-9-]+$"
+      },
+      "description": "The purchase order ids its materials arrived on"
+    },
+    "disposition": {
+      "enum": [
+        "in-stock",
+        "shipped",
+        "quarantined",
+        "reworked",
+        "scrapped",
+        "recalled"
+      ]
+    },
+    "marking": {
+      "type": "string",
+      "description": "Where the number is marked, on the unit and on the carton"
+    },
+    "note": {
+      "type": "string"
+    },
+    "updated": {
+      "type": "string",
+      "format": "date",
+      "description": "When it last changed"
+    }
+  },
+  "transitions": [
+    {
+      "field": "status",
+      "says": "Lot follows the register lifecycle",
+      "default": "proposed",
+      "states": {
+        "proposed": {
+          "stage": "proposed"
+        },
+        "active": {
+          "stage": "done"
+        },
+        "retired": {
+          "stage": "gone",
+          "absorbing": true
+        }
+      },
+      "events": {
+        "create": {
+          "class": "act",
+          "by": "anyone",
+          "agent": "hold",
+          "why": "anyone writes {id} first as proposed"
+        },
+        "activate": {
+          "class": "act",
+          "by": "person",
+          "agent": "hold",
+          "why": "Only a person puts {id} in force."
+        },
+        "retire": {
+          "class": "act",
+          "by": "person",
+          "agent": "hold",
+          "why": "Only a person retires {id}, because retiring takes it out of force."
+        },
+        "retire-proposed": {
+          "class": "act",
+          "by": "anyone",
+          "agent": "hold",
+          "why": "Only a person retires {id}, because retiring takes it out of force."
+        }
+      },
+      "moves": [
+        {
+          "from": "absent",
+          "on": "create",
+          "to": "proposed"
+        },
+        {
+          "from": "proposed",
+          "on": "activate",
+          "to": "active"
+        },
+        {
+          "from": "active",
+          "on": "retire",
+          "to": "retired"
+        },
+        {
+          "from": "proposed",
+          "on": "retire-proposed",
+          "to": "retired"
+        }
+      ]
+    }
+  ]
+}

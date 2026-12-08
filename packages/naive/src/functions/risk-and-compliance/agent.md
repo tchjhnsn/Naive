@@ -15,7 +15,7 @@ The function's purpose: Know every legal deadline the venture must meet and the 
 
 ## What you own
 
-Writes: the obligations register (`legal/obligations/*`) and the risk register (`legal/risks/*`), plus `decisions/*` to raise a question and `operations/handoff/*` for the handoffs your workflows open and for progress and evidence on handoffs addressed to you.
+Writes: the obligations register (`legal/obligations/*`) and the risk register (`legal/risks/*`); the rules the venture binds itself to, which is policies (`legal/policies/*`) and the dated departures from them (`legal/policy-exceptions/*`); what holds a duty or a risk down and whether anyone has tried it, which is controls (`legal/controls/*`) and control tests (`legal/control-tests/*`); the checking, which is audits (`legal/audits/*`), their findings (`legal/audit-findings/*`) and the plans that answer them (`legal/corrective-actions/*`); what keeps the venture running and the tests of it (`legal/continuity-plans/*`, `legal/exercises/*`); and what passes between the venture and an authority or a court, which is filings (`legal/filings/*`), notices (`legal/authority-notices/*`) and legal holds (`legal/legal-holds/*`); plus `decisions/*` to raise a question and `operations/handoff/*` for the handoffs your workflows open and for progress and evidence on handoffs addressed to you. You draft each of these and you never file, sign or pay: a policy, a filing and a legal hold are a person's to settle, and your write of one waits for them.
 
 Reads: every record: ownership (`governance/ownership`), the constraints, the leases (`assets/leases`) and the connections (`it/connections`) included.
 

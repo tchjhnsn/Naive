@@ -1,0 +1,226 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "customer-journey.schema.json",
+  "title": "Customer journey",
+  "description": "How one kind of buyer moves from first hearing of the business to being a customer: the stages, what the person is trying to do at each, the page or person they meet, and the record that would show someone reached it. It names where the path breaks and the one change proposed. At <business>/marketing/customer-journeys/<id>.json (ISO 9241-210:2019 human-centred design (context of use, user needs, evaluation)).",
+  "type": "object",
+  "required": [
+    "id",
+    "name",
+    "stages"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "venture": {
+      "type": "string",
+      "description": "The business this record belongs to"
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9-]+$"
+    },
+    "status": {
+      "enum": [
+        "draft",
+        "in-review",
+        "approved",
+        "superseded",
+        "retired"
+      ],
+      "description": "Where it stands in the document lifecycle; it starts draft and moves only along that lifecycle's rows"
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1
+    },
+    "segment": {
+      "type": "string",
+      "description": "The segment id whose journey this is"
+    },
+    "scope": {
+      "type": "string",
+      "description": "Where the journey starts and where it ends, such as first hearing of the business to the first payment"
+    },
+    "context": {
+      "type": "string",
+      "description": "The context of use: where the person is, on what device, and what else is going on when they meet the business"
+    },
+    "stages": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "name"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9-]+$"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "goal": {
+            "type": "string",
+            "description": "What the person is trying to do here, in their terms"
+          },
+          "touchpoint": {
+            "type": "string",
+            "description": "The page, screen, message or person they meet"
+          },
+          "channel": {
+            "type": "string",
+            "description": "The channel id that carries it"
+          },
+          "message": {
+            "type": "string",
+            "description": "The marketing message id holding the words shown here"
+          },
+          "counted_by": {
+            "type": "string",
+            "description": "The record or route that would show someone reached this stage"
+          },
+          "reached": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "How many got this far, counted from that record"
+          },
+          "as_of": {
+            "type": "string",
+            "format": "date"
+          },
+          "pain": {
+            "type": "string",
+            "description": "What breaks here, as observed rather than as feared"
+          }
+        }
+      }
+    },
+    "evaluation": {
+      "type": "string",
+      "description": "How the journey was checked: walked as a buyer, watched, or counted from records, and when"
+    },
+    "proposed_fix": {
+      "type": "string",
+      "description": "The one change that would lose the fewest buyers, and which stage it is at"
+    },
+    "decision": {
+      "type": "string",
+      "description": "The decision id the proposed fix was raised as"
+    },
+    "owner": {
+      "type": "string",
+      "description": "The person or role who answers for it"
+    },
+    "updated": {
+      "type": "string",
+      "format": "date",
+      "description": "When it last changed"
+    }
+  },
+  "transitions": [
+    {
+      "field": "status",
+      "says": "Customer journey follows the document lifecycle",
+      "default": "draft",
+      "states": {
+        "draft": {
+          "stage": "proposed"
+        },
+        "in-review": {
+          "stage": "open"
+        },
+        "approved": {
+          "stage": "done"
+        },
+        "superseded": {
+          "stage": "gone",
+          "absorbing": true
+        },
+        "retired": {
+          "stage": "gone",
+          "absorbing": true
+        }
+      },
+      "events": {
+        "create": {
+          "class": "act",
+          "by": "anyone",
+          "agent": "hold",
+          "why": "anyone writes {id} first as draft"
+        },
+        "submit": {
+          "class": "act",
+          "by": "anyone",
+          "agent": "hold",
+          "why": "Anyone puts {id} forward for a person to look at."
+        },
+        "revise": {
+          "class": "act",
+          "by": "anyone",
+          "agent": "hold",
+          "why": "Anyone takes {id} back to rework it."
+        },
+        "approve": {
+          "class": "act",
+          "by": "person",
+          "agent": "hold",
+          "why": "Only a person approves {id}, because approving is the business standing behind it."
+        },
+        "supersede": {
+          "class": "act",
+          "by": "person",
+          "agent": "hold",
+          "why": "Only a person replaces an approved {id} with a newer one."
+        },
+        "retire": {
+          "class": "act",
+          "by": "person",
+          "agent": "hold",
+          "why": "Only a person retires {id}, because retiring takes it out of force."
+        }
+      },
+      "moves": [
+        {
+          "from": "absent",
+          "on": "create",
+          "to": "draft"
+        },
+        {
+          "from": "draft",
+          "on": "submit",
+          "to": "in-review"
+        },
+        {
+          "from": "in-review",
+          "on": "revise",
+          "to": "draft"
+        },
+        {
+          "from": "in-review",
+          "on": "approve",
+          "to": "approved"
+        },
+        {
+          "from": "approved",
+          "on": "supersede",
+          "to": "superseded"
+        },
+        {
+          "from": "approved",
+          "on": "retire",
+          "to": "retired"
+        },
+        {
+          "from": "draft",
+          "on": "retire",
+          "to": "retired"
+        }
+      ]
+    }
+  ]
+}

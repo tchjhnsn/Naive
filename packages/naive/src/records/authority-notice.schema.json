@@ -1,0 +1,225 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "authority-notice.schema.json",
+  "title": "Authority notice",
+  "description": "One letter from a tax authority, regulator, registry or court, with its own reference, what it is about, the clock on it and the answer the business sent back. Only a person answers an authority. At <business>/legal/authority-notices/<id>.json (Standard Business Reporting; ISO 37301:2021 clause 9.1.2).",
+  "type": "object",
+  "required": [
+    "id",
+    "authority",
+    "received_on",
+    "kind",
+    "subject"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "venture": {
+      "type": "string",
+      "description": "The business this record belongs to"
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9-]+$"
+    },
+    "status": {
+      "enum": [
+        "open",
+        "in-progress",
+        "resolved",
+        "closed",
+        "withdrawn"
+      ],
+      "description": "Where it stands in the case lifecycle; it starts open and moves only along that lifecycle's rows"
+    },
+    "authority": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Who sent it, by name"
+    },
+    "received_on": {
+      "type": "string",
+      "format": "date"
+    },
+    "reference": {
+      "type": "string",
+      "description": "The authority's own notice or case number, so later letters match to this one"
+    },
+    "kind": {
+      "enum": [
+        "assessment",
+        "penalty",
+        "information-request",
+        "audit-notice",
+        "deficiency",
+        "licence",
+        "ruling",
+        "other"
+      ]
+    },
+    "subject": {
+      "type": "string",
+      "minLength": 1,
+      "description": "What it is about, in a sentence"
+    },
+    "filing": {
+      "type": "string",
+      "pattern": "^[a-z0-9-]+$",
+      "description": "The filing id it concerns, when it answers one"
+    },
+    "obligation": {
+      "type": "string",
+      "pattern": "^[a-z0-9-]+$",
+      "description": "The obligation id it concerns"
+    },
+    "amount": {
+      "type": "object",
+      "required": [
+        "value",
+        "currency"
+      ],
+      "additionalProperties": false,
+      "description": "What it demands or refunds",
+      "properties": {
+        "value": {
+          "type": "number"
+        },
+        "currency": {
+          "type": "string",
+          "pattern": "^[A-Z]{3}$"
+        }
+      }
+    },
+    "respond_by": {
+      "type": "string",
+      "format": "date",
+      "description": "The date the answer is due. This is the whole reason the notice is a record and not a file"
+    },
+    "responded_on": {
+      "type": "string",
+      "format": "date"
+    },
+    "response": {
+      "type": "string",
+      "description": "What the business sent back, in a sentence, with the record that answers it"
+    },
+    "responded_by": {
+      "type": "string",
+      "description": "The person who answered, by people record id. The agent prepares the draft and sends nothing"
+    },
+    "decision": {
+      "type": "string",
+      "description": "The decision record id the person settled the answer with"
+    },
+    "risk": {
+      "type": "string",
+      "pattern": "^[a-z0-9-]+$",
+      "description": "The risk id it raises or proves"
+    },
+    "updated": {
+      "type": "string",
+      "format": "date",
+      "description": "When it last changed"
+    }
+  },
+  "transitions": [
+    {
+      "field": "status",
+      "says": "Authority notice follows the case lifecycle",
+      "default": "open",
+      "states": {
+        "open": {
+          "stage": "open"
+        },
+        "in-progress": {
+          "stage": "open"
+        },
+        "resolved": {
+          "stage": "done"
+        },
+        "closed": {
+          "stage": "done",
+          "absorbing": true
+        },
+        "withdrawn": {
+          "stage": "gone",
+          "absorbing": true
+        }
+      },
+      "events": {
+        "create": {
+          "class": "act",
+          "by": "anyone",
+          "agent": "hold",
+          "why": "anyone writes {id} first as open"
+        },
+        "start": {
+          "class": "act",
+          "by": "anyone",
+          "agent": "hold",
+          "why": "Anyone starts work on {id}."
+        },
+        "resolve": {
+          "class": "act",
+          "by": "anyone",
+          "agent": "hold",
+          "why": "Anyone marks {id} resolved once the work is done."
+        },
+        "reopen": {
+          "class": "act",
+          "by": "anyone",
+          "agent": "hold",
+          "why": "Anyone reopens {id} when the resolution did not hold."
+        },
+        "close": {
+          "class": "act",
+          "by": "person",
+          "agent": "hold",
+          "why": "Only a person closes {id}, confirming the resolution."
+        },
+        "withdraw": {
+          "class": "act",
+          "by": "person",
+          "agent": "hold",
+          "why": "Only a person withdraws {id}."
+        }
+      },
+      "moves": [
+        {
+          "from": "absent",
+          "on": "create",
+          "to": "open"
+        },
+        {
+          "from": "open",
+          "on": "start",
+          "to": "in-progress"
+        },
+        {
+          "from": "in-progress",
+          "on": "resolve",
+          "to": "resolved"
+        },
+        {
+          "from": "resolved",
+          "on": "reopen",
+          "to": "in-progress"
+        },
+        {
+          "from": "resolved",
+          "on": "close",
+          "to": "closed"
+        },
+        {
+          "from": "open",
+          "on": "withdraw",
+          "to": "withdrawn"
+        },
+        {
+          "from": "in-progress",
+          "on": "withdraw",
+          "to": "withdrawn"
+        }
+      ]
+    }
+  ]
+}

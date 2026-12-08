@@ -61,11 +61,11 @@ The trap is declaring victory at the first good week. The second reading is the 
 
 ## Records
 
-Read: `capabilities/processes`, `capabilities/postmortems`, `operations/handoff`, `evidence`, `people/team-plan`, `foundation/goals`, `legal/risks`, `customers`, `finance/budget`, `it/connections`.
+Read: `capabilities/processes`, `capabilities/postmortems`, `capabilities/stakeholders`, `capabilities/projects`, `capabilities/measures`, `operations/handoff`, `evidence`, `people/team-plan`, `foundation/goals`, `legal/risks`, `customers`, `finance/budget`, `it/connections`.
 
-Write: `capabilities/processes/[id]` for the new steps, the adoption measures and the accountable owner, `capabilities/postmortems/[id]` for the lessons of a change that failed, `operations/handoff/[id]` for the plan, the communications draft and the evidence, and `decisions/*` for the commitment and every order.
+Write: `capabilities/processes/[id]` for the new steps, the adoption measures and the accountable owner, `capabilities/stakeholders/[id]` for each person or group the change affects, `capabilities/projects/[id]` for a change with a start, an end and a budget, `capabilities/measures/[id]` and `capabilities/measure-readings/[id]` for the adoption measures and their readings, `capabilities/postmortems/[id]` for the lessons of a change that failed, `operations/handoff/[id]` for the plan, the communications draft and the evidence, and `decisions/*` for the commitment and every order.
 
-A change record, a stakeholder register, a training record and a communication log are not built: the plan and its stakeholder list are evidence on the handoff, and the commitment is a decision.
+The stakeholder list is a register now, not evidence on a handoff: one record each at `capabilities/stakeholders/[id]`, with what they stand to gain or lose, how much they can influence it, where they stand today, what they must know and be able to do, and who is talking to them. A change that runs to a date and a budget is a project at `capabilities/projects/[id]`, whose milestones say where it stands and whose benefits name the measures it is meant to move. Who was trained on what belongs to the human capital function's training record, and the communication log to the marketing and sales function's interaction record. The commitment is still a decision.
 
 ## Standards
 

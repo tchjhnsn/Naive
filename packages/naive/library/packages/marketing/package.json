@@ -55,7 +55,13 @@
     "packages/naive/src/records/marketing-brand.schema.json",
     "packages/naive/src/records/public-assets.schema.json",
     "packages/naive/src/records/marketing-design-system.schema.json",
-    "packages/naive/src/records/publish-terms.schema.json"
+    "packages/naive/src/records/publish-terms.schema.json",
+    "packages/naive/src/records/campaign.schema.json",
+    "packages/naive/src/records/marketing-plan.schema.json",
+    "packages/naive/src/records/channel.schema.json",
+    "packages/naive/src/records/segment.schema.json",
+    "packages/naive/src/records/market-study.schema.json",
+    "packages/naive/src/records/customer-journey.schema.json"
   ],
   "templates": [],
   "checks": [
@@ -67,5 +73,14 @@
     "id": "marketing-function",
     "path": "packages/naive/library/packages/marketing/skill/SKILL.md"
   },
-  "use_model": []
+  "use_model": [],
+  "records": [
+    "campaign",
+    "marketing-plan",
+    "channel",
+    "segment",
+    "market-study",
+    "customer-journey"
+  ],
+  "layer": "operations"
 }

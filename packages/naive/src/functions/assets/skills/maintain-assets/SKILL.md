@@ -51,11 +51,11 @@ Anything that is not safe for an untrained person (mains electrical work, lithiu
 
 ## Records
 
-Read: `venture`, `assets/register`, `assets/leases`, `finance/budget`, `finance/spend`, `people`, `supply-chain/suppliers`, `decisions`.
+Read: `venture`, `assets/register`, `assets/leases`, `assets/plans`, `assets/work-orders`, `finance/budget`, `finance/spend`, `people`, `supply-chain/suppliers`, `decisions`.
 
-Write: `assets/register/[id]` (status, custodian, cost, warranty end, useful life, and the next due date and job history in its note), `decisions/[id]`, and `operations/handoff/[id]` for the work plans, job records and evidence.
+Write: `assets/plans/[id]` for the approach per class of asset with the reason for it, the targets the founder set with the figure the records give today, and the purchases the plan implies; `assets/work-orders/[id]` for every job, preventive or corrective, carrying the failure mode and cause, who did it, the hours, the days out of use, the parts fitted and the next due date; `assets/register/[id]` (status, custodian, cost, warranty end and useful life); `decisions/[id]`; and `operations/handoff/[id]` for evidence.
 
-Not built: Naive has no record for a maintenance policy, a work order, a job history, a service contract or a maintenance target. Each lives on the handoff as evidence and, for anything the founder must settle, in the decision; the asset record carries the next due date and a short history in its note, which is what the schema allows.
+An item's history is read from its work orders rather than from its note, so a repeat failure, a cost per item per year and a days-out-of-use figure are counted and not recalled. A service contract is the external relationships function's contract record, so what a supplier promised against what it delivered is a report you draw from the work orders and hand to that function before the contract renews.
 
 ## Standards
 

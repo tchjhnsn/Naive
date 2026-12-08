@@ -1,0 +1,164 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "tax-registration.schema.json",
+  "title": "Tax registration",
+  "description": "One tax the business is registered for in one place: the scheme, the authority, the identifier it files under, how often it files and when the next one is due. The long-term duty it creates belongs in the obligation it points at, and each return filed against it is a filing the risk and compliance function owns. At <business>/finance/tax-registrations/<id>.json (UBL 2.3 PartyTaxScheme (CompanyID, TaxScheme, RegistrationName, ExemptionReason)).",
+  "type": "object",
+  "required": [
+    "id",
+    "tax_scheme",
+    "jurisdiction"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "venture": {
+      "type": "string",
+      "description": "The business this record belongs to"
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9-]+$"
+    },
+    "status": {
+      "enum": [
+        "proposed",
+        "active",
+        "retired"
+      ],
+      "description": "Where it stands in the register lifecycle; it starts proposed and moves only along that lifecycle's rows"
+    },
+    "tax_scheme": {
+      "enum": [
+        "vat",
+        "gst",
+        "sales-and-use",
+        "corporate-income",
+        "payroll",
+        "excise",
+        "customs-duty",
+        "property",
+        "other"
+      ]
+    },
+    "scheme_name": {
+      "type": "string",
+      "description": "What the authority calls it, such as Texas sales and use tax"
+    },
+    "jurisdiction": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The country or subdivision it applies in, by its code where there is one"
+    },
+    "authority": {
+      "type": "string",
+      "description": "The party id of the tax authority"
+    },
+    "company_id": {
+      "type": "string",
+      "description": "The public registration number the business files under, such as a VAT number or an employer identification number"
+    },
+    "registered_on": {
+      "type": "string",
+      "format": "date"
+    },
+    "filing_frequency": {
+      "enum": [
+        "monthly",
+        "quarterly",
+        "annual",
+        "on-event"
+      ],
+      "description": "How often a return is due"
+    },
+    "next_due": {
+      "type": "string",
+      "format": "date",
+      "description": "When the next return or payment is due"
+    },
+    "rate_percent": {
+      "type": "number",
+      "minimum": 0,
+      "description": "The headline rate, where one rate applies"
+    },
+    "exemption_reason": {
+      "type": "string",
+      "description": "Why the business is exempt or zero rated, where it is"
+    },
+    "obligation": {
+      "type": "string",
+      "description": "The obligation id that tracks the duty this registration creates"
+    },
+    "updated": {
+      "type": "string",
+      "format": "date",
+      "description": "When it last changed"
+    }
+  },
+  "transitions": [
+    {
+      "field": "status",
+      "says": "Tax registration follows the register lifecycle",
+      "default": "proposed",
+      "states": {
+        "proposed": {
+          "stage": "proposed"
+        },
+        "active": {
+          "stage": "done"
+        },
+        "retired": {
+          "stage": "gone",
+          "absorbing": true
+        }
+      },
+      "events": {
+        "create": {
+          "class": "act",
+          "by": "anyone",
+          "agent": "hold",
+          "why": "anyone writes {id} first as proposed"
+        },
+        "activate": {
+          "class": "act",
+          "by": "person",
+          "agent": "hold",
+          "why": "Only a person puts {id} in force."
+        },
+        "retire": {
+          "class": "act",
+          "by": "person",
+          "agent": "hold",
+          "why": "Only a person retires {id}, because retiring takes it out of force."
+        },
+        "retire-proposed": {
+          "class": "act",
+          "by": "anyone",
+          "agent": "hold",
+          "why": "Only a person retires {id}, because retiring takes it out of force."
+        }
+      },
+      "moves": [
+        {
+          "from": "absent",
+          "on": "create",
+          "to": "proposed"
+        },
+        {
+          "from": "proposed",
+          "on": "activate",
+          "to": "active"
+        },
+        {
+          "from": "active",
+          "on": "retire",
+          "to": "retired"
+        },
+        {
+          "from": "proposed",
+          "on": "retire-proposed",
+          "to": "retired"
+        }
+      ]
+    }
+  ]
+}

@@ -1717,6 +1717,836 @@
         "platform": 0.7
       },
       "why": "A business that sells goods takes some back, and each return moves money and stock"
+    },
+    "work-order": {
+      "base": {
+        "discovery": 0,
+        "validation": 0,
+        "beachhead": 0.3,
+        "scale": 0.6,
+        "platform": 0.6
+      },
+      "why": "Once the venture owns equipment it has to keep working, the job that was done and what it cost have to be a record, because the repair-or-replace question is answered from the history"
+    },
+    "maintenance-plan": {
+      "base": {
+        "discovery": 0,
+        "validation": 0,
+        "beachhead": 0.2,
+        "scale": 0.5,
+        "platform": 0.5
+      },
+      "why": "A business with equipment needs one list of what it will buy and how each class is looked after, because both are answered from it when runway gets short"
+    },
+    "permit": {
+      "base": {
+        "discovery": 0,
+        "validation": 0,
+        "beachhead": 0.2,
+        "scale": 0.4,
+        "platform": 0.4
+      },
+      "why": "A permission is the thing that most often stops a small build mid-way, and a business needs to know which ones it holds, when each lapses and what each one still asks of it"
+    },
+    "hazardous-substance": {
+      "base": {
+        "discovery": 0,
+        "validation": 0,
+        "beachhead": 0.1,
+        "scale": 0.3,
+        "platform": 0.3
+      },
+      "why": "A business that holds batteries, solvents, aerosols or gas has to know what it holds before it can ship it, store it lawfully or dispose of it"
+    },
+    "waste-manifest": {
+      "base": {
+        "discovery": 0,
+        "validation": 0,
+        "beachhead": 0.1,
+        "scale": 0.3,
+        "platform": 0.3
+      },
+      "why": "A business stays answerable for waste after it has left the door, so the proof of where it went has to be a record and not a receipt in a drawer"
+    },
+    "access-grant": {
+      "base": {
+        "discovery": 0,
+        "validation": 0,
+        "beachhead": 0.3,
+        "scale": 0.5,
+        "platform": 0.5
+      },
+      "why": "Once a business has a space and more than one person, who can get in is the quiet risk, and it is only honest if every key and code issued is a record"
+    },
+    "property-option": {
+      "base": {
+        "discovery": 0,
+        "validation": 0.1,
+        "beachhead": 0.3,
+        "scale": 0.3,
+        "platform": 0.2
+      },
+      "why": "Space is the hardest commitment to undo after people, so the options have to sit side by side with the cost of leaving each one before anyone is in a room with a landlord"
+    },
+    "measure": {
+      "base": {
+        "discovery": 0,
+        "validation": 0.2,
+        "beachhead": 0.5,
+        "scale": 0.8,
+        "platform": 0.8
+      },
+      "why": "Once work repeats, the business needs one written definition per measure so two readings can be compared at all"
+    },
+    "measure-reading": {
+      "base": {
+        "discovery": 0,
+        "validation": 0.1,
+        "beachhead": 0.4,
+        "scale": 0.8,
+        "platform": 0.8
+      },
+      "why": "A measure is worth keeping only if its readings are kept, because one figure says nothing and a series says whether the work is getting better"
+    },
+    "benchmark-comparison": {
+      "base": {
+        "discovery": 0,
+        "validation": 0.1,
+        "beachhead": 0.3,
+        "scale": 0.5,
+        "platform": 0.6
+      },
+      "why": "A business asking whether a figure is any good needs the outside figure, its peer group and its date kept beside its own, or the answer is a guess"
+    },
+    "knowledge-article": {
+      "base": {
+        "discovery": 0,
+        "validation": 0.1,
+        "beachhead": 0.4,
+        "scale": 0.7,
+        "platform": 0.7
+      },
+      "why": "Once the same question is asked twice, the answer is worth writing once and finding again instead of being rewritten each time"
+    },
+    "project": {
+      "base": {
+        "discovery": 0,
+        "validation": 0.5,
+        "beachhead": 0.5,
+        "scale": 0.6,
+        "platform": 0.7
+      },
+      "why": "Work with an end date and a budget needs its own record, or its cost and its milestones are only in somebody's head"
+    },
+    "stakeholder": {
+      "base": {
+        "discovery": 0,
+        "validation": 0.1,
+        "beachhead": 0.3,
+        "scale": 0.5,
+        "platform": 0.6
+      },
+      "why": "A change lands or fails on the few people it affects, so each one is named with what they want and who is talking to them"
+    },
+    "partner": {
+      "base": {
+        "discovery": 0,
+        "validation": 0.1,
+        "beachhead": 0.4,
+        "scale": 0.7,
+        "platform": 0.8
+      },
+      "why": "Once a business depends on bodies it does not control, it needs one place saying who each is, what each decides for it, what each costs and when each is next up for renewal"
+    },
+    "advocacy-position": {
+      "base": {
+        "discovery": 0,
+        "validation": 0,
+        "beachhead": 0.1,
+        "scale": 0.2,
+        "platform": 0.3
+      },
+      "why": "A business that wants a rule changed needs its position, the bodies it goes to and the registration line written down before anyone makes contact"
+    },
+    "press-release": {
+      "base": {
+        "discovery": 0,
+        "validation": 0,
+        "beachhead": 0.2,
+        "scale": 0.4,
+        "platform": 0.5
+      },
+      "why": "Once a business announces things, the approved words and where they went have to be the record, so a later version cannot quietly differ from the one a person approved"
+    },
+    "board-meeting": {
+      "base": {
+        "discovery": 0,
+        "validation": 0.1,
+        "beachhead": 0.3,
+        "scale": 0.5,
+        "platform": 0.6
+      },
+      "why": "Once a business has a board, each meeting's notice, quorum, motions and minutes are what later shows a matter the board reserved was actually decided by it"
+    },
+    "contract": {
+      "base": {
+        "discovery": 0,
+        "validation": 0.5,
+        "beachhead": 0.6,
+        "scale": 0.8,
+        "platform": 0.8
+      },
+      "why": "From the first customer, supplier or hire, a business is bound by terms it signed, and a contract nobody can read again is a promise nobody will keep"
+    },
+    "legal-matter": {
+      "base": {
+        "discovery": 0,
+        "validation": 0,
+        "beachhead": 0.2,
+        "scale": 0.4,
+        "platform": 0.5
+      },
+      "why": "A dispute or a matter with counsel runs on dates, documents and fees, and a business that keeps them in email pays twice for the same work"
+    },
+    "ip-asset": {
+      "base": {
+        "discovery": 0,
+        "validation": 0.1,
+        "beachhead": 0.3,
+        "scale": 0.5,
+        "platform": 0.6
+      },
+      "why": "A business that ships a product owns names, code and written work, and the register is what shows who holds each on paper before anyone has a reason to argue"
+    },
+    "ledger-account": {
+      "base": {
+        "discovery": 0,
+        "validation": 0.1,
+        "beachhead": 0.6,
+        "scale": 0.8,
+        "platform": 0.8
+      },
+      "why": "Once money moves in and out every week, the business needs one agreed list of accounts or every report counts the same cost twice"
+    },
+    "journal-entry": {
+      "base": {
+        "discovery": 0,
+        "validation": 0.1,
+        "beachhead": 0.5,
+        "scale": 0.7,
+        "platform": 0.7
+      },
+      "why": "A business that keeps its own books needs each posting written down with the record it came from, or nobody can trace a figure back"
+    },
+    "financial-statement": {
+      "base": {
+        "discovery": 0,
+        "validation": 0.1,
+        "beachhead": 0.4,
+        "scale": 0.7,
+        "platform": 0.8
+      },
+      "why": "A lender, an investor or a tax authority asks for the period's statements, and a business that only has a spreadsheet cannot show what it approved"
+    },
+    "invoice": {
+      "base": {
+        "discovery": 0,
+        "validation": 0.3,
+        "beachhead": 0.8,
+        "scale": 0.9,
+        "platform": 0.9
+      },
+      "why": "The first sale and the first supplier bill both have to be written down somewhere a person can check them against what was ordered and what was paid"
+    },
+    "payment": {
+      "base": {
+        "discovery": 0,
+        "validation": 0.2,
+        "beachhead": 0.7,
+        "scale": 0.8,
+        "platform": 0.8
+      },
+      "why": "Every payment out is a person's approval, and the approval is worth nothing unless the request, the invoice and the bank's own date sit in one record"
+    },
+    "expense-claim": {
+      "base": {
+        "discovery": 0,
+        "validation": 0.1,
+        "beachhead": 0.4,
+        "scale": 0.6,
+        "platform": 0.6
+      },
+      "why": "As soon as anyone but the founder spends money, the claim and its receipt need a place that is not an email thread"
+    },
+    "exchange-rate": {
+      "base": {
+        "discovery": 0,
+        "validation": 0,
+        "beachhead": 0.2,
+        "scale": 0.4,
+        "platform": 0.5
+      },
+      "why": "The first customer or supplier in another currency turns every figure into a question about which rate was used, and only a dated record answers it"
+    },
+    "forecast": {
+      "base": {
+        "discovery": 0.1,
+        "validation": 0.3,
+        "beachhead": 0.6,
+        "scale": 0.7,
+        "platform": 0.7
+      },
+      "why": "A business with money going out needs to say when it runs out, and a forecast nobody can read back against its assumptions is only a feeling"
+    },
+    "financial-instrument": {
+      "base": {
+        "discovery": 0,
+        "validation": 0.1,
+        "beachhead": 0.3,
+        "scale": 0.5,
+        "platform": 0.6
+      },
+      "why": "A loan, a card or a hedge binds the business for years, and the terms have to be somewhere other than the bank's portal"
+    },
+    "tax-registration": {
+      "base": {
+        "discovery": 0,
+        "validation": 0.2,
+        "beachhead": 0.7,
+        "scale": 0.8,
+        "platform": 0.8
+      },
+      "why": "A missed registration or a missed due date costs a small business real money, and the list of what it is registered for has to live outside the founder's memory"
+    },
+    "fraud-case": {
+      "base": {
+        "discovery": 0,
+        "validation": 0,
+        "beachhead": 0.1,
+        "scale": 0.3,
+        "platform": 0.4
+      },
+      "why": "A business that holds money will meet an attempt on it, and the case has to be written down once so the control that failed can be changed"
+    },
+    "pay-run": {
+      "base": {
+        "discovery": 0,
+        "validation": 0,
+        "beachhead": 0.4,
+        "scale": 0.7,
+        "platform": 0.8
+      },
+      "why": "The first person on payroll brings a run that must be right to the cent, kept for years and provable to a tax authority"
+    },
+    "trade-screening": {
+      "base": {
+        "discovery": 0,
+        "validation": 0,
+        "beachhead": 0.1,
+        "scale": 0.3,
+        "platform": 0.4
+      },
+      "why": "The first customer or supplier outside the country turns screening into a legal duty, and only a dated record shows the business did it before it shipped"
+    },
+    "customs-declaration": {
+      "base": {
+        "discovery": 0,
+        "validation": 0,
+        "beachhead": 0.1,
+        "scale": 0.3,
+        "platform": 0.4
+      },
+      "why": "A declaration is a statement to an authority that the business stands behind for years, and the classification and value behind it have to be reconstructable"
+    },
+    "org-unit": {
+      "base": {
+        "discovery": 0,
+        "validation": 0,
+        "beachhead": 0.2,
+        "scale": 0.5,
+        "platform": 0.6
+      },
+      "why": "Once the business is more than its founders, who answers for what has to be written down once instead of being remembered differently by each person"
+    },
+    "skill": {
+      "base": {
+        "discovery": 0,
+        "validation": 0.1,
+        "beachhead": 0.4,
+        "scale": 0.6,
+        "platform": 0.6
+      },
+      "why": "A business cannot say what to learn, hire or contract until the competencies its work takes are named once and mapped to who holds them"
+    },
+    "training-plan": {
+      "base": {
+        "discovery": 0,
+        "validation": 0,
+        "beachhead": 0.3,
+        "scale": 0.5,
+        "platform": 0.6
+      },
+      "why": "Buying or building training costs money and hours, so the gaps, the actions and the limits are written and approved before anything is bought"
+    },
+    "training-record": {
+      "base": {
+        "discovery": 0,
+        "validation": 0,
+        "beachhead": 0.3,
+        "scale": 0.6,
+        "platform": 0.6
+      },
+      "why": "A business has to be able to show who was trained on what, what the training changed and when a required certificate runs out"
+    },
+    "shift-schedule": {
+      "base": {
+        "discovery": 0,
+        "validation": 0,
+        "beachhead": 0.2,
+        "scale": 0.5,
+        "platform": 0.5
+      },
+      "why": "A business whose work is covered in shifts needs one approved answer to who works when and where, and it is the plan the hours are then recorded against"
+    },
+    "timesheet": {
+      "base": {
+        "discovery": 0,
+        "validation": 0,
+        "beachhead": 0.2,
+        "scale": 0.5,
+        "platform": 0.5
+      },
+      "why": "As soon as anyone is paid by the hour or billed to a customer by the hour, the hours have to be recorded against a period and approved by a person"
+    },
+    "service": {
+      "base": {
+        "discovery": 0,
+        "validation": 0.1,
+        "beachhead": 0.4,
+        "scale": 0.7,
+        "platform": 0.8
+      },
+      "why": "Once anything the business runs can go down on a customer, it needs one list of what must stay up and who answers for each one"
+    },
+    "configuration-item": {
+      "base": {
+        "discovery": 0,
+        "validation": 0.2,
+        "beachhead": 0.5,
+        "scale": 0.7,
+        "platform": 0.8
+      },
+      "why": "A business cannot patch, restore or price what it has not written down, and the dependency list is the first thing a security question asks for"
+    },
+    "incident": {
+      "base": {
+        "discovery": 0,
+        "validation": 0.1,
+        "beachhead": 0.5,
+        "scale": 0.8,
+        "platform": 0.9
+      },
+      "why": "From the first customer who can be let down, every interruption needs a dated record with its cause, or the same one happens again unseen"
+    },
+    "service-request": {
+      "base": {
+        "discovery": 0,
+        "validation": 0,
+        "beachhead": 0.2,
+        "scale": 0.5,
+        "platform": 0.6
+      },
+      "why": "Once more than one person works in the business, asks for access and tools need a queue with an approval rather than a message nobody can find"
+    },
+    "change-request": {
+      "base": {
+        "discovery": 0,
+        "validation": 0.1,
+        "beachhead": 0.4,
+        "scale": 0.7,
+        "platform": 0.8
+      },
+      "why": "Once a change can break what customers already use, each one needs a written reason, a window, a way back and a person who said yes"
+    },
+    "software-release": {
+      "base": {
+        "discovery": 0,
+        "validation": 0.2,
+        "beachhead": 0.6,
+        "scale": 0.8,
+        "platform": 0.9
+      },
+      "why": "From the first deployment customers can see, the business needs to know what went out, when, who approved it and how it is undone"
+    },
+    "architecture-principle": {
+      "base": {
+        "discovery": 0,
+        "validation": 0.1,
+        "beachhead": 0.3,
+        "scale": 0.5,
+        "platform": 0.6
+      },
+      "why": "Once more than one person or agent builds in the same systems, the few rules they all build to are worth writing down rather than re-arguing"
+    },
+    "venture-data-model": {
+      "base": {
+        "discovery": 0,
+        "validation": 0.5,
+        "beachhead": 0.6,
+        "scale": 0.6,
+        "platform": 0.7
+      },
+      "why": "Before anything is built, the business has to say what it stores and what rules bind it, which is the question the 1B staffing gate asks and no other record answers"
+    },
+    "interaction": {
+      "base": {
+        "discovery": 0.2,
+        "validation": 0.4,
+        "beachhead": 0.7,
+        "scale": 0.8,
+        "platform": 0.8
+      },
+      "why": "From the first outreach the business needs a dated line per conversation, so a pipeline stage, a campaign result and a piece of coverage each cite an exchange that happened"
+    },
+    "campaign": {
+      "base": {
+        "discovery": 0,
+        "validation": 0.5,
+        "beachhead": 0.6,
+        "scale": 0.8,
+        "platform": 0.8
+      },
+      "why": "Once there is something to sell, each promotion needs one record holding what was promised, what it cost and what came back, so the next one is chosen on evidence"
+    },
+    "marketing-plan": {
+      "base": {
+        "discovery": 0,
+        "validation": 0.2,
+        "beachhead": 0.6,
+        "scale": 0.7,
+        "platform": 0.7
+      },
+      "why": "Once the business is selling, the period's marketing needs one approved plan so a campaign, a channel and a spend request each trace to something a person agreed to"
+    },
+    "channel": {
+      "base": {
+        "discovery": 0.1,
+        "validation": 0.3,
+        "beachhead": 0.6,
+        "scale": 0.7,
+        "platform": 0.7
+      },
+      "why": "A business that is trying to be found needs each way of reaching people written down with what it costs and what it returns, or it keeps paying for the ones that never worked"
+    },
+    "price-list": {
+      "base": {
+        "discovery": 0,
+        "validation": 0.3,
+        "beachhead": 0.7,
+        "scale": 0.8,
+        "platform": 0.8
+      },
+      "why": "As soon as the business charges anyone, every quote and order needs one approved list to be drawn from, so two buyers are not quoted different prices by accident"
+    },
+    "loyalty-program": {
+      "base": {
+        "discovery": 0,
+        "validation": 0,
+        "beachhead": 0.3,
+        "scale": 0.6,
+        "platform": 0.6
+      },
+      "why": "A business with repeat customers eventually promises them something for coming back, and that promise has to be written once rather than remembered differently by each person who answers a member"
+    },
+    "quote": {
+      "base": {
+        "discovery": 0,
+        "validation": 0.2,
+        "beachhead": 0.6,
+        "scale": 0.7,
+        "platform": 0.7
+      },
+      "why": "Once the business names a price to anyone outside it, that offer needs its own record with what was quoted, to whom and until when, rather than a number remembered from a call"
+    },
+    "sales-order": {
+      "base": {
+        "discovery": 0,
+        "validation": 0.1,
+        "beachhead": 0.6,
+        "scale": 0.8,
+        "platform": 0.8
+      },
+      "why": "From the first sale the business owes someone something, and the order is the one record delivery, invoicing and the revenue count all read from"
+    },
+    "segment": {
+      "base": {
+        "discovery": 0.2,
+        "validation": 0.4,
+        "beachhead": 0.6,
+        "scale": 0.7,
+        "platform": 0.7
+      },
+      "why": "A business that is deciding whom to sell to needs each group named once with a test for who belongs, so a campaign, a price and a journey can each say which buyers they are for"
+    },
+    "market-study": {
+      "base": {
+        "discovery": 0.3,
+        "validation": 0.4,
+        "beachhead": 0.5,
+        "scale": 0.5,
+        "platform": 0.5
+      },
+      "why": "A business sizing a market needs each study kept with its method and its limits, so a number in a plan can be traced to how it was found and reread when it goes stale"
+    },
+    "customer-journey": {
+      "base": {
+        "discovery": 0,
+        "validation": 0.2,
+        "beachhead": 0.5,
+        "scale": 0.6,
+        "platform": 0.6
+      },
+      "why": "Once buyers are arriving, the business needs the path they take written stage by stage with what counts each one, or it cannot tell where they are being lost"
+    },
+    "policy": {
+      "base": {
+        "discovery": 0,
+        "validation": 0.1,
+        "beachhead": 0.4,
+        "scale": 0.7,
+        "platform": 0.8
+      },
+      "why": "Once a business has rules and limits worth keeping, they belong in one approved place instead of in prose on a handoff nobody reads again"
+    },
+    "policy-exception": {
+      "base": {
+        "discovery": 0,
+        "validation": 0,
+        "beachhead": 0.2,
+        "scale": 0.4,
+        "platform": 0.6
+      },
+      "why": "A rule that is quietly broken teaches the business nothing, and a rule that is openly waived until a date teaches it what the rule costs"
+    },
+    "control": {
+      "base": {
+        "discovery": 0,
+        "validation": 0,
+        "beachhead": 0.5,
+        "scale": 0.6,
+        "platform": 0.8
+      },
+      "why": "A risk treated and a duty met both rest on something somebody does on a schedule, and that thing needs a name, an owner and a test date"
+    },
+    "control-test": {
+      "base": {
+        "discovery": 0,
+        "validation": 0,
+        "beachhead": 0.2,
+        "scale": 0.5,
+        "platform": 0.7
+      },
+      "why": "A control is only worth the last time somebody tried it, and that attempt has to be dated and say how much it looked at"
+    },
+    "audit": {
+      "base": {
+        "discovery": 0,
+        "validation": 0,
+        "beachhead": 0.2,
+        "scale": 0.5,
+        "platform": 0.7
+      },
+      "why": "An audit is the one place the evidence behind the duties marked met is opened and read, and what it finds has to outlive the run"
+    },
+    "audit-finding": {
+      "base": {
+        "discovery": 0,
+        "validation": 0,
+        "beachhead": 0.2,
+        "scale": 0.5,
+        "platform": 0.7
+      },
+      "why": "A finding is the part of an audit a business must answer, and it has to outlast the audit that raised it"
+    },
+    "corrective-action": {
+      "base": {
+        "discovery": 0,
+        "validation": 0,
+        "beachhead": 0.2,
+        "scale": 0.4,
+        "platform": 0.6
+      },
+      "why": "After something goes wrong the dates, the owners and the cause are the part a handoff loses first, so they need a record that outlives the run"
+    },
+    "continuity-plan": {
+      "base": {
+        "discovery": 0,
+        "validation": 0,
+        "beachhead": 0.2,
+        "scale": 0.5,
+        "platform": 0.7
+      },
+      "why": "Once customers depend on the business, the few things it cannot stop doing need written limits and steps somebody could follow when the usual way in is gone"
+    },
+    "exercise": {
+      "base": {
+        "discovery": 0,
+        "validation": 0,
+        "beachhead": 0.1,
+        "scale": 0.4,
+        "platform": 0.6
+      },
+      "why": "An untested plan is a belief, so each attempt records what it showed, how long it took and what it changed in the register"
+    },
+    "legal-hold": {
+      "base": {
+        "discovery": 0,
+        "validation": 0,
+        "beachhead": 0.1,
+        "scale": 0.3,
+        "platform": 0.5
+      },
+      "why": "When a matter is live the records that must not change need one dated list with who holds them, because deleting the evidence is worse than the original harm"
+    },
+    "filing": {
+      "base": {
+        "discovery": 0,
+        "validation": 0.1,
+        "beachhead": 0.5,
+        "scale": 0.7,
+        "platform": 0.8
+      },
+      "why": "A business with an entity has returns from its first year, and each one needs its own dated record with the proof of filing rather than a note on the duty"
+    },
+    "authority-notice": {
+      "base": {
+        "discovery": 0,
+        "validation": 0,
+        "beachhead": 0.3,
+        "scale": 0.5,
+        "platform": 0.6
+      },
+      "why": "A letter from an authority carries a deadline, and the notice, the clock and the answer belong in one place a person can find in a hurry"
+    },
+    "service-level": {
+      "base": {
+        "discovery": 0,
+        "validation": 0.1,
+        "beachhead": 0.4,
+        "scale": 0.7,
+        "platform": 0.8
+      },
+      "why": "Once the business delivers a service for money, what it promised has to be written somewhere other than a sales conversation, because that is what a missed target is read against"
+    },
+    "corporate-transaction": {
+      "base": {
+        "discovery": 0,
+        "validation": 0,
+        "beachhead": 0.1,
+        "scale": 0.3,
+        "platform": 0.3
+      },
+      "why": "A business that buys, sells or re-forms itself needs one place for what the deal is, what diligence found and what the close waits on, because the founder and counsel decide from that and nobody else may"
+    },
+    "research-synthesis": {
+      "base": {
+        "discovery": 0.6,
+        "validation": 0.5,
+        "beachhead": 0.2,
+        "scale": 0.2,
+        "platform": 0.2
+      },
+      "why": "The 0B gate asks whether the research was synthesized, and until a founder writes down what they concluded from all of it the interviews stay a pile nobody has read together"
+    },
+    "inventory-item": {
+      "base": {
+        "discovery": 0,
+        "validation": 0.1,
+        "beachhead": 0.5,
+        "scale": 0.7,
+        "platform": 0.7
+      },
+      "why": "A business that holds physical goods needs one list of what it holds, how much of it is free to sell and where it is"
+    },
+    "stock-count": {
+      "base": {
+        "discovery": 0,
+        "validation": 0.1,
+        "beachhead": 0.4,
+        "scale": 0.6,
+        "platform": 0.6
+      },
+      "why": "The count is the truth and the record is a claim, so each count is kept as the evidence the position was corrected from"
+    },
+    "shipment": {
+      "base": {
+        "discovery": 0,
+        "validation": 0.1,
+        "beachhead": 0.5,
+        "scale": 0.7,
+        "platform": 0.7
+      },
+      "why": "A business that moves goods needs each consignment tracked to the door, because the date it arrived is the supplier's real lead time and the carrier's real score"
+    },
+    "bill-of-materials": {
+      "base": {
+        "discovery": 0,
+        "validation": 0.1,
+        "beachhead": 0.4,
+        "scale": 0.6,
+        "platform": 0.6
+      },
+      "why": "A business that makes a physical product prices it, buys for it and tests it against one agreed list of what goes into it"
+    },
+    "requisition": {
+      "base": {
+        "discovery": 0,
+        "validation": 0.1,
+        "beachhead": 0.4,
+        "scale": 0.6,
+        "platform": 0.6
+      },
+      "why": "Once more than one person can ask the business to buy something, the ask is written down and approved before any money moves"
+    },
+    "procurement-plan": {
+      "base": {
+        "discovery": 0,
+        "validation": 0.1,
+        "beachhead": 0.3,
+        "scale": 0.6,
+        "platform": 0.6
+      },
+      "why": "Once the business buys the same things again and again, it is cheaper to plan a category than to price each order on its own"
+    },
+    "production-order": {
+      "base": {
+        "discovery": 0,
+        "validation": 0.1,
+        "beachhead": 0.4,
+        "scale": 0.6,
+        "platform": 0.6
+      },
+      "why": "A business that makes units in batches needs each batch on the record, because yield, cost and traceability are all read from it"
+    },
+    "lot": {
+      "base": {
+        "discovery": 0,
+        "validation": 0.1,
+        "beachhead": 0.4,
+        "scale": 0.6,
+        "platform": 0.6
+      },
+      "why": "Given one unit a customer returns, the business has to name the lot, its materials and every other unit affected, and only a lot record answers that"
+    },
+    "inspection": {
+      "base": {
+        "discovery": 0,
+        "validation": 0.1,
+        "beachhead": 0.4,
+        "scale": 0.6,
+        "platform": 0.6
+      },
+      "why": "A business holding a supplier to a standard, or releasing a lot to customers, needs the check written down with the sample and the line it was judged against"
     }
   }
 }

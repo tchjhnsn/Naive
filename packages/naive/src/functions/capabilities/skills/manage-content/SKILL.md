@@ -78,7 +78,7 @@ Read: `marketing/content`, `marketing/message`, `marketing/sitemap`, `marketing/
 
 Write: `capabilities/processes/[id]` for the governance model, the taxonomy, the storage and retention rules, the audit schedule and the content measures, `operations/handoff/[id]` for drafts, audits, breaches and the handover to the publishing function, and `decisions/*`.
 
-A content item record of this function's own, a content inventory and an audit log are not built: public copy lives in marketing's `marketing/content/[id]` and `marketing/message/[id]`, which the marketing function writes, and this function's audits and drafts are evidence on handoffs.
+This function keeps no content record of its own, and needs none: public copy is marketing's, at `marketing/content/[id]` and `marketing/message/[id]`, which the marketing and sales function writes; the inventory is the set of those records, listed on each read; and the audit log is the provenance log, which already holds every write with who made it, when and the bytes. A reusable internal answer is a knowledge article at `capabilities/knowledge-articles/[id]`. This function's audits and drafts are evidence on handoffs.
 
 ## Standards
 

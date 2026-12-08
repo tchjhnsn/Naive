@@ -1,0 +1,327 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "property-option.schema.json",
+  "title": "Property option",
+  "description": "One place the venture could work from, read from a public listing: what it is, what it holds, what it costs over a common period including the cost of getting out, and how it scores against the written requirement. Staying remote is one of the options and is costed beside the rest. At <business>/assets/property-options/<id>.json (OSCRE Industry Data Model property and space listing attributes).",
+  "type": "object",
+  "required": [
+    "id",
+    "name",
+    "kind"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "venture": {
+      "type": "string",
+      "description": "The business this record belongs to"
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9-]+$"
+    },
+    "status": {
+      "enum": [
+        "proposed",
+        "active",
+        "retired"
+      ],
+      "description": "Where it stands in the register lifecycle; it starts proposed and moves only along that lifecycle's rows"
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "description": "What to call it, such as the Oak Street studio"
+    },
+    "kind": {
+      "enum": [
+        "premises",
+        "coworking",
+        "sublet",
+        "virtual-office",
+        "storage",
+        "remote"
+      ],
+      "description": "remote is the option of taking no space, costed beside the others"
+    },
+    "location": {
+      "type": "string",
+      "description": "The area or building as the public listing names it"
+    },
+    "area": {
+      "type": "object",
+      "required": [
+        "amount",
+        "unit"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "amount": {
+          "type": "number",
+          "minimum": 0
+        },
+        "unit": {
+          "enum": [
+            "sqft",
+            "sqm",
+            "desks"
+          ]
+        }
+      }
+    },
+    "capacity": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "How many people it seats"
+    },
+    "rent": {
+      "type": "object",
+      "required": [
+        "value",
+        "currency",
+        "cadence"
+      ],
+      "additionalProperties": false,
+      "description": "The asking rent, which is a starting number and not the cost",
+      "properties": {
+        "value": {
+          "type": "number",
+          "minimum": 0
+        },
+        "currency": {
+          "type": "string",
+          "pattern": "^[A-Z]{3}$"
+        },
+        "cadence": {
+          "enum": [
+            "monthly",
+            "quarterly",
+            "annual"
+          ]
+        }
+      }
+    },
+    "other_costs": {
+      "type": "array",
+      "description": "Everything beside the rent: service charge, utilities, insurance, parking, moving. Costing the rent alone is the trap this field exists to close",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "name"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9-]+$"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "amount": {
+            "type": "object",
+            "required": [
+              "value",
+              "currency"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "value": {
+                "type": "number",
+                "minimum": 0
+              },
+              "currency": {
+                "type": "string",
+                "pattern": "^[A-Z]{3}$"
+              }
+            }
+          },
+          "cadence": {
+            "enum": [
+              "one-off",
+              "monthly",
+              "quarterly",
+              "annual"
+            ]
+          }
+        }
+      }
+    },
+    "fit_out": {
+      "type": "object",
+      "required": [
+        "value",
+        "currency"
+      ],
+      "additionalProperties": false,
+      "description": "What it would take to make the place usable. This is what turns a reasonable lease into an expensive one",
+      "properties": {
+        "value": {
+          "type": "number",
+          "minimum": 0
+        },
+        "currency": {
+          "type": "string",
+          "pattern": "^[A-Z]{3}$"
+        }
+      }
+    },
+    "exit_cost": {
+      "type": "object",
+      "required": [
+        "value",
+        "currency"
+      ],
+      "additionalProperties": false,
+      "description": "What getting out costs: the remaining term, restoration, the deposit at risk",
+      "properties": {
+        "value": {
+          "type": "number",
+          "minimum": 0
+        },
+        "currency": {
+          "type": "string",
+          "pattern": "^[A-Z]{3}$"
+        }
+      }
+    },
+    "term_months": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "The term asked for. Twelve months or less stays off the balance sheet under ASC 842 and IFRS 16"
+    },
+    "available_from": {
+      "type": "string",
+      "format": "date"
+    },
+    "source": {
+      "type": "object",
+      "required": [
+        "listing",
+        "read_on"
+      ],
+      "additionalProperties": false,
+      "description": "Public listings only, each with the date it was read, because these numbers go stale in weeks",
+      "properties": {
+        "listing": {
+          "type": "string",
+          "minLength": 1
+        },
+        "read_on": {
+          "type": "string",
+          "format": "date"
+        }
+      }
+    },
+    "requirements_met": {
+      "type": "array",
+      "description": "How it scores against the written place requirement, line by line, so a place is judged against the work and not against how it felt on the tour",
+      "items": {
+        "type": "object",
+        "required": [
+          "requirement",
+          "met"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "requirement": {
+            "type": "string",
+            "minLength": 1
+          },
+          "met": {
+            "enum": [
+              "yes",
+              "no",
+              "partly"
+            ]
+          },
+          "needed": {
+            "type": "boolean",
+            "description": "True when the requirement is needed, false when it is wanted"
+          },
+          "note": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "lease": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]*$",
+      "description": "The lease record it became, by id, once a person took it"
+    },
+    "updated": {
+      "type": "string",
+      "format": "date",
+      "description": "When it last changed"
+    }
+  },
+  "transitions": [
+    {
+      "field": "status",
+      "says": "Property option follows the register lifecycle",
+      "default": "proposed",
+      "states": {
+        "proposed": {
+          "stage": "proposed"
+        },
+        "active": {
+          "stage": "done"
+        },
+        "retired": {
+          "stage": "gone",
+          "absorbing": true
+        }
+      },
+      "events": {
+        "create": {
+          "class": "act",
+          "by": "anyone",
+          "agent": "hold",
+          "why": "anyone writes {id} first as proposed"
+        },
+        "activate": {
+          "class": "act",
+          "by": "person",
+          "agent": "hold",
+          "why": "Only a person puts {id} in force."
+        },
+        "retire": {
+          "class": "act",
+          "by": "person",
+          "agent": "hold",
+          "why": "Only a person retires {id}, because retiring takes it out of force."
+        },
+        "retire-proposed": {
+          "class": "act",
+          "by": "anyone",
+          "agent": "hold",
+          "why": "Only a person retires {id}, because retiring takes it out of force."
+        }
+      },
+      "moves": [
+        {
+          "from": "absent",
+          "on": "create",
+          "to": "proposed"
+        },
+        {
+          "from": "proposed",
+          "on": "activate",
+          "to": "active"
+        },
+        {
+          "from": "active",
+          "on": "retire",
+          "to": "retired"
+        },
+        {
+          "from": "proposed",
+          "on": "retire-proposed",
+          "to": "retired"
+        }
+      ]
+    }
+  ]
+}

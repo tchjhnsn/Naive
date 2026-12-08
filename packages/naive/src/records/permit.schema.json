@@ -1,0 +1,286 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "permit.schema.json",
+  "title": "Permit or consent",
+  "description": "One permission the venture needs before it builds, occupies or operates: a building, electrical or fire permit, the landlord's written consent, an occupancy certificate or an insurance endorsement. It holds what was applied for, what the authority gave back and what it requires while the venture holds it. Only a person signs or files one. At <business>/assets/permits/<id>.json (International Code Council permit application and inspection fields (IBC chapter 1, section 105)).",
+  "type": "object",
+  "required": [
+    "id",
+    "kind",
+    "authority",
+    "work"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "venture": {
+      "type": "string",
+      "description": "The business this record belongs to"
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9-]+$"
+    },
+    "status": {
+      "enum": [
+        "draft",
+        "submitted",
+        "approved",
+        "rejected",
+        "fulfilled",
+        "cancelled"
+      ],
+      "description": "Where it stands in the request lifecycle; it starts draft and moves only along that lifecycle's rows"
+    },
+    "kind": {
+      "enum": [
+        "building",
+        "electrical",
+        "plumbing",
+        "mechanical",
+        "fire",
+        "sign",
+        "occupancy",
+        "landlord-consent",
+        "insurance-endorsement",
+        "other"
+      ]
+    },
+    "authority": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The body that grants it, such as the city building department, the fire marshal, the landlord or the insurer"
+    },
+    "work": {
+      "type": "string",
+      "minLength": 1,
+      "description": "What it covers, in plain words"
+    },
+    "site": {
+      "type": "string",
+      "description": "The place it covers, by the short name the venture uses for it. The address stays in the lease document"
+    },
+    "lease": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]*$",
+      "description": "The lease on the place, by id (assets/leases/<id>)"
+    },
+    "asset": {
+      "type": "string",
+      "pattern": "^[a-z0-9-]+$",
+      "description": "The register item it covers, by id, where it is one piece of equipment"
+    },
+    "contractor": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]*$",
+      "description": "The supplier who does the work under it, by id. Many authorities will only issue to a licensed contractor"
+    },
+    "valuation": {
+      "type": "object",
+      "required": [
+        "value",
+        "currency"
+      ],
+      "additionalProperties": false,
+      "description": "The declared value of the work, which is what most authorities set the fee from",
+      "properties": {
+        "value": {
+          "type": "number",
+          "minimum": 0
+        },
+        "currency": {
+          "type": "string",
+          "pattern": "^[A-Z]{3}$"
+        }
+      }
+    },
+    "fee": {
+      "type": "object",
+      "required": [
+        "value",
+        "currency"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "value": {
+          "type": "number",
+          "minimum": 0
+        },
+        "currency": {
+          "type": "string",
+          "pattern": "^[A-Z]{3}$"
+        }
+      }
+    },
+    "reference": {
+      "type": "string",
+      "description": "The permit or consent number the authority gives back"
+    },
+    "issued": {
+      "type": "string",
+      "format": "date"
+    },
+    "expires": {
+      "type": "string",
+      "format": "date",
+      "description": "A permit usually lapses if the work does not start or finish in time"
+    },
+    "inspections": {
+      "type": "array",
+      "description": "The inspections the permit requires, each with its result. An inspection slot is often the date the whole schedule is built around",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "name"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9-]+$"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Such as rough-in, framing or final"
+          },
+          "scheduled": {
+            "type": "string",
+            "format": "date"
+          },
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "result": {
+            "enum": [
+              "pass",
+              "fail",
+              "not-done"
+            ]
+          }
+        }
+      }
+    },
+    "conditions": {
+      "type": "string",
+      "description": "What it requires of the venture while it holds it. Anything that outlives the work goes to risk and compliance as an obligation"
+    },
+    "updated": {
+      "type": "string",
+      "format": "date",
+      "description": "When it last changed"
+    }
+  },
+  "transitions": [
+    {
+      "field": "status",
+      "says": "Permit or consent follows the request lifecycle",
+      "default": "draft",
+      "states": {
+        "draft": {
+          "stage": "proposed"
+        },
+        "submitted": {
+          "stage": "open"
+        },
+        "approved": {
+          "stage": "open"
+        },
+        "rejected": {
+          "stage": "gone",
+          "absorbing": true
+        },
+        "fulfilled": {
+          "stage": "done",
+          "absorbing": true
+        },
+        "cancelled": {
+          "stage": "gone",
+          "absorbing": true
+        }
+      },
+      "events": {
+        "create": {
+          "class": "act",
+          "by": "anyone",
+          "agent": "hold",
+          "why": "anyone writes {id} first as draft"
+        },
+        "submit": {
+          "class": "act",
+          "by": "anyone",
+          "agent": "hold",
+          "why": "Anyone puts {id} forward for a person to look at."
+        },
+        "approve": {
+          "class": "act",
+          "by": "person",
+          "agent": "hold",
+          "why": "Only a person approves {id}, because approving is the business standing behind it."
+        },
+        "reject": {
+          "class": "act",
+          "by": "person",
+          "agent": "hold",
+          "why": "Only a person turns {id} down."
+        },
+        "fulfil": {
+          "class": "act",
+          "by": "anyone",
+          "agent": "hold",
+          "why": "Anyone records that an approved {id} was carried out."
+        },
+        "cancel": {
+          "class": "act",
+          "by": "person",
+          "agent": "hold",
+          "why": "Only a person cancels {id} once it is past a draft; anyone may drop a draft."
+        },
+        "cancel-draft": {
+          "class": "act",
+          "by": "anyone",
+          "agent": "hold",
+          "why": "Only a person cancels {id} once it is past a draft; anyone may drop a draft."
+        }
+      },
+      "moves": [
+        {
+          "from": "absent",
+          "on": "create",
+          "to": "draft"
+        },
+        {
+          "from": "draft",
+          "on": "submit",
+          "to": "submitted"
+        },
+        {
+          "from": "submitted",
+          "on": "approve",
+          "to": "approved"
+        },
+        {
+          "from": "submitted",
+          "on": "reject",
+          "to": "rejected"
+        },
+        {
+          "from": "approved",
+          "on": "fulfil",
+          "to": "fulfilled"
+        },
+        {
+          "from": "approved",
+          "on": "cancel",
+          "to": "cancelled"
+        },
+        {
+          "from": "draft",
+          "on": "cancel-draft",
+          "to": "cancelled"
+        }
+      ]
+    }
+  ]
+}

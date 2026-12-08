@@ -98,9 +98,9 @@ To the person: every change is theirs to decide, and the goal's status stays the
 
 Read: `foundation/telos`, `foundation/goals`, `foundation/requirements`, `foundation/exit-criteria`, `foundation/bets`, `validation/plan`, `validation/pricing`, `validation/product-market-fit`, `product/bugs`, `purpose/money/summary`, `purpose/validation/problems/rank`, `purpose/validation/score`, `finance/budget`, `people/team-plan`, `operations/lead`, `operations/handoff`, `operations/time-box`, `evidence`, `system/need-now`, `system/phase-gate`, `system/decision-index`, `system/vitals`, `decisions/[id]`.
 
-Write: `foundation/telos`, `foundation/goals/[id]`, `validation/plan`, `operations/handoff/[id]` and decisions. `naive due` says which of your workflows are due, and `naive blocked` says which are locked and by what.
+Write: `foundation/telos`, `foundation/goals/[id]`, `foundation/initiatives/[id]`, `validation/plan`, `operations/handoff/[id]` and decisions. `naive due` says which of your workflows are due, and `naive blocked` says which are locked and by what.
 
-Not built: there is no initiative, portfolio or project-plan record type, so an initiative is a goal record and its work is handoffs; no record holds a review itself, so a review's findings sit on the handoff and in the decisions it raises. A goal's status, and a time box, are written only by a person.
+An initiative is a record of its own (EE-283), `foundation/initiatives/[id]`, with the goals it serves, its owner, its dates, its budget and its milestones, so write it there instead of flattening it into the goal it serves. A portfolio and a project plan belong to the project the capabilities function owns, so work that needs one goes there on a handoff. Not built: no record holds a review itself, so a review's findings still sit on the handoff and in the decisions it raises. A goal's status, an initiative's status, and a time box are written only by a person.
 
 ## Standards
 

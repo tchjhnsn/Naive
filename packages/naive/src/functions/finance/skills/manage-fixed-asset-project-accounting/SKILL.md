@@ -43,7 +43,7 @@ Read: `finance/budget/[id]`, `finance/spend/[id]`, `money/[id]`, `purpose/money/
 
 Write: `finance/budget/[id]` for the investment lines, `finance/spend/[id]` for each project's category and the costs charged to it, `decisions/[id]` to put a project or an overrun in front of the founder, and `operations/handoff/[id]` for the investment rule, each project's case and the close-out and payback workings.
 
-Not built: Naive has no record for a capital project, a project approval or a project's cost-to-date, and the finance agent does not write `assets/register`, which the assets function owns. A project lives as its own spend category plus the case and the close-out on the handoff, and the entry that capitalizes it is prepared for the founder or the bookkeeper to post.
+A capital project, its approval and its cost-to-date are the project record the capabilities function owns, which the finance agent reads and does not write, as it reads and does not write `assets/register`. The costs charged to a project still go to `finance/spend/[id]` under its own category, and the entry that capitalizes it is drafted at `finance/journal/[id]` against the accounts in `finance/accounts/[id]`, where only a person issues it.
 
 ## Standards
 

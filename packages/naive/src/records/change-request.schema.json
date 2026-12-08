@@ -1,0 +1,256 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "change-request.schema.json",
+  "title": "Change request",
+  "description": "One proposed change to something that is already running: what changes, why, what it touches, when it is done, how it is backed out and how it went. A person approves it before anything moves. At <business>/it/changes/<id>.json (ISO/IEC 20000-1:2018 8.5.1 change management; ITIL 4 change enablement).",
+  "type": "object",
+  "required": [
+    "id",
+    "title",
+    "description",
+    "type"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "venture": {
+      "type": "string",
+      "description": "The business this record belongs to"
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9-]+$"
+    },
+    "status": {
+      "enum": [
+        "draft",
+        "submitted",
+        "approved",
+        "rejected",
+        "fulfilled",
+        "cancelled"
+      ],
+      "description": "Where it stands in the request lifecycle; it starts draft and moves only along that lifecycle's rows"
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1
+    },
+    "description": {
+      "type": "string",
+      "minLength": 1,
+      "description": "What changes"
+    },
+    "type": {
+      "enum": [
+        "standard",
+        "normal",
+        "emergency"
+      ],
+      "description": "Pre-approved and routine, assessed one at a time, or done at once because something is broken"
+    },
+    "reason": {
+      "type": "string",
+      "description": "Why it is worth doing now"
+    },
+    "risk_level": {
+      "enum": [
+        "low",
+        "medium",
+        "high"
+      ],
+      "description": "What could go wrong if it is applied, judged before approval"
+    },
+    "services": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "The service ids it affects"
+    },
+    "configuration_items": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "The configuration item ids it changes"
+    },
+    "window": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "The deployment window: when the change may be applied",
+      "properties": {
+        "starts": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "ends": {
+          "type": "string",
+          "format": "date-time"
+        }
+      }
+    },
+    "rollout_groups": {
+      "type": "array",
+      "description": "The groups it reaches in turn, each one a stop where the business can hold or back out",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "who"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9-]+$"
+          },
+          "who": {
+            "type": "string",
+            "description": "Who is in the group, such as the founder alone, ten named customers, everyone"
+          },
+          "starts": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "hold_if": {
+            "type": "string",
+            "description": "What would stop the rollout here"
+          }
+        }
+      }
+    },
+    "rollback": {
+      "type": "string",
+      "description": "How it is undone, and the point after which it cannot be"
+    },
+    "release": {
+      "type": "string",
+      "description": "The software release id it goes out in"
+    },
+    "outcome": {
+      "enum": [
+        "successful",
+        "partly",
+        "failed",
+        "rolled-back"
+      ],
+      "description": "How it went, reviewed after it was applied"
+    },
+    "updated": {
+      "type": "string",
+      "format": "date",
+      "description": "When it last changed"
+    }
+  },
+  "transitions": [
+    {
+      "field": "status",
+      "says": "Change request follows the request lifecycle",
+      "default": "draft",
+      "states": {
+        "draft": {
+          "stage": "proposed"
+        },
+        "submitted": {
+          "stage": "open"
+        },
+        "approved": {
+          "stage": "open"
+        },
+        "rejected": {
+          "stage": "gone",
+          "absorbing": true
+        },
+        "fulfilled": {
+          "stage": "done",
+          "absorbing": true
+        },
+        "cancelled": {
+          "stage": "gone",
+          "absorbing": true
+        }
+      },
+      "events": {
+        "create": {
+          "class": "act",
+          "by": "anyone",
+          "agent": "hold",
+          "why": "anyone writes {id} first as draft"
+        },
+        "submit": {
+          "class": "act",
+          "by": "anyone",
+          "agent": "hold",
+          "why": "Anyone puts {id} forward for a person to look at."
+        },
+        "approve": {
+          "class": "act",
+          "by": "person",
+          "agent": "hold",
+          "why": "Only a person approves {id}, because approving is the business standing behind it."
+        },
+        "reject": {
+          "class": "act",
+          "by": "person",
+          "agent": "hold",
+          "why": "Only a person turns {id} down."
+        },
+        "fulfil": {
+          "class": "act",
+          "by": "anyone",
+          "agent": "hold",
+          "why": "Anyone records that an approved {id} was carried out."
+        },
+        "cancel": {
+          "class": "act",
+          "by": "person",
+          "agent": "hold",
+          "why": "Only a person cancels {id} once it is past a draft; anyone may drop a draft."
+        },
+        "cancel-draft": {
+          "class": "act",
+          "by": "anyone",
+          "agent": "hold",
+          "why": "Only a person cancels {id} once it is past a draft; anyone may drop a draft."
+        }
+      },
+      "moves": [
+        {
+          "from": "absent",
+          "on": "create",
+          "to": "draft"
+        },
+        {
+          "from": "draft",
+          "on": "submit",
+          "to": "submitted"
+        },
+        {
+          "from": "submitted",
+          "on": "approve",
+          "to": "approved"
+        },
+        {
+          "from": "submitted",
+          "on": "reject",
+          "to": "rejected"
+        },
+        {
+          "from": "approved",
+          "on": "fulfil",
+          "to": "fulfilled"
+        },
+        {
+          "from": "approved",
+          "on": "cancel",
+          "to": "cancelled"
+        },
+        {
+          "from": "draft",
+          "on": "cancel-draft",
+          "to": "cancelled"
+        }
+      ]
+    }
+  ]
+}

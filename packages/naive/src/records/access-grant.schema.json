@@ -1,0 +1,186 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "access-grant.schema.json",
+  "title": "Access grant",
+  "description": "One key, fob, badge or code issued to one holder for one place: what it opens, who has it, when it was issued and when it came back. Keys outlive the people who held them, so this is the list that is checked against the people record and the list a person revokes from. At <business>/assets/access/<id>.json (ISO/IEC 27001:2022 A.7.2 physical entry and A.5.18 access rights).",
+  "type": "object",
+  "required": [
+    "id",
+    "kind"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "venture": {
+      "type": "string",
+      "description": "The business this record belongs to"
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9-]+$"
+    },
+    "status": {
+      "enum": [
+        "proposed",
+        "active",
+        "retired"
+      ],
+      "description": "Where it stands in the register lifecycle; it starts proposed and moves only along that lifecycle's rows"
+    },
+    "holder": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]*$",
+      "description": "Who holds it, by people record id"
+    },
+    "contractor": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]*$",
+      "description": "The supplier who holds it, by id, where the holder is from outside the venture"
+    },
+    "kind": {
+      "enum": [
+        "key",
+        "fob",
+        "badge",
+        "door-code",
+        "alarm-code",
+        "gate-remote",
+        "parking"
+      ]
+    },
+    "site": {
+      "type": "string",
+      "description": "The place it opens, by the short name the venture uses for it"
+    },
+    "lease": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]*$",
+      "description": "The lease on that place, by id (assets/leases/<id>)"
+    },
+    "areas": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Which areas it reaches, such as the main door, the studio or the server cupboard"
+    },
+    "identifier": {
+      "type": "string",
+      "description": "The number stamped on the key, fob or badge. Never the code itself: a door or alarm code is a secret and is never written in a record"
+    },
+    "issued": {
+      "type": "string",
+      "format": "date"
+    },
+    "issued_by": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]*$",
+      "description": "Who issued it, by people record id"
+    },
+    "expires": {
+      "type": "string",
+      "format": "date",
+      "description": "When it should stop working, where it is time limited"
+    },
+    "returned": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "How it came back, which is what closes the grant",
+      "properties": {
+        "date": {
+          "type": "string",
+          "format": "date"
+        },
+        "to": {
+          "type": "string",
+          "description": "Who took it back, by people record id"
+        },
+        "method": {
+          "enum": [
+            "handed-back",
+            "code-changed",
+            "deactivated",
+            "lost"
+          ],
+          "description": "lost means the lock or the code has to change, which is a cost and a risk"
+        }
+      }
+    },
+    "last_reviewed": {
+      "type": "string",
+      "format": "date",
+      "description": "When the list was last read against the people record (A.5.18). Anything held by someone who has left goes to a person to revoke"
+    },
+    "updated": {
+      "type": "string",
+      "format": "date",
+      "description": "When it last changed"
+    }
+  },
+  "transitions": [
+    {
+      "field": "status",
+      "says": "Access grant follows the register lifecycle",
+      "default": "proposed",
+      "states": {
+        "proposed": {
+          "stage": "proposed"
+        },
+        "active": {
+          "stage": "done"
+        },
+        "retired": {
+          "stage": "gone",
+          "absorbing": true
+        }
+      },
+      "events": {
+        "create": {
+          "class": "act",
+          "by": "anyone",
+          "agent": "hold",
+          "why": "anyone writes {id} first as proposed"
+        },
+        "activate": {
+          "class": "act",
+          "by": "person",
+          "agent": "hold",
+          "why": "Only a person puts {id} in force."
+        },
+        "retire": {
+          "class": "act",
+          "by": "person",
+          "agent": "hold",
+          "why": "Only a person retires {id}, because retiring takes it out of force."
+        },
+        "retire-proposed": {
+          "class": "act",
+          "by": "anyone",
+          "agent": "hold",
+          "why": "Only a person retires {id}, because retiring takes it out of force."
+        }
+      },
+      "moves": [
+        {
+          "from": "absent",
+          "on": "create",
+          "to": "proposed"
+        },
+        {
+          "from": "proposed",
+          "on": "activate",
+          "to": "active"
+        },
+        {
+          "from": "active",
+          "on": "retire",
+          "to": "retired"
+        },
+        {
+          "from": "proposed",
+          "on": "retire-proposed",
+          "to": "retired"
+        }
+      ]
+    }
+  ]
+}

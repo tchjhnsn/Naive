@@ -17,6 +17,7 @@ that were JSON alone, and those carry no code body and no test yet, so each of t
 | Path | Holds |
 |---|---|
 | [function.json](./function.json) | The manifest: purpose, intake, measures, capability clusters |
+| [record-types.json](./record-types.json) | The record types this function defines as data (F-record-types): `service` (`it/services/[id]`), `configuration-item` (`it/configuration-items/[id]`), `incident` (`it/incidents/[id]`), `service-request` (`it/service-requests/[id]`), `change-request` (`it/changes/[id]`), `software-release` (`it/releases/[id]`), `architecture-principle` (`it/architecture-principles/[id]`), `venture-data-model` (`it/data-models/[id]`). `node scripts/record-catalog.ts` generates each one's schema, transitions block, data-model entry, route and need-now priors; edit this file, never the generated ones. |
 | [agent.md](./agent.md) | The IT agent's instructions |
 | [decisions.json](./decisions.json) | The decision matrix. The architect approves a free new dependency (`new-dependency-free`), because the architect holds that grant in the default delegation and product-lead does not |
 | [workflows/intake.json](./workflows/intake.json) | Workflow: learn the venture's systems and access. It reads the source map through `knowledge/knowledge-sources`. Its steps for records need-now suggests only after Discovery, or never, are steps to consider that name the phase they start in (check-functions.ts). Its summarize step writes decisions, so the decision it raises is the evidence the run proof reads. |

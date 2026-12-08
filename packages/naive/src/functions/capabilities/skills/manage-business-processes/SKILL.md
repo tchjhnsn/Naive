@@ -69,11 +69,11 @@ The person chooses the method and the order. Changing several things at once is 
 
 ## Records
 
-Read: `capabilities/processes`, `capabilities/postmortems`, `operations/handoff`, `evidence`, `governance/decision-rights`, `governance/delegation`, `people/team-plan`, `foundation/goals`, `operations/activity-briefing/capabilities`, `knowledge/knowledge-sources`.
+Read: `capabilities/processes`, `capabilities/postmortems`, `capabilities/measures`, `capabilities/measure-readings`, `operations/handoff`, `evidence`, `governance/decision-rights`, `governance/delegation`, `people/team-plan`, `foundation/goals`, `operations/activity-briefing/capabilities`, `knowledge/knowledge-sources`.
 
-Write: `capabilities/processes/[id]` for the process catalog, `operations/handoff/[id]` for the work and its evidence, and `decisions/*` to raise a question. Everything else in these workflows, a governance rule, a review finding, a training note, goes on the process record or on the handoff as evidence.
+Write: `capabilities/processes/[id]` for the process catalog, `capabilities/measures/[id]` for each measure a process is judged by and `capabilities/measure-readings/[id]` for each reading of one, `operations/handoff/[id]` for the work and its evidence, and `decisions/*` to raise a question. A governance rule and a review finding go on the process record or on the handoff as evidence.
 
-A process map as a drawing, a separate measure series over time, and a record of who was trained on what are not built: the process record holds the current measures with one as-of date, and history is read from provenance.
+A measure has its own record now: define it once at `capabilities/measures/[id]`, with what reading would change a decision, and append each window's figure at `capabilities/measure-readings/[id]` with the count behind it, so a series is read from the readings rather than from provenance while the process record keeps its current measures with one as-of date. Who was trained on what belongs to the human capital function's training record. A process map as a drawing is not built, and nothing in the record type plan absorbs it: the steps on the process record, with their control points, are the map.
 
 ## Standards
 

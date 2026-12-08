@@ -10,7 +10,11 @@
 export type LifecycleShape = {
   start: string;
   absorbing: string[];
-  rows: { event: string; from: string; to: string; who: "person" | "anyone" | "system" }[];
+  /** Each state's stage, the word every surface reads. */
+  stages: Record<string, "proposed" | "open" | "done" | "gone">;
+  /** Each event's rule in one sentence, which a refusal prints. */
+  why: Record<string, string>;
+  rows: { event: string; from: string; to: string; who: "person" | "anyone" | "system"; system?: string }[];
 };
 
 /** A JSON Schema fragment, as the catalog carries it. */
@@ -53,6 +57,39 @@ const COMMON = (e: CatalogEntry, shape: LifecycleShape | null): Record<string, S
   ...(shape ? { status: { enum: statesOf(shape), description: `Where it stands in the ${e.lifecycle} lifecycle; it starts ${shape.start} and moves only along that lifecycle's rows` } } : {}),
 });
 
+/**
+ * The record type's transitions block (lifecycle-catalog.schema.json#/$defs/block of lever V1): the shape's own states,
+ * events and moves, so the kinds generator makes it a node kind on the one machine. A record is written first into the
+ * shape's start state by anyone. An event whose rows differ in who fires them is split: the rows anyone fires take the
+ * name `<event>-<from>`, since a block names one firer per event.
+ */
+export function blockOf(e: CatalogEntry, shape: LifecycleShape): SchemaFragment {
+  const whoOf = new Map<string, Set<string>>();
+  for (const r of shape.rows) whoOf.set(r.event, (whoOf.get(r.event) ?? new Set()).add(r.who));
+  const nameOf = (r: LifecycleShape["rows"][number]) => (whoOf.get(r.event)!.size > 1 && r.who === "anyone" ? `${r.event}-${r.from}` : r.event);
+  const events: Record<string, SchemaFragment> = {
+    create: { class: "act", by: "anyone", agent: "hold", why: `anyone writes {id} first as ${shape.start}` },
+  };
+  for (const r of shape.rows) {
+    const name = nameOf(r);
+    if (events[name]) continue;
+    const why = shape.why[r.event] ?? `${r.event} moves {id}`;
+    events[name] = r.who === "system"
+      ? { class: "observation", by: { system: r.system ?? "evidence" }, agent: "refuse", refuse_rule: "wrong-party", why }
+      : { class: "act", by: r.who, agent: "hold", why };
+  }
+  const states: Record<string, SchemaFragment> = {};
+  for (const st of statesOf(shape)) states[st] = { stage: shape.stages[st], ...(shape.absorbing.includes(st) ? { absorbing: true } : {}) };
+  return {
+    field: "status",
+    says: `${e.title} follows the ${e.lifecycle} lifecycle`,
+    default: shape.start,
+    states,
+    events,
+    moves: [{ from: "absent", on: "create", to: shape.start }, ...shape.rows.map((r) => ({ from: r.from, on: nameOf(r), to: r.to }))],
+  };
+}
+
 /** The record type's schema, written to packages/naive/src/records/<id>.schema.json. */
 export function schemaOf(e: CatalogEntry, shapes: Shapes): SchemaFragment {
   const shape = e.lifecycle ? shapes[e.lifecycle] ?? null : null;
@@ -65,6 +102,7 @@ export function schemaOf(e: CatalogEntry, shapes: Shapes): SchemaFragment {
     required: ["id", ...(e.required ?? []).filter((r) => r !== "id")],
     additionalProperties: false,
     properties: { ...COMMON(e, shape), ...e.properties, updated: { type: "string", format: "date", description: "When it last changed" } },
+    ...(shape ? { transitions: [blockOf(e, shape)] } : {}),
   };
 }
 
@@ -126,3 +164,10 @@ export function mergeDataModel<T extends { id: string; catalog?: string }>(recor
   const present = new Set(kept.map((r) => r.id));
   return [...kept, ...generated.filter((g) => !present.has(g.id))];
 }
+
+/** The layer a function's hand-written record types sit in most often, so a package that names no layer takes its function's; operations when it has none. */
+export const functionLayer = (records: ReadonlyArray<{ function?: string | null; layer?: string; catalog?: string }>, fn: string): string => {
+  const counts = new Map<string, number>();
+  for (const r of records) if (r.function === fn && !r.catalog && r.layer) counts.set(r.layer, (counts.get(r.layer) ?? 0) + 1);
+  return [...counts].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0]?.[0] ?? "operations";
+};

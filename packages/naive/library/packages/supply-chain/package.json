@@ -16,11 +16,29 @@
   "layer": "operations",
   "records": [
     "supplier",
-    "purchase-order"
+    "purchase-order",
+    "inventory-item",
+    "stock-count",
+    "shipment",
+    "bill-of-materials",
+    "requisition",
+    "procurement-plan",
+    "production-order",
+    "lot",
+    "inspection"
   ],
   "schemas": [
     "packages/naive/src/records/supplier.schema.json",
-    "packages/naive/src/records/purchase-order.schema.json"
+    "packages/naive/src/records/purchase-order.schema.json",
+    "packages/naive/src/records/inventory-item.schema.json",
+    "packages/naive/src/records/stock-count.schema.json",
+    "packages/naive/src/records/shipment.schema.json",
+    "packages/naive/src/records/bill-of-materials.schema.json",
+    "packages/naive/src/records/requisition.schema.json",
+    "packages/naive/src/records/procurement-plan.schema.json",
+    "packages/naive/src/records/production-order.schema.json",
+    "packages/naive/src/records/lot.schema.json",
+    "packages/naive/src/records/inspection.schema.json"
   ],
   "templates": [],
   "checks": [],

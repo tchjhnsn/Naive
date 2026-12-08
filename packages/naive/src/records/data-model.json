@@ -4832,6 +4832,2867 @@
       ],
       "note": "One customer's request to return goods, authorised or refused by the business, then received and refunded or replaced.",
       "decision_class": "spend-money"
+    },
+    {
+      "id": "work-order",
+      "layer": "operations",
+      "function": "assets",
+      "level": "venture",
+      "data": "transactional",
+      "schema": "packages/naive/src/records/work-order.schema.json",
+      "generator": "packages/naive/src/engine/generators/work-order.ts",
+      "writer": "function",
+      "route": "assets/work-orders",
+      "catalog": "packages/naive/src/functions/assets/record-types.json",
+      "paths": [
+        "instance/**/assets/work-orders/*.json",
+        "packages/naive/src/records/examples/**/assets/work-orders/*.json"
+      ],
+      "refs": [
+        {
+          "field": "asset",
+          "to": "fixed-asset",
+          "checked_by": null
+        },
+        {
+          "field": "supplier",
+          "to": "supplier",
+          "checked_by": null
+        },
+        {
+          "field": "plan",
+          "to": "maintenance-plan",
+          "checked_by": null
+        },
+        {
+          "field": "spend",
+          "to": "spend-register",
+          "checked_by": null
+        }
+      ],
+      "note": "One piece of work on an asset or a site: what is to be done, who does it, when it is due and what it cost. It carries the job as it was done, so the history of an item is read from its work orders instead of from a note. Approving one commits money, so a person approves it.",
+      "decision_class": "spend-money"
+    },
+    {
+      "id": "maintenance-plan",
+      "layer": "operations",
+      "function": "assets",
+      "level": "venture",
+      "data": "transactional",
+      "schema": "packages/naive/src/records/maintenance-plan.schema.json",
+      "generator": "packages/naive/src/engine/generators/maintenance-plan.ts",
+      "writer": "function",
+      "route": "assets/plans",
+      "catalog": "packages/naive/src/functions/assets/record-types.json",
+      "paths": [
+        "instance/**/assets/plans/*.json",
+        "packages/naive/src/records/examples/**/assets/plans/*.json"
+      ],
+      "refs": [
+        {
+          "field": "capital_lines[].goal",
+          "to": "goal",
+          "checked_by": null
+        },
+        {
+          "field": "capital_lines[].replaces",
+          "to": "fixed-asset",
+          "checked_by": null
+        },
+        {
+          "field": "budget",
+          "to": "budget",
+          "checked_by": null
+        }
+      ],
+      "note": "One plan for a class of assets or a site: the maintenance approach per class with the reason for it, the targets the founder set, and the purchases planned with the month each is needed and the goal it serves. One plan, not a plan per conversation.",
+      "decision_class": "spend-money"
+    },
+    {
+      "id": "permit",
+      "layer": "operations",
+      "function": "assets",
+      "level": "venture",
+      "data": "transactional",
+      "schema": "packages/naive/src/records/permit.schema.json",
+      "generator": "packages/naive/src/engine/generators/permit.ts",
+      "writer": "function",
+      "route": "assets/permits",
+      "catalog": "packages/naive/src/functions/assets/record-types.json",
+      "paths": [
+        "instance/**/assets/permits/*.json",
+        "packages/naive/src/records/examples/**/assets/permits/*.json"
+      ],
+      "refs": [
+        {
+          "field": "lease",
+          "to": "lease",
+          "checked_by": null
+        },
+        {
+          "field": "asset",
+          "to": "fixed-asset",
+          "checked_by": null
+        },
+        {
+          "field": "contractor",
+          "to": "supplier",
+          "checked_by": null
+        }
+      ],
+      "note": "One permission the venture needs before it builds, occupies or operates: a building, electrical or fire permit, the landlord's written consent, an occupancy certificate or an insurance endorsement. It holds what was applied for, what the authority gave back and what it requires while the venture holds it. Only a person signs or files one.",
+      "decision_class": "legal-or-terms"
+    },
+    {
+      "id": "hazardous-substance",
+      "layer": "operations",
+      "function": "assets",
+      "level": "venture",
+      "data": "master",
+      "schema": "packages/naive/src/records/hazardous-substance.schema.json",
+      "generator": "packages/naive/src/engine/generators/hazardous-substance.ts",
+      "writer": "function",
+      "route": "assets/hazardous-substances",
+      "catalog": "packages/naive/src/functions/assets/record-types.json",
+      "paths": [
+        "instance/**/assets/hazardous-substances/*.json",
+        "packages/naive/src/records/examples/**/assets/hazardous-substances/*.json"
+      ],
+      "refs": [
+        {
+          "field": "supplier",
+          "to": "supplier",
+          "checked_by": null
+        }
+      ],
+      "note": "One hazardous material the venture holds, read from its safety data sheet: what it is, how it is classified, how much there is, where it is kept, what the sheet requires for storage and handling, and whether those controls are actually in place."
+    },
+    {
+      "id": "waste-manifest",
+      "layer": "operations",
+      "function": "assets",
+      "level": "venture",
+      "data": "transactional",
+      "schema": "packages/naive/src/records/waste-manifest.schema.json",
+      "generator": "packages/naive/src/engine/generators/waste-manifest.ts",
+      "writer": "function",
+      "route": "assets/waste-manifests",
+      "catalog": "packages/naive/src/functions/assets/record-types.json",
+      "paths": [
+        "instance/**/assets/waste-manifests/*.json",
+        "packages/naive/src/records/examples/**/assets/waste-manifests/*.json"
+      ],
+      "refs": [
+        {
+          "field": "transporter",
+          "to": "supplier",
+          "checked_by": null
+        },
+        {
+          "field": "facility",
+          "to": "supplier",
+          "checked_by": null
+        },
+        {
+          "field": "wastes[].substance",
+          "to": "hazardous-substance",
+          "checked_by": null
+        },
+        {
+          "field": "assets",
+          "to": "fixed-asset",
+          "checked_by": null
+        },
+        {
+          "field": "spend",
+          "to": "spend-register",
+          "checked_by": null
+        }
+      ],
+      "note": "One shipment of hazardous waste off the venture's site, from the venture to a transporter to a receiving facility: what is in it, who carries it, who takes it and the date it arrived. A person certifies it, and it settles when the facility's signed copy comes back.",
+      "decision_class": "legal-or-terms"
+    },
+    {
+      "id": "access-grant",
+      "layer": "operations",
+      "function": "assets",
+      "level": "venture",
+      "data": "master",
+      "schema": "packages/naive/src/records/access-grant.schema.json",
+      "generator": "packages/naive/src/engine/generators/access-grant.ts",
+      "writer": "function",
+      "route": "assets/access",
+      "catalog": "packages/naive/src/functions/assets/record-types.json",
+      "paths": [
+        "instance/**/assets/access/*.json",
+        "packages/naive/src/records/examples/**/assets/access/*.json"
+      ],
+      "refs": [
+        {
+          "field": "contractor",
+          "to": "supplier",
+          "checked_by": null
+        },
+        {
+          "field": "lease",
+          "to": "lease",
+          "checked_by": null
+        }
+      ],
+      "note": "One key, fob, badge or code issued to one holder for one place: what it opens, who has it, when it was issued and when it came back. Keys outlive the people who held them, so this is the list that is checked against the people record and the list a person revokes from."
+    },
+    {
+      "id": "property-option",
+      "layer": "operations",
+      "function": "assets",
+      "level": "venture",
+      "data": "transactional",
+      "schema": "packages/naive/src/records/property-option.schema.json",
+      "generator": "packages/naive/src/engine/generators/property-option.ts",
+      "writer": "function",
+      "route": "assets/property-options",
+      "catalog": "packages/naive/src/functions/assets/record-types.json",
+      "paths": [
+        "instance/**/assets/property-options/*.json",
+        "packages/naive/src/records/examples/**/assets/property-options/*.json"
+      ],
+      "refs": [
+        {
+          "field": "lease",
+          "to": "lease",
+          "checked_by": null
+        }
+      ],
+      "note": "One place the venture could work from, read from a public listing: what it is, what it holds, what it costs over a common period including the cost of getting out, and how it scores against the written requirement. Staying remote is one of the options and is costed beside the rest."
+    },
+    {
+      "id": "measure",
+      "layer": "operations",
+      "function": "capabilities",
+      "level": "venture",
+      "data": "master",
+      "schema": "packages/naive/src/records/measure.schema.json",
+      "generator": "packages/naive/src/engine/generators/measure.ts",
+      "route": "capabilities/measures",
+      "catalog": "packages/naive/src/functions/capabilities/record-types.json",
+      "paths": [
+        "instance/**/capabilities/measures/*.json",
+        "packages/naive/src/records/examples/**/capabilities/measures/*.json"
+      ],
+      "refs": [
+        {
+          "field": "goal",
+          "to": "goal",
+          "checked_by": null
+        }
+      ],
+      "note": "One measure the business computes the same way every window: the question it answers, what is measured, how the figure is derived, its unit and frequency, the records it is computed from, and the reading that would make the business do something different. A definition that has to change becomes a new measure dated from the day it takes force, so a break in the series is never read as a trend."
+    },
+    {
+      "id": "measure-reading",
+      "layer": "operations",
+      "function": "capabilities",
+      "level": "venture",
+      "data": "transactional",
+      "schema": "packages/naive/src/records/measure-reading.schema.json",
+      "generator": "packages/naive/src/engine/generators/measure-reading.ts",
+      "route": "capabilities/measure-readings",
+      "catalog": "packages/naive/src/functions/capabilities/record-types.json",
+      "paths": [
+        "instance/**/capabilities/measure-readings/*.json",
+        "packages/naive/src/records/examples/**/capabilities/measure-readings/*.json"
+      ],
+      "refs": [
+        {
+          "field": "measure",
+          "to": "measure",
+          "checked_by": null
+        }
+      ],
+      "note": "One reading of one measure at one moment: the figure, the window it covers, the count behind it and where it came from. It is appended once and never edited, so the series is the readings in order and a trend is read across several of them."
+    },
+    {
+      "id": "benchmark-comparison",
+      "layer": "operations",
+      "function": "capabilities",
+      "level": "venture",
+      "data": "transactional",
+      "schema": "packages/naive/src/records/benchmark-comparison.schema.json",
+      "generator": "packages/naive/src/engine/generators/benchmark-comparison.ts",
+      "route": "capabilities/benchmarks",
+      "catalog": "packages/naive/src/functions/capabilities/record-types.json",
+      "paths": [
+        "instance/**/capabilities/benchmarks/*.json",
+        "packages/naive/src/records/examples/**/capabilities/benchmarks/*.json"
+      ],
+      "refs": [
+        {
+          "field": "measure",
+          "to": "measure",
+          "checked_by": null
+        },
+        {
+          "field": "source",
+          "to": "reference",
+          "checked_by": null
+        },
+        {
+          "field": "peer_group.industry",
+          "to": "naics",
+          "checked_by": null
+        }
+      ],
+      "note": "One comparison of one of the business's measures with a peer figure, from public sources only: what the business reads, what the peer group reads, which peer group it is, and whether the two are comparable at all. It is appended once and dated, and a figure that is not comparable is marked so rather than adjusted into agreement."
+    },
+    {
+      "id": "knowledge-article",
+      "layer": "operations",
+      "function": "capabilities",
+      "level": "venture",
+      "data": "master",
+      "schema": "packages/naive/src/records/knowledge-article.schema.json",
+      "generator": "packages/naive/src/engine/generators/knowledge-article.ts",
+      "route": "capabilities/knowledge-articles",
+      "catalog": "packages/naive/src/functions/capabilities/record-types.json",
+      "paths": [
+        "instance/**/capabilities/knowledge-articles/*.json",
+        "packages/naive/src/records/examples/**/capabilities/knowledge-articles/*.json"
+      ],
+      "refs": [
+        {
+          "field": "product",
+          "to": "product",
+          "checked_by": null
+        },
+        {
+          "field": "cases[]",
+          "to": "support-case",
+          "checked_by": null
+        }
+      ],
+      "note": "One reusable answer written in the words the question was asked in: the issue, the environment it applies to, the cause and the resolution, with the cases it came from and the day it is next reviewed. It is captured in the course of the work, not afterwards, and a person approves it before it is used outside the team."
+    },
+    {
+      "id": "project",
+      "layer": "operations",
+      "function": "capabilities",
+      "level": "venture",
+      "data": "master",
+      "schema": "packages/naive/src/records/project.schema.json",
+      "generator": "packages/naive/src/engine/generators/project.ts",
+      "route": "capabilities/projects",
+      "catalog": "packages/naive/src/functions/capabilities/record-types.json",
+      "paths": [
+        "instance/**/capabilities/projects/*.json",
+        "packages/naive/src/records/examples/**/capabilities/projects/*.json"
+      ],
+      "refs": [
+        {
+          "field": "benefits[].measure",
+          "to": "measure",
+          "checked_by": null
+        },
+        {
+          "field": "decision",
+          "to": "decision-record",
+          "checked_by": null
+        }
+      ],
+      "note": "One piece of work with a start, an end and a budget that is not part of the running of the business: a build, a fit-out, a system change, a move or a process change. Its portfolio field says which portfolio or program it sits in, its milestones say where it stands, and its benefits name the measures it is meant to move. Activating one is a person's decision, because it commits money and people.",
+      "decision_class": "spend-money"
+    },
+    {
+      "id": "stakeholder",
+      "layer": "operations",
+      "function": "capabilities",
+      "level": "venture",
+      "data": "master",
+      "schema": "packages/naive/src/records/stakeholder.schema.json",
+      "generator": "packages/naive/src/engine/generators/stakeholder.ts",
+      "route": "capabilities/stakeholders",
+      "catalog": "packages/naive/src/functions/capabilities/record-types.json",
+      "paths": [
+        "instance/**/capabilities/stakeholders/*.json",
+        "packages/naive/src/records/examples/**/capabilities/stakeholders/*.json"
+      ],
+      "refs": [
+        {
+          "field": "party",
+          "to": "party",
+          "checked_by": null
+        },
+        {
+          "field": "person",
+          "to": "people",
+          "checked_by": null
+        },
+        {
+          "field": "project",
+          "to": "project",
+          "checked_by": null
+        }
+      ],
+      "note": "One person or organisation a project or a change affects or depends on: what they stand to gain or lose, how much they can influence it, where they stand today, and who in the business holds the relationship. It carries no contact details; those sit on the party or people record it points at."
+    },
+    {
+      "id": "partner",
+      "layer": "purpose",
+      "function": "external-relationships",
+      "level": "venture",
+      "data": "master",
+      "schema": "packages/naive/src/records/partner.schema.json",
+      "generator": "packages/naive/src/engine/generators/partner.ts",
+      "route": "relationships/partners",
+      "catalog": "packages/naive/src/functions/external-relationships/record-types.json",
+      "paths": [
+        "instance/**/relationships/partners/*.json",
+        "packages/naive/src/records/examples/**/relationships/partners/*.json"
+      ],
+      "refs": [
+        {
+          "field": "party",
+          "to": "party",
+          "checked_by": null
+        },
+        {
+          "field": "contacts[].party",
+          "to": "party",
+          "checked_by": null
+        },
+        {
+          "field": "agreement",
+          "to": "contract",
+          "checked_by": null
+        },
+        {
+          "field": "obligations",
+          "to": "obligation",
+          "checked_by": null
+        }
+      ],
+      "note": "One outside organization the business keeps a standing relationship with, and the role it plays: a partner or alliance, an analyst, a publication or outlet, a government body, a standards body, a trade group or a community. The organization itself is a party record; this says what it is to the business, who holds the relationship, what it costs and when it is next up for renewal."
+    },
+    {
+      "id": "advocacy-position",
+      "layer": "purpose",
+      "function": "external-relationships",
+      "level": "venture",
+      "data": "transactional",
+      "schema": "packages/naive/src/records/advocacy-position.schema.json",
+      "generator": "packages/naive/src/engine/generators/advocacy-position.ts",
+      "route": "relationships/advocacy",
+      "catalog": "packages/naive/src/functions/external-relationships/record-types.json",
+      "paths": [
+        "instance/**/relationships/advocacy/*.json",
+        "packages/naive/src/records/examples/**/relationships/advocacy/*.json"
+      ],
+      "refs": [
+        {
+          "field": "bodies",
+          "to": "partner",
+          "checked_by": null
+        },
+        {
+          "field": "risk",
+          "to": "risk",
+          "checked_by": null
+        }
+      ],
+      "note": "One position the business takes on a rule or a public question: what it asks for, why, which bodies it would be put to, and whether asking crosses a lobbying registration or reporting line. Most businesses hold none, and a record saying the business does not lobby is a real answer.",
+      "decision_class": "public-commitment"
+    },
+    {
+      "id": "press-release",
+      "layer": "purpose",
+      "function": "external-relationships",
+      "level": "venture",
+      "data": "transactional",
+      "schema": "packages/naive/src/records/press-release.schema.json",
+      "generator": "packages/naive/src/engine/generators/press-release.ts",
+      "route": "relationships/press-releases",
+      "catalog": "packages/naive/src/functions/external-relationships/record-types.json",
+      "paths": [
+        "instance/**/relationships/press-releases/*.json",
+        "packages/naive/src/records/examples/**/relationships/press-releases/*.json"
+      ],
+      "refs": [
+        {
+          "field": "issued_to",
+          "to": "partner",
+          "checked_by": null
+        },
+        {
+          "field": "publication",
+          "to": "publications",
+          "checked_by": null
+        },
+        {
+          "field": "approval",
+          "to": "decision-record",
+          "checked_by": null
+        }
+      ],
+      "note": "One announcement the business issues outside: the headline, the words, the quote, the records behind each claim, where it went and when. The text a person approves is the text that goes out, so issuing it is a commitment and not a draft.",
+      "decision_class": "public-commitment"
+    },
+    {
+      "id": "board-meeting",
+      "layer": "purpose",
+      "function": "external-relationships",
+      "level": "venture",
+      "data": "transactional",
+      "schema": "packages/naive/src/records/board-meeting.schema.json",
+      "generator": "packages/naive/src/engine/generators/board-meeting.ts",
+      "route": "relationships/board-meetings",
+      "catalog": "packages/naive/src/functions/external-relationships/record-types.json",
+      "paths": [
+        "instance/**/relationships/board-meetings/*.json",
+        "packages/naive/src/records/examples/**/relationships/board-meetings/*.json"
+      ],
+      "refs": [
+        {
+          "field": "board",
+          "to": "board",
+          "checked_by": null
+        },
+        {
+          "field": "materials",
+          "to": "artifact",
+          "checked_by": null
+        },
+        {
+          "field": "decisions",
+          "to": "decision-record",
+          "checked_by": null
+        }
+      ],
+      "note": "One meeting of the board: when and where it was held, the notice given, who attended and whether a quorum was present, what was on the agenda, the motions and how they were voted, and the minutes once they are approved."
+    },
+    {
+      "id": "contract",
+      "layer": "purpose",
+      "function": "external-relationships",
+      "level": "venture",
+      "data": "transactional",
+      "schema": "packages/naive/src/records/contract.schema.json",
+      "generator": "packages/naive/src/engine/generators/contract.ts",
+      "route": "relationships/contracts",
+      "catalog": "packages/naive/src/functions/external-relationships/record-types.json",
+      "paths": [
+        "instance/**/relationships/contracts/*.json",
+        "packages/naive/src/records/examples/**/relationships/contracts/*.json"
+      ],
+      "refs": [
+        {
+          "field": "counterparty",
+          "to": "party",
+          "checked_by": null
+        },
+        {
+          "field": "document",
+          "to": "artifact",
+          "checked_by": null
+        },
+        {
+          "field": "obligations",
+          "to": "obligation",
+          "checked_by": null
+        }
+      ],
+      "note": "One signed agreement between the business and someone outside: a service contract, a supply agreement, an employment agreement, a licence, a loan or a partnership. Its terms are held one by one, so a covenant or a promise can be read, dated and handed to the function that must meet it.",
+      "decision_class": "legal-or-terms"
+    },
+    {
+      "id": "legal-matter",
+      "layer": "purpose",
+      "function": "external-relationships",
+      "level": "venture",
+      "data": "transactional",
+      "schema": "packages/naive/src/records/legal-matter.schema.json",
+      "generator": "packages/naive/src/engine/generators/legal-matter.ts",
+      "route": "relationships/matters",
+      "catalog": "packages/naive/src/functions/external-relationships/record-types.json",
+      "paths": [
+        "instance/**/relationships/matters/*.json",
+        "packages/naive/src/records/examples/**/relationships/matters/*.json"
+      ],
+      "refs": [
+        {
+          "field": "counsel",
+          "to": "party",
+          "checked_by": null
+        },
+        {
+          "field": "counterparty",
+          "to": "party",
+          "checked_by": null
+        },
+        {
+          "field": "risk",
+          "to": "risk",
+          "checked_by": null
+        }
+      ],
+      "note": "One matter the business opens with outside counsel or carries itself: a dispute, a piece of litigation, a counselling question or a registration. It holds who is acting, what is at stake, what it is budgeted at and how it ended. Fees are spend register lines that name this matter.",
+      "decision_class": "legal-or-terms"
+    },
+    {
+      "id": "ip-asset",
+      "layer": "purpose",
+      "function": "external-relationships",
+      "level": "venture",
+      "data": "master",
+      "schema": "packages/naive/src/records/ip-asset.schema.json",
+      "generator": "packages/naive/src/engine/generators/ip-asset.ts",
+      "route": "relationships/ip",
+      "catalog": "packages/naive/src/functions/external-relationships/record-types.json",
+      "paths": [
+        "instance/**/relationships/ip/*.json",
+        "packages/naive/src/records/examples/**/relationships/ip/*.json"
+      ],
+      "refs": [
+        {
+          "field": "holder",
+          "to": "party",
+          "checked_by": null
+        },
+        {
+          "field": "products",
+          "to": "product",
+          "checked_by": null
+        }
+      ],
+      "note": "One piece of intellectual property the business holds or claims: a patent, a trademark, a design, a copyright work, a trade secret or a domain name. It says where it is registered, who holds it on paper, who made it, what it protects and when the next renewal falls due."
+    },
+    {
+      "id": "ledger-account",
+      "layer": "purpose",
+      "function": "finance",
+      "level": "venture",
+      "data": "master",
+      "schema": "packages/naive/src/records/ledger-account.schema.json",
+      "generator": "packages/naive/src/engine/generators/ledger-account.ts",
+      "route": "finance/accounts",
+      "catalog": "packages/naive/src/functions/finance/record-types.json",
+      "paths": [
+        "instance/**/finance/accounts/*.json",
+        "packages/naive/src/records/examples/**/finance/accounts/*.json"
+      ],
+      "refs": [
+        {
+          "field": "parent",
+          "to": "ledger-account",
+          "checked_by": null
+        },
+        {
+          "field": "money_account",
+          "to": "money-account",
+          "checked_by": null
+        }
+      ],
+      "note": "One account of the business's chart of accounts: its code, what it holds, where it sits under its parent and the taxonomy element it reports as. An account that tracks a cost driver names the driver, so costs can be read by what causes them, and a cash account names the money account it mirrors."
+    },
+    {
+      "id": "journal-entry",
+      "layer": "purpose",
+      "function": "finance",
+      "level": "venture",
+      "data": "transactional",
+      "schema": "packages/naive/src/records/journal-entry.schema.json",
+      "generator": "packages/naive/src/engine/generators/journal-entry.ts",
+      "route": "finance/journal",
+      "catalog": "packages/naive/src/functions/finance/record-types.json",
+      "paths": [
+        "instance/**/finance/journal/*.json",
+        "packages/naive/src/records/examples/**/finance/journal/*.json"
+      ],
+      "refs": [
+        {
+          "field": "lines[].account",
+          "to": "ledger-account",
+          "checked_by": null
+        },
+        {
+          "field": "exchange_rate",
+          "to": "exchange-rate",
+          "checked_by": null
+        },
+        {
+          "field": "reverses",
+          "to": "journal-entry",
+          "checked_by": null
+        }
+      ],
+      "note": "One balanced entry posted to the ledger: its date, its period, its lines of debits and credits against ledger accounts, and the record it came from. The set of entries is the general ledger, and a trial balance is read from them rather than stored; a conversion names the exchange rate it used."
+    },
+    {
+      "id": "financial-statement",
+      "layer": "purpose",
+      "function": "finance",
+      "level": "venture",
+      "data": "transactional",
+      "schema": "packages/naive/src/records/financial-statement.schema.json",
+      "generator": "packages/naive/src/engine/generators/financial-statement.ts",
+      "route": "finance/statements",
+      "catalog": "packages/naive/src/functions/finance/record-types.json",
+      "paths": [
+        "instance/**/finance/statements/*.json",
+        "packages/naive/src/records/examples/**/finance/statements/*.json"
+      ],
+      "refs": [
+        {
+          "field": "figures[].account",
+          "to": "ledger-account",
+          "checked_by": null
+        },
+        {
+          "field": "translated_from",
+          "to": "financial-statement",
+          "checked_by": null
+        },
+        {
+          "field": "exchange_rate",
+          "to": "exchange-rate",
+          "checked_by": null
+        }
+      ],
+      "note": "One statement for one period: the balance sheet, the profit or loss, the cash flow or the changes in equity, with its figures, its basis and the currency it is presented in. A statement translated into another currency names the rate it was translated at and the statement it came from."
+    },
+    {
+      "id": "invoice",
+      "layer": "purpose",
+      "function": "finance",
+      "level": "venture",
+      "data": "transactional",
+      "schema": "packages/naive/src/records/invoice.schema.json",
+      "generator": "packages/naive/src/engine/generators/invoice.ts",
+      "route": "finance/invoices",
+      "catalog": "packages/naive/src/functions/finance/record-types.json",
+      "paths": [
+        "instance/**/finance/invoices/*.json",
+        "packages/naive/src/records/examples/**/finance/invoices/*.json"
+      ],
+      "refs": [
+        {
+          "field": "customer",
+          "to": "customer",
+          "checked_by": null
+        },
+        {
+          "field": "supplier",
+          "to": "supplier",
+          "checked_by": null
+        },
+        {
+          "field": "order",
+          "to": "purchase-order",
+          "checked_by": null
+        },
+        {
+          "field": "lines[].account",
+          "to": "ledger-account",
+          "checked_by": null
+        },
+        {
+          "field": "lines[].product",
+          "to": "product",
+          "checked_by": null
+        },
+        {
+          "field": "spend",
+          "to": "spend-register",
+          "checked_by": null
+        }
+      ],
+      "note": "One invoice the business issued to a customer or one bill it received from a supplier: its lines, its tax, what is payable and when. What is still owed on it is read from the payments against it, so a receivable is derived and never stored, and a payment plan is the installments it is due in."
+    },
+    {
+      "id": "payment",
+      "layer": "purpose",
+      "function": "finance",
+      "level": "venture",
+      "data": "transactional",
+      "schema": "packages/naive/src/records/payment.schema.json",
+      "generator": "packages/naive/src/engine/generators/payment.ts",
+      "route": "finance/payments",
+      "catalog": "packages/naive/src/functions/finance/record-types.json",
+      "paths": [
+        "instance/**/finance/payments/*.json",
+        "packages/naive/src/records/examples/**/finance/payments/*.json"
+      ],
+      "refs": [
+        {
+          "field": "money_account",
+          "to": "money-account",
+          "checked_by": null
+        },
+        {
+          "field": "counterparty",
+          "to": "party",
+          "checked_by": null
+        },
+        {
+          "field": "invoice",
+          "to": "invoice",
+          "checked_by": null
+        },
+        {
+          "field": "spend",
+          "to": "spend-register",
+          "checked_by": null
+        },
+        {
+          "field": "journal_entry",
+          "to": "journal-entry",
+          "checked_by": null
+        }
+      ],
+      "note": "One payment out or in: what it is for, the invoice it settles, the money account it moves on and the date the bank reports it. A person approves one, and the approval counts the payments already approved against that invoice and not yet fulfilled as well as what is already paid, because approving only against what is paid lets two approved payments settle one invoice twice and overpay it (the TLA+ model InvoicePayment, invariant NeverOverpaid). It carries no bank details, only the money account id.",
+      "decision_class": "spend-money"
+    },
+    {
+      "id": "expense-claim",
+      "layer": "purpose",
+      "function": "finance",
+      "level": "venture",
+      "data": "transactional",
+      "schema": "packages/naive/src/records/expense-claim.schema.json",
+      "generator": "packages/naive/src/engine/generators/expense-claim.ts",
+      "route": "finance/expenses",
+      "catalog": "packages/naive/src/functions/finance/record-types.json",
+      "paths": [
+        "instance/**/finance/expenses/*.json",
+        "packages/naive/src/records/examples/**/finance/expenses/*.json"
+      ],
+      "refs": [
+        {
+          "field": "person",
+          "to": "people",
+          "checked_by": null
+        },
+        {
+          "field": "lines[].account",
+          "to": "ledger-account",
+          "checked_by": null
+        },
+        {
+          "field": "money_account",
+          "to": "money-account",
+          "checked_by": null
+        },
+        {
+          "field": "payment",
+          "to": "payment",
+          "checked_by": null
+        },
+        {
+          "field": "spend",
+          "to": "spend-register",
+          "checked_by": null
+        }
+      ],
+      "note": "One person's claim for costs they paid, or one period of company card lines to account for: each line with its date, its receipt and the account it is coded to. It names the person by people id and the card by money account id, and never a card number.",
+      "decision_class": "spend-money"
+    },
+    {
+      "id": "exchange-rate",
+      "layer": "purpose",
+      "function": "finance",
+      "level": "venture",
+      "data": "transactional",
+      "schema": "packages/naive/src/records/exchange-rate.schema.json",
+      "generator": "packages/naive/src/engine/generators/exchange-rate.ts",
+      "route": "finance/exchange-rates",
+      "catalog": "packages/naive/src/functions/finance/record-types.json",
+      "paths": [
+        "instance/**/finance/exchange-rates/*.json",
+        "packages/naive/src/records/examples/**/finance/exchange-rates/*.json"
+      ],
+      "refs": [],
+      "note": "One rate between two currencies on one date, with where it came from and what it is used for: a spot rate for a conversion, a closing rate for a balance, an average rate for a period. It is appended once and never edited, so a conversion or a translation can always be read back at the rate it actually used, and a currency exposure is computed from the rates rather than stored."
+    },
+    {
+      "id": "forecast",
+      "layer": "purpose",
+      "function": "finance",
+      "level": "venture",
+      "data": "transactional",
+      "schema": "packages/naive/src/records/forecast.schema.json",
+      "generator": "packages/naive/src/engine/generators/forecast.ts",
+      "route": "finance/forecasts",
+      "catalog": "packages/naive/src/functions/finance/record-types.json",
+      "paths": [
+        "instance/**/finance/forecasts/*.json",
+        "packages/naive/src/records/examples/**/finance/forecasts/*.json"
+      ],
+      "refs": [
+        {
+          "field": "lines[].account",
+          "to": "ledger-account",
+          "checked_by": null
+        },
+        {
+          "field": "lines[].product",
+          "to": "product",
+          "checked_by": null
+        },
+        {
+          "field": "budget",
+          "to": "budget",
+          "checked_by": null
+        }
+      ],
+      "note": "One forward look under one scenario: cash, sales, demand or production, by week, month or quarter, with the assumptions it rests on. The budget is the scenario a person committed to, so a sales budget is a forecast whose lines feed a budget record, and a master production schedule is a forecast of kind production."
+    },
+    {
+      "id": "financial-instrument",
+      "layer": "purpose",
+      "function": "finance",
+      "level": "venture",
+      "data": "master",
+      "schema": "packages/naive/src/records/financial-instrument.schema.json",
+      "generator": "packages/naive/src/engine/generators/financial-instrument.ts",
+      "route": "finance/instruments",
+      "catalog": "packages/naive/src/functions/finance/record-types.json",
+      "paths": [
+        "instance/**/finance/instruments/*.json",
+        "packages/naive/src/records/examples/**/finance/instruments/*.json"
+      ],
+      "refs": [
+        {
+          "field": "counterparty",
+          "to": "party",
+          "checked_by": null
+        },
+        {
+          "field": "money_account",
+          "to": "money-account",
+          "checked_by": null
+        },
+        {
+          "field": "collateral",
+          "to": "fixed-asset",
+          "checked_by": null
+        }
+      ],
+      "note": "One loan, investment, hedge, letter of credit or company card the business holds or owes: its terms, its counterparty and the account it settles on. It carries the instrument's terms and never a card number or a bank account number, which belong to the money account it points at.",
+      "decision_class": "legal-or-terms"
+    },
+    {
+      "id": "tax-registration",
+      "layer": "purpose",
+      "function": "finance",
+      "level": "venture",
+      "data": "master",
+      "schema": "packages/naive/src/records/tax-registration.schema.json",
+      "generator": "packages/naive/src/engine/generators/tax-registration.ts",
+      "route": "finance/tax-registrations",
+      "catalog": "packages/naive/src/functions/finance/record-types.json",
+      "paths": [
+        "instance/**/finance/tax-registrations/*.json",
+        "packages/naive/src/records/examples/**/finance/tax-registrations/*.json"
+      ],
+      "refs": [
+        {
+          "field": "authority",
+          "to": "party",
+          "checked_by": null
+        },
+        {
+          "field": "obligation",
+          "to": "obligation",
+          "checked_by": null
+        }
+      ],
+      "note": "One tax the business is registered for in one place: the scheme, the authority, the identifier it files under, how often it files and when the next one is due. The long-term duty it creates belongs in the obligation it points at, and each return filed against it is a filing the risk and compliance function owns."
+    },
+    {
+      "id": "fraud-case",
+      "layer": "purpose",
+      "function": "finance",
+      "level": "venture",
+      "data": "transactional",
+      "schema": "packages/naive/src/records/fraud-case.schema.json",
+      "generator": "packages/naive/src/engine/generators/fraud-case.ts",
+      "route": "finance/fraud-cases",
+      "catalog": "packages/naive/src/functions/finance/record-types.json",
+      "paths": [
+        "instance/**/finance/fraud-cases/*.json",
+        "packages/naive/src/records/examples/**/finance/fraud-cases/*.json"
+      ],
+      "refs": [
+        {
+          "field": "accounts[]",
+          "to": "money-account",
+          "checked_by": null
+        },
+        {
+          "field": "involves[]",
+          "to": "party",
+          "checked_by": null
+        },
+        {
+          "field": "reported_to",
+          "to": "party",
+          "checked_by": null
+        },
+        {
+          "field": "decision",
+          "to": "decision-record",
+          "checked_by": null
+        },
+        {
+          "field": "risk",
+          "to": "risk",
+          "checked_by": null
+        }
+      ],
+      "note": "One suspected or proven fraud against the business: the scheme it follows, how it came to light, what it cost, what was recovered and who it was reported to. People and organisations are named by record id, and nothing about an investigation that is not for the whole business belongs here."
+    },
+    {
+      "id": "pay-run",
+      "layer": "purpose",
+      "function": "finance",
+      "level": "venture",
+      "data": "transactional",
+      "schema": "packages/naive/src/records/pay-run.schema.json",
+      "generator": "packages/naive/src/engine/generators/pay-run.ts",
+      "route": "finance/pay-runs",
+      "catalog": "packages/naive/src/functions/finance/record-types.json",
+      "paths": [
+        "instance/**/finance/pay-runs/*.json",
+        "packages/naive/src/records/examples/**/finance/pay-runs/*.json"
+      ],
+      "refs": [
+        {
+          "field": "lines[].person",
+          "to": "people",
+          "checked_by": null
+        },
+        {
+          "field": "tax_registration",
+          "to": "tax-registration",
+          "checked_by": null
+        },
+        {
+          "field": "payment",
+          "to": "payment",
+          "checked_by": null
+        },
+        {
+          "field": "journal_entry",
+          "to": "journal-entry",
+          "checked_by": null
+        }
+      ],
+      "note": "One payroll run for one period: each person's gross, their earnings and deductions, the employer taxes and what they are paid net. The lines are the payslips, each person is named by people id, and the money leaves as a payment against a money account, so no bank details sit here.",
+      "decision_class": "spend-money"
+    },
+    {
+      "id": "trade-screening",
+      "layer": "purpose",
+      "function": "finance",
+      "level": "venture",
+      "data": "transactional",
+      "schema": "packages/naive/src/records/trade-screening.schema.json",
+      "generator": "packages/naive/src/engine/generators/trade-screening.ts",
+      "route": "finance/trade-screenings",
+      "catalog": "packages/naive/src/functions/finance/record-types.json",
+      "paths": [
+        "instance/**/finance/trade-screenings/*.json",
+        "packages/naive/src/records/examples/**/finance/trade-screenings/*.json"
+      ],
+      "refs": [
+        {
+          "field": "party",
+          "to": "party",
+          "checked_by": null
+        },
+        {
+          "field": "screened_by",
+          "to": "people",
+          "checked_by": null
+        }
+      ],
+      "note": "One dated check of a party or a shipment against the restricted party lists, with the export control determination that goes with it: the lists checked, their version, what came back and whether a licence is needed. It is appended once and never edited, because the point of it is what was known on the day."
+    },
+    {
+      "id": "customs-declaration",
+      "layer": "purpose",
+      "function": "finance",
+      "level": "venture",
+      "data": "transactional",
+      "schema": "packages/naive/src/records/customs-declaration.schema.json",
+      "generator": "packages/naive/src/engine/generators/customs-declaration.ts",
+      "route": "finance/customs-declarations",
+      "catalog": "packages/naive/src/functions/finance/record-types.json",
+      "paths": [
+        "instance/**/finance/customs-declarations/*.json",
+        "packages/naive/src/records/examples/**/finance/customs-declarations/*.json"
+      ],
+      "refs": [
+        {
+          "field": "exporter",
+          "to": "party",
+          "checked_by": null
+        },
+        {
+          "field": "importer",
+          "to": "party",
+          "checked_by": null
+        },
+        {
+          "field": "broker",
+          "to": "party",
+          "checked_by": null
+        },
+        {
+          "field": "screening",
+          "to": "trade-screening",
+          "checked_by": null
+        },
+        {
+          "field": "payment",
+          "to": "payment",
+          "checked_by": null
+        }
+      ],
+      "note": "One declaration to a customs authority for goods moving in or out: the goods with their tariff classification and value, the duty and tax calculated on them, and any preference claimed under a trade agreement. The screening it rests on and the payment of the duty are named by id.",
+      "decision_class": "legal-or-terms"
+    },
+    {
+      "id": "org-unit",
+      "layer": "operations",
+      "function": "human-capital",
+      "level": "venture",
+      "data": "master",
+      "schema": "packages/naive/src/records/org-unit.schema.json",
+      "generator": "packages/naive/src/engine/generators/org-unit.ts",
+      "route": "people/org-units",
+      "catalog": "packages/naive/src/functions/human-capital/record-types.json",
+      "paths": [
+        "instance/**/people/org-units/*.json",
+        "packages/naive/src/records/examples/**/people/org-units/*.json"
+      ],
+      "refs": [
+        {
+          "field": "unit_of",
+          "to": "org-unit",
+          "checked_by": null
+        },
+        {
+          "field": "head.person",
+          "to": "people",
+          "checked_by": null
+        },
+        {
+          "field": "head.role",
+          "to": "role",
+          "checked_by": null
+        },
+        {
+          "field": "posts[].role",
+          "to": "role",
+          "checked_by": null
+        },
+        {
+          "field": "posts[].person",
+          "to": "people",
+          "checked_by": null
+        },
+        {
+          "field": "posts[].worker",
+          "to": "worker",
+          "checked_by": null
+        },
+        {
+          "field": "team",
+          "to": "team",
+          "checked_by": null
+        }
+      ],
+      "note": "One unit of the business and the seats in it: what it is for, which unit it sits under, who heads it and which role each seat carries, held by a person or by a digital worker. The chart is the set of units, read on each call from the units that are active."
+    },
+    {
+      "id": "skill",
+      "layer": "operations",
+      "function": "human-capital",
+      "level": "venture",
+      "data": "reference",
+      "schema": "packages/naive/src/records/skill.schema.json",
+      "generator": "packages/naive/src/engine/generators/skill.ts",
+      "route": "people/skills",
+      "catalog": "packages/naive/src/functions/human-capital/record-types.json",
+      "paths": [
+        "instance/**/people/skills/*.json",
+        "packages/naive/src/records/examples/**/people/skills/*.json"
+      ],
+      "refs": [
+        {
+          "field": "held_by[].person",
+          "to": "people",
+          "checked_by": null
+        },
+        {
+          "field": "needed_by[].role",
+          "to": "role",
+          "checked_by": null
+        },
+        {
+          "field": "gap.decision",
+          "to": "decision-record",
+          "checked_by": null
+        },
+        {
+          "field": "gap.blocks",
+          "to": "goal",
+          "checked_by": null
+        }
+      ],
+      "note": "One competency the work takes, in the business's own words: what it is, the levels it is judged at, who holds it and which roles need it. The register is the business's skills taxonomy, and a skill nobody holds is a gap a person decides about."
+    },
+    {
+      "id": "training-plan",
+      "layer": "operations",
+      "function": "human-capital",
+      "level": "venture",
+      "data": "transactional",
+      "schema": "packages/naive/src/records/training-plan.schema.json",
+      "generator": "packages/naive/src/engine/generators/training-plan.ts",
+      "route": "people/training-plans",
+      "catalog": "packages/naive/src/functions/human-capital/record-types.json",
+      "paths": [
+        "instance/**/people/training-plans/*.json",
+        "packages/naive/src/records/examples/**/people/training-plans/*.json"
+      ],
+      "refs": [
+        {
+          "field": "needs[].competency",
+          "to": "skill",
+          "checked_by": null
+        },
+        {
+          "field": "needs[].people",
+          "to": "people",
+          "checked_by": null
+        },
+        {
+          "field": "needs[].blocks",
+          "to": "goal",
+          "checked_by": null
+        },
+        {
+          "field": "actions[].provider",
+          "to": "party",
+          "checked_by": null
+        },
+        {
+          "field": "decision",
+          "to": "decision-record",
+          "checked_by": null
+        }
+      ],
+      "note": "What the business will have learned over a period and how: the competency gaps it starts from, the action against each one with the real task it will be practised on, how each will be judged, and the money and hours it may cost.",
+      "decision_class": "spend-money"
+    },
+    {
+      "id": "training-record",
+      "layer": "operations",
+      "function": "human-capital",
+      "level": "venture",
+      "data": "transactional",
+      "schema": "packages/naive/src/records/training-record.schema.json",
+      "generator": "packages/naive/src/engine/generators/training-record.ts",
+      "route": "people/training-records",
+      "catalog": "packages/naive/src/functions/human-capital/record-types.json",
+      "paths": [
+        "instance/**/people/training-records/*.json",
+        "packages/naive/src/records/examples/**/people/training-records/*.json"
+      ],
+      "refs": [
+        {
+          "field": "person",
+          "to": "people",
+          "checked_by": null
+        },
+        {
+          "field": "competency",
+          "to": "skill",
+          "checked_by": null
+        },
+        {
+          "field": "plan",
+          "to": "training-plan",
+          "checked_by": null
+        },
+        {
+          "field": "provider",
+          "to": "party",
+          "checked_by": null
+        }
+      ],
+      "note": "One dated statement that a person was trained on something and what it changed: the competency, what was done, the result of any test, and the certificate expiry where the work may not lawfully be done without one. It is appended once and never moved."
+    },
+    {
+      "id": "shift-schedule",
+      "layer": "operations",
+      "function": "human-capital",
+      "level": "venture",
+      "data": "transactional",
+      "schema": "packages/naive/src/records/shift-schedule.schema.json",
+      "generator": "packages/naive/src/engine/generators/shift-schedule.ts",
+      "route": "people/schedules",
+      "catalog": "packages/naive/src/functions/human-capital/record-types.json",
+      "paths": [
+        "instance/**/people/schedules/*.json",
+        "packages/naive/src/records/examples/**/people/schedules/*.json"
+      ],
+      "refs": [
+        {
+          "field": "workplaces[].asset",
+          "to": "fixed-asset",
+          "checked_by": null
+        },
+        {
+          "field": "shifts[].person",
+          "to": "people",
+          "checked_by": null
+        },
+        {
+          "field": "shifts[].role",
+          "to": "role",
+          "checked_by": null
+        },
+        {
+          "field": "shifts[].skill",
+          "to": "skill",
+          "checked_by": null
+        },
+        {
+          "field": "rules[].obligation",
+          "to": "obligation",
+          "checked_by": null
+        }
+      ],
+      "note": "Who works when and where over one period: the shifts as dated intervals against a person or a role, the places the work is done from, and the labour rules the schedule has to satisfy."
+    },
+    {
+      "id": "timesheet",
+      "layer": "operations",
+      "function": "human-capital",
+      "level": "venture",
+      "data": "transactional",
+      "schema": "packages/naive/src/records/timesheet.schema.json",
+      "generator": "packages/naive/src/engine/generators/timesheet.ts",
+      "route": "people/timesheets",
+      "catalog": "packages/naive/src/functions/human-capital/record-types.json",
+      "paths": [
+        "instance/**/people/timesheets/*.json",
+        "packages/naive/src/records/examples/**/people/timesheets/*.json"
+      ],
+      "refs": [
+        {
+          "field": "person",
+          "to": "people",
+          "checked_by": null
+        },
+        {
+          "field": "approver",
+          "to": "people",
+          "checked_by": null
+        },
+        {
+          "field": "entries[].customer",
+          "to": "customer",
+          "checked_by": null
+        },
+        {
+          "field": "schedule",
+          "to": "shift-schedule",
+          "checked_by": null
+        }
+      ],
+      "note": "One person's hours over one period, entry by entry, with what each was for and whether it is billable. It is submitted, approved by a named person and only then read as the hours worked, because payroll and customer billing both read it.",
+      "decision_class": "spend-money"
+    },
+    {
+      "id": "service",
+      "layer": "operations",
+      "function": "it",
+      "level": "venture",
+      "data": "master",
+      "schema": "packages/naive/src/records/service.schema.json",
+      "generator": "packages/naive/src/engine/generators/service.ts",
+      "route": "it/services",
+      "catalog": "packages/naive/src/functions/it/record-types.json",
+      "paths": [
+        "instance/**/it/services/*.json",
+        "packages/naive/src/records/examples/**/it/services/*.json"
+      ],
+      "refs": [
+        {
+          "field": "supplier",
+          "to": "supplier",
+          "checked_by": null
+        },
+        {
+          "field": "connections[]",
+          "to": "connection",
+          "checked_by": null
+        },
+        {
+          "field": "configuration_items[]",
+          "to": "configuration-item",
+          "checked_by": null
+        }
+      ],
+      "note": "One service the business must keep running, for its own people or for its customers: what it does, who depends on it, the hours it is kept up and the systems it runs on. The set of them is the service catalog."
+    },
+    {
+      "id": "configuration-item",
+      "layer": "operations",
+      "function": "it",
+      "level": "venture",
+      "data": "master",
+      "schema": "packages/naive/src/records/configuration-item.schema.json",
+      "generator": "packages/naive/src/engine/generators/configuration-item.ts",
+      "route": "it/configuration-items",
+      "catalog": "packages/naive/src/functions/it/record-types.json",
+      "paths": [
+        "instance/**/it/configuration-items/*.json",
+        "packages/naive/src/records/examples/**/it/configuration-items/*.json"
+      ],
+      "refs": [
+        {
+          "field": "supplier",
+          "to": "supplier",
+          "checked_by": null
+        },
+        {
+          "field": "connection",
+          "to": "connection",
+          "checked_by": null
+        },
+        {
+          "field": "fixed_asset",
+          "to": "fixed-asset",
+          "checked_by": null
+        },
+        {
+          "field": "depends_on[]",
+          "to": "configuration-item",
+          "checked_by": null
+        },
+        {
+          "field": "services[]",
+          "to": "service",
+          "checked_by": null
+        }
+      ],
+      "note": "One thing the business's systems are made of: an application, a dependency, a device, an environment, a data store or an account, with what it is, where it runs and what it rests on. The set of them is the inventory a release, an incident and a security baseline all read."
+    },
+    {
+      "id": "incident",
+      "layer": "operations",
+      "function": "it",
+      "level": "venture",
+      "data": "transactional",
+      "schema": "packages/naive/src/records/incident.schema.json",
+      "generator": "packages/naive/src/engine/generators/incident.ts",
+      "route": "it/incidents",
+      "catalog": "packages/naive/src/functions/it/record-types.json",
+      "paths": [
+        "instance/**/it/incidents/*.json",
+        "packages/naive/src/records/examples/**/it/incidents/*.json"
+      ],
+      "refs": [
+        {
+          "field": "services[]",
+          "to": "service",
+          "checked_by": null
+        },
+        {
+          "field": "configuration_items[]",
+          "to": "configuration-item",
+          "checked_by": null
+        },
+        {
+          "field": "connection",
+          "to": "connection",
+          "checked_by": null
+        },
+        {
+          "field": "risk",
+          "to": "risk",
+          "checked_by": null
+        },
+        {
+          "field": "postmortem",
+          "to": "postmortem",
+          "checked_by": null
+        }
+      ],
+      "note": "One unplanned interruption or loss of quality: a system down, a security or privacy event, a service the business failed to deliver. It is opened when it is noticed, worked, resolved, and closed by a person once the cause and the fix are written down."
+    },
+    {
+      "id": "service-request",
+      "layer": "operations",
+      "function": "it",
+      "level": "venture",
+      "data": "transactional",
+      "schema": "packages/naive/src/records/service-request.schema.json",
+      "generator": "packages/naive/src/engine/generators/service-request.ts",
+      "route": "it/service-requests",
+      "catalog": "packages/naive/src/functions/it/record-types.json",
+      "paths": [
+        "instance/**/it/service-requests/*.json",
+        "packages/naive/src/records/examples/**/it/service-requests/*.json"
+      ],
+      "refs": [
+        {
+          "field": "service",
+          "to": "service",
+          "checked_by": null
+        },
+        {
+          "field": "connection",
+          "to": "connection",
+          "checked_by": null
+        }
+      ],
+      "note": "One request from someone inside the business for something the IT side provides: access to a system, a device, a piece of software, an answer or a small standard change. A person approves it, and it is fulfilled or cancelled."
+    },
+    {
+      "id": "change-request",
+      "layer": "operations",
+      "function": "it",
+      "level": "venture",
+      "data": "transactional",
+      "schema": "packages/naive/src/records/change-request.schema.json",
+      "generator": "packages/naive/src/engine/generators/change-request.ts",
+      "route": "it/changes",
+      "catalog": "packages/naive/src/functions/it/record-types.json",
+      "paths": [
+        "instance/**/it/changes/*.json",
+        "packages/naive/src/records/examples/**/it/changes/*.json"
+      ],
+      "refs": [
+        {
+          "field": "services[]",
+          "to": "service",
+          "checked_by": null
+        },
+        {
+          "field": "configuration_items[]",
+          "to": "configuration-item",
+          "checked_by": null
+        },
+        {
+          "field": "release",
+          "to": "software-release",
+          "checked_by": null
+        }
+      ],
+      "note": "One proposed change to something that is already running: what changes, why, what it touches, when it is done, how it is backed out and how it went. A person approves it before anything moves."
+    },
+    {
+      "id": "software-release",
+      "layer": "operations",
+      "function": "it",
+      "level": "venture",
+      "data": "transactional",
+      "schema": "packages/naive/src/records/software-release.schema.json",
+      "generator": "packages/naive/src/engine/generators/software-release.ts",
+      "route": "it/releases",
+      "catalog": "packages/naive/src/functions/it/record-types.json",
+      "paths": [
+        "instance/**/it/releases/*.json",
+        "packages/naive/src/records/examples/**/it/releases/*.json"
+      ],
+      "refs": [
+        {
+          "field": "version_scope",
+          "to": "version-scope",
+          "checked_by": null
+        },
+        {
+          "field": "product",
+          "to": "product",
+          "checked_by": null
+        },
+        {
+          "field": "services[]",
+          "to": "service",
+          "checked_by": null
+        },
+        {
+          "field": "configuration_items[]",
+          "to": "configuration-item",
+          "checked_by": null
+        },
+        {
+          "field": "changes[]",
+          "to": "change-request",
+          "checked_by": null
+        },
+        {
+          "field": "incidents[]",
+          "to": "incident",
+          "checked_by": null
+        }
+      ],
+      "note": "One deployment of a version of the business's own software or configuration into an environment: what goes out, into what, when, how it was checked afterwards and how it is backed out. It is not Naive's frozen release shell.",
+      "decision_class": "production-ship"
+    },
+    {
+      "id": "architecture-principle",
+      "layer": "operations",
+      "function": "it",
+      "level": "venture",
+      "data": "reference",
+      "schema": "packages/naive/src/records/architecture-principle.schema.json",
+      "generator": "packages/naive/src/engine/generators/architecture-principle.ts",
+      "route": "it/architecture-principles",
+      "catalog": "packages/naive/src/functions/it/record-types.json",
+      "paths": [
+        "instance/**/it/architecture-principles/*.json",
+        "packages/naive/src/records/examples/**/it/architecture-principles/*.json"
+      ],
+      "refs": [
+        {
+          "field": "decision",
+          "to": "decision-record",
+          "checked_by": null
+        }
+      ],
+      "note": "One rule the business's systems are built to, with the reason behind it and what it means for the work. A design is judged against the principles that are active; an exception to one is the risk and compliance function's policy exception."
+    },
+    {
+      "id": "venture-data-model",
+      "layer": "operations",
+      "function": "it",
+      "level": "venture",
+      "data": "reference",
+      "schema": "packages/naive/src/records/venture-data-model.schema.json",
+      "generator": "packages/naive/src/engine/generators/venture-data-model.ts",
+      "route": "it/data-models",
+      "catalog": "packages/naive/src/functions/it/record-types.json",
+      "paths": [
+        "instance/**/it/data-models/*.json",
+        "packages/naive/src/records/examples/**/it/data-models/*.json"
+      ],
+      "refs": [
+        {
+          "field": "systems[]",
+          "to": "configuration-item",
+          "checked_by": null
+        }
+      ],
+      "note": "The business's own model of what its product and its operations store: the entities, what each one means, the attributes that make them up and the rules that bind them. It is the model the 1B gate asks for, and it is not Naive's own data model."
+    },
+    {
+      "id": "interaction",
+      "layer": "purpose",
+      "function": "marketing-and-sales",
+      "level": "venture",
+      "data": "transactional",
+      "schema": "packages/naive/src/records/interaction.schema.json",
+      "generator": "packages/naive/src/engine/generators/interaction.ts",
+      "route": "customers/interactions",
+      "catalog": "packages/naive/src/functions/marketing-and-sales/record-types.json",
+      "paths": [
+        "instance/**/customers/interactions/*.json",
+        "packages/naive/src/records/examples/**/customers/interactions/*.json"
+      ],
+      "refs": [
+        {
+          "field": "party",
+          "to": "party",
+          "checked_by": null
+        },
+        {
+          "field": "customer",
+          "to": "customer",
+          "checked_by": null
+        },
+        {
+          "field": "opportunity",
+          "to": "opportunity",
+          "checked_by": null
+        },
+        {
+          "field": "campaign",
+          "to": "campaign",
+          "checked_by": null
+        },
+        {
+          "field": "channel",
+          "to": "channel",
+          "checked_by": null
+        }
+      ],
+      "note": "One dated exchange between the business and someone outside it: a call, a visit, an email, a post or a mention. It is appended once and never moved, and the pipeline, campaign and coverage counts are read from the interactions rather than stored."
+    },
+    {
+      "id": "campaign",
+      "layer": "operations",
+      "function": "marketing-and-sales",
+      "level": "venture",
+      "data": "transactional",
+      "schema": "packages/naive/src/records/campaign.schema.json",
+      "generator": "packages/naive/src/engine/generators/campaign.ts",
+      "route": "marketing/campaigns",
+      "catalog": "packages/naive/src/functions/marketing-and-sales/record-types.json",
+      "paths": [
+        "instance/**/marketing/campaigns/*.json",
+        "packages/naive/src/records/examples/**/marketing/campaigns/*.json"
+      ],
+      "refs": [
+        {
+          "field": "goal",
+          "to": "goal",
+          "checked_by": null
+        },
+        {
+          "field": "audience",
+          "to": "segment",
+          "checked_by": null
+        },
+        {
+          "field": "channels[]",
+          "to": "channel",
+          "checked_by": null
+        },
+        {
+          "field": "time_box",
+          "to": "time-box",
+          "checked_by": null
+        }
+      ],
+      "note": "One promotion, launch, trade program or run of outreach: what it offers, who it goes to, which channels carry it, when it runs and what came back. A person activates it, because a campaign speaks in public and usually spends money.",
+      "decision_class": "spend-money"
+    },
+    {
+      "id": "marketing-plan",
+      "layer": "operations",
+      "function": "marketing-and-sales",
+      "level": "venture",
+      "data": "master",
+      "schema": "packages/naive/src/records/marketing-plan.schema.json",
+      "generator": "packages/naive/src/engine/generators/marketing-plan.ts",
+      "route": "marketing/plans",
+      "catalog": "packages/naive/src/functions/marketing-and-sales/record-types.json",
+      "paths": [
+        "instance/**/marketing/plans/*.json",
+        "packages/naive/src/records/examples/**/marketing/plans/*.json"
+      ],
+      "refs": [
+        {
+          "field": "objectives[].goal",
+          "to": "goal",
+          "checked_by": null
+        },
+        {
+          "field": "segments[]",
+          "to": "segment",
+          "checked_by": null
+        },
+        {
+          "field": "campaigns[]",
+          "to": "campaign",
+          "checked_by": null
+        },
+        {
+          "field": "budget",
+          "to": "budget",
+          "checked_by": null
+        }
+      ],
+      "note": "The marketing plan for one period: where the business stands, what it means to achieve, whom it is for, how the marketing mix is set, what it asks finance for and how progress is checked. A go-to-market plan for a launch is the same record with its period set to the launch."
+    },
+    {
+      "id": "channel",
+      "layer": "operations",
+      "function": "marketing-and-sales",
+      "level": "venture",
+      "data": "master",
+      "schema": "packages/naive/src/records/channel.schema.json",
+      "generator": "packages/naive/src/engine/generators/channel.ts",
+      "route": "marketing/channels",
+      "catalog": "packages/naive/src/functions/marketing-and-sales/record-types.json",
+      "paths": [
+        "instance/**/marketing/channels/*.json",
+        "packages/naive/src/records/examples/**/marketing/channels/*.json"
+      ],
+      "refs": [
+        {
+          "field": "audience",
+          "to": "segment",
+          "checked_by": null
+        },
+        {
+          "field": "connection",
+          "to": "connection",
+          "checked_by": null
+        }
+      ],
+      "note": "One way the business reaches people: a search listing, an email list, an event series, a reseller, a marketplace. It says who it reaches, who owns it, what it costs and what is counted on it, so channels are chosen on evidence instead of habit."
+    },
+    {
+      "id": "price-list",
+      "layer": "purpose",
+      "function": "marketing-and-sales",
+      "level": "venture",
+      "data": "master",
+      "schema": "packages/naive/src/records/price-list.schema.json",
+      "generator": "packages/naive/src/engine/generators/price-list.ts",
+      "route": "sales/price-lists",
+      "catalog": "packages/naive/src/functions/marketing-and-sales/record-types.json",
+      "paths": [
+        "instance/**/sales/price-lists/*.json",
+        "packages/naive/src/records/examples/**/sales/price-lists/*.json"
+      ],
+      "refs": [
+        {
+          "field": "segment",
+          "to": "segment",
+          "checked_by": null
+        },
+        {
+          "field": "lines[].product",
+          "to": "product",
+          "checked_by": null
+        },
+        {
+          "field": "lines[].offer",
+          "to": "service-offer",
+          "checked_by": null
+        },
+        {
+          "field": "supersedes",
+          "to": "price-list",
+          "checked_by": null
+        }
+      ],
+      "note": "The prices the business offers, as a catalogue of lines valid over a period: what each item costs, what a bundle holds, which discounts are allowed and the rule for changing a price. Approving one is a person's decision, because it sets what the business will charge.",
+      "decision_class": "strategy-or-constitution"
+    },
+    {
+      "id": "loyalty-program",
+      "layer": "purpose",
+      "function": "marketing-and-sales",
+      "level": "venture",
+      "data": "master",
+      "schema": "packages/naive/src/records/loyalty-program.schema.json",
+      "generator": "packages/naive/src/engine/generators/loyalty-program.ts",
+      "route": "customers/loyalty-programs",
+      "catalog": "packages/naive/src/functions/marketing-and-sales/record-types.json",
+      "paths": [
+        "instance/**/customers/loyalty-programs/*.json",
+        "packages/naive/src/records/examples/**/customers/loyalty-programs/*.json"
+      ],
+      "refs": [
+        {
+          "field": "obligation",
+          "to": "obligation",
+          "checked_by": null
+        }
+      ],
+      "note": "A standing program customers belong to: who may join, what they earn, what they can redeem and what one redemption costs the business. A member's own standing is kept on their customer record, not here.",
+      "decision_class": "public-commitment"
+    },
+    {
+      "id": "quote",
+      "layer": "purpose",
+      "function": "marketing-and-sales",
+      "level": "venture",
+      "data": "transactional",
+      "schema": "packages/naive/src/records/quote.schema.json",
+      "generator": "packages/naive/src/engine/generators/quote.ts",
+      "route": "sales/quotes",
+      "catalog": "packages/naive/src/functions/marketing-and-sales/record-types.json",
+      "paths": [
+        "instance/**/sales/quotes/*.json",
+        "packages/naive/src/records/examples/**/sales/quotes/*.json"
+      ],
+      "refs": [
+        {
+          "field": "party",
+          "to": "party",
+          "checked_by": null
+        },
+        {
+          "field": "customer",
+          "to": "customer",
+          "checked_by": null
+        },
+        {
+          "field": "supplier",
+          "to": "supplier",
+          "checked_by": null
+        },
+        {
+          "field": "opportunity",
+          "to": "opportunity",
+          "checked_by": null
+        },
+        {
+          "field": "lines[].product",
+          "to": "product",
+          "checked_by": null
+        },
+        {
+          "field": "price_list",
+          "to": "price-list",
+          "checked_by": null
+        }
+      ],
+      "note": "One priced offer between the business and another party: issued when the business quotes a buyer, received when a seller quotes the business, requested when the business asks for a quote. Issuing one is a person's decision, because it is an offer the business can be held to.",
+      "decision_class": "legal-or-terms"
+    },
+    {
+      "id": "sales-order",
+      "layer": "purpose",
+      "function": "marketing-and-sales",
+      "level": "venture",
+      "data": "transactional",
+      "schema": "packages/naive/src/records/sales-order.schema.json",
+      "generator": "packages/naive/src/engine/generators/sales-order.ts",
+      "route": "sales/orders",
+      "catalog": "packages/naive/src/functions/marketing-and-sales/record-types.json",
+      "paths": [
+        "instance/**/sales/orders/*.json",
+        "packages/naive/src/records/examples/**/sales/orders/*.json"
+      ],
+      "refs": [
+        {
+          "field": "customer",
+          "to": "customer",
+          "checked_by": null
+        },
+        {
+          "field": "party",
+          "to": "party",
+          "checked_by": null
+        },
+        {
+          "field": "opportunity",
+          "to": "opportunity",
+          "checked_by": null
+        },
+        {
+          "field": "quote",
+          "to": "quote",
+          "checked_by": null
+        },
+        {
+          "field": "lines[].product",
+          "to": "product",
+          "checked_by": null
+        },
+        {
+          "field": "engagement",
+          "to": "engagement",
+          "checked_by": null
+        }
+      ],
+      "note": "One order a customer placed and the business accepted: what was bought, for how much, when it is wanted and what happens next. Accepting one is a person's decision, because it is a contract to deliver.",
+      "decision_class": "legal-or-terms"
+    },
+    {
+      "id": "segment",
+      "layer": "operations",
+      "function": "marketing-and-sales",
+      "level": "venture",
+      "data": "master",
+      "schema": "packages/naive/src/records/segment.schema.json",
+      "generator": "packages/naive/src/engine/generators/segment.ts",
+      "route": "marketing/segments",
+      "catalog": "packages/naive/src/functions/marketing-and-sales/record-types.json",
+      "paths": [
+        "instance/**/marketing/segments/*.json",
+        "packages/naive/src/records/examples/**/marketing/segments/*.json"
+      ],
+      "refs": [
+        {
+          "field": "icp",
+          "to": "icp",
+          "checked_by": null
+        },
+        {
+          "field": "market",
+          "to": "market-anatomy",
+          "checked_by": null
+        },
+        {
+          "field": "study",
+          "to": "market-study",
+          "checked_by": null
+        }
+      ],
+      "note": "One group of buyers the business treats as one: how a buyer is placed in it, how many there are, what one is worth and whether it is being pursued. It narrows a customer profile and sits inside a market."
+    },
+    {
+      "id": "market-study",
+      "layer": "operations",
+      "function": "marketing-and-sales",
+      "level": "venture",
+      "data": "transactional",
+      "schema": "packages/naive/src/records/market-study.schema.json",
+      "generator": "packages/naive/src/engine/generators/market-study.ts",
+      "route": "marketing/market-studies",
+      "catalog": "packages/naive/src/functions/marketing-and-sales/record-types.json",
+      "paths": [
+        "instance/**/marketing/market-studies/*.json",
+        "packages/naive/src/records/examples/**/marketing/market-studies/*.json"
+      ],
+      "refs": [
+        {
+          "field": "market",
+          "to": "market-anatomy",
+          "checked_by": null
+        },
+        {
+          "field": "segments[]",
+          "to": "segment",
+          "checked_by": null
+        }
+      ],
+      "note": "One piece of research into a market: the question it set out to answer, how it was done, what was found, the trends and counts it produced and what it cannot say. It is the record a market cell, a segment and a plan cite."
+    },
+    {
+      "id": "customer-journey",
+      "layer": "operations",
+      "function": "marketing-and-sales",
+      "level": "venture",
+      "data": "master",
+      "schema": "packages/naive/src/records/customer-journey.schema.json",
+      "generator": "packages/naive/src/engine/generators/customer-journey.ts",
+      "route": "marketing/customer-journeys",
+      "catalog": "packages/naive/src/functions/marketing-and-sales/record-types.json",
+      "paths": [
+        "instance/**/marketing/customer-journeys/*.json",
+        "packages/naive/src/records/examples/**/marketing/customer-journeys/*.json"
+      ],
+      "refs": [
+        {
+          "field": "segment",
+          "to": "segment",
+          "checked_by": null
+        },
+        {
+          "field": "stages[].channel",
+          "to": "channel",
+          "checked_by": null
+        },
+        {
+          "field": "stages[].message",
+          "to": "marketing-message",
+          "checked_by": null
+        },
+        {
+          "field": "decision",
+          "to": "decision-record",
+          "checked_by": null
+        }
+      ],
+      "note": "How one kind of buyer moves from first hearing of the business to being a customer: the stages, what the person is trying to do at each, the page or person they meet, and the record that would show someone reached it. It names where the path breaks and the one change proposed."
+    },
+    {
+      "id": "policy",
+      "layer": "governance",
+      "function": "risk-and-compliance",
+      "level": "venture",
+      "data": "master",
+      "schema": "packages/naive/src/records/policy.schema.json",
+      "generator": "packages/naive/src/engine/generators/policy.ts",
+      "writer": "function",
+      "route": "legal/policies",
+      "catalog": "packages/naive/src/functions/risk-and-compliance/record-types.json",
+      "paths": [
+        "instance/**/legal/policies/*.json",
+        "packages/naive/src/records/examples/**/legal/policies/*.json"
+      ],
+      "refs": [
+        {
+          "field": "supersedes",
+          "to": "policy",
+          "checked_by": null
+        },
+        {
+          "field": "decision",
+          "to": "decision-record",
+          "checked_by": null
+        }
+      ],
+      "note": "One written rule set the business binds itself to, on one topic: what it is for, who it binds, the rules themselves and the figures they fix, such as the risk tolerance. A person approves it, and every later duty, control and exception points back at the rule it serves.",
+      "decision_class": "strategy-or-constitution"
+    },
+    {
+      "id": "policy-exception",
+      "layer": "governance",
+      "function": "risk-and-compliance",
+      "level": "venture",
+      "data": "transactional",
+      "schema": "packages/naive/src/records/policy-exception.schema.json",
+      "generator": "packages/naive/src/engine/generators/policy-exception.ts",
+      "writer": "function",
+      "route": "legal/policy-exceptions",
+      "catalog": "packages/naive/src/functions/risk-and-compliance/record-types.json",
+      "paths": [
+        "instance/**/legal/policy-exceptions/*.json",
+        "packages/naive/src/records/examples/**/legal/policy-exceptions/*.json"
+      ],
+      "refs": [
+        {
+          "field": "policy",
+          "to": "policy",
+          "checked_by": null
+        },
+        {
+          "field": "compensating_controls[]",
+          "to": "control",
+          "checked_by": null
+        },
+        {
+          "field": "risk",
+          "to": "risk",
+          "checked_by": null
+        },
+        {
+          "field": "decision",
+          "to": "decision-record",
+          "checked_by": null
+        }
+      ],
+      "note": "One request to depart from a rule a policy sets, with the reason, what holds the risk down meanwhile and the date it lapses. Approving one widens what the rules permit, so a person approves it and it always expires.",
+      "decision_class": "security-loosening"
+    },
+    {
+      "id": "control",
+      "layer": "governance",
+      "function": "risk-and-compliance",
+      "level": "venture",
+      "data": "master",
+      "schema": "packages/naive/src/records/control.schema.json",
+      "generator": "packages/naive/src/engine/generators/control.ts",
+      "writer": "function",
+      "route": "legal/controls",
+      "catalog": "packages/naive/src/functions/risk-and-compliance/record-types.json",
+      "paths": [
+        "instance/**/legal/controls/*.json",
+        "packages/naive/src/records/examples/**/legal/controls/*.json"
+      ],
+      "refs": [
+        {
+          "field": "risks[]",
+          "to": "risk",
+          "checked_by": null
+        },
+        {
+          "field": "obligations[]",
+          "to": "obligation",
+          "checked_by": null
+        },
+        {
+          "field": "connection",
+          "to": "connection",
+          "checked_by": null
+        }
+      ],
+      "note": "One thing the business actually does to keep a risk down or a duty met: what it is for, who performs it, how often, and which catalogue entry it comes from. The register of them is what an audit and a control test read."
+    },
+    {
+      "id": "control-test",
+      "layer": "governance",
+      "function": "risk-and-compliance",
+      "level": "venture",
+      "data": "transactional",
+      "schema": "packages/naive/src/records/control-test.schema.json",
+      "generator": "packages/naive/src/engine/generators/control-test.ts",
+      "writer": "function",
+      "route": "legal/control-tests",
+      "catalog": "packages/naive/src/functions/risk-and-compliance/record-types.json",
+      "paths": [
+        "instance/**/legal/control-tests/*.json",
+        "packages/naive/src/records/examples/**/legal/control-tests/*.json"
+      ],
+      "refs": [
+        {
+          "field": "control",
+          "to": "control",
+          "checked_by": null
+        },
+        {
+          "field": "finding",
+          "to": "audit-finding",
+          "checked_by": null
+        }
+      ],
+      "note": "One dated test of one control: how it was tested, how much was examined, what failed and what the test read. It is appended once and never moved, so the history of a control is the tests under it."
+    },
+    {
+      "id": "audit",
+      "layer": "governance",
+      "function": "risk-and-compliance",
+      "level": "venture",
+      "data": "transactional",
+      "schema": "packages/naive/src/records/audit.schema.json",
+      "generator": "packages/naive/src/engine/generators/audit.ts",
+      "writer": "function",
+      "route": "legal/audits",
+      "catalog": "packages/naive/src/functions/risk-and-compliance/record-types.json",
+      "paths": [
+        "instance/**/legal/audits/*.json",
+        "packages/naive/src/records/examples/**/legal/audits/*.json"
+      ],
+      "refs": [
+        {
+          "field": "party",
+          "to": "party",
+          "checked_by": null
+        },
+        {
+          "field": "findings[]",
+          "to": "audit-finding",
+          "checked_by": null
+        }
+      ],
+      "note": "One audit of the business, internal or by somebody outside: what it was against, what period it covered, who performed it and what it concluded. The compliance scorecard is counted from these and from the obligations register, not written by hand."
+    },
+    {
+      "id": "audit-finding",
+      "layer": "governance",
+      "function": "risk-and-compliance",
+      "level": "venture",
+      "data": "transactional",
+      "schema": "packages/naive/src/records/audit-finding.schema.json",
+      "generator": "packages/naive/src/engine/generators/audit-finding.ts",
+      "writer": "function",
+      "route": "legal/audit-findings",
+      "catalog": "packages/naive/src/functions/risk-and-compliance/record-types.json",
+      "paths": [
+        "instance/**/legal/audit-findings/*.json",
+        "packages/naive/src/records/examples/**/legal/audit-findings/*.json"
+      ],
+      "refs": [
+        {
+          "field": "audit",
+          "to": "audit",
+          "checked_by": null
+        },
+        {
+          "field": "control",
+          "to": "control",
+          "checked_by": null
+        },
+        {
+          "field": "obligation",
+          "to": "obligation",
+          "checked_by": null
+        },
+        {
+          "field": "risk",
+          "to": "risk",
+          "checked_by": null
+        },
+        {
+          "field": "corrective_action",
+          "to": "corrective-action",
+          "checked_by": null
+        }
+      ],
+      "note": "One thing an audit, a control test or a review found wrong, written in the four parts a finding needs: what the rule said, what was actually so, why, and what it costs. It stays open until somebody answers it."
+    },
+    {
+      "id": "corrective-action",
+      "layer": "governance",
+      "function": "risk-and-compliance",
+      "level": "venture",
+      "data": "transactional",
+      "schema": "packages/naive/src/records/corrective-action.schema.json",
+      "generator": "packages/naive/src/engine/generators/corrective-action.ts",
+      "writer": "function",
+      "route": "legal/corrective-actions",
+      "catalog": "packages/naive/src/functions/risk-and-compliance/record-types.json",
+      "paths": [
+        "instance/**/legal/corrective-actions/*.json",
+        "packages/naive/src/records/examples/**/legal/corrective-actions/*.json"
+      ],
+      "refs": [
+        {
+          "field": "finding",
+          "to": "audit-finding",
+          "checked_by": null
+        },
+        {
+          "field": "risk",
+          "to": "risk",
+          "checked_by": null
+        },
+        {
+          "field": "decision",
+          "to": "decision-record",
+          "checked_by": null
+        }
+      ],
+      "note": "The plan after something has gone wrong: what stops the harm now, what the cause was, what puts it right, and the dated steps with owners. Stopping the harm is kept apart from putting it right, because merging them is how the urgent part slips."
+    },
+    {
+      "id": "continuity-plan",
+      "layer": "governance",
+      "function": "risk-and-compliance",
+      "level": "venture",
+      "data": "master",
+      "schema": "packages/naive/src/records/continuity-plan.schema.json",
+      "generator": "packages/naive/src/engine/generators/continuity-plan.ts",
+      "writer": "function",
+      "route": "legal/continuity-plans",
+      "catalog": "packages/naive/src/functions/risk-and-compliance/record-types.json",
+      "paths": [
+        "instance/**/legal/continuity-plans/*.json",
+        "packages/naive/src/records/examples/**/legal/continuity-plans/*.json"
+      ],
+      "refs": [
+        {
+          "field": "dependencies[].connection",
+          "to": "connection",
+          "checked_by": null
+        },
+        {
+          "field": "dependencies[].party",
+          "to": "party",
+          "checked_by": null
+        },
+        {
+          "field": "obligations[]",
+          "to": "obligation",
+          "checked_by": null
+        },
+        {
+          "field": "risks[]",
+          "to": "risk",
+          "checked_by": null
+        },
+        {
+          "field": "decision",
+          "to": "decision-record",
+          "checked_by": null
+        }
+      ],
+      "note": "One priority activity the business cannot stop doing, the founder's two limits on it, what it depends on, and the runbook somebody could follow on a bad day. It names where a backup or a credential is kept and never the credential itself."
+    },
+    {
+      "id": "exercise",
+      "layer": "governance",
+      "function": "risk-and-compliance",
+      "level": "venture",
+      "data": "transactional",
+      "schema": "packages/naive/src/records/exercise.schema.json",
+      "generator": "packages/naive/src/engine/generators/exercise.ts",
+      "writer": "function",
+      "route": "legal/exercises",
+      "catalog": "packages/naive/src/functions/risk-and-compliance/record-types.json",
+      "paths": [
+        "instance/**/legal/exercises/*.json",
+        "packages/naive/src/records/examples/**/legal/exercises/*.json"
+      ],
+      "refs": [
+        {
+          "field": "plan",
+          "to": "continuity-plan",
+          "checked_by": null
+        },
+        {
+          "field": "raises[]",
+          "to": "risk",
+          "checked_by": null
+        }
+      ],
+      "note": "One run of a continuity plan, planned against the plan's limits before anything is done: what it had to show, what it actually took, what was lost and which step failed. Anything touching live data, a customer or a production account is approved by a person first."
+    },
+    {
+      "id": "legal-hold",
+      "layer": "governance",
+      "function": "risk-and-compliance",
+      "level": "venture",
+      "data": "transactional",
+      "schema": "packages/naive/src/records/legal-hold.schema.json",
+      "generator": "packages/naive/src/engine/generators/legal-hold.ts",
+      "writer": "function",
+      "route": "legal/legal-holds",
+      "catalog": "packages/naive/src/functions/risk-and-compliance/record-types.json",
+      "paths": [
+        "instance/**/legal/legal-holds/*.json",
+        "packages/naive/src/records/examples/**/legal/legal-holds/*.json"
+      ],
+      "refs": [
+        {
+          "field": "counsel",
+          "to": "party",
+          "checked_by": null
+        },
+        {
+          "field": "decision",
+          "to": "decision-record",
+          "checked_by": null
+        }
+      ],
+      "note": "One dated instruction to stop changing or deleting what a live matter touches: what set the duty off, who holds the material, which sources are frozen and which routine deletions are suspended. It names records and systems, never a credential.",
+      "decision_class": "legal-or-terms"
+    },
+    {
+      "id": "filing",
+      "layer": "governance",
+      "function": "risk-and-compliance",
+      "level": "venture",
+      "data": "transactional",
+      "schema": "packages/naive/src/records/filing.schema.json",
+      "generator": "packages/naive/src/engine/generators/filing.ts",
+      "writer": "function",
+      "route": "legal/filings",
+      "catalog": "packages/naive/src/functions/risk-and-compliance/record-types.json",
+      "paths": [
+        "instance/**/legal/filings/*.json",
+        "packages/naive/src/records/examples/**/legal/filings/*.json"
+      ],
+      "refs": [
+        {
+          "field": "obligation",
+          "to": "obligation",
+          "checked_by": null
+        },
+        {
+          "field": "money_account",
+          "to": "money-account",
+          "checked_by": null
+        }
+      ],
+      "note": "One return, report or registration the business files with an authority: what it is made on, the period it covers, when it was due, who signed and filed it, and what proves it was received.",
+      "decision_class": "legal-or-terms"
+    },
+    {
+      "id": "authority-notice",
+      "layer": "governance",
+      "function": "risk-and-compliance",
+      "level": "venture",
+      "data": "transactional",
+      "schema": "packages/naive/src/records/authority-notice.schema.json",
+      "generator": "packages/naive/src/engine/generators/authority-notice.ts",
+      "writer": "function",
+      "route": "legal/authority-notices",
+      "catalog": "packages/naive/src/functions/risk-and-compliance/record-types.json",
+      "paths": [
+        "instance/**/legal/authority-notices/*.json",
+        "packages/naive/src/records/examples/**/legal/authority-notices/*.json"
+      ],
+      "refs": [
+        {
+          "field": "filing",
+          "to": "filing",
+          "checked_by": null
+        },
+        {
+          "field": "obligation",
+          "to": "obligation",
+          "checked_by": null
+        },
+        {
+          "field": "decision",
+          "to": "decision-record",
+          "checked_by": null
+        },
+        {
+          "field": "risk",
+          "to": "risk",
+          "checked_by": null
+        }
+      ],
+      "note": "One letter from a tax authority, regulator, registry or court, with its own reference, what it is about, the clock on it and the answer the business sent back. Only a person answers an authority."
+    },
+    {
+      "id": "service-level",
+      "layer": "operations",
+      "function": "service-delivery",
+      "level": "venture",
+      "data": "transactional",
+      "schema": "packages/naive/src/records/service-level.schema.json",
+      "generator": "packages/naive/src/engine/generators/service-level.ts",
+      "route": "service-delivery/service-levels",
+      "catalog": "packages/naive/src/functions/service-delivery/record-types.json",
+      "paths": [
+        "instance/**/service-delivery/service-levels/*.json",
+        "packages/naive/src/records/examples/**/service-delivery/service-levels/*.json"
+      ],
+      "refs": [
+        {
+          "field": "offer",
+          "to": "service-offer",
+          "checked_by": null
+        },
+        {
+          "field": "customer",
+          "to": "customer",
+          "checked_by": null
+        }
+      ],
+      "note": "One promise about how well a service is delivered: the targets it is measured against, the hours they hold in, what is left out and what the customer gets when a target is missed. One record is the standard promise for an offer, or the promise made to one customer.",
+      "decision_class": "legal-or-terms"
+    },
+    {
+      "id": "corporate-transaction",
+      "layer": "purpose",
+      "function": "strategy",
+      "level": "venture",
+      "data": "transactional",
+      "schema": "packages/naive/src/records/corporate-transaction.schema.json",
+      "generator": "packages/naive/src/engine/generators/corporate-transaction.ts",
+      "route": "foundation/corporate-transactions",
+      "catalog": "packages/naive/src/functions/strategy/record-types.json",
+      "paths": [
+        "instance/**/foundation/corporate-transactions/*.json",
+        "packages/naive/src/records/examples/**/foundation/corporate-transactions/*.json"
+      ],
+      "refs": [
+        {
+          "field": "counterparty",
+          "to": "party",
+          "checked_by": null
+        },
+        {
+          "field": "decision",
+          "to": "decision-record",
+          "checked_by": null
+        }
+      ],
+      "note": "One deal that changes who owns what: buying or selling a business or a line of it, taking investment, merging, or changing the entity itself. It holds the shape of the deal, what diligence found, what the close is conditioned on and the dates it was signed and closed.",
+      "decision_class": "ownership-or-control"
+    },
+    {
+      "id": "research-synthesis",
+      "layer": "purpose",
+      "function": "strategy",
+      "level": "venture",
+      "data": "transactional",
+      "schema": "packages/naive/src/records/research-synthesis.schema.json",
+      "generator": "packages/naive/src/engine/generators/research-synthesis.ts",
+      "route": "validation/research-syntheses",
+      "catalog": "packages/naive/src/functions/strategy/record-types.json",
+      "paths": [
+        "instance/**/validation/research-syntheses/*.json",
+        "packages/naive/src/records/examples/**/validation/research-syntheses/*.json"
+      ],
+      "refs": [
+        {
+          "field": "interviews[]",
+          "to": "validation-interview",
+          "checked_by": null
+        },
+        {
+          "field": "sources[]",
+          "to": "raw-source",
+          "checked_by": null
+        },
+        {
+          "field": "informs[]",
+          "to": "decision-record",
+          "checked_by": null
+        }
+      ],
+      "note": "What the business concluded from its research taken together: the question it set out to answer, who was studied and how, the findings with how strongly each is held, what the research cannot say and what is still open. The interviews and sources hold the research itself; this holds the reading of it."
+    },
+    {
+      "id": "inventory-item",
+      "layer": "operations",
+      "function": "supply-chain",
+      "level": "venture",
+      "data": "master",
+      "schema": "packages/naive/src/records/inventory-item.schema.json",
+      "generator": "packages/naive/src/engine/generators/inventory-item.ts",
+      "route": "supply-chain/items",
+      "catalog": "packages/naive/src/functions/supply-chain/record-types.json",
+      "paths": [
+        "instance/**/supply-chain/items/*.json",
+        "packages/naive/src/records/examples/**/supply-chain/items/*.json"
+      ],
+      "refs": [
+        {
+          "field": "product",
+          "to": "product",
+          "checked_by": null
+        },
+        {
+          "field": "supplier",
+          "to": "supplier",
+          "checked_by": null
+        }
+      ],
+      "note": "One thing the business holds: a part, a material, a packaging item or a finished unit, with how it is identified, how many are held and free to sell, and where they sit."
+    },
+    {
+      "id": "stock-count",
+      "layer": "operations",
+      "function": "supply-chain",
+      "level": "venture",
+      "data": "transactional",
+      "schema": "packages/naive/src/records/stock-count.schema.json",
+      "generator": "packages/naive/src/engine/generators/stock-count.ts",
+      "route": "supply-chain/stock-counts",
+      "catalog": "packages/naive/src/functions/supply-chain/record-types.json",
+      "paths": [
+        "instance/**/supply-chain/stock-counts/*.json",
+        "packages/naive/src/records/examples/**/supply-chain/stock-counts/*.json"
+      ],
+      "refs": [
+        {
+          "field": "item",
+          "to": "inventory-item",
+          "checked_by": null
+        },
+        {
+          "field": "lot",
+          "to": "lot",
+          "checked_by": null
+        }
+      ],
+      "note": "One counting of one item at one place: what was counted, when, how many were found against how many the record held, and who counted. It is appended once and never edited; the item's position is corrected with the count named as its source."
+    },
+    {
+      "id": "shipment",
+      "layer": "operations",
+      "function": "supply-chain",
+      "level": "venture",
+      "data": "transactional",
+      "schema": "packages/naive/src/records/shipment.schema.json",
+      "generator": "packages/naive/src/engine/generators/shipment.ts",
+      "route": "supply-chain/shipments",
+      "catalog": "packages/naive/src/functions/supply-chain/record-types.json",
+      "paths": [
+        "instance/**/supply-chain/shipments/*.json",
+        "packages/naive/src/records/examples/**/supply-chain/shipments/*.json"
+      ],
+      "refs": [
+        {
+          "field": "purchase_order",
+          "to": "purchase-order",
+          "checked_by": null
+        },
+        {
+          "field": "customer",
+          "to": "customer",
+          "checked_by": null
+        },
+        {
+          "field": "carrier",
+          "to": "supplier",
+          "checked_by": null
+        }
+      ],
+      "note": "One consignment moving in or out: what is in it, who carries it, where it goes, the date promised against the date it arrived, and what happened on delivery."
+    },
+    {
+      "id": "bill-of-materials",
+      "layer": "operations",
+      "function": "supply-chain",
+      "level": "venture",
+      "data": "master",
+      "schema": "packages/naive/src/records/bill-of-materials.schema.json",
+      "generator": "packages/naive/src/engine/generators/bill-of-materials.ts",
+      "route": "supply-chain/bills-of-materials",
+      "catalog": "packages/naive/src/functions/supply-chain/record-types.json",
+      "paths": [
+        "instance/**/supply-chain/bills-of-materials/*.json",
+        "packages/naive/src/records/examples/**/supply-chain/bills-of-materials/*.json"
+      ],
+      "refs": [
+        {
+          "field": "product",
+          "to": "product",
+          "checked_by": null
+        },
+        {
+          "field": "supersedes",
+          "to": "bill-of-materials",
+          "checked_by": null
+        }
+      ],
+      "note": "One revision of what goes into one product: the items and the quantity of each, what a unit costs in materials, and who approved it. A bill is superseded rather than edited, so a unit made last month can still be read against the bill it was made from."
+    },
+    {
+      "id": "requisition",
+      "layer": "operations",
+      "function": "supply-chain",
+      "level": "venture",
+      "data": "transactional",
+      "schema": "packages/naive/src/records/requisition.schema.json",
+      "generator": "packages/naive/src/engine/generators/requisition.ts",
+      "route": "supply-chain/requisitions",
+      "catalog": "packages/naive/src/functions/supply-chain/record-types.json",
+      "paths": [
+        "instance/**/supply-chain/requisitions/*.json",
+        "packages/naive/src/records/examples/**/supply-chain/requisitions/*.json"
+      ],
+      "refs": [
+        {
+          "field": "budget",
+          "to": "budget",
+          "checked_by": null
+        },
+        {
+          "field": "suggested_supplier",
+          "to": "supplier",
+          "checked_by": null
+        },
+        {
+          "field": "purchase_order",
+          "to": "purchase-order",
+          "checked_by": null
+        }
+      ],
+      "note": "One request from inside the business to buy something: what is wanted, what it is for, by when and roughly what it costs. A person approves it, and the approved requisition is what a purchase order is raised from.",
+      "decision_class": "spend-money"
+    },
+    {
+      "id": "procurement-plan",
+      "layer": "operations",
+      "function": "supply-chain",
+      "level": "venture",
+      "data": "transactional",
+      "schema": "packages/naive/src/records/procurement-plan.schema.json",
+      "generator": "packages/naive/src/engine/generators/procurement-plan.ts",
+      "route": "supply-chain/procurement-plans",
+      "catalog": "packages/naive/src/functions/supply-chain/record-types.json",
+      "paths": [
+        "instance/**/supply-chain/procurement-plans/*.json",
+        "packages/naive/src/records/examples/**/supply-chain/procurement-plans/*.json"
+      ],
+      "refs": [
+        {
+          "field": "suppliers",
+          "to": "supplier",
+          "checked_by": null
+        },
+        {
+          "field": "risks",
+          "to": "risk",
+          "checked_by": null
+        }
+      ],
+      "note": "One plan for a category of spend, for the materials a period needs, or for where stock is held and how it moves: what it covers, what it costs a year, the suppliers in scope, the approach and what it is meant to save."
+    },
+    {
+      "id": "production-order",
+      "layer": "operations",
+      "function": "supply-chain",
+      "level": "venture",
+      "data": "transactional",
+      "schema": "packages/naive/src/records/production-order.schema.json",
+      "generator": "packages/naive/src/engine/generators/production-order.ts",
+      "route": "supply-chain/production-orders",
+      "catalog": "packages/naive/src/functions/supply-chain/record-types.json",
+      "paths": [
+        "instance/**/supply-chain/production-orders/*.json",
+        "packages/naive/src/records/examples/**/supply-chain/production-orders/*.json"
+      ],
+      "refs": [
+        {
+          "field": "product",
+          "to": "product",
+          "checked_by": null
+        },
+        {
+          "field": "bill_of_materials",
+          "to": "bill-of-materials",
+          "checked_by": null
+        },
+        {
+          "field": "lot",
+          "to": "lot",
+          "checked_by": null
+        },
+        {
+          "field": "contract_manufacturer",
+          "to": "supplier",
+          "checked_by": null
+        }
+      ],
+      "note": "One batch the business makes: the product, the bill it is built to, how many were asked for, when it ran, the lot it produced and how many units came out good."
+    },
+    {
+      "id": "lot",
+      "layer": "operations",
+      "function": "supply-chain",
+      "level": "venture",
+      "data": "transactional",
+      "schema": "packages/naive/src/records/lot.schema.json",
+      "generator": "packages/naive/src/engine/generators/lot.ts",
+      "route": "supply-chain/lots",
+      "catalog": "packages/naive/src/functions/supply-chain/record-types.json",
+      "paths": [
+        "instance/**/supply-chain/lots/*.json",
+        "packages/naive/src/records/examples/**/supply-chain/lots/*.json"
+      ],
+      "refs": [
+        {
+          "field": "item",
+          "to": "inventory-item",
+          "checked_by": null
+        },
+        {
+          "field": "product",
+          "to": "product",
+          "checked_by": null
+        },
+        {
+          "field": "production_order",
+          "to": "production-order",
+          "checked_by": null
+        },
+        {
+          "field": "consumed_lots",
+          "to": "lot",
+          "checked_by": null
+        },
+        {
+          "field": "purchase_orders",
+          "to": "purchase-order",
+          "checked_by": null
+        }
+      ],
+      "note": "One batch of a product or material the business can name: its number as marked, how many units it holds, which orders and lots fed it, and where its units stand now. It is what a traceability question is answered from."
+    },
+    {
+      "id": "inspection",
+      "layer": "operations",
+      "function": "supply-chain",
+      "level": "venture",
+      "data": "transactional",
+      "schema": "packages/naive/src/records/inspection.schema.json",
+      "generator": "packages/naive/src/engine/generators/inspection.ts",
+      "route": "supply-chain/inspections",
+      "catalog": "packages/naive/src/functions/supply-chain/record-types.json",
+      "paths": [
+        "instance/**/supply-chain/inspections/*.json",
+        "packages/naive/src/records/examples/**/supply-chain/inspections/*.json"
+      ],
+      "refs": [
+        {
+          "field": "item",
+          "to": "inventory-item",
+          "checked_by": null
+        },
+        {
+          "field": "lot",
+          "to": "lot",
+          "checked_by": null
+        },
+        {
+          "field": "asset",
+          "to": "fixed-asset",
+          "checked_by": null
+        }
+      ],
+      "note": "One check performed against a named acceptance standard: what was inspected, the procedure followed, the sample taken, the verdict and the certificate behind it. It covers an incoming or final quality check, a commissioning check and an equipment calibration. It is appended once and never edited."
     }
   ],
   "ignore": [

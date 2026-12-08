@@ -1,0 +1,274 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "corporate-transaction.schema.json",
+  "title": "Corporate transaction",
+  "description": "One deal that changes who owns what: buying or selling a business or a line of it, taking investment, merging, or changing the entity itself. It holds the shape of the deal, what diligence found, what the close is conditioned on and the dates it was signed and closed. At <business>/foundation/corporate-transactions/<id>.json (ABA Model Stock Purchase Agreement; ABA Model Asset Purchase Agreement).",
+  "type": "object",
+  "required": [
+    "id",
+    "name",
+    "kind",
+    "target"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "venture": {
+      "type": "string",
+      "description": "The business this record belongs to"
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9-]+$"
+    },
+    "status": {
+      "enum": [
+        "proposed",
+        "active",
+        "on-hold",
+        "completed",
+        "cancelled"
+      ],
+      "description": "Where it stands in the program lifecycle; it starts proposed and moves only along that lifecycle's rows"
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "description": "What the deal is called while it is worked"
+    },
+    "kind": {
+      "enum": [
+        "acquisition",
+        "divestiture",
+        "merger",
+        "investment",
+        "joint-venture",
+        "restructuring",
+        "wind-down"
+      ]
+    },
+    "side": {
+      "enum": [
+        "buyer",
+        "seller",
+        "internal"
+      ],
+      "description": "Which side the business is on; internal for a restructuring it does to itself"
+    },
+    "structure": {
+      "enum": [
+        "stock-purchase",
+        "asset-purchase",
+        "merger",
+        "equity-issue",
+        "entity-conversion",
+        "other"
+      ],
+      "description": "The form the ABA models tell apart: shares, assets, a merger, new equity, or a change of entity"
+    },
+    "counterparty": {
+      "type": "string",
+      "description": "The party id on the other side, when there is one"
+    },
+    "target": {
+      "type": "string",
+      "minLength": 1,
+      "description": "What changes hands, in plain words (the business, a product line, a customer book, the form of the entity)"
+    },
+    "consideration": {
+      "type": "object",
+      "required": [
+        "value",
+        "currency"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "value": {
+          "type": "number",
+          "minimum": 0
+        },
+        "currency": {
+          "type": "string",
+          "pattern": "^[A-Z]{3}$"
+        }
+      },
+      "description": "What is paid or received, as it stands today"
+    },
+    "payment_form": {
+      "enum": [
+        "cash",
+        "equity",
+        "earn-out",
+        "debt-assumption",
+        "mixed"
+      ]
+    },
+    "diligence": {
+      "type": "array",
+      "description": "What was asked of the other side's record and what the answer showed; one line per question",
+      "items": {
+        "type": "object",
+        "required": [
+          "area",
+          "question"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "area": {
+            "enum": [
+              "financial",
+              "legal",
+              "tax",
+              "technology",
+              "people",
+              "customers",
+              "operations",
+              "property"
+            ]
+          },
+          "question": {
+            "type": "string",
+            "minLength": 1
+          },
+          "finding": {
+            "type": "string",
+            "description": "What the answer showed, in plain words"
+          },
+          "cleared": {
+            "type": "boolean",
+            "description": "Whether the question is settled"
+          }
+        }
+      }
+    },
+    "conditions": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "What must be true before it closes (a consent, a lease assignment, financing, counsel's opinion)"
+    },
+    "decision": {
+      "type": "string",
+      "description": "The decision id in which the founder chose to pursue it"
+    },
+    "signed": {
+      "type": "string",
+      "format": "date"
+    },
+    "closed": {
+      "type": "string",
+      "format": "date"
+    },
+    "updated": {
+      "type": "string",
+      "format": "date",
+      "description": "When it last changed"
+    }
+  },
+  "transitions": [
+    {
+      "field": "status",
+      "says": "Corporate transaction follows the program lifecycle",
+      "default": "proposed",
+      "states": {
+        "proposed": {
+          "stage": "proposed"
+        },
+        "active": {
+          "stage": "open"
+        },
+        "on-hold": {
+          "stage": "open"
+        },
+        "completed": {
+          "stage": "done",
+          "absorbing": true
+        },
+        "cancelled": {
+          "stage": "gone",
+          "absorbing": true
+        }
+      },
+      "events": {
+        "create": {
+          "class": "act",
+          "by": "anyone",
+          "agent": "hold",
+          "why": "anyone writes {id} first as proposed"
+        },
+        "activate": {
+          "class": "act",
+          "by": "person",
+          "agent": "hold",
+          "why": "Only a person puts {id} in force."
+        },
+        "pause": {
+          "class": "act",
+          "by": "anyone",
+          "agent": "hold",
+          "why": "Anyone pauses {id}."
+        },
+        "resume": {
+          "class": "act",
+          "by": "person",
+          "agent": "hold",
+          "why": "Only a person resumes {id}."
+        },
+        "complete": {
+          "class": "act",
+          "by": "anyone",
+          "agent": "hold",
+          "why": "Anyone marks {id} completed."
+        },
+        "cancel": {
+          "class": "act",
+          "by": "person",
+          "agent": "hold",
+          "why": "Only a person cancels {id} once it is past a draft; anyone may drop a draft."
+        }
+      },
+      "moves": [
+        {
+          "from": "absent",
+          "on": "create",
+          "to": "proposed"
+        },
+        {
+          "from": "proposed",
+          "on": "activate",
+          "to": "active"
+        },
+        {
+          "from": "active",
+          "on": "pause",
+          "to": "on-hold"
+        },
+        {
+          "from": "on-hold",
+          "on": "resume",
+          "to": "active"
+        },
+        {
+          "from": "active",
+          "on": "complete",
+          "to": "completed"
+        },
+        {
+          "from": "proposed",
+          "on": "cancel",
+          "to": "cancelled"
+        },
+        {
+          "from": "active",
+          "on": "cancel",
+          "to": "cancelled"
+        },
+        {
+          "from": "on-hold",
+          "on": "cancel",
+          "to": "cancelled"
+        }
+      ]
+    }
+  ]
+}

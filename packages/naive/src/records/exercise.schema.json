@@ -1,0 +1,241 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "exercise.schema.json",
+  "title": "Continuity exercise",
+  "description": "One run of a continuity plan, planned against the plan's limits before anything is done: what it had to show, what it actually took, what was lost and which step failed. Anything touching live data, a customer or a production account is approved by a person first. At <business>/legal/exercises/<id>.json (ISO 22301:2019 clause 8.5, exercise programme).",
+  "type": "object",
+  "required": [
+    "id",
+    "plan",
+    "kind",
+    "objective"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "venture": {
+      "type": "string",
+      "description": "The business this record belongs to"
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9-]+$"
+    },
+    "status": {
+      "enum": [
+        "planned",
+        "approved",
+        "running",
+        "completed",
+        "failed",
+        "cancelled"
+      ],
+      "description": "Where it stands in the run lifecycle; it starts planned and moves only along that lifecycle's rows"
+    },
+    "plan": {
+      "type": "string",
+      "pattern": "^[a-z0-9-]+$",
+      "description": "The continuity plan id exercised"
+    },
+    "title": {
+      "type": "string"
+    },
+    "kind": {
+      "enum": [
+        "walkthrough",
+        "tabletop",
+        "restore-test",
+        "failover",
+        "full"
+      ],
+      "description": "From a discussion to a live run, in order of how much it touches"
+    },
+    "objective": {
+      "type": "string",
+      "minLength": 1,
+      "description": "What the exercise must show against the plan's limits, written before anything runs, including what the exercise itself could break"
+    },
+    "touches_live": {
+      "type": "boolean",
+      "description": "Whether any part touches live data, a customer or a production account. A person approves before it runs, and the agent runs none of it"
+    },
+    "scheduled_for": {
+      "type": "string",
+      "format": "date"
+    },
+    "ran_on": {
+      "type": "string",
+      "format": "date"
+    },
+    "elapsed_minutes": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "How long recovery actually took. The elapsed time is the result"
+    },
+    "data_lost_hours": {
+      "type": "number",
+      "minimum": 0,
+      "description": "How much work the restore did not recover, in hours"
+    },
+    "met_rto": {
+      "type": "boolean",
+      "description": "Whether the elapsed time came in under the plan's recovery time objective"
+    },
+    "met_rpo": {
+      "type": "boolean",
+      "description": "Whether the work lost came in under the plan's recovery point objective"
+    },
+    "steps": {
+      "type": "array",
+      "description": "What each part of the exercise showed. A restore that produced a file nobody opened did not pass",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "outcome"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9-]+$",
+            "description": "The plan step id it exercised"
+          },
+          "outcome": {
+            "enum": [
+              "passed",
+              "failed",
+              "not-run"
+            ]
+          },
+          "note": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "raises": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z0-9-]+$"
+      },
+      "description": "The risk ids the result added or moved"
+    },
+    "updated": {
+      "type": "string",
+      "format": "date",
+      "description": "When it last changed"
+    }
+  },
+  "transitions": [
+    {
+      "field": "status",
+      "says": "Continuity exercise follows the run lifecycle",
+      "default": "planned",
+      "states": {
+        "planned": {
+          "stage": "proposed"
+        },
+        "approved": {
+          "stage": "open"
+        },
+        "running": {
+          "stage": "open"
+        },
+        "completed": {
+          "stage": "done",
+          "absorbing": true
+        },
+        "failed": {
+          "stage": "gone",
+          "absorbing": true
+        },
+        "cancelled": {
+          "stage": "gone",
+          "absorbing": true
+        }
+      },
+      "events": {
+        "create": {
+          "class": "act",
+          "by": "anyone",
+          "agent": "hold",
+          "why": "anyone writes {id} first as planned"
+        },
+        "approve": {
+          "class": "act",
+          "by": "person",
+          "agent": "hold",
+          "why": "Only a person approves {id}, because approving is the business standing behind it."
+        },
+        "start": {
+          "class": "act",
+          "by": "anyone",
+          "agent": "hold",
+          "why": "Anyone starts work on {id}."
+        },
+        "finish": {
+          "class": "observation",
+          "by": {
+            "system": "runner"
+          },
+          "agent": "refuse",
+          "refuse_rule": "wrong-party",
+          "why": "The runner reports that {id} finished."
+        },
+        "fail": {
+          "class": "observation",
+          "by": {
+            "system": "runner"
+          },
+          "agent": "refuse",
+          "refuse_rule": "wrong-party",
+          "why": "The runner reports that {id} failed."
+        },
+        "cancel": {
+          "class": "act",
+          "by": "person",
+          "agent": "hold",
+          "why": "Only a person cancels {id} once it is past a draft; anyone may drop a draft."
+        }
+      },
+      "moves": [
+        {
+          "from": "absent",
+          "on": "create",
+          "to": "planned"
+        },
+        {
+          "from": "planned",
+          "on": "approve",
+          "to": "approved"
+        },
+        {
+          "from": "approved",
+          "on": "start",
+          "to": "running"
+        },
+        {
+          "from": "running",
+          "on": "finish",
+          "to": "completed"
+        },
+        {
+          "from": "running",
+          "on": "fail",
+          "to": "failed"
+        },
+        {
+          "from": "planned",
+          "on": "cancel",
+          "to": "cancelled"
+        },
+        {
+          "from": "approved",
+          "on": "cancel",
+          "to": "cancelled"
+        }
+      ]
+    }
+  ]
+}

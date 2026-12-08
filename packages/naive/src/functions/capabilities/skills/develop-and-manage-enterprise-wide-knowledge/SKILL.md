@@ -59,11 +59,11 @@ Growth is handled by naming where the arrangement is now too small: a folder nob
 
 ## Records
 
-Read: `knowledge/catalog`, `knowledge/knowledge-sources`, `knowledge/where-used`, `knowledge/venture-profile`, `system/freshness`, `glossary/terms`, `capabilities/processes`, `operations/research-program`, `foundation/goals`, `decisions/*`, `it/connections`.
+Read: `knowledge/catalog`, `knowledge/knowledge-sources`, `knowledge/where-used`, `knowledge/venture-profile`, `system/freshness`, `glossary/terms`, `capabilities/processes`, `capabilities/knowledge-articles`, `capabilities/measures`, `capabilities/measure-readings`, `operations/research-program`, `foundation/goals`, `decisions/*`, `it/connections`.
 
-Write: `capabilities/processes/[id]` for the governance rule, the capture steps and their measures, `operations/handoff/[id]` for the assessment, the gaps and the tool requests, and `decisions/*` to raise an order or an archive.
+Write: `capabilities/processes/[id]` for the governance rule and the capture steps, `capabilities/knowledge-articles/[id]` for each reusable answer with the issue in the asker's words, the resolution and the day it is next reviewed, `capabilities/measures/[id]` for the maturity score and the capture rate, `capabilities/measure-readings/[id]` for each window's figure, `operations/handoff/[id]` for the assessment, the gaps and the tool requests, and `decisions/*` to raise an order or an archive.
 
-A knowledge management strategy record, a maturity score and a capture-rate series are not built: the strategy is a process record, the assessment is evidence on a handoff, and freshness is read from `system/freshness` rather than stored.
+The maturity score and the capture rate are measures like any other: define each once at `capabilities/measures/[id]` and append each window's figure at `capabilities/measure-readings/[id]`, so the series is kept and the assessment is no longer evidence on a handoff. A knowledge management strategy record of its own is not built, and nothing in the record type plan absorbs it: the strategy stays a process record at `capabilities/processes/[id]`, and freshness is read from `system/freshness` rather than stored.
 
 ## Standards
 

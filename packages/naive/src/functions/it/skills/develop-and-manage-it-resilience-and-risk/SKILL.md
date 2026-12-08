@@ -102,11 +102,11 @@ Two steps are deliberately held back. Breach response runs only when something i
 
 The workflows read `venture`, `it/connections`, `legal/obligations`, `legal/risks`, `governance/delegation`, `governance/decision-rights`, `governance/detector`, `people`, `people/team-plan`, `operations/handoff`, `operations/workers`, `operations/element-owners`, `customers`, `finance/spend`, `foundation/goals`, `foundation/constraints`, `knowledge/knowledge-sources`, `markets`, `industries`, `system/provenance`, `system/release`, `evidence` and `decisions`.
 
-They write only `it/connections/[id]` and `decisions/[id]`. The register, the rules page, the continuity plan, the assessment report and each test result go on `operations/handoff/[id]` as evidence. A risk that belongs to the venture rather than to IT is written by the legal function to `legal/risks/[id]`, which you read and never write.
+They write `it/incidents/[id]`, one per interruption or security or privacy event, with its priority, what it hit, the risk it realises, the fix, the cause and the postmortem it led to; `it/configuration-items/[id]` for the inventory the backup, patch and access baselines are read against; `it/services/[id]` for what must stay up; `it/connections/[id]`; and `decisions/[id]`. The rules page, the assessment report and each test result go on `operations/handoff/[id]` as evidence. A risk that belongs to the venture rather than to IT is written by the legal function to `legal/risks/[id]`, which you read and never write.
 
 `node packages/naive/src/checks/check-connections.ts` is the conformance check these workflows run on a venture's connections, and `node packages/naive/src/checks/check-detectors.ts` checks a venture's detectors and their trial ledgers when it has any.
 
-Not built: Naive has no record type for an IT risk register row, an IT control and its dated test result, a security policy, a continuity plan, an incident or a compliance finding. All of these live on the connection record and the handoff today. Say that plainly instead of writing them to a route that means something else.
+An incident is now yours, at `it/incidents/[id]`, and so is the inventory the controls are tested against. The rest of this group's names belong to the risk and compliance function, so read them and never write them: a risk register row is `legal/risks/[id]`, and a control, its dated test result, a security policy, a continuity plan and a compliance finding are that function's control, control test, policy, continuity plan and audit finding. Say which function owns a record rather than writing it to a route that means something else.
 
 ## Standards
 

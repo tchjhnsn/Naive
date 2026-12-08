@@ -67,7 +67,7 @@ Read: `foundation/telos`, `foundation/goals`, `foundation/constraints`, `finance
 
 Write: `finance/budget/[id]` for budget and forecast lines, `finance/spend/[id]` for a cost's driver and measured rate, `purpose/money/summary` for cash, burn, runway and margin, `decisions/[id]` to raise a question, and `operations/handoff/[id]` for progress and evidence.
 
-Not built: Naive has no record for an accounting or budget policy, for a chart of accounts, for a cost-driver catalogue or for a general ledger. The budget rules, the cost-of-sales working, the driver list and the period comparison go on the handoff as evidence, and the figures that must survive go into `finance/budget/[id]` and `purpose/money/summary`.
+The chart of accounts is written at `finance/accounts/[id]`, and an account that carries a cost names what drives it there, so the driver list is read from the accounts rather than kept apart. The general ledger is the set of entries at `finance/journal/[id]`, each scenario of the plan is `finance/forecasts/[id]`, and the period comparison is read from the entries against `finance/budget/[id]` and the forecast. An accounting or budget policy is the policy record the risk and compliance function owns, and the figures that must survive still go into `finance/budget/[id]` and `purpose/money/summary`.
 
 ## Standards
 

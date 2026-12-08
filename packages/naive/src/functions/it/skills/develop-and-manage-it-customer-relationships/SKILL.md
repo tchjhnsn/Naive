@@ -89,9 +89,9 @@ The person's part: a plan change, a cancellation or new terms when the provider 
 
 The workflows read `venture`, `foundation/goals`, `foundation/requirements`, `foundation/telos`, `product`, `product/capabilities`, `it/connections`, `finance/spend`, `finance/budget`, `people/team-plan`, `operations/activity-assignments`, `operations/handoff`, `operations/lead`, `operations/meeting`, `governance/delegation`, `legal/obligations`, `support/cases`, `support/policy`, `service-delivery/offers`, `product/bugs`, `system/provenance` and `decisions`.
 
-They write only `it/connections/[id]` and `decisions/[id]`, and record everything else as evidence on `operations/handoff/[id]`. Read a route with `mentura <route> read --venture <id>` and write one with `mentura <route> write --venture <id> --input <file.json>`.
+They write `it/services/[id]`, one per service, which is the IT service catalog entry: what it does, who depends on it, its owner, the systems it runs on, the hours it is kept up and where a request for it goes; `it/service-requests/[id]`, one per request from inside the venture, which is the request queue; `it/connections/[id]`; and `decisions/[id]`. Every plan or note this group produces goes on `operations/handoff/[id]` as evidence. Read a route with `mentura <route> read --venture <id>` and write one with `mentura <route> write --venture <id> --input <file.json>`.
 
-Not built: Naive has no record type for an IT service catalog entry, an internal service level agreement, or an IT request queue of its own. The catalog and the levels are fields on the connection record, and the request list and every plan or note this group produces live on the handoff as evidence. Say so rather than writing them somewhere they do not belong.
+A service's operating schedule is the hours it is watched and not a promise to anyone. The promise is a service level, which is the service delivery function's own record and never yours to write, and the founder still settles every level the venture commits to.
 
 ## Standards
 

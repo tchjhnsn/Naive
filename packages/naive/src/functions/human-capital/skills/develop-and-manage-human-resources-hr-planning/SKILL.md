@@ -44,7 +44,7 @@ The workflows read `foundation/goals`, `foundation/telos`, `foundation/constrain
 
 They write `people`, `people/founders/[id]`, `decisions/[id]` and the handoff they run under. `people/team-plan` is read only: only a person writes it, because it sets every agent's reach.
 
-The venture's HR strategy, its policies, its job descriptions and its competency list have no record route of their own: not built. Each one lives on the handoff as evidence and in the decision that adopts it until Naive has a route for it.
+The competency list is the skills register at `people/skills/[id]`: one record per competency, in the venture's own words, with the levels it is judged at, who holds it and at what level, the roles that need it, and what a person decided to do about a competency nobody holds. The venture's HR strategy, its policies and its job descriptions have no record route of their own: not built. Each of those lives on the handoff as evidence and in the decision that adopts it until Naive has a route for it.
 
 ## Standards
 

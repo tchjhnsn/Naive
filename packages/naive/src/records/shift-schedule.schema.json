@@ -1,0 +1,271 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "shift-schedule.schema.json",
+  "title": "Shift schedule",
+  "description": "Who works when and where over one period: the shifts as dated intervals against a person or a role, the places the work is done from, and the labour rules the schedule has to satisfy. At <business>/people/schedules/<id>.json (ISO 8601-1:2019 time intervals; IANA time zone names).",
+  "type": "object",
+  "required": [
+    "id",
+    "name",
+    "starts",
+    "ends"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "venture": {
+      "type": "string",
+      "description": "The business this record belongs to"
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9-]+$"
+    },
+    "status": {
+      "enum": [
+        "draft",
+        "in-review",
+        "approved",
+        "superseded",
+        "retired"
+      ],
+      "description": "Where it stands in the document lifecycle; it starts draft and moves only along that lifecycle's rows"
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1
+    },
+    "purpose": {
+      "type": "string",
+      "description": "What the period has to cover, in a sentence"
+    },
+    "starts": {
+      "type": "string",
+      "format": "date",
+      "description": "The first day of the period the schedule covers"
+    },
+    "ends": {
+      "type": "string",
+      "format": "date",
+      "description": "The last day of the period the schedule covers"
+    },
+    "timezone": {
+      "type": "string",
+      "description": "The IANA time zone the shifts are read in, such as America/Chicago"
+    },
+    "workplaces": {
+      "type": "array",
+      "description": "The places the work is done from over the period",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "kind"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9-]+$"
+          },
+          "name": {
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "site",
+              "remote",
+              "customer-site",
+              "hybrid"
+            ]
+          },
+          "asset": {
+            "type": "string",
+            "description": "The fixed asset the place is, when the business holds one"
+          }
+        }
+      }
+    },
+    "shifts": {
+      "type": "array",
+      "description": "One dated interval of work each, against a person or, while the seat is unfilled, a role",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "starts",
+          "ends"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9-]+$"
+          },
+          "person": {
+            "type": "string"
+          },
+          "role": {
+            "type": "string",
+            "description": "The role the shift needs while no person is named"
+          },
+          "skill": {
+            "type": "string",
+            "description": "The competency the shift needs"
+          },
+          "starts": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "ends": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "workplace": {
+            "type": "string",
+            "description": "The workplace id it is worked from"
+          },
+          "note": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "rules": {
+      "type": "array",
+      "description": "The labour rules the schedule has to satisfy, each citing the obligation behind it",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "rule"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9-]+$"
+          },
+          "rule": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The rule in plain words, such as a rest break or a maximum week"
+          },
+          "obligation": {
+            "type": "string",
+            "description": "The obligation record it comes from"
+          }
+        }
+      }
+    },
+    "owner": {
+      "type": "string",
+      "description": "The person or role who answers for the schedule"
+    },
+    "updated": {
+      "type": "string",
+      "format": "date",
+      "description": "When it last changed"
+    }
+  },
+  "transitions": [
+    {
+      "field": "status",
+      "says": "Shift schedule follows the document lifecycle",
+      "default": "draft",
+      "states": {
+        "draft": {
+          "stage": "proposed"
+        },
+        "in-review": {
+          "stage": "open"
+        },
+        "approved": {
+          "stage": "done"
+        },
+        "superseded": {
+          "stage": "gone",
+          "absorbing": true
+        },
+        "retired": {
+          "stage": "gone",
+          "absorbing": true
+        }
+      },
+      "events": {
+        "create": {
+          "class": "act",
+          "by": "anyone",
+          "agent": "hold",
+          "why": "anyone writes {id} first as draft"
+        },
+        "submit": {
+          "class": "act",
+          "by": "anyone",
+          "agent": "hold",
+          "why": "Anyone puts {id} forward for a person to look at."
+        },
+        "revise": {
+          "class": "act",
+          "by": "anyone",
+          "agent": "hold",
+          "why": "Anyone takes {id} back to rework it."
+        },
+        "approve": {
+          "class": "act",
+          "by": "person",
+          "agent": "hold",
+          "why": "Only a person approves {id}, because approving is the business standing behind it."
+        },
+        "supersede": {
+          "class": "act",
+          "by": "person",
+          "agent": "hold",
+          "why": "Only a person replaces an approved {id} with a newer one."
+        },
+        "retire": {
+          "class": "act",
+          "by": "person",
+          "agent": "hold",
+          "why": "Only a person retires {id}, because retiring takes it out of force."
+        }
+      },
+      "moves": [
+        {
+          "from": "absent",
+          "on": "create",
+          "to": "draft"
+        },
+        {
+          "from": "draft",
+          "on": "submit",
+          "to": "in-review"
+        },
+        {
+          "from": "in-review",
+          "on": "revise",
+          "to": "draft"
+        },
+        {
+          "from": "in-review",
+          "on": "approve",
+          "to": "approved"
+        },
+        {
+          "from": "approved",
+          "on": "supersede",
+          "to": "superseded"
+        },
+        {
+          "from": "approved",
+          "on": "retire",
+          "to": "retired"
+        },
+        {
+          "from": "draft",
+          "on": "retire",
+          "to": "retired"
+        }
+      ]
+    }
+  ]
+}

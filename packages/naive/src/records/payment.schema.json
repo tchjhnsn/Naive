@@ -1,0 +1,231 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "payment.schema.json",
+  "title": "Payment",
+  "description": "One payment out or in: what it is for, the invoice it settles, the money account it moves on and the date the bank reports it. A person approves one, and the approval counts the payments already approved against that invoice and not yet fulfilled as well as what is already paid, because approving only against what is paid lets two approved payments settle one invoice twice and overpay it (the TLA+ model InvoicePayment, invariant NeverOverpaid). It carries no bank details, only the money account id. At <business>/finance/payments/<id>.json (ISO 20022 pain.001 credit transfer initiation and camt.054 debit or credit notification (EndToEndId, InstructedAmount, RequestedExecutionDate, RemittanceInformation, ValueDate)).",
+  "type": "object",
+  "required": [
+    "id",
+    "direction",
+    "amount"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "venture": {
+      "type": "string",
+      "description": "The business this record belongs to"
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9-]+$"
+    },
+    "status": {
+      "enum": [
+        "draft",
+        "submitted",
+        "approved",
+        "rejected",
+        "fulfilled",
+        "cancelled"
+      ],
+      "description": "Where it stands in the request lifecycle; it starts draft and moves only along that lifecycle's rows"
+    },
+    "direction": {
+      "enum": [
+        "outgoing",
+        "incoming"
+      ],
+      "description": "Money leaving the business, or a receipt coming in"
+    },
+    "kind": {
+      "enum": [
+        "payment",
+        "refund",
+        "reclaim"
+      ],
+      "description": "A payment, money given back, or a reclaim of tax or duty already paid"
+    },
+    "amount": {
+      "type": "object",
+      "required": [
+        "value",
+        "currency"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "value": {
+          "type": "number",
+          "minimum": 0
+        },
+        "currency": {
+          "type": "string",
+          "pattern": "^[A-Z]{3}$"
+        }
+      }
+    },
+    "requested_execution_date": {
+      "type": "string",
+      "format": "date",
+      "description": "The date the payment is asked to leave"
+    },
+    "money_account": {
+      "type": "string",
+      "description": "The money account id it moves on"
+    },
+    "counterparty": {
+      "type": "string",
+      "description": "The party id paid or paying"
+    },
+    "invoice": {
+      "type": "string",
+      "description": "The invoice id it settles, in part or in full"
+    },
+    "method": {
+      "enum": [
+        "transfer",
+        "card",
+        "direct-debit",
+        "standing-order",
+        "cash",
+        "other"
+      ]
+    },
+    "remittance_information": {
+      "type": "string",
+      "description": "What the counterparty sees, usually the invoice number"
+    },
+    "end_to_end_id": {
+      "type": "string",
+      "description": "The reference that follows the payment from the instruction to the bank statement"
+    },
+    "value_date": {
+      "type": "string",
+      "format": "date",
+      "description": "The date the bank reports it settled, from the statement"
+    },
+    "spend": {
+      "type": "string",
+      "description": "The spend register id it was recorded under"
+    },
+    "journal_entry": {
+      "type": "string",
+      "description": "The journal entry id posted for it"
+    },
+    "updated": {
+      "type": "string",
+      "format": "date",
+      "description": "When it last changed"
+    }
+  },
+  "transitions": [
+    {
+      "field": "status",
+      "says": "Payment follows the request lifecycle",
+      "default": "draft",
+      "states": {
+        "draft": {
+          "stage": "proposed"
+        },
+        "submitted": {
+          "stage": "open"
+        },
+        "approved": {
+          "stage": "open"
+        },
+        "rejected": {
+          "stage": "gone",
+          "absorbing": true
+        },
+        "fulfilled": {
+          "stage": "done",
+          "absorbing": true
+        },
+        "cancelled": {
+          "stage": "gone",
+          "absorbing": true
+        }
+      },
+      "events": {
+        "create": {
+          "class": "act",
+          "by": "anyone",
+          "agent": "hold",
+          "why": "anyone writes {id} first as draft"
+        },
+        "submit": {
+          "class": "act",
+          "by": "anyone",
+          "agent": "hold",
+          "why": "Anyone puts {id} forward for a person to look at."
+        },
+        "approve": {
+          "class": "act",
+          "by": "person",
+          "agent": "hold",
+          "why": "Only a person approves {id}, because approving is the business standing behind it."
+        },
+        "reject": {
+          "class": "act",
+          "by": "person",
+          "agent": "hold",
+          "why": "Only a person turns {id} down."
+        },
+        "fulfil": {
+          "class": "act",
+          "by": "anyone",
+          "agent": "hold",
+          "why": "Anyone records that an approved {id} was carried out."
+        },
+        "cancel": {
+          "class": "act",
+          "by": "person",
+          "agent": "hold",
+          "why": "Only a person cancels {id} once it is past a draft; anyone may drop a draft."
+        },
+        "cancel-draft": {
+          "class": "act",
+          "by": "anyone",
+          "agent": "hold",
+          "why": "Only a person cancels {id} once it is past a draft; anyone may drop a draft."
+        }
+      },
+      "moves": [
+        {
+          "from": "absent",
+          "on": "create",
+          "to": "draft"
+        },
+        {
+          "from": "draft",
+          "on": "submit",
+          "to": "submitted"
+        },
+        {
+          "from": "submitted",
+          "on": "approve",
+          "to": "approved"
+        },
+        {
+          "from": "submitted",
+          "on": "reject",
+          "to": "rejected"
+        },
+        {
+          "from": "approved",
+          "on": "fulfil",
+          "to": "fulfilled"
+        },
+        {
+          "from": "approved",
+          "on": "cancel",
+          "to": "cancelled"
+        },
+        {
+          "from": "draft",
+          "on": "cancel-draft",
+          "to": "cancelled"
+        }
+      ]
+    }
+  ]
+}
