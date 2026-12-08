@@ -7,9 +7,12 @@
 //   exitCriteria(dir, ph)  { file, criteria, source } for a phase: canonical, else the telos fallback
 //   scale(dir)             the venture's scale goal's value, else the ambition-tier fallback
 //   measures(dir)          every goal's measures, else the unmigrated telos's measures
+//   telosRecord(dir)       where the telos is held and its status (an Effect over VentureFs)
 
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { Effect } from "effect";
+import { VentureFs, readJson } from "../core/effect/fs.ts";
 import { ventureFile } from "../core/venture-paths.ts";
 import { telosExitCriteria, telosMeasures } from "../../../../frameworks/telos/adapter.ts";
 import { ambitionOf } from "../../../../frameworks/ambition-tier/adapter.ts";
@@ -68,3 +71,26 @@ export function scale(dir: string, v?: Venture): string | null {
   const g = goals(dir).find((x) => x.kind === "scale");
   return g?.value ?? ambitionOf(v ?? (load(ventureFile(dir, "venture.json")) as Venture));
 }
+
+const isObject = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
+
+/** The route a linked part names for the telos. */
+export const TELOS_ROUTE = "foundation/telos";
+
+/**
+ * Where a venture holds its telos: an unmigrated foundation/telos.json, which keeps no status (status null), else the
+ * goal of kind venture that the telos framework renders the foundation/telos route from (frameworks/telos/adapter.ts),
+ * the first by file name as the adapter reads it, whose status a person sets (EE-210; a goal with none is proposed).
+ * null when the venture holds neither.
+ */
+export const telosRecord = Effect.fnUntraced(function* (dir: string): Effect.fn.Return<{ file: string; status: string | null } | null, never, "naive/VentureFs"> {
+  const fs = yield* VentureFs;
+  if (yield* fs.exists(ventureFile(dir, `${TELOS_ROUTE}.json`))) return { file: `${TELOS_ROUTE}.json`, status: null };
+  const names = (yield* Effect.orElseSucceed(fs.list(ventureFile(dir, "foundation/goals")), (): string[] => [])).filter((f) => f.endsWith(".json")).sort();
+  for (const name of names) {
+    const file = `foundation/goals/${name}`;
+    const goal = yield* Effect.orElseSucceed(readJson(ventureFile(dir, file)), (): unknown => null);
+    if (isObject(goal) && goal.kind === "venture") return { file, status: typeof goal.status === "string" ? goal.status : "proposed" };
+  }
+  return null;
+});

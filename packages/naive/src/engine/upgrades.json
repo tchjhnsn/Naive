@@ -110,11 +110,19 @@
       "from": "0.3.0",
       "to": "0.4.0",
       "decision": "EE-303"
+    },
+    {
+      "id": "strategy-elements",
+      "module": "packages/naive/src/engine/migrations/strategy-elements.ts",
+      "package": "foundation",
+      "from": "0.5.0",
+      "to": "0.6.0",
+      "decision": "EE-283"
     }
   ],
   "packages": {
     "foundation": {
-      "version": "0.5.0",
+      "version": "0.6.0",
       "channel": "stable"
     },
     "validation": {

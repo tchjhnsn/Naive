@@ -139,6 +139,14 @@ export function context(dir: string, { dry, git, cfg, at, onConfig }: { dry: boo
     for (const e of readdirSync(p, { withFileTypes: true })) if (e.isDirectory()) removeEmpty(join(p, e.name));
     if (readdirSync(p).length === 0) rmSync(p, { recursive: true });
   };
+  /** The JSON records directly in one logical folder ("" is the top of the venture), sorted by name, each parsed or
+   *  with why it does not parse. A migration reads through here, as it writes through write(), so the migration
+   *  itself holds no file I/O. */
+  const records = (folder: string): { path: string, value?: unknown, error?: string }[] => {
+    const prefix = folder ? `${folder}/` : "";
+    return logicalFiles(dir).filter((f) => f.startsWith(prefix) && !f.slice(prefix.length).includes("/") && f.endsWith(".json")).sort()
+      .map((path) => { try { return { path, value: load(ventureFile(dir, path)) as unknown }; } catch (e) { return { path, error: (e as Error).message }; } });
+  };
   return {
     at, config: cfg, moved, writes, escalated, notes, kept,
     mv(a: string, b: string) {
@@ -155,11 +163,12 @@ export function context(dir: string, { dry, git, cfg, at, onConfig }: { dry: boo
       if (!dry) { mkdirSync(dirname(ventureFile(dir, rel)), { recursive: true }); writeFileSync(ventureFile(dir, rel), text); }
       writes.push({ path: rel, activity, note, derived_from, log });
     },
-    /** The JSON records directly in one logical folder, sorted by name, each parsed or with why it does not parse.
-     *  A migration reads through here, as it writes through write(), so the migration itself holds no file I/O. */
-    records(folder: string): { path: string, value?: unknown, error?: string }[] {
-      return logicalFiles(dir).filter((f) => f.startsWith(`${folder}/`) && !f.slice(folder.length + 1).includes("/") && f.endsWith(".json")).sort()
-        .map((path) => { try { return { path, value: load(ventureFile(dir, path)) as unknown }; } catch (e) { return { path, error: (e as Error).message }; } });
+    records,
+    /** One JSON record at a logical path (venture.json included), parsed or with why it does not parse, or null when the
+     *  venture does not hold it. */
+    record(rel: string): { path: string, value?: unknown, error?: string } | null {
+      const at = rel.lastIndexOf("/");
+      return records(at < 0 ? "" : rel.slice(0, at)).find((r) => r.path === rel) ?? null;
     },
     escalate: (msg: string) => escalated.push(msg),
     note: (msg: string) => notes.push(msg),

@@ -40,6 +40,7 @@ import { actingAgent, agentFromEnv } from "../core/provenance.ts";
 import { ventureFile } from "../core/venture-paths.ts";
 import { validateValue } from "../records/validate.ts";
 import { writeRecordEffect } from "../store/record-write.ts";
+import { TELOS_ROUTE, telosRecord } from "./canonical.ts";
 import { addCandidate, approve, decisionFile, decisionFiles, merge, notVenturePerson, propose, refusedPerson } from "./decisions.ts";
 import { BORROW_PREFIX, BUSINESS_FILE, BUSINESS_ROUTE, CONOPS_FIELD, CONOPS_ID, isAccepted, partsById, productFile, productRoute, samePart, slotKind, slotText, unaccepted, type Part } from "./target-parts.ts";
 import type { DecisionRecord, PatternCatalog, TargetArchitecture } from "../records/types/records.d.ts";
@@ -125,27 +126,6 @@ export function partErrors(p: Part, level: "business" | "product", known: Known,
   }
   return out;
 }
-
-/** The route a linked part names for the telos. */
-export const TELOS_ROUTE = "foundation/telos";
-
-/**
- * Where a venture holds its telos: an unmigrated foundation/telos.json, which keeps no status (status null), else the
- * goal of kind venture that the telos framework renders the foundation/telos route from (frameworks/telos/adapter.ts),
- * the first by file name as the adapter reads it, whose status a person sets (EE-210; a goal with none is proposed).
- * null when the venture holds neither.
- */
-export const telosRecord = Effect.fnUntraced(function* (dir: string): Effect.fn.Return<{ file: string; status: string | null } | null, never, "naive/VentureFs"> {
-  const fs = yield* VentureFs;
-  if (yield* fs.exists(ventureFile(dir, `${TELOS_ROUTE}.json`))) return { file: `${TELOS_ROUTE}.json`, status: null };
-  const names = (yield* Effect.orElseSucceed(fs.list(ventureFile(dir, "foundation/goals")), (): string[] => [])).filter((f) => f.endsWith(".json")).sort();
-  for (const name of names) {
-    const file = `foundation/goals/${name}`;
-    const goal = yield* Effect.orElseSucceed(readJson(ventureFile(dir, file)), (): unknown => null);
-    if (isObject(goal) && goal.kind === "venture") return { file, status: typeof goal.status === "string" ? goal.status : "proposed" };
-  }
-  return null;
-});
 
 /** Why a linked part's record is missing, or null: the telos, goal, requirement or bet its route names. */
 export const linkError = Effect.fnUntraced(function* (dir: string, p: Part): Effect.fn.Return<string | null, never, "naive/VentureFs"> {

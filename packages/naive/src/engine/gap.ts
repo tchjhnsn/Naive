@@ -20,7 +20,7 @@
 //   - a part that names no cell is unknown: a whole sub-matrix holds no single value to compare.
 //   - a linked part reads its record's own status: a goal met matches and missed differs, a bet supported matches and
 //     refuted differs, and any other status is unknown. The telos is the goal of kind venture the telos framework
-//     renders it from (telosRecord in packages/naive/src/engine/target.ts), so it reads that goal's status the same way;
+//     renders it from (telosRecord in packages/naive/src/engine/canonical.ts), so it reads that goal's status the same way;
 //     an unmigrated foundation/telos.json keeps no status and is unknown. A requirement's status says only whether it
 //     is in force (active or deleted), and verified_by names how it is verified while no record says it was, so a
 //     requirement is unknown (not built).
@@ -70,7 +70,8 @@ import { gapStateOf, holds, type GapState } from "./kinds/gap.ts";
 import { CANVAS } from "./lean-canvas.ts";
 import { filesFor } from "./phase-gate.ts";
 import { SETTLES } from "./phase-proof.ts";
-import { productTargets, readTarget, TELOS_ROUTE, telosRecord, where, type Level } from "./target.ts";
+import { TELOS_ROUTE, telosRecord } from "./canonical.ts";
+import { productTargets, readTarget, where, type Level } from "./target.ts";
 import { isAccepted, partsById, slotText, unaccepted, type Part } from "./target-parts.ts";
 import { cellNamesOf, definitionEffect, recordsOf } from "./venture-anatomy.ts";
 import type { DecisionRecord, VentureAnatomy } from "../records/types/records.d.ts";
@@ -140,7 +141,7 @@ export function linkedBaseline(l: Linked): { target: string | null; baseline: st
     case "requirement":
       return { target: "verified", baseline: null, reading: "unknown", why: "a requirement's status says only whether it is in force, and verified_by names how it is verified while no record says it was (not built)" };
     case "telos": {
-      if (l.status === null) return { target: "met", baseline: null, reading: "unknown", why: "an unmigrated telos.json keeps no status: naive upgrade folds it into the goal of kind venture, which a person settles" };
+      if (l.status === null) return { target: "met", baseline: null, reading: "unknown", why: "an unmigrated telos keeps no status: naive upgrade folds it into the goal of kind venture, which a person settles" };
       const s = l.status;
       return { target: "met", baseline: s, reading: s === "met" ? "matches" : s === "missed" ? "differs" : "unknown", why: `the telos is the goal of kind venture, which is ${s}${s === "met" || s === "missed" ? ", as a person settled it" : ": not settled yet"}` };
     }
