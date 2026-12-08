@@ -10,6 +10,7 @@ import { kindProblems, type Actor, type KindId } from "../packages/naive/src/pla
 import { readBlocks, renderBlocks, shapeProblems, statusEnum, withCoverage } from "./record-kinds.ts";
 import { runPromise } from "../packages/naive/src/core/effect/run.ts";
 import { registryOf, Validator } from "../packages/naive/src/records/validate.ts";
+import { RECORDS, readSchema } from "../packages/naive/src/records/index.ts";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
@@ -17,8 +18,8 @@ const root = new URL("..", import.meta.url).pathname;
 let failed = 0;
 const expect = (name: string, ok: boolean, detail = "") => { console.log(`${ok ? "pass" : "FAIL"}  ${name}${ok ? "" : `  ${detail.slice(0, 600)}`}`); if (!ok) failed++; };
 
-const catalog = JSON.parse(readFileSync(join(root, "packages/naive/src/records/lifecycles.json"), "utf8")) as Catalog;
-const validator = new Validator(registryOf(join(root, "packages/naive/src/records")));
+const catalog = JSON.parse(readFileSync(join(RECORDS, "lifecycles.json"), "utf8")) as Catalog;
+const validator = new Validator(registryOf(RECORDS));
 const shape = (b: unknown) => shapeProblems(b, "x", validator);
 const got = (b: Block, record = "thing", file = "thing.schema.json"): ResolvedBlock => {
   const out = resolve(b, catalog, record, file);
@@ -162,7 +163,7 @@ expect("a field with two lists in it is an error", "error" in resolve({ field: "
   expect("every committed block resolves with no problem", problems.length === 0, problems.join("; "));
   expect("the pilot blocks are the six", blocks.map((b) => b.kind).join(",") === "bug,goal,meeting,meeting-agenda-item,risk,support-case", blocks.map((b) => b.kind).join(","));
   expect("each block's states are its schema's status words", blocks.every((b) => {
-    const schema = JSON.parse(readFileSync(join(root, "packages/naive/src/records", b.schema), "utf8")) as unknown;
+    const schema = readSchema(b.schema);
     const values = statusEnum(schema, b.field);
     return values !== null && values.every((v) => v in b.states) && Object.keys(b.states).every((s) => values.includes(s));
   }));
