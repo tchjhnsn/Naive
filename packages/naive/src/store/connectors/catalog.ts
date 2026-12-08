@@ -55,7 +55,7 @@ const call = <A>(f: () => Promise<A>): Effect.Effect<A, NaiveError> => Effect.tr
 // Which route a file in a source belongs to, from the route table (lazy, so the catalog works
 // without the router for a plain folder).
 let table: { r: RecordRoute; res: RegExp[] }[] | null = null;
-const routeOf = (path: string): Effect.Effect<RouteOf> => Effect.gen(function* () {
+const routeOf = Effect.fnUntraced(function* (path: string): Effect.fn.Return<RouteOf> {
   if (!table) {
     const { routes, glob } = yield* Effect.promise(() => import("../../records/routes/routes.ts"));
     table = routes().flatMap((r) => (r.kind === "record" && r.collection !== "list" ? [{ r, res: r.files.map((g) => glob(g)) }] : []));
@@ -74,7 +74,7 @@ const routeOf = (path: string): Effect.Effect<RouteOf> => Effect.gen(function* (
 });
 
 /** The venture's catalog, or null when it has none, as an Effect. The catalog is the file this module wrote. */
-export const loadEffect = (dir: string): Effect.Effect<Catalog | null, NaiveError, "naive/VentureFs"> => Effect.gen(function* () {
+export const loadEffect = Effect.fnUntraced(function* (dir: string): Effect.fn.Return<Catalog | null, NaiveError, "naive/VentureFs"> {
   const fs = yield* VentureFs;
   const f = ventureFile(dir, FILE);
   return (yield* fs.exists(f)) ? yield* readTyped<Catalog>(f) : null;
@@ -87,7 +87,7 @@ export const load = (dir: string): Catalog | null => runSync(loadEffect(dir));
 export type BuildOptions = { write?: boolean; sources?: CatalogSource[] };
 
 /** build as an Effect. */
-export const buildEffect = (dir: string, { write = true, sources }: BuildOptions = {}): Effect.Effect<{ catalog: Catalog; stats: BuildStats }, NaiveError, "naive/VentureFs"> => Effect.gen(function* () {
+export const buildEffect = Effect.fnUntraced(function* (dir: string, { write = true, sources }: BuildOptions = {}): Effect.fn.Return<{ catalog: Catalog; stats: BuildStats }, NaiveError, "naive/VentureFs"> {
   const fs = yield* VentureFs;
   const prior = new Map(((yield* loadEffect(dir))?.items ?? []).map((x) => [x.address, x]));
   const conns: CatalogSource[] = sources ?? (yield* connectAllEffect(dir));
@@ -131,7 +131,7 @@ export function search(catalog: Catalog, query: string, { limit = 20 }: { limit?
 }
 
 /** searchLive as an Effect: a source whose search fails gives an entry with its error. */
-export const searchLiveEffect = (dir: string, query: string, { limit = 20 }: { limit?: number } = {}): Effect.Effect<LiveHit[], NaiveError, "naive/VentureFs"> => Effect.gen(function* () {
+export const searchLiveEffect = Effect.fnUntraced(function* (dir: string, query: string, { limit = 20 }: { limit?: number } = {}): Effect.fn.Return<LiveHit[], NaiveError, "naive/VentureFs"> {
   const out: LiveHit[] = [];
   for (const { source, connector } of yield* connectAllEffect(dir)) {
     const got = yield* Effect.result(call(() => connector.search(query, { limit })));

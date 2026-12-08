@@ -164,7 +164,7 @@ const roleInfo = (r: Role): RoleInfo => ({
 });
 
 /** Everything the resolver reads for a venture. */
-export const ownerInputs = (dir: string) => Effect.gen(function* () {
+export const ownerInputs = Effect.fn("ownerInputs")(function* (dir: string) {
   const departments = (yield* readJson(join(repo, DEPARTMENTS)).pipe(Effect.mapError(cannot(DEPARTMENTS)))) as DepartmentCatalog;
   const categories = new Map(departments.departments.map((d) => [d.apqc.id, d.id]));
   const roles = new Map<string, RoleInfo>(departments.departments.map((d) => [agentOf(d.id), { kind: "agent", reach: [d.id] }]));

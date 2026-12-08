@@ -68,7 +68,7 @@ function connectionOf(db: Database): SqlConnection.Connection {
 }
 
 /** An SqlClient over the SQLite file at filename, closed when its scope closes. */
-export const makeNodeSqlite = (filename: string) => Effect.gen(function* () {
+export const makeNodeSqlite = Effect.fnUntraced(function* (filename: string) {
   const { DatabaseSync } = yield* Effect.promise(loadSqlite);
   const db = yield* Effect.acquireRelease(Effect.sync(() => new DatabaseSync(filename)), (d) => Effect.sync(() => d.close()));
   db.exec("PRAGMA journal_mode = WAL");

@@ -73,7 +73,7 @@ export function recordTypeAt(logical: string): { id: string; schema: string | nu
  * trailing newline, the way every Naive record is written) or the text of a file that is not JSON. A value that does
  * not match its record type's schema fails with SchemaInvalid and nothing is written or logged.
  */
-export const writeRecordEffect = (dir: string, logical: string, value: unknown, input: WriteInput): Effect.Effect<Entry, SchemaInvalid | IoError | NotFound | ParseError, "naive/VentureFs"> => Effect.gen(function* () {
+export const writeRecordEffect = Effect.fnUntraced(function* (dir: string, logical: string, value: unknown, input: WriteInput): Effect.fn.Return<Entry, SchemaInvalid | IoError | NotFound | ParseError, "naive/VentureFs"> {
   const fs = yield* VentureFs;
   const text = typeof value === "string" ? value : `${JSON.stringify(value, null, 2)}\n`;
   const type = typeof value === "string" ? null : recordTypeAt(logical);

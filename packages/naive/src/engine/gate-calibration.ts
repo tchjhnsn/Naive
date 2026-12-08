@@ -256,7 +256,7 @@ const parse = <T>(schema: string, value: unknown): Effect.Effect<T, SchemaInvali
 };
 
 /** Parses the rules file: its schema, then every cell it reads is one the market or industry schema defines. */
-export const parseRules = (value: unknown): Effect.Effect<Rules, SchemaInvalid> => Effect.gen(function* () {
+export const parseRules = Effect.fnUntraced(function* (value: unknown): Effect.fn.Return<Rules, SchemaInvalid> {
   const rules = yield* parse<Rules>("gate-calibration.schema.json", value);
   const known: Record<Anatomy, Set<string>> = { market: schemaCells("market-anatomy.schema.json"), industry: schemaCells("industry-anatomy.schema.json") };
   const named = [rules.count_levels, ...rules.rules, rules.override, rules.problem_confirmation].flatMap((r) => [
@@ -269,7 +269,7 @@ export const parseRules = (value: unknown): Effect.Effect<Rules, SchemaInvalid> 
 });
 
 /** Every venture file matching the globs, as logical paths. */
-const filesFor = (dir: string, globs: string[]) => Effect.gen(function* () {
+const filesFor = Effect.fnUntraced(function* (dir: string, globs: string[]) {
   const fs = yield* VentureFs;
   const out: string[] = [];
   for (const g of globs) {
@@ -283,7 +283,7 @@ const filesFor = (dir: string, globs: string[]) => Effect.gen(function* () {
 });
 
 /** Reads the primary market (primary true, else the first by file name) and the industry it names, each parsed. */
-export const anatomiesEffect = (dir: string) => Effect.gen(function* () {
+export const anatomiesEffect = Effect.fn("anatomiesEffect")(function* (dir: string) {
   const globs = anatomyGlobs();
   const markets: Found<MarketAnatomy>[] = [];
   for (const f of yield* filesFor(dir, globs.market)) markets.push({ file: f, value: yield* parse<MarketAnatomy>("market-anatomy.schema.json", yield* readJson(ventureFile(dir, f))) });
@@ -307,7 +307,7 @@ const presetIn = (config: unknown): string | undefined => {
  * Reads the venture and calibrates its current phase's gate (or opts.phase), from the preset naive.config.json
  * phase_gates.preset names, else standard.
  */
-export const calibrationEffect = (dir: string, opts: { validAt?: IsoDate, phase?: string, root?: string } = {}) => Effect.gen(function* () {
+export const calibrationEffect = Effect.fn("calibrationEffect")(function* (dir: string, opts: { validAt?: IsoDate, phase?: string, root?: string } = {}) {
   const fs = yield* VentureFs;
   const root = opts.root ?? ROOT;
   const policies = yield* parse<PhaseGatePolicies>("phase-gate-policies.schema.json", yield* readJson(join(root, POLICIES)));
@@ -351,7 +351,7 @@ export const decisionNote = (c: VentureCalibration): string => [
 ].filter(Boolean).join("\n");
 
 /** Files one open decision asking whether to adopt the calibrated gate; leaves an open or decided one alone. */
-export const proposeEffect = (dir: string, c: VentureCalibration) => Effect.gen(function* () {
+export const proposeEffect = Effect.fn("proposeEffect")(function* (dir: string, c: VentureCalibration) {
   const id = decisionId(c.phase);
   const existing: unknown = yield* Effect.sync(() => decisionFile(dir, id));
   if (typeof existing === "string") {
@@ -401,7 +401,7 @@ export function calibrationText(c: VentureCalibration): string {
 const USAGE = "usage: node packages/naive/src/engine/gate-calibration.ts <venture dir> [--json] [--propose] [--valid-at <date>]";
 
 /** Parses the CLI's arguments at the boundary. */
-export const parseArgs = (args: string[]) => Effect.gen(function* () {
+export const parseArgs = Effect.fnUntraced(function* (args: string[]) {
   const fs = yield* VentureFs;
   const [dir] = args;
   const i = args.indexOf("--valid-at");

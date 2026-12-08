@@ -262,14 +262,14 @@ export function unlockedBy(passed: readonly PhaseModule[], current: PhaseModule,
  * Every checkpoint of these phases, judged by the EE-217 lock's own code: the entries are read with requirementsIn,
  * the facts are gathered once for all of them, and each checkpoint is judged on its own.
  */
-export const judgeCheckpoints = (dir: string, phases: readonly PhaseModule[]): Effect.Effect<Map<string, Prerequisites>, NaiveError, "naive/VentureFs"> => Effect.gen(function* () {
+export const judgeCheckpoints = Effect.fnUntraced(function* (dir: string, phases: readonly PhaseModule[]): Effect.fn.Return<Map<string, Prerequisites>, NaiveError, "naive/VentureFs"> {
   const each = phases.flatMap((p) => checkpointsOf(p).map((c) => ({ ...c, reqs: requirementsIn((c.kind === "entry" ? c.subphase.entry : c.subphase.exit)?.requires) })));
   const facts: Facts = yield* gatherFacts(dir, each.flatMap((c): readonly Requirement[] => c.reqs));
   return new Map(each.map((c) => [c.key, c.reqs.length ? judge(c.reqs, facts) : MET]));
 });
 
 /** Where a business is, as an Effect over the venture's files. */
-export const positionOfEffect = (dir: string): Effect.Effect<Position, NaiveError, "naive/VentureFs"> => Effect.gen(function* () {
+export const positionOfEffect = Effect.fn("positionOfEffect")(function* (dir: string): Effect.fn.Return<Position, NaiveError, "naive/VentureFs"> {
   const venture = (yield* readJson(join(dir, "venture.json"))) as { id?: string; phase?: string };
   const all = yield* loadPhases();
   const phase = all.find((p) => p.id === venture.phase);

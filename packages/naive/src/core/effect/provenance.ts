@@ -27,5 +27,4 @@ export const ProvenanceLog: Layer.Layer<"naive/Provenance", never, "naive/Ventur
 }));
 
 /** Records one write through the Provenance in scope. */
-export const recordProvenance = (dir: string, input: RecordInput): Effect.Effect<Entry, IoError | NotFound | ParseError, "naive/Provenance"> =>
-  Effect.gen(function* () { return yield* (yield* Provenance).record(dir, input); });
+export const recordProvenance = Effect.fnUntraced(function* (dir: string, input: RecordInput): Effect.fn.Return<Entry, IoError | NotFound | ParseError, "naive/Provenance"> { return yield* (yield* Provenance).record(dir, input); });

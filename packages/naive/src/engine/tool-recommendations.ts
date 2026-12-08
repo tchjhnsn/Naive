@@ -196,7 +196,7 @@ export function ventureOptionProblems(rubric: VisibilityRubric, opts: Options = 
 }
 
 /** The steps of the workflows of the functions the venture lists. */
-export const stepsOf = (dir: string, only?: string) => Effect.gen(function* () {
+export const stepsOf = Effect.fn("stepsOf")(function* (dir: string, only?: string) {
   const out: RecStep[] = [];
   for (const f of functionsOf(dir).filter((x) => only === undefined || x === only)) {
     const spec = functionAgent(f);
@@ -206,7 +206,7 @@ export const stepsOf = (dir: string, only?: string) => Effect.gen(function* () {
 });
 
 /** Reads the venture and the rubric and builds the recommendation. Fails on a goal or a function the venture lacks, or lines the rubric cannot hold. */
-export const recommend = (dir: string, { goal: goalId, activity, function: only }: { goal?: string; activity?: string; function?: string } = {}) => Effect.gen(function* () {
+export const recommend = Effect.fn("recommend")(function* (dir: string, { goal: goalId, activity, function: only }: { goal?: string; activity?: string; function?: string } = {}) {
   const rubric = yield* readRubric();
   const opts = optionsOf(dir);
   const wrong = ventureOptionProblems(rubric, opts);

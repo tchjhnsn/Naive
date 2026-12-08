@@ -269,7 +269,7 @@ const sentence = (r: GateRow, preset: string) => r.why[0]?.startsWith("pending")
   : `${r.id} (${r.label}) is ${r.level}; the ${preset} policy needs ${r.min}, ${r.boundary}${r.next ? `. Next: ${r.next}` : ""}`;
 
 /** Every venture file of a record type, as logical paths; a collection's glob is listed. */
-export const filesFor = (dir: string, globs: string[]) => Effect.gen(function* () {
+export const filesFor = Effect.fn("filesFor")(function* (dir: string, globs: string[]) {
   const fs = yield* VentureFs;
   const out: string[] = [];
   for (const g of globs) {
@@ -293,7 +293,7 @@ export const rateOfRecords = (dir: string): AmbiguityRate[] => { const g = graph
  * Reads what the gate needs from a venture and returns the report. A phase with no gate policy returns policy null
  * and never blocks.
  */
-export const phaseGateEffect = (dir: string, opts: GateOpts = {}) => Effect.gen(function* () {
+export const phaseGateEffect = Effect.fn("phaseGateEffect")(function* (dir: string, opts: GateOpts = {}) {
   const fs = yield* VentureFs;
   const root = opts.root ?? ROOT;
   const policies = (yield* readJson(join(root, POLICIES))) as Policies;
@@ -311,7 +311,7 @@ export const phaseGateEffect = (dir: string, opts: GateOpts = {}) => Effect.gen(
   const model = readDataModel() as { records: { id: string, paths?: string[] }[] };
   const globsOf = (type: string) => { const r = model.records.find((x) => x.id === type); const g = r ? venturePaths(r) : []; return g.length ? g : type === "validation-plan" ? [PLAN_FALLBACK] : []; };
   const read = (file: string) => Effect.map(readJson(ventureFile(dir, file)), (v) => v as Record<string, unknown>);
-  const all = (type: string) => Effect.gen(function* () {
+  const all = Effect.fnUntraced(function* (type: string) {
     const files = yield* filesFor(dir, globsOf(type));
     return yield* Effect.forEach(files, (f) => Effect.map(read(f), (value) => ({ file: f, value })));
   });

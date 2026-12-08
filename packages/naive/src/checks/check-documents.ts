@@ -261,7 +261,7 @@ const knownFrom = (departments: unknown, model: unknown, artifactSchema: unknown
 });
 
 /** The schema of each record type a kind's style names, read from the path the data model gives it. */
-const styleSchemasFor = (c: DocumentCatalog, model: unknown) => Effect.gen(function* () {
+const styleSchemasFor = Effect.fnUntraced(function* (c: DocumentCatalog, model: unknown) {
   const out = new Map<string, unknown>();
   for (const id of new Set(c.kinds.flatMap((k) => k.style.map((s) => s.record_type)))) {
     const schema = ((model as DataModel).records ?? []).find((r) => r.id === id)?.schema;
@@ -271,7 +271,7 @@ const styleSchemasFor = (c: DocumentCatalog, model: unknown) => Effect.gen(funct
 });
 
 /** The schema of each venture record type a section's `from` matches, read from the path the data model gives it. */
-const sectionSchemasFor = (c: DocumentCatalog, model: unknown) => Effect.gen(function* () {
+const sectionSchemasFor = Effect.fnUntraced(function* (c: DocumentCatalog, model: unknown) {
   const fs = yield* VentureFs;
   const out = new Map<string, unknown>();
   const records = (model as DataModel).records ?? [];
@@ -290,7 +290,7 @@ const sectionSchemasFor = (c: DocumentCatalog, model: unknown) => Effect.gen(fun
  * part it names, so schemaHasPath can follow a field into it. A reference inside the part it pulls in is resolved
  * against that file. Local references (`#/$defs/x`) are left for schemaHasPath; depth is bounded.
  */
-const inlineRefs = (schema: unknown, file: string, depth = 0): Effect.Effect<unknown, CannotRun, "naive/VentureFs"> => Effect.gen(function* () {
+const inlineRefs = Effect.fnUntraced(function* (schema: unknown, file: string, depth: number = 0): Effect.fn.Return<unknown, CannotRun, "naive/VentureFs"> {
   if (depth > 6 || schema === null || typeof schema !== "object") return schema;
   if (Array.isArray(schema)) {
     const out: unknown[] = [];
@@ -337,7 +337,7 @@ const decisionClasses = Effect.gen(function* () {
 });
 
 /** The document artifacts in one venture: artifacts/*.json with a document_kind. */
-const documentsIn = (dir: string) => Effect.gen(function* () {
+const documentsIn = Effect.fnUntraced(function* (dir: string) {
   const fs = yield* VentureFs;
   const folder = ventureFile(dir, "artifacts");
   const out: Document[] = [];
@@ -351,7 +351,7 @@ const documentsIn = (dir: string) => Effect.gen(function* () {
 });
 
 /** Reads the catalog and what it cites, checks it, then checks each venture's documents against the ladder. */
-export const checkDocuments = (ventures: string[] = []) => Effect.gen(function* () {
+export const checkDocuments = Effect.fn("checkDocuments")(function* (ventures: string[] = []) {
   const raw = yield* read(CATALOG);
   const v = validateValue("document-catalog.schema.json", raw);
   if (v.status !== 0) {

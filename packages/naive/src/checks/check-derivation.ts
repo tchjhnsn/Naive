@@ -290,7 +290,7 @@ const hasId = (v: unknown): v is Record<string, unknown> & { id: string } =>
   typeof v === "object" && v !== null && typeof (v as { id?: unknown }).id === "string";
 
 /** Every spec-level record one venture holds. Goals are the only type with held drafts, which count as proposed. */
-export const recordsOf = (dir: string, venture: string): Effect.Effect<DerivationInputs, NaiveError, "naive/VentureFs"> => Effect.gen(function* () {
+export const recordsOf = Effect.fn("recordsOf")(function* (dir: string, venture: string): Effect.fn.Return<DerivationInputs, NaiveError, "naive/VentureFs"> {
   const fs = yield* VentureFs;
   const records: SpecRecord[] = [];
   for (const type of Object.keys(SPEC_TYPES) as SpecType[]) {
