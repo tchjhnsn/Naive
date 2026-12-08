@@ -226,7 +226,7 @@
     "packages/naive/src/engine/step-judge.ts": { "fs-sync": 4, "run-effect": 1, "async-fn": 1 },
     "packages/naive/src/engine/structure.ts": { "fs-sync": 14, "async-fn": 1 },
     "packages/naive/src/engine/subphase-cases.ts": { "fs-sync": 2, "throw-error": 2, "run-effect": 2 },
-    "packages/naive/src/engine/sync.ts": { "fs-sync": 11, "async-fn": 11 },
+    "packages/naive/src/engine/sync.ts": { "async-fn": 1 },
     "packages/naive/src/engine/target.ts": { "gen-wrapper": 14 },
     "packages/naive/src/engine/telemetry.ts": { "fs-sync": 14, "async-fn": 1 },
     "packages/naive/src/engine/time-box-exit.ts": { "gen-wrapper": 4 },

@@ -11,11 +11,12 @@ import { document } from "./document.ts";
 import { gap } from "./gap.ts";
 import { role } from "./role.ts";
 import { route } from "./route.ts";
+import { syncCopy } from "./sync-copy.ts";
 import { targetPart } from "./target-part.ts";
 import { worker } from "./worker.ts";
 
 /** Every kind layer B defines, in id order. */
-export const KINDS = [connection, copyElement, decision, document, gap, role, route, targetPart, worker] as const;
+export const KINDS = [connection, copyElement, decision, document, gap, role, route, syncCopy, targetPart, worker] as const;
 
 /** Puts every kind in the one registry. Safe to call more than once. */
 export function registerKinds(): readonly RegisteredKind[] {

@@ -16,6 +16,7 @@ import { chunks, CHUNK, codeScreen, FALLBACK, screenText } from "../../engine/sc
 import { LINE, readScreen } from "../../core/guardrails.ts";
 import { screenRemoteSignals } from "../../router/orchestration/signals.ts";
 import { newText, pull, STATE, type Http } from "../../engine/sync.ts";
+import { runPromise } from "../../core/effect/run.ts";
 import { plan, screenProject } from "../../router/orchestration/migrate-venture.ts";
 import type { Library, Pulled } from "../../engine/signals.ts";
 
@@ -111,7 +112,7 @@ const http: Http = async (req) => {
   ] })) };
   return { status: 404, body: Buffer.from("{}") };
 };
-const pulled = await pull(dir, { http, token: "t" });
+const pulled = await runPromise(pull(dir, { http, token: "t" }));
 expect("sync: a record whose incoming text is quarantined is not written, and a decision holds the store's copy", pulled.quarantined?.[0]?.path === "foundation/goals/grow.json" && !existsSync(join(dir, "foundation/goals/grow.json")) && pulled.conflicts.some((c) => c.path === "foundation/goals/grow.json"), pulled);
 expect("sync: a clean record lands", pulled.written.some((w) => w.path === "foundation/goals/keep.json"), pulled.written);
 
