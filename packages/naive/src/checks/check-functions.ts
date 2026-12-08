@@ -62,7 +62,7 @@ import { Effect } from "effect";
 import { CannotRun } from "../core/effect/errors.ts";
 import { readJson, VentureFs } from "../core/effect/fs.ts";
 import { describe, runMain } from "../core/effect/run.ts";
-import { grantBacked, liveGrant, scopeWithin } from "../core/venture-paths.ts";
+import { matrixRight, rightErrors, type RightCeiling } from "../engine/permissions.ts";
 import type { Delegation } from "../records/types/records.d.ts";
 import { recordsIn, venturePaths } from "../records/index.ts";
 import { PHASES, resolve, routes } from "../records/routes/routes.ts";
@@ -246,32 +246,28 @@ export const checkFunctions = Effect.gen(function* () {
     const reach = writeReach(fn);
     const leadOf = leads.filter((l) => l.portfolio.includes(fn)).map((l) => l.id);
 
-    // The decision matrix.
+    // The decision matrix: the classes this function's work raises, and the framework's default rights over them for
+    // its agent. Each row is read as a right and held to the one rule a business's permission record is held to
+    // (rightErrors in ../engine/permissions.ts, EE-309), with this function's line and the folders its records sit in.
     const rows = new Set<string>();
     if (yield* fs.exists(join(dir, "decisions.json"))) {
       const d = yield* readJson(join(dir, "decisions.json"));
       for (const e of schemaErrors("function-decisions.schema.json", d)) fail(fn, rel("decisions.json"), e);
       if (isObject(d)) {
         if (d.function !== fn) fail(fn, rel("decisions.json"), `names function ${String(d.function)}, not ${fn}`);
+        const ceiling: RightCeiling = {
+          role: `${fn}-agent`, delegation: isObject(delegation) ? delegation as Delegation : null, today, classes, personOnly,
+          where: "packages/naive/template/governance/delegation.json",
+          scopes: functionScopes(model.records, fn).scopes,
+          line: { ids: ["founder", "chief-of-staff", ...leadOf], says: `founder, chief-of-staff, ${leadOf.join(" or ") || "the lead whose portfolio holds the function"}` },
+        };
         for (const row of Array.isArray(d.rows) ? d.rows.filter(isObject) : []) {
           const c = String(row.class);
           if (rows.has(c)) fail(fn, rel("decisions.json"), `class ${c} has two rows`);
           rows.add(c);
-          if (!classes.has(c)) fail(fn, rel("decisions.json"), `class ${c} is not in decision-rights.json`);
-          if (personOnly.has(c) && row.level !== "escalate") fail(fn, rel("decisions.json"), `class ${c} is a one-way door or never redelegated, so it must be escalate, not ${String(row.level)}`);
-          if (row.level === "recommend" && !row.approver) fail(fn, rel("decisions.json"), `class ${c} is recommend but names no approver`);
-          if (typeof row.approver === "string" && isObject(delegation)) {
-            const del = delegation as Delegation, who = row.approver;
-            const held = del.grants.filter((g) => g.to === who && g.classes.includes(c) && liveGrant(g, today) && grantBacked(del, g, today).ok);
-            const { scopes } = functionScopes(model.records, fn);
-            const uncovered = scopes.filter((f) => !held.some((g) => scopeWithin(f, g.scope)));
-            if (!held.length) fail(fn, rel("decisions.json"), `class ${c} names approver ${who}, who holds no live grant of ${c} reaching ${del.root} in packages/naive/template/governance/delegation.json`);
-            else if (uncovered.length) fail(fn, rel("decisions.json"), `class ${c} names approver ${who}, whose grants of ${c} do not cover ${uncovered.join(", ")}, where the function's records sit`);
-          }
-          if (row.level === "recommend" && row.approver && !["founder", "chief-of-staff", ...leadOf].includes(String(row.approver))
-            && !(isObject(delegation) && (delegation as Delegation).grants.some((g) => g.to === row.approver && g.classes.includes(c) && liveGrant(g, today)))) {
-            fail(fn, rel("decisions.json"), `class ${c} recommends to ${String(row.approver)}, who is not in this function's line and holds no grant of ${c}: the approver is founder, chief-of-staff, ${leadOf.join(" or ") || "the lead whose portfolio holds the function"}, or a role delegation.json grants ${c}`);
-          }
+          const right = matrixRight(row);
+          if (!right) fail(fn, rel("decisions.json"), `class ${c} names level ${String(row.level)}, which is not decide, recommend or escalate`);
+          else for (const why of rightErrors(right, ceiling)) fail(fn, rel("decisions.json"), why);
         }
       }
     } else if (complete) fail(fn, rel("decisions.json"), "missing");
