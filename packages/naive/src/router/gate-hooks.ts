@@ -103,7 +103,7 @@ export type GateWriteArgs = {
 };
 
 /** gateWrite as an Effect: the venture's gate asked through the Gate service (engine/gate-service.ts). */
-export const gateWriteEffect = ({ dir, r, route, requested, file, actor, actor_id, provenance = {}, gate, projector = false }: GateWriteArgs): Effect.Effect<Verdict | null> => Effect.gen(function* () {
+export const gateWriteEffect = Effect.fnUntraced(function* ({ dir, r, route, requested, file, actor, actor_id, provenance = {}, gate, projector = false }: GateWriteArgs): Effect.fn.Return<Verdict | null> {
   const settled = projector && r.writer === "projection";
   const config = yield* Effect.exit(Effect.try({ try: () => configFor(dir), catch: (e) => e }));
   if (Exit.isFailure(config)) {

@@ -29,7 +29,7 @@ export type Group = { key: string; findings: number; errors: number; warns: numb
 const UNKNOWN = "(unknown)";
 
 /** Appends each finding as one JSON line. A run with no findings still creates the log, so a run leaves a trace. */
-export const appendFindings = (file: string, lines: readonly LintFinding[]) => Effect.gen(function* () {
+export const appendFindings = Effect.fnUntraced(function* (file: string, lines: readonly LintFinding[]) {
   const fs = yield* VentureFs;
   yield* fs.append(file, lines.map((l) => JSON.stringify(l) + "\n").join(""));
 });
@@ -42,7 +42,7 @@ const parse = (line: string): LintFinding | null => {
 };
 
 /** Every finding in the log, oldest first; an empty list when there is no log. */
-export const readFindings = (file: string) => Effect.gen(function* () {
+export const readFindings = Effect.fnUntraced(function* (file: string) {
   const fs = yield* VentureFs;
   if (!(yield* fs.exists(file))) return [] as LintFinding[];
   const text = yield* fs.readText(file);

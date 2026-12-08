@@ -104,7 +104,7 @@ export function briefing(catalog: ActivityCatalog, groups: Map<string, string>, 
 }
 
 /** The briefing for a venture: the functions it lists, or the one named. */
-export const briefingFor = (dir: string, only?: string) => Effect.gen(function* () {
+export const briefingFor = Effect.fn("briefingFor")(function* (dir: string, only?: string) {
   const functions = functionsOf(dir).filter((f) => only === undefined || f === only);
   const groups = yield* readGroups();
   const shipped = new Set(groups.values());

@@ -100,6 +100,7 @@ import { brandLayout } from "../engine/brand.ts";
 // Upgrades hook (V-9): a read says when what the record reads changed in its system of record.
 import { staleOf } from "../engine/stale.ts";
 import { frontmatter } from "../engine/check-public.ts";
+import { readVentureDelegation } from "../core/delegation.ts";
 import { ventureFile } from "../core/venture-paths.ts";
 import { isFunction, templateOf } from "../engine/research-programs.ts";
 import { coreOf, statementsIn, withCore } from "../engine/venture-core.ts";
@@ -642,6 +643,21 @@ export const writeRecordEffect = Effect.fnUntraced(function* ({ dir, r, route, r
     const admission = admitWrite("worker", storedWorker, inp, { actor, acting: !!actingAgent(provenance.agent?.id), id: actor_id ?? provenance.agent?.id ?? null });
     if (!admission) return { ok: false, error: "the worker kind is not loaded, so a worker write is refused", gate_rule: "worker-lifecycle", refused_by: "digital worker", ...deprecated };
     if (admission.then !== "pass") return { ok: false, error: admission.why, gate_rule: "worker-lifecycle", refused_by: "digital worker", ...deprecated };
+  }
+  // Permission configuration hook (the permission decoder packages/naive/src/engine/agents/workers.ts registers, EE-308):
+  // one record per role says what that role may write. Only a person activates one, because an active record is
+  // what gives the role its reach, and no record passes the ceiling the delegation and the role's own derived reach
+  // set. An active record's reach never widens in place: the way on is to ask, which files a security-loosening
+  // decision only a person answers. Refused before the schema, as a worker's write is.
+  if (r.record === "permission" && inp && !remote) {
+    const storedPermission = (yield* fs.exists(ventureFile(dir, file))) ? yield* readJson(ventureFile(dir, file)) : null;
+    // The ceiling is read here, not at the door: the delegation is what backs every class the record claims, and a
+    // delegation that does not bind refuses the write rather than reading as no delegation (rule delegation-unreadable).
+    const ceiling = yield* Effect.result(readVentureDelegation(dir));
+    if (ceiling._tag === "Failure") return { ok: false, error: ceiling.failure.message, gate_rule: "permission-lifecycle", refused_by: "permission configuration", ...deprecated };
+    const admission = admitWrite("permission", storedPermission, inp, { actor, acting: !!actingAgent(provenance.agent?.id), id: actor_id ?? provenance.agent?.id ?? null, dir, delegation: ceiling.success });
+    if (!admission) return { ok: false, error: "the permission kind is not loaded, so a permission write is refused", gate_rule: "permission-lifecycle", refused_by: "permission configuration", ...deprecated };
+    if (admission.then !== "pass") return { ok: false, error: admission.why, gate_rule: "permission-lifecycle", refused_by: "permission configuration", ...deprecated };
   }
   // Workspace rules hook (looseningRefusal in packages/naive/src/engine/workspace-rules.ts, EE-264): a venture's config may
   // tighten a rule its workspace set in a decided decision, never loosen it, for a person as for an agent. Refused before the schema.

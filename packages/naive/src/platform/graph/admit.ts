@@ -148,8 +148,21 @@ export function admit(input: AdmitInput, all: ReadonlyMap<KindId, RegisteredKind
   return { then: "pass", events };
 }
 
-/** How one record type becomes the intents the door admits. A kind registers its own. */
-export type RecordDecoder = (before: unknown, after: unknown, actor: Actor) => Admission;
+/**
+ * What a decoder measures a write against, read by the caller so this door does no I/O. `dir` names the business
+ * folder the write lands in and `delegation` is that business's governance/delegation.json as the caller read it,
+ * null when it keeps none. A decoder that needs neither ignores them, and a caller that has neither passes null.
+ * The door never looks inside `delegation`, so it stays unknown here and the decoder that owns the rule reads it.
+ */
+export interface Where {
+  readonly dir: string | null;
+  readonly delegation: unknown;
+}
+/**
+ * How one record type becomes the intents the door admits. A kind registers its own. `where` is what the caller
+ * read for a decoder whose rule is measured against that business's own records.
+ */
+export type RecordDecoder = (before: unknown, after: unknown, actor: Actor, where: Where) => Admission;
 const DECODERS = new Map<string, RecordDecoder>();
 
 /** Registers the decoder for one record type. The kind's module does this when it loads. Registering twice replaces. */
@@ -161,14 +174,16 @@ export function registerDecoder(record: string, decode: RecordDecoder): void {
  * Admits one record write, or null when no kind has registered that record type. The router treats null on a
  * record it asked about as a refusal, so a kind that failed to load never becomes a pass.
  */
-export function admitRecord(record: string, before: unknown, after: unknown, actor: Actor): Admission | null {
-  return DECODERS.get(record)?.(before, after, actor) ?? null;
+export function admitRecord(record: string, before: unknown, after: unknown, actor: Actor, where: Where = { dir: null, delegation: null }): Admission | null {
+  return DECODERS.get(record)?.(before, after, actor, where) ?? null;
 }
 
 /**
  * The router's entry. The write path still reads the stored file, because a worker and a target are read
  * differently and the target names the version it read. This call is the judgment: who is acting, then `admitRecord`.
+ * `dir` is the business folder the write lands in and `delegation` is that business's delegation as the write path
+ * read it, which a decoder measures its rule against, as the permission configuration's ceiling is.
  */
-export function admitWrite(record: string, before: unknown, after: unknown, call: { readonly actor: string; readonly acting: boolean; readonly id: string | null }): Admission | null {
-  return admitRecord(record, before, after, actorFromCall(call.actor, call.acting, call.id));
+export function admitWrite(record: string, before: unknown, after: unknown, call: { readonly actor: string; readonly acting: boolean; readonly id: string | null; readonly dir?: string | null; readonly delegation?: unknown }): Admission | null {
+  return admitRecord(record, before, after, actorFromCall(call.actor, call.acting, call.id), { dir: call.dir ?? null, delegation: call.delegation ?? null });
 }

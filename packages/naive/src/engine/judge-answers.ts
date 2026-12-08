@@ -16,7 +16,7 @@ export const LOG = ".naive/judge-answers.jsonl";
 const bodyKey = (line: JudgeAnswer): string => createHash("sha256").update(JSON.stringify(line)).digest("hex");
 
 /** Appends one line on the timeline and returns the text written, chain fields included. */
-export const appendAnswer = (dir: string, line: JudgeAnswer) => Effect.gen(function* () {
+export const appendAnswer = Effect.fnUntraced(function* (dir: string, line: JudgeAnswer) {
   const written = yield* appendLine(dir, "judge", line, [], bodyKey(line));
   return written.text;
 });

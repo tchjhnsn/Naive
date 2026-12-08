@@ -180,7 +180,7 @@ const textOf = (report: Report): string => [
 ].join("\n");
 
 /** Reads the venture and classifies. With propose, files each open decision that is not already there. */
-export const overlap = (dir: string, proposeDecisions: boolean): Effect.Effect<Report, NaiveError, "naive/VentureFs"> => Effect.gen(function* () {
+export const overlap = Effect.fn("overlap")(function* (dir: string, proposeDecisions: boolean): Effect.fn.Return<Report, NaiveError, "naive/VentureFs"> {
   const venture = yield* readJson(join(dir, "venture.json"));
   if (!isObject(venture) || !Array.isArray(venture.departments)) return yield* new CannotRun({ message: `${dir}/venture.json lists no function in departments` });
   const listed = venture.departments.filter((d): d is string => typeof d === "string");

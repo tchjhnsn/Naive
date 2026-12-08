@@ -24,21 +24,43 @@
 //
 //   memoryRoute("data-worker-x")               // "operations/worker-memory/data-worker-x"
 //   memoryOwner("operations/worker-memory/x")  // "x"; null for any other route
+//
+// A business may configure a role's reach instead of taking the derivation (EE-308): one permission record per role
+// at it/permissions/<role>.json, and while it is active its writes are the role's reach, read fresh on every write.
+// A role with no record, or whose record is drafted, widening or superseded, keeps the derivation, so a business
+// that writes none of these behaves as it did. `derivedReach` is the derivation on its own, which is the ceiling a
+// record is held to: packages/naive/src/engine/permissions.ts measures a write against it. The record is read by
+// that module's Effect program, run through the one bridge below, so a record that is not JSON throws instead of
+// reading as no configuration, which would hand the role the wider reach it derives.
+//
+//   permissionWrites("it-agent", dir)         // the globs its active permission record gives it, or null for none
+//   derivedReach("it-agent", dir)             // the reach the role derives with no permission record
 
 import { existsSync, readFileSync } from "node:fs";
+import { Effect } from "effect";
 import { runSync } from "../../core/effect/run.ts";
+import type { VentureServices } from "../../core/effect/runtime.ts";
 import { readDataModel } from "../../records/index.ts";
 import { routes } from "../../records/routes/routes.ts";
-import { PLANS, routeGlob } from "../../platform/access.ts";
+import { PLANS, narrowWrites, routeGlob, within } from "../../platform/access.ts";
 import { catalog } from "../departments.ts";
 import { ventureFile } from "../../core/venture-paths.ts";
 import { elementWork, shippedGraph } from "../element-graph.ts";
 import { reachOf } from "../kinds/worker.ts";
+import { reachOf as permissionReach } from "../kinds/permission.ts";
+import { PERMISSIONS, readPermission } from "../permissions.ts";
 import { isPersonRole, loadRoles } from "../../roles/roles.ts";
 import type { DataModel, Worker } from "../../records/types/records.d.ts";
 import { nowIso } from "../../platform/clock.ts";
 
 const cache = new Map<string, string[]>();
+
+/**
+ * The one place this module runs an effect. The reads it needs are Effect programs (EE-125) and the reach rules
+ * that ask for them are still synchronous, so each goes through here until they are effects too. A read that fails,
+ * such as a permission record that is not JSON, throws its tagged error rather than reading as nothing.
+ */
+const sync = <A, E>(effect: Effect.Effect<A, E, VentureServices>): A => runSync(effect);
 
 /**
  * The function id an acting role is the function agent of: the role is `<function>-agent` for a function that
@@ -58,7 +80,9 @@ export function functionOfAgent(role: string | undefined | null): string | null 
  * (PLANS) and any route only the signal projector writes (writer projection, which writerRule refuses to every other
  * actor). The record type's function, not the folder its file sits in, decides. Derived once per process.
  */
-export function functionWrites(fn: string): string[] {
+export function functionWrites(fn: string, dir?: string | null): string[] {
+  const configured = permissionWrites(`${fn}-agent`, dir);
+  if (configured) return configured;
   const hit = cache.get(fn);
   if (hit) return hit;
   const model: DataModel = readDataModel();
@@ -74,6 +98,21 @@ export function functionWrites(fn: string): string[] {
 
 /** Where a venture keeps its digital workers (EE-235). */
 export const WORKERS = "operations/workers";
+
+// Where a business keeps its permission configurations, and how one is read, belong to the framework's own module
+// for them (../permissions.ts, EE-308), so the ceiling can be measured without reaching into the agents.
+export { PERMISSIONS, readPermission };
+
+/**
+ * The globs a role's permission configuration gives it, or null when the business has none for that role. Only an
+ * active record gives a reach (reachOf in packages/naive/src/engine/kinds/permission.ts); a drafted, widening or
+ * superseded one gives null, so the role falls back to the reach it derives.
+ */
+export function permissionWrites(role: string, dir?: string | null): string[] | null {
+  const rec = sync(readPermission(dir, role));
+  if (!rec || rec.status !== "active") return null;
+  return permissionReach(rec.status, rec.writes);
+}
 
 /** The route base of a worker's own memory (EE-277); its file is operations/workers/<id>/memory.json. */
 export const MEMORY = "operations/worker-memory";
@@ -95,18 +134,9 @@ export function workerOfAgent(role: string | undefined | null): { stem: string; 
   return { stem, slug, function: catalog().some((d) => d.id === stem) ? stem : null };
 }
 
-/**
- * Whether one write glob sits inside another: every route the child matches, the parent matches too. A `*` stands
- * for one segment, so instantiating the child's wildcards and testing the parent decides it.
- */
-export const within = (child: string, parent: string): boolean => routeGlob(parent).test(child.replace(/\*/g, "x"));
-
-/** The globs of `child` that `parent` covers, and the ones it does not. Pure. */
-export function narrowWrites(child: readonly string[], parent: readonly string[]): { writes: string[]; wider: string[] } {
-  const writes: string[] = [], wider: string[] = [];
-  for (const g of child) (parent.some((p) => within(g, p)) ? writes : wider).push(g);
-  return { writes, wider };
-}
+// Glob containment is route arithmetic, so it sits beside routeGlob in packages/naive/src/platform/access.ts, where
+// the framework can read it without reaching into the agents. Re-exported here for the callers that always had it.
+export { narrowWrites, within };
 
 /**
  * The globs both lists match, keeping the narrower of each pair one contains. A glob neither contains is left out.
@@ -124,7 +154,7 @@ export function intersectWrites(left: readonly string[], right: readonly string[
 /** A workflow route pattern as a write glob: `[id]` is one segment, the same spelling `functionWrites` uses. */
 const asGlob = (route: string): string => route.replaceAll("[id]", "*");
 /** The shipped element graph, once per process. The read goes through VentureFs. */
-const graph = () => runSync(shippedGraph());
+const graph = () => sync(shippedGraph());
 
 /** A lead's own reach: its lead plan, decisions and handoffs (packages/naive/src/engine/agents/lead-spec.ts). */
 const leadOwn = (id: string): string[] => [`operations/lead/${id}`, "decisions/*", "operations/handoff/*"];
@@ -132,23 +162,32 @@ const union = (lists: readonly (readonly string[])[]): string[] => [...new Set(l
 const isFunction = (id: string | undefined): id is string => !!id && catalog().some((d) => d.id === id);
 
 /**
- * The globs a role may write when it is deployed: a function agent, or a role serving one function, its function's
- * reach; a lead its own plan, decisions and handoffs; and a merged role the union of its parents'. A person role, a
- * researcher, an unknown role and a role whose function is all with no portfolio have none to give: null, so a worker
- * of it is refused. The venture's own roles overlay the library, so a temporary role a lead wrote counts.
+ * The globs a role derives when it is deployed, with no permission configuration read: a function agent, or a role
+ * serving one function, its function's reach; a lead its own plan, decisions and handoffs; and a merged role the
+ * union of its parents'. A person role, a researcher, an unknown role and a role whose function is all with no
+ * portfolio have none to give: null, so a worker of it is refused. The venture's own roles overlay the library, so a
+ * temporary role a lead wrote counts. This is the ceiling a permission record is held to (EE-308).
  */
-export function roleReach(role: string, dir?: string | null, seen: ReadonlySet<string> = new Set()): string[] | null {
+export function derivedReach(role: string, dir?: string | null, seen: ReadonlySet<string> = new Set()): string[] | null {
   const fn = functionOfAgent(role);
   if (fn) return functionWrites(fn);
   if (seen.has(role)) return null;
   const r = loadRoles(dir ?? undefined).get(role);
   if (!r || isPersonRole(r)) return null;
   if (r.merged_from?.length) {
-    const parents = r.merged_from.map((p) => roleReach(p, dir, new Set([...seen, role])));
+    const parents = r.merged_from.map((p) => derivedReach(p, dir, new Set([...seen, role])));
     return parents.every((p): p is string[] => p !== null) ? union(parents as string[][]) : null;
   }
   if (r.portfolio?.length) return leadOwn(r.id);
   return isFunction(r.function) ? functionWrites(r.function) : null;
+}
+
+/**
+ * The globs a role may write when it is deployed: the ones its active permission configuration names (EE-308), else
+ * the ones it derives. A business that writes no permission record keeps the derivation it had.
+ */
+export function roleReach(role: string, dir?: string | null, seen: ReadonlySet<string> = new Set()): string[] | null {
+  return permissionWrites(role, dir) ?? derivedReach(role, dir, seen);
 }
 
 /** The functions a lead's portfolio names, or null when the role is not a lead. */
@@ -165,12 +204,12 @@ export function portfolioOf(id: string, dir?: string | null): string[] | null {
 export function deployerReach(by: string, dir?: string | null): string[] | null {
   if (workerOfAgent(by)) return [];
   const fn = functionOfAgent(by);
-  if (fn) return functionWrites(fn);
+  if (fn) return functionWrites(fn, dir);
   const r = loadRoles(dir ?? undefined).get(by);
   if (!r) return by.endsWith("-agent") || by.endsWith("-researcher") || by.endsWith("-lead") ? [] : null;
   if (isPersonRole(r)) return null;
   const portfolio = portfolioOf(by, dir);
-  if (portfolio) return union([leadOwn(r.id), ...portfolio.map(functionWrites)]);
+  if (portfolio) return union([leadOwn(r.id), ...portfolio.map((f) => functionWrites(f, dir))]);
   return roleReach(by, dir) ?? [];
 }
 
@@ -230,7 +269,7 @@ export function reachRefusal({ role, route, table, dir, now }: { role?: string |
     why: `${role ?? "this agent"} may not write ${route}: a worker's memory is its own, written only by ${owner} while it is active and by a person; hand what ${owner} should remember to a person, or to ${owner} as a handoff` };
   const fn = functionOfAgent(role);
   if (fn) {
-    const writes = functionWrites(fn);
+    const writes = functionWrites(fn, dir);
     if (matches(writes)) return null;
     return { then: "refuse", rule: "agent-reach", source: "function agent", matched: ["agent-reach"], writes,
       why: `${role} may not write ${route}: a function agent writes only its reach (decisions, handoffs and the routes of the record types the data model gives ${fn}), which is ${writes.join(", ")}; hand the change to the function that owns ${route} through a handoff, or a person writes it` };

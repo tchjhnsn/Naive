@@ -39,7 +39,7 @@ const same = (a: unknown, b: unknown): boolean => JSON.stringify(a ?? null) === 
  * status is registered and whose registered_at is the record's. null when no such version is in the store, which is
  * what an un-backfilled log looks like. Reads the provenance log and the blobs, never the live file.
  */
-export const registeredVersion = (dir: string, rel: string, rec: PreRegistration) => Effect.gen(function* () {
+export const registeredVersion = Effect.fn("registeredVersion")(function* (dir: string, rel: string, rec: PreRegistration) {
   for (const line of entries(dir)) {
     if (line.entity !== rel || line.activity === "draft" || !line.sha256) continue;
     const at = blobFile(dir, line.sha256);
@@ -52,7 +52,7 @@ export const registeredVersion = (dir: string, rel: string, rec: PreRegistration
 });
 
 /** The findings for one venture: the errors, the registered records with no version in the blob store, and how many were read. */
-export const checkPreRegistrations = (dir: string) => Effect.gen(function* () {
+export const checkPreRegistrations = Effect.fn("checkPreRegistrations")(function* (dir: string) {
   const folder = ventureFile(dir, DIR);
   if (!existsSync(folder)) return { errors: [], unverifiable: [], checked: 0 };
   const files = readdirSync(folder).filter((f) => f.endsWith(".json")).sort();

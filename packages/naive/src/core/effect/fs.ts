@@ -90,14 +90,14 @@ export const memoryFs = (files: Record<string, string> = {}): VentureFsShape & {
 export const MemoryFs = (files: Record<string, string> = {}) => Layer.succeed(VentureFs, memoryFs(files));
 
 /** Read and parse a JSON file through VentureFs. */
-export const readJson = (path: string): Effect.Effect<unknown, IoError | NotFound | ParseError, "naive/VentureFs"> => Effect.gen(function* () {
+export const readJson = Effect.fnUntraced(function* (path: string): Effect.fn.Return<unknown, IoError | NotFound | ParseError, "naive/VentureFs"> {
   const fs = yield* VentureFs;
   const text = yield* fs.readText(path);
   return yield* Effect.try({ try: (): unknown => JSON.parse(text), catch: (cause) => new ParseError({ path, cause }) });
 });
 
 /** Write a value as JSON with a trailing newline, the way every Naive record is written. */
-export const writeJson = (path: string, value: unknown): Effect.Effect<void, IoError, "naive/VentureFs"> => Effect.gen(function* () {
+export const writeJson = Effect.fnUntraced(function* (path: string, value: unknown): Effect.fn.Return<void, IoError, "naive/VentureFs"> {
   const fs = yield* VentureFs;
   yield* fs.writeText(path, `${JSON.stringify(value, null, 2)}\n`);
 });

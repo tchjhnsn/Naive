@@ -105,7 +105,7 @@ export function authorshipProblems(i: AuthorshipInputs): Problems {
   return { errors, warnings };
 }
 
-const jsonIn = (dir: string) => Effect.gen(function* () {
+const jsonIn = Effect.fnUntraced(function* (dir: string) {
   const fs = yield* VentureFs;
   const out: { file: string, body: unknown }[] = [];
   for (const name of (yield* fs.list(dir)).filter((n) => n.endsWith(".json"))) {
@@ -117,32 +117,31 @@ const jsonIn = (dir: string) => Effect.gen(function* () {
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 
 /** One venture's products and artifacts, its people and the roles it may name, read from disk. */
-export const authorshipOf = (dir: string, venture: string, shared: { spdx: SpdxIds, credit: ReadonlySet<string> }): Effect.Effect<AuthorshipInputs, NaiveError, "naive/VentureFs"> =>
-  Effect.gen(function* () {
-    const fs = yield* VentureFs;
-    const records: Authored[] = [];
-    // A product card sits in product/ or products/, as check-ventures reads them; an artifact in artifacts/.
-    for (const folder of ["product", "products", "artifacts"]) {
-      for (const { file, body } of yield* jsonIn(ventureFile(dir, folder))) {
-        if (!isObject(body)) continue;
-        const { license, contributors } = body;
-        if (license === undefined && contributors === undefined) continue;
-        // A value of the wrong type is the schema's business, not this check's, so it is read past.
-        records.push({ file: `${folder}/${file}`,
-          ...(typeof license === "string" ? { license } : {}),
-          ...(Array.isArray(contributors) ? { contributors: contributors as Contributor[] } : {}) });
-      }
+export const authorshipOf = Effect.fn("authorshipOf")(function* (dir: string, venture: string, shared: { spdx: SpdxIds, credit: ReadonlySet<string> }): Effect.fn.Return<AuthorshipInputs, NaiveError, "naive/VentureFs"> {
+  const fs = yield* VentureFs;
+  const records: Authored[] = [];
+  // A product card sits in product/ or products/, as check-ventures reads them; an artifact in artifacts/.
+  for (const folder of ["product", "products", "artifacts"]) {
+    for (const { file, body } of yield* jsonIn(ventureFile(dir, folder))) {
+      if (!isObject(body)) continue;
+      const { license, contributors } = body;
+      if (license === undefined && contributors === undefined) continue;
+      // A value of the wrong type is the schema's business, not this check's, so it is read past.
+      records.push({ file: `${folder}/${file}`,
+        ...(typeof license === "string" ? { license } : {}),
+        ...(Array.isArray(contributors) ? { contributors: contributors as Contributor[] } : {}) });
     }
-    const rosterFile = ventureFile(dir, "people/people.json");
-    const roster = (yield* fs.exists(rosterFile)) ? yield* readJson(rosterFile).pipe(Effect.orElseSucceed(() => null)) : null;
-    const listed = isObject(roster) && Array.isArray(roster.people) ? roster.people : [];
-    const library = loadRoles(dir);
-    return {
-      venture, records, roster: roster !== null, roles: knownRoles(dir), ...shared,
-      person_roles: new Set([...library].filter(([, r]) => isPersonRole(r)).map(([id]) => id)),
-      people: new Set(listed.filter(isObject).map((p) => String(p.id))),
-    };
-  });
+  }
+  const rosterFile = ventureFile(dir, "people/people.json");
+  const roster = (yield* fs.exists(rosterFile)) ? yield* readJson(rosterFile).pipe(Effect.orElseSucceed(() => null)) : null;
+  const listed = isObject(roster) && Array.isArray(roster.people) ? roster.people : [];
+  const library = loadRoles(dir);
+  return {
+    venture, records, roster: roster !== null, roles: knownRoles(dir), ...shared,
+    person_roles: new Set([...library].filter(([, r]) => isPersonRole(r)).map(([id]) => id)),
+    people: new Set(listed.filter(isObject).map((p) => String(p.id))),
+  };
+});
 
 /** The committed SPDX release and the CRediT roles, with what is wrong with the release itself. */
 export const sharedInputs = Effect.gen(function* () {
