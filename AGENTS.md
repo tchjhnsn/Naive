@@ -587,20 +587,20 @@ A document is a surface a person reads; its sections are built from records and 
   A state of not applicable counts the cells and returns one entry per cell with no member (`node packages/naive/src/engine/anatomy/count-test.ts`).
   `frameworkCells` in `packages/naive/src/engine/anatomy/framework.ts` queries one element's framework cells from the element graph (`packages/naive/src/engine/element-graph.ts`): for each part, the neighbours along the edges `anatomy-parts.json` names are the members, and `cellOf` grades them.
   `naive anatomy show <element> [--json]` prints that report, and `naive anatomy show 3.5.1.6 --json` matches `packages/naive/src/engine/fixtures/anatomy-3.5.1.6.json` (`node packages/naive/src/engine/anatomy/framework-test.ts`).
-  The graph reads no practice or control, so those cells stay absent or not applicable and the command says not built.
+  Practice and control are read from the element-anatomy records (`anatomyLinks` in `packages/naive/src/engine/element-graph.ts`): a practice is one node per file a record names, and a control the catalog in `packages/naive/src/engine/element-anatomy.ts` has not built is a declared member, so a controls cell that names the harness or the sandbox reads declared.
   `anatomyOf` in `packages/naive/src/engine/anatomy/function-cells.ts` builds each element's cells with `frameworkCells` and rolls them from the task through the activity, the process and the process group to the category with `rollUp`.
   A level 4 cell whose rule in `packages/naive/src/functions/anatomy-profiles.json` is inherited cites that rule.
   A parent with a child that is not complete is not complete (`node packages/naive/src/engine/anatomy/function-cells-test.ts`).
   The business layer, `naive anatomy count` and `naive anatomy gaps` are built from assignments, workers, runs, connections and provenance, the routes `system/anatomy` and `system/anatomy/[element]` read those cells and write nothing, and a function roll-up command and business cells for goals, owners, role overlays, decision rights, artifacts and element effects are not built.
   The element graph holds the skill, measure, decision-class, tool, worker, practice and control nodes those parts name (`packages/naive/src/engine/element-graph.ts`).
-  The graph does not read practice and control from the element-anatomy record yet (not built).
+  The graph reads practice and control from the element-anatomy record.
   The overlap rule (`node packages/naive/src/engine/anatomy/overlap.ts <venture dir> [--propose] [--json]`, EE-302) finds record types that steps attached to more than one element write, keeps the element the data model's function or the source map names, and files every other one as one open decision `overlap-<record type>` through the decision door.
   A rerun files nothing already filed.
   A worker's element narrows its writes to the routes that element's steps write, inside its role's reach and its record's globs.
   `naive workers activate` reads the controls cell from `frameworkCells` in `packages/naive/src/engine/anatomy/framework.ts`.
   An agent-performed element is activated when that cell is built or verified, and refused otherwise, and the refusal names the cell.
   A worker with no element, and an element a person performs, still activate.
-  The shipped graph has no control node, and practice and control still have no source.
+  The shipped graph's control nodes come from the element-anatomy records, and the harness and sandbox controls are declared, so an agent-performed element with such a record is refused until they are built.
   `--complete` grades each element with `frameworkCells`, so a required cell keeps the neighbours the graph holds and is not absent for lack of members.
   It fails on each element whose grade is not complete, naming each cell that is neither verified nor not applicable.
   Built is the ceiling and complete means verified, so `--complete` fails on the shipped PCF.
@@ -905,7 +905,7 @@ The agents acting in the graph, the teams they sit on and the work they hand eac
   The anatomy (EE-302) adds skill, measure, decision-class, tool, worker, practice and control nodes.
   An element `uses` a skill (a SKILL.md `process_group`, and a step's skill on each element that step is attached to) and a tool (each process group in `packages/naive/src/functions/tools.json`).
   It `measures` with the measures in the function's `function.json` and in its workflows, and `raises` the classes in the function's `decisions.json` and the classes its steps raise.
-  Practice (`follows`) and control (`governed-by`) are declared and have no source yet (not built).
+  It `follows` each practice and is `governed-by` each control its element-anatomy record names, a practice keyed by the file it names and a control carrying whether the control catalog says it is built.
   Worker nodes come only from a business: `--venture` reads `operations/workers/*.json`, and an active worker whose `element` names an element has a `deployed-for` edge.
   The worker schema has no `element` field yet (not built).
   `--element --json` adds `neighbours` for those seven kinds.
