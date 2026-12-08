@@ -1267,6 +1267,12 @@ It counts, per file under `packages/naive/src`, `scripts` and `frameworks`, the 
 Each count is a defect to fix, not a choice to make silently.
 `--report` prints the totals per pattern and the worst files.
 
+`scripts/effect-codemods/` is how a unit is moved onto Effect without doing it by hand (`scripts/effect-codemods/README.md`).
+`node scripts/effect-codemods/run.ts --unit <path> [--unit <path>] [--pattern <p>] [--dry-run]` runs five codemods over a unit in order (async-fn, fs-sync, run-effect, throw-error, console) and then `check-effect-foundation.ts --fix`, so the baseline only shrinks.
+`fs-sync` turns a `node:fs` call into `yield* fs.<op>(...)`, makes its function an `Effect.fn`, and walks every caller in the unit and across the units it touches up to an entry point; `console` sends a command's answer to `out` and `err` in `packages/naive/src/core/effect/print.ts`, which write stdout and stderr through Effect's Console, and a diagnostic to `Effect.logWarning` or `Effect.logError`, printed by `NaiveLogger` in that file, which `VentureLayer` provides so a line reads as it did before; `throw-error` turns `throw new Error(msg)` into `return yield* new Refused({ ... })` or `new CannotRun({ ... })` and widens the error set written on the function; `async-fn` turns a plain `async` function into an `Effect.fn` whose awaits are `yield*`; `run-effect` lists each `runSync` or `runPromise` away from an entry point with the chain that reaches one.
+Each codemod refuses a file it cannot rewrite safely and prints why, a refusal holds back every file whose Effects that file calls so a unit is never left half converted, a test is an edge and gains a `runSync` rather than becoming an Effect, and a second run changes nothing.
+`node scripts/effect-codemods/codemods-test.ts` runs them on the fixtures beside them.
+
 ## TypeScript
 
 Naive is moving from JavaScript to TypeScript in four phases (EE-087): type-check the JavaScript, generate record types from `packages/naive/src/records/*.schema.json`, rename modules to `.ts` folder by folder, and publish compiled JavaScript.
