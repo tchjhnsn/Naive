@@ -430,7 +430,30 @@ sequenceDiagram
   E->>R: c again
 ```
 
-What the model does not cover, and what is not built. Two people deciding at once: each door loads the record and writes it with no lock or compare-and-swap, so the later write wins and the earlier one is only in provenance (not built). The merge's own steps are not atomic: a crash after the targets are written and before `merged` is set leaves the version unmerged, and a rerun writes the same values again. The router's sync conflicts, target-architecture parts and impact maps are outside the model. Replay of a decision from the timeline is not built.
+Two people working one decision at once are modelled in `docs/design/models/decision/DecisionRace.tla`: each door split into its read and its write, two people approving, two merges, and a merge that writes its targets, then `merged`, and may crash between. Every door (`approve`, `withdraw` and its `--option` form, `option add`, `reopen`, `rollback`, `merge`, and `propose` of an id that exists) takes its base from the bytes it loaded, the blob sha `loaded` returns beside the value, and writes through `writeRecord` with that base. The writer holds the decision's own lock (`.naive/locks/`), compares the bytes on disk with the base and writes only when they match; otherwise nothing is written and the door answers that the decision changed after the person read it and that they should read it again. A new proposal writes with a base of null, so two proposals of one new id cannot both land. Merge hands its targets to the same write as companions, so they are written under the decision's lock after the compare and before `merged`: a merge of a version someone has since revised or merged writes nothing. A merge that dies after its targets leaves `merged` unset and its lock to be stolen as a dead holder's, and running it again writes the same targets and then `merged`.
+
+TLC (`Cas = FALSE`, the code before): two approves racing break `NoLostDecision` in 5 states (both read the open record, the first writes its answer, the second writes its own over it, 94 states generated); a revise between a merge's read and its flag write breaks it in 9 states (`DecisionRaceMerge.cfg`: decide, the merge reads version 1, a revise writes version 2, the merge writes both targets and then version 1 back with `merged`, 591 states); and a stale merge breaks `MergedMeansWritten` in 11 states (`DecisionRaceStale.cfg`: a merge of version 1 writes its targets around a revise to version 2, a second merge reads version 2, the first writes version 1 back as merged, and the second then writes version 2's answer into a target, 7805 states). With `Cas = TRUE` (`DecisionRaceFixed.cfg`) `NoLostDecision`, `MergedMeansWritten` and `Converges` (with fairness, a merge cut short by a crash and run again ends merged with every target written) hold over 1,019,279 distinct states (4,618,777 generated, depth 31). `node packages/naive/src/interfaces/tests/decision-race-test.ts` replays each path against the real doors, one door in its own process stopped by `packages/naive/src/interfaces/tests/pause-before-write.ts` after its read and before its first write, and kills a merge between its target and its flag. The router's own write of a decision record (`mentura decisions/<id> write`) sends no base, so two such writes still race (not built).
+
+```mermaid
+sequenceDiagram
+  autonumber
+  actor A as Ada
+  actor T as Torian
+  participant E as decisions.ts
+  participant W as writeRecord
+  participant D as decision record
+  A->>E: mentura decide --answer monthly
+  E->>D: load, base = blob sha of the bytes
+  T->>E: mentura decide --answer yearly
+  E->>D: load, the same base
+  E->>W: write yearly, base
+  W->>D: lock, bytes match, write, unlock
+  E->>W: write monthly, base
+  W->>D: lock, bytes moved: VersionConflict, unlock
+  E-->>A: changed after you read it: read it again
+```
+
+What the model does not cover, and what is not built. The router's sync conflicts, target-architecture parts and impact maps are outside the model. Replay of a decision from the timeline is not built.
 
 ## A person's step in a run: waiting and resuming (EE-227)
 

@@ -1,15 +1,18 @@
 // Tests the shared record writer (packages/naive/src/store/record-write.ts): a record that matches its schema is
 // written where the venture's layout puts it and logged with its bytes; one that does not match is refused and
 // nothing is written or logged; a text file is written and logged without a schema; an as-of read returns each version.
+// A write with a base compares the bytes on disk first: two writers from one read cannot both land, and a stale
+// write with companions (a decision's merge and its targets) writes none of them.
 //
 //   node packages/naive/src/store/record-write-test.ts
 
-import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { entries } from "../core/provenance.ts";
 import { ventureFile } from "../core/venture-paths.ts";
 import { readAsOf } from "./as-of.ts";
+import { blobSha } from "./connectors/contract.ts";
 import { recordTypeAt, writeRecord, writerFromEnv } from "./record-write.ts";
 
 let failed = 0;
@@ -59,6 +62,39 @@ expect("an as-of read now returns the second", now === "Pitch, second", String(n
 writeRecord(dir, "artifacts/out/pitch.md", "# Pitch\n", { agent: person, activity: "create" });
 expect("a text file is written as given", readFileSync(ventureFile(dir, "artifacts/out/pitch.md"), "utf8") === "# Pitch\n");
 expect("and logged", entries(dir).at(-1)?.entity === "artifacts/out/pitch.md");
+
+// Compare on write (the TLA+ model docs/design/models/decision/DecisionRace.tla, Cas = TRUE).
+const tagOf = (f: () => unknown): string | null => { try { f(); return null; } catch (e) { return e && typeof e === "object" && "_tag" in e ? String(e._tag) : String(e); } };
+const NEW = "artifacts/new.json";
+const asNew = { ...artifact, id: "new", title: "New" };
+expect("a base of null writes a record that does not exist", tagOf(() => writeRecord(dir, NEW, asNew, { agent: person, base: null })) === null && existsSync(ventureFile(dir, NEW)));
+let count = entries(dir).length;
+expect("a base of null for a record that exists fails with VersionConflict", tagOf(() => writeRecord(dir, NEW, { ...asNew, title: "Again" }, { agent: person, base: null })) === "VersionConflict");
+expect("and nothing is written or logged", JSON.parse(readFileSync(ventureFile(dir, NEW), "utf8")).title === "New" && entries(dir).length === count);
+
+// Two writers read the same bytes and each writes back from them: the lost update of two people deciding at once.
+const read = blobSha(readFileSync(ventureFile(dir, NEW)));
+expect("the first writer's base matches and it lands", tagOf(() => writeRecord(dir, NEW, { ...asNew, title: "First" }, { agent: person, base: read })) === null);
+count = entries(dir).length;
+expect("the second writer, from the same read, fails with VersionConflict", tagOf(() => writeRecord(dir, NEW, { ...asNew, title: "Second" }, { agent: person, base: read })) === "VersionConflict");
+expect("and the first writer's record stands, with no line for the second", JSON.parse(readFileSync(ventureFile(dir, NEW), "utf8")).title === "First" && entries(dir).length === count);
+
+// A merge read version 1, a revise wrote version 2, then the merge writes its targets and its flag: none of it lands.
+const stale = blobSha(readFileSync(ventureFile(dir, NEW)));
+writeRecord(dir, NEW, { ...asNew, title: "Revised" }, { agent: person, base: stale });
+count = entries(dir).length;
+const target = { logical: "notes/target.json", text: "{\"answer\": \"stale\"}\n", input: { agent: person, note: "merged into answer" } };
+expect("a stale write with companions fails with VersionConflict", tagOf(() => writeRecord(dir, NEW, { ...asNew, title: "Merged" }, { agent: person, base: stale, companions: [target] })) === "VersionConflict");
+expect("and writes neither the companion nor the record, and logs nothing", !existsSync(ventureFile(dir, "notes/target.json")) && JSON.parse(readFileSync(ventureFile(dir, NEW), "utf8")).title === "Revised" && entries(dir).length === count);
+
+// A fresh write with companions writes each companion with its own line, then the record.
+const fresh = blobSha(readFileSync(ventureFile(dir, NEW)));
+writeRecord(dir, NEW, { ...asNew, title: "Merged" }, { agent: person, base: fresh, companions: [{ ...target, text: "{\"answer\": \"fresh\"}\n" }] });
+const tail = entries(dir).slice(count);
+expect("the companion is written as given, unvalidated", readFileSync(ventureFile(dir, "notes/target.json"), "utf8") === "{\"answer\": \"fresh\"}\n");
+expect("its line comes before the record's, each with its own note", tail.length === 2 && tail[0].entity === "notes/target.json" && tail[0].note === "merged into answer" && tail[1].entity === NEW, JSON.stringify(tail.map((e) => e.entity)));
+const locks = ventureFile(dir, ".naive/locks");
+expect("the record's lock is let go once the write ends", !existsSync(locks) || readdirSync(locks).length === 0);
 
 // Who is writing, from the environment.
 const saved = { actor: process.env.MENTURA_ACTOR, id: process.env.MENTURA_ACTOR_ID, model: process.env.MENTURA_MODEL };

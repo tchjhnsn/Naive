@@ -9,15 +9,25 @@
 //   2. writes the file where the venture's layout puts that logical path;
 //   3. appends the provenance line, which stores the bytes so an as-of read can return them.
 //
+// A caller that read the record first and decided from it passes `base`, the blob sha of the bytes it read (null for
+// a record it believes is new). The write then holds the record's own lock (.naive/locks/), reads the bytes on disk,
+// and goes ahead only when they are still the ones the caller read, the connector contract's compare on write
+// (checkWriteEffect); otherwise it fails with VersionConflict and writes nothing. The record lock is taken before the
+// timeline lock that the provenance line takes, never inside it. `companions` are files written under the same lock
+// and after the same compare, before the record, each with its own provenance line: a decision's merge writes its
+// targets that way, so a stale merge writes none of them.
+//
 // It does not run the gate, the one-writer rule or agent reach. Those are the router's, and a module that needs
 // them moves its write to packages/naive/src/router/orchestration/. packages/naive/src/platform/check-direct-writes.ts
 // fails when code outside the router writes a file any other way and is not on its list.
 
+import { createHash } from "node:crypto";
 import { Effect } from "effect";
-import { SchemaInvalid, type IoError, type NotFound, type ParseError } from "../core/effect/errors.ts";
+import { SchemaInvalid, type IoError, type NotFound, type ParseError, type Refused, type VersionConflict } from "../core/effect/errors.ts";
 import { VentureFs } from "../core/effect/fs.ts";
 import { runSync } from "../core/effect/run.ts";
-import { actingAgent, agentFromEnv, recordEffect, type Entry, type EntryAgent, type RecordInput } from "../core/provenance.ts";
+import { actingAgent, agentFromEnv, recordEffect, withLockFileEffect, type Entry, type EntryAgent, type RecordInput } from "../core/provenance.ts";
+import { blobSha, checkWriteEffect } from "./connectors/contract.ts";
 import { ventureFile } from "../core/venture-paths.ts";
 import { globRegExp, readDataModel, schemaNameOf, venturePaths } from "../records/index.ts";
 import { validateValue } from "../records/validate.ts";
@@ -31,7 +41,20 @@ export type WriteInput = Omit<RecordInput, "entity" | "content" | "sha256" | "ac
   agent: EntryAgent;
   /** The provenance activity, "write" when left out. A caller names what it did: write or create. */
   activity?: string;
+  /**
+   * The blob sha of the record's bytes the caller read (`blobSha`), or null for a record it believes does not exist.
+   * Given, the write holds the record's lock and fails with VersionConflict, writing nothing, when the record moved.
+   */
+  base?: string | null;
+  /** Files written under the record's lock, after the compare and before the record, unvalidated, each with its own line. */
+  companions?: readonly Companion[];
 };
+
+/** A file written beside a record under its lock: its logical path, its text, and what its provenance line says. */
+export type Companion = { logical: string; text: string; input: Omit<WriteInput, "base" | "companions"> };
+
+/** The lock one record's compare-and-write holds, under .naive/ where no route serves it. */
+const recordLock = (dir: string, logical: string): string => ventureFile(dir, `.naive/locks/${createHash("sha256").update(logical).digest("hex").slice(0, 16)}.lock`);
 
 /**
  * Who this process says is writing, for a caller with no better answer: the acting agent when the environment names
@@ -68,12 +91,9 @@ export function recordTypeAt(logical: string): { id: string; schema: string | nu
   return best ? { id: best.id, schema: best.schema } : null;
 }
 
-/**
- * Writes one record, or one file a record names, and logs it. `value` is the record itself (written as JSON with a
- * trailing newline, the way every Naive record is written) or the text of a file that is not JSON. A value that does
- * not match its record type's schema fails with SchemaInvalid and nothing is written or logged.
- */
-export const writeRecordEffect = Effect.fnUntraced(function* (dir: string, logical: string, value: unknown, input: WriteInput): Effect.fn.Return<Entry, SchemaInvalid | IoError | NotFound | ParseError, "naive/VentureFs"> {
+type WriteError = SchemaInvalid | IoError | NotFound | ParseError;
+
+const writeEffect = Effect.fnUntraced(function* (dir: string, logical: string, value: unknown, input: WriteInput): Effect.fn.Return<Entry, WriteError | VersionConflict | Refused, "naive/VentureFs"> {
   const fs = yield* VentureFs;
   const text = typeof value === "string" ? value : `${JSON.stringify(value, null, 2)}\n`;
   const type = typeof value === "string" ? null : recordTypeAt(logical);
@@ -84,10 +104,36 @@ export const writeRecordEffect = Effect.fnUntraced(function* (dir: string, logic
       return yield* Effect.fail(new SchemaInvalid({ schema: type.schema, errors }));
     }
   }
-  yield* fs.writeText(ventureFile(dir, logical), text);
-  const { activity = "write", ...rest } = input;
-  return yield* recordEffect(dir, { entity: logical, activity, content: text, ...rest });
+  const { activity = "write", base, companions = [], ...rest } = input;
+  const file = ventureFile(dir, logical);
+  const write = Effect.gen(function* () {
+    if (base !== undefined) {
+      const st = yield* fs.stat(file);
+      const stored = st && !st.isDirectory ? yield* fs.readBytes(file) : null;
+      yield* checkWriteEffect(logical, stored ? blobSha(stored) : null, null, text, { base });
+    }
+    for (const c of companions) {
+      const { activity: did = "write", ...said } = c.input;
+      yield* fs.writeText(ventureFile(dir, c.logical), c.text);
+      yield* recordEffect(dir, { entity: c.logical, activity: did, content: c.text, ...said });
+    }
+    yield* fs.writeText(file, text);
+    return yield* recordEffect(dir, { entity: logical, activity, content: text, ...rest });
+  });
+  if (base === undefined && !companions.length) return yield* write;
+  return yield* withLockFileEffect(recordLock(dir, logical), write);
 });
+
+/**
+ * Writes one record, or one file a record names, and logs it. `value` is the record itself (written as JSON with a
+ * trailing newline, the way every Naive record is written) or the text of a file that is not JSON. A value that does
+ * not match its record type's schema fails with SchemaInvalid and nothing is written or logged.
+ * A write with no base compares nothing, so it fails neither with VersionConflict nor with a refused base.
+ */
+export const writeRecordEffect = writeEffect as {
+  (..._: [string, string, unknown, WriteInput & { base?: undefined }]): Effect.Effect<Entry, WriteError, "naive/VentureFs">;
+  (..._: Parameters<typeof writeEffect>): Effect.Effect<Entry, WriteError | VersionConflict | Refused, "naive/VentureFs">;
+};
 
 /** writeRecordEffect, run now. Throws what the Effect fails with. */
 export const writeRecord = (dir: string, logical: string, value: unknown, input: WriteInput): Entry => runSync(writeRecordEffect(dir, logical, value, input));
