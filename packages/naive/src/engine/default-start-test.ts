@@ -16,6 +16,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { needNow } from "./need-now.ts";
 import { LOCK, claimFolder } from "./start-claim.ts";
+import { runSync } from "../core/effect/run.ts";
 import { ventureFile } from "../core/venture-paths.ts";
 import type { Venture, VentureTypes } from "../records/types/records.d.ts";
 
@@ -79,7 +80,7 @@ try {
   const filled = join(tmp, "filled");
   mkdirSync(filled);
   writeFileSync(join(filled, "venture.json"), "{}\n");
-  const late = claimFolder(filled);
+  const late = runSync(claimFolder(filled));
   expect("a claim taken after the folder filled is refused", late.claim === null && late.refused === "filled", late);
   expect("and leaves the folder as the other run left it", JSON.stringify(readdirSync(filled)) === JSON.stringify(["venture.json"]), readdirSync(filled));
 
