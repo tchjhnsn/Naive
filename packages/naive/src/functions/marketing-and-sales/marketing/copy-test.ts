@@ -102,6 +102,9 @@ expect("a harness that answers no JSON files nothing and says so", bad.error ===
 
 const vj = mkdtempSync(join(tmpdir(), "site-copy-judged-"));
 cpSync(v, vj, { recursive: true });
+// The venture as it stands before any draft, for the cascade's section 7.
+const vbase = mkdtempSync(join(tmpdir(), "site-copy-base-"));
+cpSync(v, vbase, { recursive: true });
 const d = await draft(v, { propose: true, ask: harness });
 expect("one decision is filed per element to draft, beside the record it decides", d.proposed.length === 4 && existsSync(join(v, "marketing/message/decisions/home-what.decision.json")), d.proposed);
 const dec = json<{ status: string; answer: string | null; question: string; note: string; class: string; decides: { path: string }; candidates: { id: string; why?: string; proposed_by: { kind: string }; body: { text: string } }[] }>("marketing/message/decisions/home-what.decision.json");
@@ -271,6 +274,94 @@ expect("drafting the element adds its options to that open decision and files no
     if (before === undefined) delete process.env.NAIVE_AGENT_CMD; else process.env.NAIVE_AGENT_CMD = before;
   }
 }
+// --- 7. The model cascade (EE-263): a cheap command drafts, the judge checks each field, the stronger one only on doubt ---
+
+const bin = mkdtempSync(join(tmpdir(), "copy-cascade-bin-"));
+/** A stand-in model: it answers as the harness above does, with words that name which model wrote them, and a mark that it ran. */
+const model = (name: string, words: string, broken = false): string => {
+  const f = join(bin, `${name}.mjs`);
+  writeFileSync(f, `import { appendFileSync } from "node:fs";
+let s = ""; for await (const c of process.stdin) s += c;
+appendFileSync(${JSON.stringify(join(bin, `${name}.ran`))}, "x");
+const asked = [...s.matchAll(/^### ([a-z0-9-]+) \\(([a-z-]+)\\)$/gm)].map((m) => ({ element: m[1], kind: m[2] }));
+const body = (e, id) => (${broken} ? { id: e.element, text: "no kind and no cites" } : { version: "0.1.0", id: e.element, kind: e.kind, text: e.element + ": " + ${JSON.stringify(words)} + " " + id,
+  ...(e.kind === "cta-primary" ? { destination: { kind: "none" } } : {}), cites: [{ record: "foundation/problem", why: "the problem it names" }] });
+console.log(JSON.stringify({ elements: asked.map((e) => ({ element: e.element, candidates: ["a", "b"].map((id) => ({ id, label: ${JSON.stringify(name)} + " " + id, why: "An angle.", body: body(e, id) })) })) }));
+`);
+  return `node ${f}`;
+};
+/** A stand-in judge: every field-wrong Noul at the given probability (text at its own when given), and every cite supported. */
+const judgeAt = (name: string, p: number, text = p): string[] => {
+  const f = join(bin, `${name}.mjs`);
+  writeFileSync(f, `let s = ""; for await (const c of process.stdin) s += c;
+const req = JSON.parse(s);
+console.log(JSON.stringify({ answers: Object.fromEntries(Object.entries(req.questions).map(([k, q]) => [k, q.type === "noul"
+  ? { type: "noul", noul: k === "field-wrong:text" ? ${text} : ${p} } : { type: "choice", choice: "supports", confidence: 0.9 }])) }));
+`);
+  return ["node", f];
+};
+const ran = (name: string): boolean => existsSync(join(bin, `${name}.ran`));
+const CASCADE = { cascade: { set_by: { person: "Torian", at: "2026-12-08T00:00:00Z" }, sites: { "copy-draft": { draft: "NAIVE_DRAFT_CMD", escalate: "NAIVE_STRONG_CMD" } } } };
+/** A fresh copy of the venture before any draft, with the cascade on, and the two models' commands set. */
+const cascadeVenture = (label: string, cheap: string, config: unknown = CASCADE): string => {
+  const at = mkdtempSync(join(tmpdir(), `copy-cascade-${label}-`));
+  cpSync(vbase, at, { recursive: true });
+  writeFileSync(join(at, "naive.config.json"), JSON.stringify(config, null, 2));
+  process.env.NAIVE_DRAFT_CMD = cheap;
+  process.env.NAIVE_STRONG_CMD = model(`strong-${label}`, "the stronger model's words");
+  return at;
+};
+type Cand = { id: string; why?: string; body: { text: string } };
+const candidatesOf = (dir: string): Cand[] => (JSON.parse(readFileSync(join(dir, "marketing/message/decisions/home-what.decision.json"), "utf8")) as { candidates: Cand[] }).candidates;
+const savedJudge = process.env.NAIVE_JUDGE_CMD;
+delete process.env.NAIVE_JUDGE_CMD;
+
+const ck = cascadeVenture("kept", model("cheap-kept", "the cheap model's words"));
+const kept = await draft(ck, { element: "home-what", propose: true, judge: { cmd: judgeAt("judge-pass", 0.1), send: true } });
+const keptC = candidatesOf(ck);
+expect("cascade: when the judge passes every field, the cheap draft is filed and the stronger model never runs",
+  kept.cascade?.elements[0]?.kept === true && kept.cascade.elements[0].by === "NAIVE_DRAFT_CMD" && !ran("strong-kept")
+  && keptC.length === 2 && keptC.every((c) => c.body.text.includes("cheap model's words")), { cascade: kept.cascade, keptC });
+expect("cascade: each kept candidate's why names the cheap model, before the citation check's line",
+  keptC.every((c) => /Drafted by NAIVE_DRAFT_CMD, the cheap model: the judge passed every field\. Citation check: every cite supports these words\.$/.test(c.why ?? "")), keptC.map((c) => c.why));
+
+const cd = cascadeVenture("doubt", model("cheap-doubt", "the cheap model's words"));
+const doubted = await draft(cd, { element: "home-what", propose: true, judge: { cmd: judgeAt("judge-doubt", 0.1, 0.9), send: true } });
+const doubtC = candidatesOf(cd);
+expect("cascade: a field the judge doubts sends the element to the stronger model, whose words are filed instead",
+  doubted.cascade?.elements[0]?.kept === false && doubted.cascade.elements[0].by === "NAIVE_STRONG_CMD" && ran("strong-doubt")
+  && doubtC.length === 2 && doubtC.every((c) => c.body.text.includes("stronger model's words")), { cascade: doubted.cascade, doubtC });
+expect("cascade: an escalated candidate's why names the stronger model and the field the judge doubted",
+  doubtC.every((c) => /Drafted by NAIVE_STRONG_CMD, the stronger model, because candidate a: text is wrong at 0\.90, so the stronger model drafts\./.test(c.why ?? "")), doubtC.map((c) => c.why));
+
+const cs = cascadeVenture("schema", model("cheap-schema", "", true));
+const broken = await draft(cs, { element: "home-what", propose: true, judge: { cmd: judgeAt("judge-schema", 0.1), send: true } });
+const schemaC = candidatesOf(cs);
+expect("cascade: a cheap draft that fails the record's schema escalates without the judge passing it",
+  broken.cascade?.elements[0]?.kept === false && /fails its schema/.test(broken.cascade.elements[0].why) && ran("strong-schema")
+  && schemaC.length === 2 && schemaC.every((c) => c.body.text.includes("stronger model's words") && /fails its schema/.test(c.why ?? "")), { cascade: broken.cascade, schemaC });
+
+const cn = cascadeVenture("nojudge", model("cheap-nojudge", "the cheap model's words"));
+const unjudged = await draft(cn, { element: "home-what", propose: true });
+const noJudgeC = candidatesOf(cn);
+expect("cascade: with no judge or no consent nothing is kept on trust, and the stronger model drafts, saying why",
+  unjudged.cascade?.elements[0]?.kept === false && /the judge was not asked \((not-consented|no-judge)\)/.test(unjudged.cascade.elements[0].why) && ran("strong-nojudge")
+  && noJudgeC.every((c) => c.body.text.includes("stronger model's words") && /because candidate a: the judge was not asked/.test(c.why ?? "")), { cascade: unjudged.cascade, noJudgeC });
+
+const cu = cascadeVenture("unset", model("cheap-unset", "the cheap model's words"));
+delete process.env.NAIVE_DRAFT_CMD;
+const single = await draft(cu, { element: "home-what", propose: true, ask: harness });
+const singleC = candidatesOf(cu);
+expect("cascade: with the cheap model's variable unset, NAIVE_AGENT_CMD drafts alone, exactly as with no cascade",
+  single.cascade === undefined && !ran("cheap-unset") && !ran("strong-unset") && singleC.length === 2
+  && singleC.every((c) => !/Drafted by/.test(c.why ?? "") && /Only the code check ran/.test(c.why ?? "")), { cascade: single.cascade, singleC });
+const plain = cascadeVenture("none", model("cheap-none", "the cheap model's words"), {});
+const none = await draft(plain, { element: "home-what", propose: true, ask: harness });
+expect("cascade: with no cascade in the config the cheap command is never run, even when its variable is set",
+  none.cascade === undefined && !ran("cheap-none") && candidatesOf(plain).every((c) => !/Drafted by/.test(c.why ?? "")), none);
+delete process.env.NAIVE_DRAFT_CMD;
+delete process.env.NAIVE_STRONG_CMD;
+if (savedJudge !== undefined) process.env.NAIVE_JUDGE_CMD = savedJudge;
 
 console.log(failed ? `\n${failed} failing` : "\nall passing");
 process.exit(failed ? 1 : 0);

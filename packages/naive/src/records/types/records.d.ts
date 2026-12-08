@@ -5171,7 +5171,7 @@ export type NaiveConfig = {
       at: string;
     };
   };
-  /** The model cascade (EE-263, TypeSafe's sde_cascade pattern, packages/naive/src/engine/cascade.ts): per site, a cheap model drafts, the judge checks each field of the draft, and only a draft with a field that does not pass goes to the stronger model. Each model is named by the environment variable that holds its command, never by the command itself, so the config carries no command line, and hosted no environment command is read. set_by names the person who turned it on. With no cascade, or a draft variable that is not set, the site runs the one agent command as before. The check and this shape are built; running the cascade inside copy drafting is not built. */
+  /** The model cascade (EE-263, TypeSafe's sde_cascade pattern, packages/naive/src/engine/cascade.ts): per site, a cheap model drafts, the judge checks each field of the draft, and only a draft with a field that does not pass goes to the stronger model. Each model is named by the environment variable that holds its command, never by the command itself, so the config carries no command line, and hosted no environment command is read. set_by names the person who turned it on. With no cascade, or a draft variable that is not set, the site runs the one agent command as before. naive copy draft runs it for the copy-draft site. */
   cascade?: {
     set_by: {
       person: string;
