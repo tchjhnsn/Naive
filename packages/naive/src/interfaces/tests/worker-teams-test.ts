@@ -3,21 +3,25 @@
 // role and names its team; each writes its own memory through the router while no other agent may (another worker, a
 // lead, a function agent), and a person may; each brief carries its own team and its own memory and nothing of the
 // other's; a team with no vacant seat, or no team at all, refuses a deployment; a worker's team never changes; an ended
-// worker's seat is taken again; and check-team holds the worker, its seat and its memory to one another.
+// worker's seat is taken again; check-team holds the worker, its seat and its memory to one another; and two deploys
+// racing for one seat, or for one worker id, replay the bug path of docs/design/models/team-seat/Seat.tla: the
+// second plans while the first is between its plan and its record, and the workers lock makes it wait.
 //
 //   node packages/naive/src/interfaces/tests/worker-teams-test.ts
 
+import { Deferred, Effect, References, Result } from "effect";
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { call } from "../../router/router.ts";
-import { runSync } from "../../core/effect/run.ts";
+import { runPromise, runSync } from "../../core/effect/run.ts";
+import { VentureFs, nodeFs, type VentureFsShape } from "../../core/effect/fs.ts";
 import { agentBrief } from "../../engine/agents/brief.ts";
 import { agentPrompt } from "../../engine/agents/run.ts";
 import { loadRoles } from "../../roles/roles.ts";
 import { readTeam } from "../../engine/agents/teams.ts";
-import { countWorkers, deploy, move, readWorkers, workerWriteRefusal } from "../../engine/agents/workers.ts";
+import { countWorkers, deploy, move, readWorkers, workerWriteRefusal, type DeployInput } from "../../engine/agents/workers.ts";
 import type { Team } from "../../records/types/records.d.ts";
 
 const repo = new URL("../../../../../", import.meta.url).pathname;
@@ -33,6 +37,25 @@ const ask = async (a: { route: string, action?: string, input?: unknown, actor?:
 const PERSON = "Ana";
 const ROLE = "database-architect";
 const refusal = (f: () => unknown): string => { try { f(); return ""; } catch (e) { return e instanceof Error ? e.message : String(e); } };
+
+// Two deploys on two fibers, forced into the model's bug path: the first stops just before it writes its worker record
+// until the second has planned (it reaches its own record) or is waiting for a lock. Each fiber has its own file
+// system, the real one with that one gate, and the fibers yield often so a fiber waiting for a lock lets the other run.
+const isWorkerRecord = (p: string): boolean => /operations\/workers\/[^/]+\.json$/.test(p);
+const race = (dir: string, first: DeployInput, second: DeployInput) => Effect.gen(function* () {
+  const planned = yield* Deferred.make<void>();
+  const signal = Deferred.succeed(planned, undefined);
+  const firstFs: VentureFsShape = { ...nodeFs, writeText: (p, t) => isWorkerRecord(p) ? Effect.andThen(Effect.timeoutOption(Deferred.await(planned), "10 seconds"), nodeFs.writeText(p, t)) : nodeFs.writeText(p, t) };
+  const secondFs: VentureFsShape = {
+    ...nodeFs,
+    writeText: (p, t) => isWorkerRecord(p) ? Effect.andThen(signal, nodeFs.writeText(p, t)) : nodeFs.writeText(p, t),
+    createExclusive: (p) => Effect.tap(nodeFs.createExclusive(p), (made) => made ? Effect.void : signal),
+  };
+  return yield* Effect.all([
+    Effect.result(Effect.provideService(deploy(dir, first), VentureFs, firstFs)),
+    Effect.result(Effect.provideService(deploy(dir, second), VentureFs, secondFs)),
+  ], { concurrency: 2 });
+}).pipe(Effect.provideService(References.MaxOpsBeforeYield, 16));
 
 try {
   const made = spawnSync(process.execPath, [join(repo, "packages/naive/src/engine/init-venture.ts"), join(ws, "ventures/lab"), "lab", "--type", "software-startup"], { encoding: "utf8", env });
@@ -103,6 +126,25 @@ try {
   writeFileSync(join(dir, `operations/workers/${b.id}/memory.json`), JSON.stringify(mem(a.id), null, 2));
   const stray = check();
   expect("a memory that names another worker fails check-team", stray.status !== 0 && /names worker .* a memory sits in its own worker's folder/.test(stray.stderr), stray.stderr);
+  writeFileSync(join(dir, `operations/workers/${b.id}/memory.json`), JSON.stringify(mem(b.id), null, 2));
+
+  // Two deploys race for one vacant seat (Seat.tla, BugSeat.cfg): both planned before either was seated.
+  writeFileSync(join(dir, "operations/teams/ledger.json"), JSON.stringify({ ...team("ledger", "stream-aligned", "Keep the ledger.", { record_types: ["budget"] }), name: "Ledger" }, null, 2));
+  const seatRace = await runPromise(race(dir, { role: ROLE, by: PERSON, sponsor: PERSON, mode: "durable", team: "ledger", task: "Ledger first" }, { role: ROLE, by: PERSON, sponsor: PERSON, mode: "durable", team: "ledger", task: "Ledger second" }));
+  const seated = seatRace.filter(Result.isSuccess).map((r) => r.success);
+  const refusedSeat = seatRace.filter(Result.isFailure).map((r) => r.failure);
+  const onLedger = runSync(readWorkers(dir)).filter((w) => w.team === "ledger");
+  const ledgerSeat = readTeam(dir, "ledger")?.members[0].worker;
+  expect("two deploys racing for one seat: one is seated and the other is refused for the seat", seated.length === 1 && refusedSeat.length === 1 && refusedSeat[0]._tag === "Refused" && /ledger has no vacant seat/.test(refusedSeat[0].message) && ledgerSeat === seated[0]?.id, { seatRace, ledgerSeat });
+  expect("the refused deploy stored no worker: every worker naming the team holds its seat", onLedger.length === 1 && onLedger.every((w) => w.id === ledgerSeat), { onLedger: onLedger.map((w) => w.id), ledgerSeat });
+
+  // Two deploys of one task race for one worker id (Seat.tla, Bug.cfg): both saw the same taken set.
+  const idRace = await runPromise(race(dir, { role: ROLE, by: PERSON, sponsor: PERSON, mode: "durable", task: "Schema review" }, { role: ROLE, by: PERSON, sponsor: PERSON, mode: "durable", task: "Schema review" }));
+  const ids = idRace.filter(Result.isSuccess).map((r) => r.success.id);
+  const reviews = runSync(readWorkers(dir)).filter((w) => w.task === "Schema review");
+  expect("two deploys of one task at once get two worker ids and two records", ids.length === 2 && ids[0] !== ids[1] && reviews.length === 2, { idRace, reviews: reviews.map((w) => w.id) });
+  const after = check();
+  expect("check-team passes after both races", after.status === 0, after.stderr + after.stdout);
 }
 catch (e) { expect("the test ran", false, e instanceof Error ? e.stack ?? e.message : String(e)); }
 finally { rmSync(ws, { recursive: true, force: true }); }
