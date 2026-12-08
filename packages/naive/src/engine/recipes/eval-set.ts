@@ -27,8 +27,9 @@ import { readAsOf } from "../../store/as-of.ts";
 import { writeRecord } from "../../store/record-write.ts";
 import { draft as draftPlan } from "../generators/eval-plan.ts";
 import { LOCAL_LIBRARY, LOCAL_ROOT, dedupeSignals, fill, libraries, mergeTypes, resolveType, signalsOf, splitRange, typesIn } from "../signals.ts";
-import { baselineRecord, forecastOutcome, recipeInput, settledRecord, timeMs } from "./outcomes.ts";
-import type { Author, Known } from "./outcomes.ts";
+import { readBlob } from "../../core/blobs.ts";
+import { baselineRecord, forecastOutcomes, personDecisions, recipeInput, settledRecord, timeMs } from "./outcomes.ts";
+import type { Author, Decided, Known } from "./outcomes.ts";
 import { recipeExports, runRecipes, scan, stripTypes } from "./sandbox.ts";
 import type { JsonObject, RecipeCall, SandboxOptions } from "./sandbox.ts";
 import { durationMs, fieldLosses, rowLoss, settledLoss, verdict } from "./scoring.ts";
@@ -46,6 +47,9 @@ export type FrozenFact = { ref: string; versions: { at: string; sha256: string; 
 export type EvalSet = {
   plan: string; pattern: string; record_type: string; schema: string; made: string; settles: Settles;
   points: EvalPlan["windows"]; subjects: string[]; types: SignalType[]; index: Known[]; facts: Record<string, FrozenFact>; rows: EvalRow[];
+  /** Every time a person decided a decision a forecast resolves by, as the log knew it when the set was made. A set
+   *  frozen before decision forecasts resolved has none, and its rows keep the null outcomes they were frozen with. */
+  decisions?: Decided[];
 };
 
 const EVAL = "_eval";
@@ -147,8 +151,20 @@ async function freezeFacts(dir: string, sources: readonly string[], points: read
   return facts;
 }
 
+/**
+ * The decisions a pattern's forecasts resolve by (<proposal>-<subject> for each subject), each time a person decided
+ * one as the provenance log knew it by until. A plan freezes them beside the signal index, so a decision decided or
+ * reopened after the plan was made cannot change its rows.
+ */
+export function decisionsFor(dir: string, s: Settles, subjects: readonly string[], until: number): Decided[] {
+  const proposals = Object.values(s.forecasts ?? {}).flatMap((f) => (f.resolved_by.decision === "decided-or-dismissed" && f.resolved_by.proposal ? [f.resolved_by.proposal] : []));
+  if (!proposals.length) return [];
+  const ids = new Set(proposals.flatMap((p) => subjects.map((sub) => `${p}-${sub}`)));
+  return personDecisions(entries(dir), (sha) => readBlob(dir, sha)?.toString("utf8") ?? null, until).filter((d) => ids.has(d.id));
+}
+
 /** One row per subject and point where the settled record or the plain fold is not null, with each forecast's outcome. */
-function rowsAt(index: readonly Known[], types: SignalType[], pattern: string, subjects: readonly string[], s: Settles, h: number, windows: readonly [Window, readonly string[]][], weightOf: ReadonlyMap<string, number>): EvalRow[] {
+function rowsAt(index: readonly Known[], decided: readonly Decided[], types: SignalType[], pattern: string, subjects: readonly string[], s: Settles, h: number, windows: readonly [Window, readonly string[]][], weightOf: ReadonlyMap<string, number>): EvalRow[] {
   const rows: EvalRow[] = [];
   for (const [window, points] of windows) {
     for (const point of points) {
@@ -157,10 +173,7 @@ function rowsAt(index: readonly Known[], types: SignalType[], pattern: string, s
         const settled = settledRecord(index, types, pattern, subject, t, h);
         const baseline = baselineRecord(index, types, pattern, subject, t);
         if (settled === null && baseline === null) continue;
-        const outcomes: Record<string, 0 | 1 | null> = {};
-        for (const [f, spec] of Object.entries(s.forecasts ?? {})) {
-          outcomes[f] = spec.resolved_by.signals?.length ? forecastOutcome(index, types, spec.resolved_by.signals, subject, t, durationMs(spec.window), h) : null;
-        }
+        const outcomes = forecastOutcomes(s, index, decided, types, subject, t);
         rows.push({ key: `${subject}@${point}`, subject, point, window, weight: weightOf.get(subject) ?? 1, settled, baseline, outcomes });
       }
     }
@@ -172,7 +185,8 @@ function rowsAt(index: readonly Known[], types: SignalType[], pattern: string, s
  * A person's plan for the recipe at a pattern. It draws the windows from the signals about the pattern's subjects,
  * freezes the eval set (the as-of points, the index of every signal about those subjects observed by the time the
  * plan is made, the facts the current recipe names as readAsOf gives them, and each row's settled record, plain
- * fold and forecast outcomes) at <venture>/_eval/<sha>/eval-set.json, writes <pattern>.plan.json, and logs both in
+ * fold and forecast outcomes, and the decisions a person decided by then that a decision forecast reads) at
+ * <venture>/_eval/<sha>/eval-set.json, writes <pattern>.plan.json, and logs both in
  * provenance as the person's. A signal file that fails its checks is left out and listed in problems. It refuses an agent, a pattern with no settles, a forecast window longer than the
  * horizon, too few rows for a window's min_counts, and a holdout that would reuse the previous plan's.
  */
@@ -211,7 +225,8 @@ export async function planRecipe(dir: string, pattern: string, o: PlanOptions = 
 
   const weights = o.weights ?? "uniform", cut = Date.parse(drawn.read_cut);
   const weightOf = new Map(subjects.map((id) => [id, weights === "cited" ? 1 + Math.min(9, uses(dir, `${fill(pattern, id)}.json`, cut)) : 1]));
-  const rows = rowsAt(index, types, pattern, subjects, s, h, [["training", drawn.windows.training], ["dev", drawn.windows.dev], ["holdout", drawn.windows.holdout]], weightOf);
+  const decisions = decisionsFor(dir, s, subjects, made);
+  const rows = rowsAt(index, decisions, types, pattern, subjects, s, h, [["training", drawn.windows.training], ["dev", drawn.windows.dev], ["holdout", drawn.windows.holdout]], weightOf);
   const count: Record<Window, number> = { training: 0, dev: 0, holdout: 0, forward: 0 };
   for (const r of rows) count[r.window]++;
   const short = (["training", "dev", "holdout"] as const).filter((w) => count[w] < s.min_counts[w]).map((w) => `${w} has ${count[w]} rows, fewer than min_counts ${s.min_counts[w]}`);
@@ -224,7 +239,7 @@ export async function planRecipe(dir: string, pattern: string, o: PlanOptions = 
   } as Partial<EvalPlan>);
   if (!d.ok || !d.draft) return { ok: false, errors: d.errors };
   const plan = d.draft as EvalPlan;
-  const set: EvalSet = { plan: plan.sha, pattern, record_type: rt.id, schema: rt.schema, made: plan.made, settles: s, points: plan.windows, subjects, types, index, facts, rows };
+  const set: EvalSet = { plan: plan.sha, pattern, record_type: rt.id, schema: rt.schema, made: plan.made, settles: s, points: plan.windows, subjects, types, index, facts, rows, decisions };
 
   const agentOf = agentFromEnv("person", "cli", { id: o.by });
   const setRel = `${EVAL}/${plan.sha}/eval-set.json`, planRel = `${pattern}.plan.json`;
@@ -399,8 +414,9 @@ export async function forwardSet(dir: string, pattern: string, plan: EvalPlan, s
   const day = 86_400_000, points: string[] = [];
   for (let t = Math.floor(since / day) * day + cadence; t + h <= now; t += cadence) points.push(iso(t));
   const facts = await freezeFacts(dir, sources, points);
-  const rows = rowsAt(index, types, pattern, subjects, s, h, [["forward", points]], new Map());
-  return { ok: true, set: { plan: plan.sha, pattern, record_type: rt.id, schema: rt.schema, made: iso(now), settles: s, points: plan.windows, subjects, types, index, facts, rows } };
+  const decisions = decisionsFor(dir, s, subjects, now);
+  const rows = rowsAt(index, decisions, types, pattern, subjects, s, h, [["forward", points]], new Map());
+  return { ok: true, set: { plan: plan.sha, pattern, record_type: rt.id, schema: rt.schema, made: iso(now), settles: s, points: plan.windows, subjects, types, index, facts, rows, decisions } };
 }
 
 export type Forward =

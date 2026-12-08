@@ -261,6 +261,12 @@
 //   naive recipes search <pattern> [--factor 2] [--shrinks 2] [--max-writes 200] [--json]
 //                                                   knob descent with no model: each knob step an experiment write to
 //                                                   recipes/<pattern>, scored by the router; keeps are held as drafts
+//   naive recipes outcome <record> <signal> <0..1> --by <person> [--json]
+//                                                   a person records what they made of a signal a record surfaced, probed
+//                                                   noise included, as a probe-outcome signal in the local library
+//   naive recipes estimate <pattern> --candidate <file> [--json]
+//                                                   inverse propensity estimate of a candidate recipe against the live one
+//                                                   from the logged receptions and the outcomes people recorded
 //   naive sync link <business> [--host <url>]      sign this working copy in to a business store with a device code,
 //                                                   and keep the token in the operating system's keychain
 //   naive sync pull [--json]                        what the store changed since the sync point, merged field by
@@ -887,9 +893,11 @@ else if (cmd === "build" || cmd === "start") {
 } else if (cmd === "recipes") {
   // Starter recipes, eval plans and training feedback for a venture's recipes (packages/naive/src/engine/recipes/cli.ts).
   // That script reads --by, --weights, --gap, --min-gain and --json; the rest pass through. The knob search writes
-  // through the router (packages/naive/src/router/orchestration/recipe-search.ts).
+  // through the router (packages/naive/src/router/orchestration/recipe-search.ts). A person's probe outcomes and the
+  // estimate over them are packages/naive/src/engine/recipes/probe-outcomes.ts.
   const args = rest.filter((a, i) => a !== "--venture" && rest[i - 1] !== "--venture");
   if (args[0] === "search") process.exit(run("packages/naive/src/router/orchestration/recipe-search.ts", [here(), ...args.slice(1)]));
+  if (args[0] === "outcome" || args[0] === "estimate") process.exit(run("packages/naive/src/engine/recipes/probe-outcomes.ts", [here(), ...args]));
   process.exit(run("packages/naive/src/engine/recipes/cli.ts", [here(), ...args]));
 } else if (cmd === "sync") {
   // Offline sync with the business store (EE-178, packages/naive/src/engine/sync.ts). Refused in hosted mode.

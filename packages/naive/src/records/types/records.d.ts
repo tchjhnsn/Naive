@@ -1232,11 +1232,13 @@ export type DataModelSettles = {
   /** Forecast fields, each a probability from 0 to 1 in the record, keyed by the field's name. The forecast set is fixed, so a recipe that leaves one out still pays for every confirmed event */
   forecasts?: {
     [key: string]: {
-      /** What settles the forecast: a signal of one of these types about the subject from a producer a second producer confirmed, or from a person; or a person deciding or dismissing the decision the record proposed. An agent's write never resolves one */
+      /** What settles the forecast: a signal of one of these types about the subject from a producer a second producer confirmed, or from a person; or a person deciding or dismissing the decision about the subject that the named proposal raised. An agent's write never resolves one */
       resolved_by: {
         signals: SignalTypeRange[];
       } | {
         decision: "decided-or-dismissed";
+        /** The name the proposing edge listener gives its decisions (its consumer's decision), so the decision about a subject is <proposal>-<subject>. The forecast's outcome is 1 when a person decided that decision within the window after the as-of point, and 0 when it was dismissed, decided later or not at all */
+        proposal: string;
       };
       /** How long after the as-of point the resolving event may arrive */
       window: FreshnessProfilesDuration;
