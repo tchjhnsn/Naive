@@ -4,9 +4,25 @@
 import { spawn, spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
+import { createRequire } from "node:module";
 import { join } from "node:path";
 import { CODE_OVER_DOCS } from "../naive/src/core/code-over-docs.ts";
 import { ventureFile } from "../naive/src/core/venture-paths.ts";
+
+// Every package the framework's runtime and peer dependencies install, their own dependencies included, read from this checkout's node_modules, so an offline install finds each one packed.
+const installs = (repo: string, names: string[]): string[] => {
+  const req = createRequire(import.meta.url);
+  const seen = new Set<string>();
+  const walk = (d: string): void => {
+    if (seen.has(d)) return;
+    let m: { dependencies?: Record<string, string> };
+    try { m = req(join(repo, "node_modules", d, "package.json")); } catch { return; }
+    seen.add(d);
+    for (const x of Object.keys(m.dependencies ?? {})) walk(x);
+  };
+  names.forEach(walk);
+  return [...seen];
+};
 
 const repo = new URL("../..", import.meta.url).pathname;
 const base = mkdtempSync(join(tmpdir(), "create-venture-test-"));
@@ -92,7 +108,7 @@ t("installed from the registry, the venture depends on the framework by version,
   writeFileSync(join(proj, "package.json"), "{}\n");
   // The framework's runtime and peer dependencies (effect, EE-125) come packed from this checkout's node_modules, so the install stays offline.
   const manifest = load(join(repo, "package.json"));
-  const deps = Object.keys({ ...manifest.dependencies, ...manifest.peerDependencies });
+  const deps = installs(repo, Object.keys({ ...manifest.dependencies, ...manifest.peerDependencies }));
   for (const d of deps) ok(spawnSync("npm", ["pack", "--pack-destination", packs], { cwd: join(repo, "node_modules", d), env, encoding: "utf8" }).status === 0, `npm pack ${d}`);
   const i = spawnSync("npm", ["install", "--offline", tgz("naive-framework"), tgz("create-venture"), ...deps.map(tgz)], { cwd: proj, env, encoding: "utf8" });
   ok(i.status === 0, i.stderr);
