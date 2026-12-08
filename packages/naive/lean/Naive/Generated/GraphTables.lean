@@ -196,6 +196,30 @@ def gap : Table := {
     { src := "open", event := "change-the-target", to := some "target_changed", guards := ["has-reason"] }
   ]
 }
+/-- The loop-occurrence kind's table, as describe in machine.ts gives it. -/
+def loop_occurrence : Table := {
+  states := [
+    { name := "due", stage := .«open», absorbing := false },
+    { name := "asked", stage := .«open», absorbing := false },
+    { name := "started", stage := .done, absorbing := false },
+    { name := "failed", stage := .done, absorbing := true },
+    { name := "skipped", stage := .done, absorbing := true }
+  ],
+  events := [
+    { kind := "ask", cls := .act, fire := .anyone, agent := .hold, overridable := false },
+    { kind := "start", cls := .act, fire := .anyone, agent := .hold, overridable := false },
+    { kind := "skip", cls := .act, fire := .anyone, agent := .hold, overridable := false },
+    { kind := "run-failed", cls := .reaction, fire := .system "evidence", agent := .refuse, overridable := false }
+  ],
+  moves := [
+    { src := "due", event := "ask", to := some "asked", guards := ["asks"] },
+    { src := "asked", event := "start", to := some "started", guards := ["answered-start"] },
+    { src := "due", event := "start", to := some "started", guards := ["auto", "not-answered-skip"] },
+    { src := "asked", event := "start", to := some "started", guards := ["auto", "not-answered-skip"] },
+    { src := "asked", event := "skip", to := some "skipped", guards := ["answered-skip", "after-last-run"] },
+    { src := "started", event := "run-failed", to := some "failed", guards := [] }
+  ]
+}
 /-- The role kind's table, as describe in machine.ts gives it. -/
 def role : Table := {
   states := [

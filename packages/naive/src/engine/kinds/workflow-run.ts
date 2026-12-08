@@ -29,8 +29,9 @@
 // which `runStateOf` admits one by one through `step`. The events are admitted and not replayed, because they are
 // not on the timeline yet (EE-300, the timeline unit).
 //
-// Not built: the runner pausing at a person's step and the answer path (`naive runs answer`, Effect's DurableDeferred,
-// docs/design/WORKFLOWS_AS_EFFECT_PROGRAMS), so no logged run fires `answer` yet; and the run's events on the timeline.
+// Not built: a run waiting on a person with `--wait` records no run line until `naive workflow resume` settles it, so
+// this kind reads such a run as absent rather than waiting and no logged run fires `answer` yet; and the run's events
+// on the timeline.
 
 import type {
   Actor, EventOf, EventSpec, Instant, KindId, NodeKind, NodeState, Parsed, StepCtx,
