@@ -191,6 +191,7 @@
       "pattern": "^[0-9a-f]{64}$",
       "description": "Hash of the file's content as written"
     },
+    "signature": { "$ref": "signed-act.schema.json", "description": "The act its holder signed for the call that wrote this line (docs/design/SIGNED_IDENTITY_2026-12-08.md), inside the line's hash. Absent on a line no signature stood behind: an agent's write, a person's write before the business had an active person key, and every line written before signed identity." },
     "prev": {
       "type": "string",
       "pattern": "^([0-9a-f]{64}|genesis)$",

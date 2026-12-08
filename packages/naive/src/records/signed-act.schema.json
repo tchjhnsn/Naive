@@ -1,0 +1,34 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "signed-act.schema.json",
+  "title": "Signed act",
+  "description": "One act signed by its holder's key (docs/design/SIGNED_IDENTITY_2026-12-08.md): the business, route, action, the sha256 of the input, who it is for, when and a nonce, with the Ed25519 signature of its canonical JSON (packages/naive/src/core/signing.ts). A call carries one to the router, which verifies it against the signing key it names before anything runs, and the provenance line of every write the call makes keeps it inside the line's hash, so packages/naive/src/platform/check-signatures.ts verifies it again at rest.",
+  "type": "object",
+  "required": ["act", "key", "alg", "sig"],
+  "additionalProperties": false,
+  "properties": {
+    "act": {
+      "type": "object",
+      "required": ["v", "business", "route", "action", "input", "holder", "at", "nonce"],
+      "additionalProperties": false,
+      "properties": {
+        "v": { "const": 1, "description": "The version of the act's shape" },
+        "business": { "type": "string", "minLength": 1, "description": "The business id (venture.json id) the act is for" },
+        "route": { "type": "string", "minLength": 1, "description": "The route the action runs on, as the caller named it" },
+        "action": { "type": "string", "minLength": 1 },
+        "input": { "type": ["string", "null"], "pattern": "^[0-9a-f]{64}$", "description": "The sha256 of the input's canonical JSON, or null for none" },
+        "holder": {
+          "type": "object",
+          "required": ["kind", "id"],
+          "additionalProperties": false,
+          "properties": { "kind": { "enum": ["person", "worker"] }, "id": { "type": "string", "minLength": 1 } }
+        },
+        "at": { "type": "string", "format": "date-time", "description": "When it was signed; the router takes it within five minutes of the business clock" },
+        "nonce": { "type": "string", "minLength": 16, "description": "Random hex; the router refuses an act whose digest it already took" }
+      }
+    },
+    "key": { "type": "string", "pattern": "^key-[0-9a-f]{16}$", "description": "The signing key it was signed with: a record at governance/keys/<key>.json" },
+    "alg": { "const": "ed25519" },
+    "sig": { "type": "string", "minLength": 1, "description": "The base64 Ed25519 signature of the act's canonical JSON" }
+  }
+}

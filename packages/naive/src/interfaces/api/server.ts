@@ -155,6 +155,11 @@ export function acting(dir: string, headers: IncomingHttpHeaders, opts: ApiOptio
   return { ok: true, actor: found.worker, token: found.id };
 }
 
+/** The x-naive-signature header: base64 of a signed act's JSON. A header that does not decode stays a string. */
+export function decodeSignature(header: string): unknown {
+  try { return JSON.parse(Buffer.from(header, "base64").toString("utf8")) as unknown; } catch { return header; }
+}
+
 /** Answers one request: [status code, JSON body]. */
 export async function route(method: string | undefined, url: string | undefined, body?: unknown, headers: IncomingHttpHeaders = {}, opts: ApiOptions = {}): Promise<[number, unknown]> {
   const parsed = new URL(url ?? "", "http://x");
@@ -199,7 +204,10 @@ export async function route(method: string | undefined, url: string | undefined,
     return [200, { ok: true, result: queryRows(records, query) }];
   }
   const h = (k: string): string | undefined => { const v = headers[k]; return typeof v === "string" && v ? v : undefined; };
-  const r = await call({ venture, route: rt, action, input: body, actor: "agent", actor_id: actor, via: "api",
+  // Identity hook (packages/naive/src/router/identity.ts): x-naive-signature is a signed act as base64 JSON, which the
+  // router judges before the action runs; one that does not decode is passed on as it is and refused there.
+  const sig = h("x-naive-signature");
+  const r = await call({ venture, route: rt, action, input: body, actor: "agent", actor_id: actor, via: "api", ...(sig ? { signature: decodeSignature(sig) } : {}),
     // Gate group hook (X-4): x-mentura-confidence carries a score computed before the write, for the gate's confidence rules.
     provenance: { derived_from: h("x-mentura-derived-from")?.split(",").map((x) => x.trim()).filter(Boolean), decision: h("x-mentura-decision"), confidence: h("x-mentura-confidence"),
       agent: Object.fromEntries(Object.entries({ model: h("x-mentura-model"), harness: h("user-agent"), token: who.token }).filter(([, v]) => v)) } });

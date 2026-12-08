@@ -16,6 +16,7 @@
 // fields, and this door decides who may change them. Replay does not call this: a logged event was admitted
 // when it was written, so step is asked with admitted set.
 
+import { currentSigned } from "../../core/identity.ts";
 import type { Actor, Authority, EdgeKind, Effective, Instant, KindId, NodeId, NodeState, RefuseRule, RegisteredKind, StepCtx } from "./machine.ts";
 import { parseNodeId } from "./machine.ts";
 import type { Effect } from "effect";
@@ -89,7 +90,11 @@ export function authorityTable(all: ReadonlyMap<KindId, RegisteredKind>): readon
 
 /** An actor as the worker's commands and the tests name one: a person, or an agent. A blank id is nobody. */
 export function actorOf(principal: "person" | "agent", id: string | null): Actor {
-  if (principal === "person") return { kind: "person", id: id?.trim() || "a person", verified: true };
+  if (principal === "person") {
+    // Verified only when the running call was signed by a key this person holds (docs/design/SIGNED_IDENTITY_2026-12-08.md).
+    const named = id?.trim() || "a person", signed = currentSigned();
+    return { kind: "person", id: named, verified: !!signed && signed.act.holder.kind === "person" && signed.act.holder.id === named };
+  }
   return { kind: "agent", id: id?.trim() || "", session: null };
 }
 

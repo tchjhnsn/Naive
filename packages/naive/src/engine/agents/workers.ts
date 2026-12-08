@@ -60,6 +60,7 @@ import { actingAgent, agentFromEnv, entriesEffect } from "../../core/provenance.
 import { ventureFile } from "../../core/venture-paths.ts";
 import { validateValue } from "../../records/validate.ts";
 import { writeRecordEffect } from "../../store/record-write.ts";
+import { KEYS, readIdentity } from "../../core/identity.ts";
 import { catalog } from "../departments.ts";
 import { approve, decisionFile, founderName, merge, notVenturePerson, propose, refusedPerson } from "../decisions.ts";
 import { functionAgent, naivePath } from "./function-spec.ts";
@@ -85,7 +86,7 @@ import { elementOf, shippedGraph, type ElementGraph } from "../element-graph.ts"
 import { kindOf, type Kind } from "../activity-kinds.ts";
 import { assignmentOf, readAssignments } from "./assignments.ts";
 import { readCatalog } from "../activity-proposals.ts";
-import type { AnatomyParts, AnatomyProfiles, AnatomyProfilesPerformer, Delegation, Role, Team, Worker } from "../../records/types/records.d.ts";
+import type { AnatomyParts, AnatomyProfiles, AnatomyProfilesPerformer, Delegation, Role, SigningKey, Team, Worker } from "../../records/types/records.d.ts";
 
 export { WORKERS, readWorker, workerOfAgent, workerReach } from "./reach.ts";
 import { now as clockNow } from "../../platform/clock.ts";
@@ -499,7 +500,23 @@ export const move = Effect.fn("move")(function* (dir: string, id: string, input:
   const stored = yield* store(dir, plan.record, by, by !== "" && isPerson(dir, by), `${id}: ${rec.status} to ${plan.record.status} (${input.event} by ${by})`);
   // An ended worker's tokens are revoked as it ends, so none outlives it even if its record is later rewritten.
   if (stored.status === "ended") yield* Effect.sync(() => revokeTokens(dir, { worker: id }, by || "naive-workers", input.at ? stamp(input.at) : undefined));
+  // So are its signing keys (docs/design/SIGNED_IDENTITY_2026-12-08.md): an ended worker signs nothing again.
+  if (stored.status === "ended") yield* revokeWorkerKeys(dir, id, by || "naive-workers", input.at ? stamp(input.at) : stamp());
   return stored;
+});
+
+/**
+ * Revokes every key an ended worker holds. This is the worker's end and not a person revoking a key at the door, so it
+ * writes the key record directly with its provenance line, as the worker record itself is written (store, above), and
+ * names the worker's end as the reason; keep-last guards person keys only, so it never applies here.
+ */
+const revokeWorkerKeys = Effect.fnUntraced(function* (dir: string, worker: string, by: string, at: string): Effect.fn.Return<void, NaiveError, "naive/VentureFs"> {
+  const facts = yield* readIdentity(dir);
+  for (const k of facts.keys.filter((x) => x.holder.kind === "worker" && x.holder.id === worker && x.status !== "revoked")) {
+    const next: SigningKey = { ...k, status: "revoked", revoked: { person: by, at, why: `worker ${worker} ended` } };
+    yield* writeRecordEffect(dir, `${KEYS}/${k.id}.json`, next, { route: `${KEYS}/${k.id}`, activity: "write",
+      agent: agentFromEnv("person", "cli", { id: by }), note: `${k.id} revoked: worker ${worker} ended` });
+  }
 });
 
 /** Issues a worker token to an active worker. Only a person issues one; it expires with the worker. */

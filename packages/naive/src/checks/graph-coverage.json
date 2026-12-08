@@ -8,6 +8,7 @@
     "schema:connection.schema.json#status": "connection",
     "schema:decision-record.schema.json#status": "decision",
     "schema:permission.schema.json#status": "permission",
+    "schema:signing-key.schema.json#status": "signing-key",
     "schema:role.schema.json#status": "role",
     "schema:venture.schema.json#phase": "phase",
     "schema:worker.schema.json#status": "worker"

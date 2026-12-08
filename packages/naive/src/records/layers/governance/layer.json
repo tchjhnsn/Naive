@@ -115,6 +115,7 @@
     "decision-rights",
     "role",
     "permission",
+    "signing-key",
     "pillar",
     "ownership",
     "board",

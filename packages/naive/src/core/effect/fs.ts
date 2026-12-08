@@ -3,6 +3,7 @@
 // host can provide its own. NodeFs is the default, backed by node:fs.
 import { Context, Effect, Layer, Predicate } from "effect";
 import { appendFileSync, closeSync, existsSync, linkSync, mkdirSync, openSync, readdirSync, readFileSync, renameSync, rmdirSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { chmod, mkdir, writeFile } from "node:fs/promises";
 import { dirname } from "node:path";
 import { IoError, NotFound, ParseError } from "./errors.ts";
 
@@ -10,6 +11,8 @@ export type VentureFsShape = {
   readonly exists: (path: string) => Effect.Effect<boolean>;
   readonly readText: (path: string) => Effect.Effect<string, IoError | NotFound>;
   readonly writeText: (path: string, text: string | Buffer) => Effect.Effect<void, IoError>;
+  /** Writes a secret: the file gets mode 0600 and a folder it creates mode 0700, so only its owner reads it. */
+  readonly writePrivate: (path: string, text: string) => Effect.Effect<void, IoError>;
   readonly readBytes: (path: string) => Effect.Effect<Buffer, IoError | NotFound>;
   readonly append: (path: string, text: string | Buffer) => Effect.Effect<void, IoError>;
   readonly createExclusive: (path: string) => Effect.Effect<boolean, IoError>;
@@ -34,6 +37,10 @@ export const nodeFs: VentureFsShape = {
     ? Effect.try({ try: () => readFileSync(path, "utf8"), catch: io(path, "read") })
     : Effect.fail(new NotFound({ what: "file", path })))),
   writeText: (path, text) => Effect.try({ try: () => { mkdirSync(dirname(path), { recursive: true }); writeFileSync(path, text); }, catch: io(path, "write") }),
+  writePrivate: (path, text) => Effect.tryPromise({
+    try: () => mkdir(dirname(path), { recursive: true, mode: 0o700 }).then(() => writeFile(path, text, { mode: 0o600 })).then(() => chmod(path, 0o600)),
+    catch: io(path, "write"),
+  }),
   readBytes: (path) => Effect.suspend((): Effect.Effect<Buffer, IoError | NotFound> => (existsSync(path)
     ? Effect.try({ try: () => readFileSync(path), catch: io(path, "read") })
     : Effect.fail(new NotFound({ what: "file", path })))),
@@ -66,6 +73,7 @@ export const memoryFs = (files: Record<string, string> = {}): VentureFsShape & {
     exists: (path) => Effect.sync(() => map.has(path) || under(path).length > 0),
     readText: (path) => Effect.suspend(() => { const t = map.get(path); return t === undefined ? Effect.fail(new NotFound({ what: "file", path })) : Effect.succeed(t); }),
     writeText: (path, text) => Effect.sync(() => { map.set(path, String(text)); touch(path); }),
+    writePrivate: (path, text) => Effect.sync(() => { map.set(path, text); touch(path); }),
     readBytes: (path) => Effect.suspend(() => { const t = map.get(path); return t === undefined ? Effect.fail(new NotFound({ what: "file", path })) : Effect.succeed(Buffer.from(t, "utf8")); }),
     append: (path, text) => Effect.sync(() => { map.set(path, (map.get(path) ?? "") + String(text)); touch(path); }),
     createExclusive: (path) => Effect.sync(() => { if (map.has(path)) return false; map.set(path, ""); touch(path); return true; }),

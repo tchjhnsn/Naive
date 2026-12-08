@@ -3880,6 +3880,20 @@
       "note": "One recurring piece of a function's work: trigger, steps, the routes each writes, the decision classes it raises, and done criteria in the handoff's form"
     },
     {
+      "id": "signing-key",
+      "layer": "governance",
+      "function": null,
+      "level": "venture",
+      "data": "master",
+      "schema": "packages/naive/src/records/signing-key.schema.json",
+      "generator": "packages/naive/src/engine/generators/signing-key.ts",
+      "paths": [
+        "instance/**/governance/keys/*.json",
+        "packages/naive/src/records/examples/**/governance/keys/*.json"
+      ],
+      "note": "One public key a person or a digital worker signs its acts with (docs/design/SIGNED_IDENTITY_2026-12-08.md). The private key never enters the business. Once a business has an active person key, every act as a person must be signed by an active key that person holds, and the router refuses one that is not (packages/naive/src/core/identity.ts). Its status follows the signing-key kind in packages/naive/src/engine/kinds/signing-key.ts, and a key write is admitted under .naive/identity.lock. Written by naive keys. Route governance/keys/[id]"
+    },
+    {
       "id": "connection",
       "layer": "operations",
       "function": "it",

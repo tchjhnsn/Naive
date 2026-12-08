@@ -1475,6 +1475,69 @@ example : step role "absent" "no-such-event" { principal := .agent, system := ""
 example : step role "absent" "no-such-event" { principal := .agent, system := "", party := true, overriding := false } (fun _ => false) = { to := "absent", verdict := .refused .noEvent } := by decide
 example : step role "absent" "no-such-event" { principal := .system, system := "clock", party := false, overriding := false } (fun _ => false) = { to := "absent", verdict := .refused .noEvent } := by decide
 
+/-! ## signing-key: 60 cases over 4 states and 3 events -/
+
+example : step signing_key "absent" "propose" { principal := .person, system := "", party := false, overriding := false } (fun _ => false) = { to := "proposed", verdict := .moved } := by decide
+example : step signing_key "absent" "propose" { principal := .agent, system := "", party := false, overriding := false } (fun _ => false) = { to := "proposed", verdict := .moved } := by decide
+example : step signing_key "absent" "propose" { principal := .agent, system := "", party := true, overriding := false } (fun _ => false) = { to := "proposed", verdict := .moved } := by decide
+example : step signing_key "absent" "propose" { principal := .system, system := "clock", party := false, overriding := false } (fun _ => false) = { to := "proposed", verdict := .moved } := by decide
+example : step signing_key "absent" "activate" { principal := .person, system := "", party := false, overriding := false } (fun _ => false) = { to := "absent", verdict := .refused .noRow } := by decide
+example : step signing_key "absent" "activate" { principal := .agent, system := "", party := false, overriding := false } (fun _ => false) = { to := "absent", verdict := .refused .noRow } := by decide
+example : step signing_key "absent" "activate" { principal := .agent, system := "", party := true, overriding := false } (fun _ => false) = { to := "absent", verdict := .refused .noRow } := by decide
+example : step signing_key "absent" "activate" { principal := .system, system := "clock", party := false, overriding := false } (fun _ => false) = { to := "absent", verdict := .refused .noRow } := by decide
+example : step signing_key "absent" "revoke" { principal := .person, system := "", party := false, overriding := false } (fun _ => false) = { to := "absent", verdict := .refused .noRow } := by decide
+example : step signing_key "absent" "revoke" { principal := .agent, system := "", party := false, overriding := false } (fun _ => false) = { to := "absent", verdict := .refused .noRow } := by decide
+example : step signing_key "absent" "revoke" { principal := .agent, system := "", party := true, overriding := false } (fun _ => false) = { to := "absent", verdict := .refused .noRow } := by decide
+example : step signing_key "absent" "revoke" { principal := .system, system := "clock", party := false, overriding := false } (fun _ => false) = { to := "absent", verdict := .refused .noRow } := by decide
+example : step signing_key "proposed" "propose" { principal := .person, system := "", party := false, overriding := false } (fun _ => false) = { to := "proposed", verdict := .refused .noRow } := by decide
+example : step signing_key "proposed" "propose" { principal := .agent, system := "", party := false, overriding := false } (fun _ => false) = { to := "proposed", verdict := .refused .noRow } := by decide
+example : step signing_key "proposed" "propose" { principal := .agent, system := "", party := true, overriding := false } (fun _ => false) = { to := "proposed", verdict := .refused .noRow } := by decide
+example : step signing_key "proposed" "propose" { principal := .system, system := "clock", party := false, overriding := false } (fun _ => false) = { to := "proposed", verdict := .refused .noRow } := by decide
+example : step signing_key "proposed" "activate" { principal := .person, system := "", party := false, overriding := false } (fun _ => false) = { to := "proposed", verdict := .refused .guard } := by decide
+example : step signing_key "proposed" "activate" { principal := .agent, system := "", party := false, overriding := false } (fun _ => false) = { to := "proposed", verdict := .refused .guard } := by decide
+example : step signing_key "proposed" "activate" { principal := .agent, system := "", party := true, overriding := false } (fun _ => false) = { to := "proposed", verdict := .refused .guard } := by decide
+example : step signing_key "proposed" "activate" { principal := .system, system := "clock", party := false, overriding := false } (fun _ => false) = { to := "proposed", verdict := .refused .guard } := by decide
+example : step signing_key "proposed" "activate" { principal := .person, system := "", party := false, overriding := false } (fun n => (["vouched"] : List String).contains n) = { to := "active", verdict := .moved } := by decide
+example : step signing_key "proposed" "activate" { principal := .agent, system := "", party := false, overriding := false } (fun n => (["vouched"] : List String).contains n) = { to := "proposed", verdict := .refused .authority } := by decide
+example : step signing_key "proposed" "activate" { principal := .agent, system := "", party := true, overriding := false } (fun n => (["vouched"] : List String).contains n) = { to := "proposed", verdict := .refused .authority } := by decide
+example : step signing_key "proposed" "activate" { principal := .system, system := "clock", party := false, overriding := false } (fun n => (["vouched"] : List String).contains n) = { to := "proposed", verdict := .refused .authority } := by decide
+example : step signing_key "proposed" "revoke" { principal := .person, system := "", party := false, overriding := false } (fun _ => false) = { to := "revoked", verdict := .moved } := by decide
+example : step signing_key "proposed" "revoke" { principal := .agent, system := "", party := false, overriding := false } (fun _ => false) = { to := "proposed", verdict := .refused .authority } := by decide
+example : step signing_key "proposed" "revoke" { principal := .agent, system := "", party := true, overriding := false } (fun _ => false) = { to := "proposed", verdict := .refused .authority } := by decide
+example : step signing_key "proposed" "revoke" { principal := .system, system := "clock", party := false, overriding := false } (fun _ => false) = { to := "proposed", verdict := .refused .authority } := by decide
+example : step signing_key "active" "propose" { principal := .person, system := "", party := false, overriding := false } (fun _ => false) = { to := "active", verdict := .refused .noRow } := by decide
+example : step signing_key "active" "propose" { principal := .agent, system := "", party := false, overriding := false } (fun _ => false) = { to := "active", verdict := .refused .noRow } := by decide
+example : step signing_key "active" "propose" { principal := .agent, system := "", party := true, overriding := false } (fun _ => false) = { to := "active", verdict := .refused .noRow } := by decide
+example : step signing_key "active" "propose" { principal := .system, system := "clock", party := false, overriding := false } (fun _ => false) = { to := "active", verdict := .refused .noRow } := by decide
+example : step signing_key "active" "activate" { principal := .person, system := "", party := false, overriding := false } (fun _ => false) = { to := "active", verdict := .refused .noRow } := by decide
+example : step signing_key "active" "activate" { principal := .agent, system := "", party := false, overriding := false } (fun _ => false) = { to := "active", verdict := .refused .noRow } := by decide
+example : step signing_key "active" "activate" { principal := .agent, system := "", party := true, overriding := false } (fun _ => false) = { to := "active", verdict := .refused .noRow } := by decide
+example : step signing_key "active" "activate" { principal := .system, system := "clock", party := false, overriding := false } (fun _ => false) = { to := "active", verdict := .refused .noRow } := by decide
+example : step signing_key "active" "revoke" { principal := .person, system := "", party := false, overriding := false } (fun _ => false) = { to := "active", verdict := .refused .guard } := by decide
+example : step signing_key "active" "revoke" { principal := .agent, system := "", party := false, overriding := false } (fun _ => false) = { to := "active", verdict := .refused .guard } := by decide
+example : step signing_key "active" "revoke" { principal := .agent, system := "", party := true, overriding := false } (fun _ => false) = { to := "active", verdict := .refused .guard } := by decide
+example : step signing_key "active" "revoke" { principal := .system, system := "clock", party := false, overriding := false } (fun _ => false) = { to := "active", verdict := .refused .guard } := by decide
+example : step signing_key "active" "revoke" { principal := .person, system := "", party := false, overriding := false } (fun n => (["keep-last"] : List String).contains n) = { to := "revoked", verdict := .moved } := by decide
+example : step signing_key "active" "revoke" { principal := .agent, system := "", party := false, overriding := false } (fun n => (["keep-last"] : List String).contains n) = { to := "active", verdict := .refused .authority } := by decide
+example : step signing_key "active" "revoke" { principal := .agent, system := "", party := true, overriding := false } (fun n => (["keep-last"] : List String).contains n) = { to := "active", verdict := .refused .authority } := by decide
+example : step signing_key "active" "revoke" { principal := .system, system := "clock", party := false, overriding := false } (fun n => (["keep-last"] : List String).contains n) = { to := "active", verdict := .refused .authority } := by decide
+example : step signing_key "revoked" "propose" { principal := .person, system := "", party := false, overriding := false } (fun _ => false) = { to := "revoked", verdict := .refused .noRow } := by decide
+example : step signing_key "revoked" "propose" { principal := .agent, system := "", party := false, overriding := false } (fun _ => false) = { to := "revoked", verdict := .refused .noRow } := by decide
+example : step signing_key "revoked" "propose" { principal := .agent, system := "", party := true, overriding := false } (fun _ => false) = { to := "revoked", verdict := .refused .noRow } := by decide
+example : step signing_key "revoked" "propose" { principal := .system, system := "clock", party := false, overriding := false } (fun _ => false) = { to := "revoked", verdict := .refused .noRow } := by decide
+example : step signing_key "revoked" "activate" { principal := .person, system := "", party := false, overriding := false } (fun _ => false) = { to := "revoked", verdict := .refused .noRow } := by decide
+example : step signing_key "revoked" "activate" { principal := .agent, system := "", party := false, overriding := false } (fun _ => false) = { to := "revoked", verdict := .refused .noRow } := by decide
+example : step signing_key "revoked" "activate" { principal := .agent, system := "", party := true, overriding := false } (fun _ => false) = { to := "revoked", verdict := .refused .noRow } := by decide
+example : step signing_key "revoked" "activate" { principal := .system, system := "clock", party := false, overriding := false } (fun _ => false) = { to := "revoked", verdict := .refused .noRow } := by decide
+example : step signing_key "revoked" "revoke" { principal := .person, system := "", party := false, overriding := false } (fun _ => false) = { to := "revoked", verdict := .refused .noRow } := by decide
+example : step signing_key "revoked" "revoke" { principal := .agent, system := "", party := false, overriding := false } (fun _ => false) = { to := "revoked", verdict := .refused .noRow } := by decide
+example : step signing_key "revoked" "revoke" { principal := .agent, system := "", party := true, overriding := false } (fun _ => false) = { to := "revoked", verdict := .refused .noRow } := by decide
+example : step signing_key "revoked" "revoke" { principal := .system, system := "clock", party := false, overriding := false } (fun _ => false) = { to := "revoked", verdict := .refused .noRow } := by decide
+example : step signing_key "absent" "no-such-event" { principal := .person, system := "", party := false, overriding := false } (fun _ => false) = { to := "absent", verdict := .refused .noEvent } := by decide
+example : step signing_key "absent" "no-such-event" { principal := .agent, system := "", party := false, overriding := false } (fun _ => false) = { to := "absent", verdict := .refused .noEvent } := by decide
+example : step signing_key "absent" "no-such-event" { principal := .agent, system := "", party := true, overriding := false } (fun _ => false) = { to := "absent", verdict := .refused .noEvent } := by decide
+example : step signing_key "absent" "no-such-event" { principal := .system, system := "clock", party := false, overriding := false } (fun _ => false) = { to := "absent", verdict := .refused .noEvent } := by decide
+
 /-! ## start: 72 cases over 5 states and 3 events -/
 
 example : step start "unclaimed" "claim" { principal := .person, system := "", party := false, overriding := false } (fun _ => false) = { to := "unclaimed", verdict := .refused .guard } := by decide
