@@ -275,7 +275,7 @@ function buildRoutes(): Route[] {
     // signal projector, what packages/naive/src/engine/signals.ts decides.
     cmd("system/signals", "packages/naive/src/router/orchestration/signals.ts", "Pull signals: render what new signals in the venture's libraries say into records through its listeners, write each new or changed record as the signal projector, verify an unchanged one, propose decisions and mark records stale; a pull after a pull writes nothing", { args: ["pull"] }),
     cmd("system/signals/replay", "packages/naive/src/router/orchestration/signals.ts", "Render every projected record again from the signals it cites and report drift; writes nothing", { args: ["replay"] }),
-    cmd("system/signals/explain", "packages/naive/src/router/orchestration/signals.ts", "One signal at every listener: salient or noise, and every failed predicate; input value is the signal id", { value_flag: "--explain" }),
+    cmd("system/signals/explain", "packages/naive/src/router/orchestration/signals.ts", "One signal at every listener: salient or noise, and every failed predicate, and what each live recipe's receptions file says of it; input value is the signal id", { value_flag: "--explain" }),
     // The run log (EE-227, EE-182): packages/naive/src/engine/run-proof.ts over .naive/workflow-runs.jsonl, hash-chained by
     // packages/naive/src/platform/run-chain.ts.
     cmd("system/runs", "packages/naive/src/engine/run-proof.ts", "The run log: every recorded workflow run with its proof verdict (verified, not verified, not finished) and each step's verdict, checked against the provenance log and the blob store; reads only", { args: ["list"] }),
