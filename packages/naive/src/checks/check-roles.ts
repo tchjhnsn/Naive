@@ -33,6 +33,11 @@
 //     (packages/naive/src/engine/artifact-kind.ts);
 //   - a document kind with made_by is named by that role alone, and that role, when it is in the scope checked, names it;
 //   - each standards entry is a reference id in packages/naive/src/records/layers/<layer>/references/references.json.
+// The tools a role declares (EE-311):
+//   - each tools entry names a capability cluster in packages/naive/src/functions/it/capability-clusters.json or a
+//     tool kind in packages/naive/src/functions/it/visibility-rubric.json, never a vendor, which the schema's shape
+//     already refuses;
+//   - no tool is named both required and preferred, which would say two things at once.
 // --complete also fails on each element of levels 1 to --level (2 by default) under a function the business runs
 // (every function in packages/naive/src/functions/departments.json, or the venture's venture.json departments) that
 // no role is responsible or accountable for, and suggests O*NET occupations for it from the reference
@@ -51,6 +56,7 @@ import { runPromise } from "../core/effect/run.ts";
 import { ventureFile } from "../core/venture-paths.ts";
 import { extendRole, LIBRARY, loadRoles, NAIVE_ROLES, naiveRoles, roleFiles, VENTURE_ROLES, type Role, type RoleFile } from "../roles/roles.ts";
 import { artifactKind, type ArtifactTypes } from "../engine/artifact-kind.ts";
+import { CLUSTERS_FILE, NEEDS, RUBRIC_FILE, clusterOf, kindOf, vocabFrom, type ToolVocab } from "../engine/role-tools.ts";
 import { functionsOf } from "../engine/research-programs.ts";
 import { elementTexts, occupationIndex, suggestOccupations, type Suggestion } from "../engine/onet-match.ts";
 import { validateValue } from "../records/validate.ts";
@@ -60,7 +66,7 @@ import { importProgram, programFile } from "./role-program.ts";
 /** One scope's role files: the library's, Naive's own or a venture's. */
 export interface Scope { readonly name: "library" | "naive" | "venture", readonly files: readonly RoleFile[] }
 /** What the PCF and O*NET rules read: the framework, its categories by function, the O*NET reference and, for the artifact rules, the record types and document kinds. */
-export interface Links { readonly pcf: Pcf, readonly functions: readonly { id: string, category: string }[], readonly onet: Onet | null, readonly types?: ArtifactTypes, readonly references?: ReadonlySet<string> }
+export interface Links { readonly tools?: ToolVocab, readonly pcf: Pcf, readonly functions: readonly { id: string, category: string }[], readonly onet: Onet | null, readonly types?: ArtifactTypes, readonly references?: ReadonlySet<string> }
 /** One element a business runs with no responsible or accountable role, and the occupations suggested for it. */
 export interface Gap { readonly id: string, readonly name: string, readonly level: number, readonly function: string, readonly suggestions: readonly Suggestion[] }
 
@@ -155,6 +161,32 @@ function linkProblems(roles: Map<string, { role: Role, at: string }>, links: Lin
   return errors;
 }
 
+/**
+ * Every problem with the tools a role declares (EE-311): an entry naming a capability cluster the catalog lacks or
+ * a tool kind the visibility rubric lacks, and one tool named both required and preferred, which says two things at
+ * once. The vocabularies are read from packages/naive/src/engine/role-tools.ts, so there is no word list here.
+ */
+export function toolProblems(
+  roles: Map<string, { role: Role, at: string }>,
+  clusters: ReadonlySet<string>,
+  kinds: ReadonlySet<string>,
+): string[] {
+  const errors: string[] = [];
+  for (const { role, at } of roles.values()) {
+    const seen = new Map<string, string>();
+    for (const need of NEEDS) for (const e of role.tools?.[need] ?? []) {
+      const cluster = clusterOf(e), kind = kindOf(e);
+      if (cluster !== null && !clusters.has(cluster)) errors.push(`${at}: tools ${need} names cluster ${cluster}, which is not in ${CLUSTERS_FILE}`);
+      if (kind !== null && !kinds.has(kind)) errors.push(`${at}: tools ${need} names tool kind ${kind}, which is not in ${RUBRIC_FILE}`);
+      const key = cluster ?? `tool kind ${kind}`;
+      const was = seen.get(key);
+      if (was !== undefined) errors.push(`${at}: tools names ${key} ${was === need ? "twice" : `both ${was} and ${need}`}; a tool is one or the other`);
+      else seen.set(key, need);
+    }
+  }
+  return errors;
+}
+
 /** Every problem with the role files of the library and a venture's overlay. functions are the departments.json ids. */
 export function roleProblems(scopes: readonly Scope[], functions: readonly string[], links?: Links): string[] {
   const errors: string[] = [];
@@ -180,6 +212,8 @@ export function roleProblems(scopes: readonly Scope[], functions: readonly strin
     }
     if (role.kind === "person" && role.default_tier !== undefined && role.default_tier !== "person") errors.push(`${at}: a person role grants no agent tier, but its default_tier is ${role.default_tier}`);
   }
+  // The vocabularies are read by the caller (vocabFrom in ../engine/role-tools.ts); with none no tool entry is judged.
+  if (links?.tools) errors.push(...toolProblems(roles, links.tools.clusters, links.tools.kinds));
   if (links) errors.push(...linkProblems(roles, links));
   if (links?.types) errors.push(...artifactProblems(roles, links.types));
   return errors;
@@ -250,7 +284,10 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const documents = data<DocumentCatalog>(DOCUMENTS);
   const types = model && documents ? { model, catalog: documents } : undefined;
   const references = referenceIds(existsSync(join(root, LAYERS)) ? root : REPO);
-  const links: Links = { pcf, onet, types, references, functions: catalog.departments.map((d) => ({ id: d.id, category: d.apqc.id })) };
+  const clusterCatalog = data<unknown>(CLUSTERS_FILE);
+  const rubric = data<unknown>(RUBRIC_FILE);
+  if (!clusterCatalog || !rubric) { console.error(`cannot read ${CLUSTERS_FILE} or ${RUBRIC_FILE}`); process.exit(2); }
+  const links: Links = { tools: vocabFrom(clusterCatalog, rubric), pcf, onet, types, references, functions: catalog.departments.map((d) => ({ id: d.id, category: d.apqc.id })) };
   // A venture is its own business, so its overlay is checked with the library alone; with none, Naive's own roles are.
   const scopes: Scope[] = [{ name: "library", files: roleFiles(join(root, LIBRARY)) }, venture ? { name: "venture", files: roleFiles(ventureFile(venture, VENTURE_ROLES)) } : { name: "naive", files: roleFiles(join(root, NAIVE_ROLES)) }];
   const errors = [...roleProblems(scopes, links.functions.map((f) => f.id), links), ...await programFileProblems(root, venture)];
@@ -269,7 +306,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
       console.log(`GAP   PCF ${g.id} ${g.name} (${g.function}): no role is responsible or accountable${hint}`);
     }
     if (errors.length) console.log(`${errors.length} error(s) in ${count} role files`);
-    else console.log(`role library: ${count} role files valid, ids match folders, every verifier a known role and never itself, ids and aliases unique, no person role with an agent tier, every PCF link a known element with one accountable role in its function or portfolio, every O*NET code an occupation, every artifact a record type or a document kind named only by the role that makes it, every role.ts a valid program`);
+    else console.log(`role library: ${count} role files valid, ids match folders, every verifier a known role and never itself, ids and aliases unique, no person role with an agent tier, every PCF link a known element with one accountable role in its function or portfolio, every O*NET code an occupation, every artifact a record type or a document kind named only by the role that makes it, every tool a known capability cluster or tool kind, every role.ts a valid program`);
     if (args.includes("--complete")) console.log(gaps.length ? `${gaps.length} PCF element(s) of levels 1 to ${level} under ${run.length} function(s) have no responsible or accountable role` : `every PCF element of levels 1 to ${level} under ${run.length} function(s) has a responsible or accountable role`);
   }
   process.exit(failed ? 1 : 0);

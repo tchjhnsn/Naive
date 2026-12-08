@@ -18,6 +18,8 @@
 
 import type { Actor, Authority, EdgeKind, Effective, Instant, KindId, NodeId, NodeState, RefuseRule, RegisteredKind, StepCtx } from "./machine.ts";
 import { parseNodeId } from "./machine.ts";
+import type { Effect } from "effect";
+import type { IoError, ParseError } from "../../core/effect/errors.ts";
 
 export type { Actor, Authority, Instant };
 
@@ -153,10 +155,32 @@ export function admit(input: AdmitInput, all: ReadonlyMap<KindId, RegisteredKind
  * folder the write lands in and `delegation` is that business's governance/delegation.json as the caller read it,
  * null when it keeps none. A decoder that needs neither ignores them, and a caller that has neither passes null.
  * The door never looks inside `delegation`, so it stays unknown here and the decoder that owns the rule reads it.
+ * `facts` is what the record type's registered reader returned (`registerReader`), null when it has none: the door
+ * never looks inside it either.
  */
 export interface Where {
   readonly dir: string | null;
   readonly delegation: unknown;
+  readonly facts?: unknown;
+}
+
+/**
+ * What a decoder needs read from the business before it can measure a write, as an Effect program over VentureFs
+ * that the write path runs before it asks the door (EE-125). A kind registers its own, beside its decoder, so the
+ * write path reads what the rule needs without knowing the rule, and the door itself still does no I/O. A reader
+ * that fails refuses the write: nothing unreadable is read as nothing.
+ */
+export type RecordReader = (dir: string, before: unknown, after: unknown) => Effect.Effect<unknown, IoError | ParseError, "naive/VentureFs">;
+const READERS = new Map<string, RecordReader>();
+
+/** Registers the reader for one record type. Registering twice replaces. */
+export function registerReader(record: string, read: RecordReader): void {
+  READERS.set(record, read);
+}
+
+/** The reader one record type registered, or undefined when it needs nothing read. */
+export function readerFor(record: string): RecordReader | undefined {
+  return READERS.get(record);
 }
 /**
  * How one record type becomes the intents the door admits. A kind registers its own. `where` is what the caller
@@ -184,6 +208,6 @@ export function admitRecord(record: string, before: unknown, after: unknown, act
  * `dir` is the business folder the write lands in and `delegation` is that business's delegation as the write path
  * read it, which a decoder measures its rule against, as the permission configuration's ceiling is.
  */
-export function admitWrite(record: string, before: unknown, after: unknown, call: { readonly actor: string; readonly acting: boolean; readonly id: string | null; readonly dir?: string | null; readonly delegation?: unknown }): Admission | null {
-  return admitRecord(record, before, after, actorFromCall(call.actor, call.acting, call.id), { dir: call.dir ?? null, delegation: call.delegation ?? null });
+export function admitWrite(record: string, before: unknown, after: unknown, call: { readonly actor: string; readonly acting: boolean; readonly id: string | null; readonly dir?: string | null; readonly delegation?: unknown; readonly facts?: unknown }): Admission | null {
+  return admitRecord(record, before, after, actorFromCall(call.actor, call.acting, call.id), { dir: call.dir ?? null, delegation: call.delegation ?? null, facts: call.facts ?? null });
 }

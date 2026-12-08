@@ -10,6 +10,14 @@
   "lint_suites": [],
   "verified_by": "product-lead",
   "skill": "packages/naive/src/functions/supply-chain/skills/procure-materials-and-services/SKILL.md",
+  "tools": {
+    "preferred": [
+      {
+        "cluster": "private-contact-records",
+        "why": "Supplier contacts and private inbound threads need an access-controlled store; a few suppliers can live in records alone."
+      }
+    ]
+  },
   "pcf": [
     {
       "id": "4.2",
