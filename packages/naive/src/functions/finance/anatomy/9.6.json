@@ -1,0 +1,61 @@
+{
+  "element": "9.6",
+  "function": "finance",
+  "name": "Process accounts payable and expense reimbursements",
+  "purpose": "Check each bill and expense claim before it is recorded, and prepare payments for the founder to approve.",
+  "outcome": "Every bill is matched to its order and delivery and recorded in the spend register, and every payment waits as a decision for the founder.",
+  "practices": [
+    {
+      "name": "Three-way match",
+      "ref": "packages/naive/src/functions/finance/workflows/9-6-1-process-accounts-payable-ap.json",
+      "note": "A bill is matched against its order and its delivery, and its bank details against the supplier record, before it is recorded."
+    },
+    {
+      "name": "COSO segregation of duties",
+      "ref": "packages/naive/src/functions/finance/skills/process-accounts-payable-and-expense/SKILL.md",
+      "note": "Whoever prepares a payment does not approve it: the agent prepares and the founder approves."
+    }
+  ],
+  "service_offered": "A spend register of checked bills and prepared payments, which the founder approves and pays.",
+  "external_links": [
+    {
+      "framework": "onet",
+      "code": "43-3031.00",
+      "name": "Bookkeeping, Accounting, and Auditing Clerks"
+    }
+  ],
+  "skills": [
+    {
+      "id": "process-accounts-payable-and-expense",
+      "fact": "The SKILL.md names process_group 9.6, which is the membership. This record holds that the skill covers the whole group and not one process."
+    }
+  ],
+  "controls": [
+    {
+      "id": "router",
+      "engine": "code",
+      "state": "built",
+      "fact": "The router enforces this element's reach, gate, decision classes, one-writer rule and prerequisite lock. No other record says that for this element."
+    },
+    {
+      "id": "harness",
+      "engine": "code",
+      "state": "not-built",
+      "fact": "naive sandbox can print settings that deny direct writes. Installing them is not built."
+    },
+    {
+      "id": "os-sandbox",
+      "engine": "code",
+      "state": "not-built",
+      "fact": "An operating system sandbox policy generated from the element is designed and not built."
+    }
+  ],
+  "provenance": {
+    "drafted_by": {
+      "kind": "agent",
+      "id": "claude"
+    },
+    "decision": "EE-302",
+    "drafted_at": "2026-12-08"
+  }
+}
