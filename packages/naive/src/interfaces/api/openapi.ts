@@ -152,6 +152,25 @@ export function openapiDocument(): Obj {
     properties: { at: { type: "string", description: "Where in the view, such as fields[2] or group_by" }, field: { type: "string" }, message: { type: "string" } },
     description: "One way a saved view does not fit its record type (viewProblems in packages/naive/src/records/views.ts). A view that fails its schema gives each problem as a line instead.",
   };
+  schemas.RunEvent = {
+    type: "object",
+    required: ["cursor", "at", "journal", "event"],
+    properties: {
+      cursor: { type: "integer", minimum: 1, description: "Its 1-based place in this run's own list. Resume with it as after or Last-Event-ID." },
+      seq: { type: ["integer", "null"], description: "Its place on the venture's one timeline, or null on a line written before the counter." },
+      at: { type: "string" },
+      journal: { enum: ["provenance", "runs"] },
+      event: { enum: ["wrote", "start", "step-done", "await-person", "step-fail", "finish", "abandon"] },
+      step: { type: ["string", "null"] },
+      state: { type: ["string", "null"], description: "The run's state on the machine after this event, or null for a wrote, which moves nothing." },
+      by: { type: ["string", "null"] },
+      route: { type: ["string", "null"] },
+      activity: { type: ["string", "null"] },
+      line: { type: ["string", "null"], description: "The hash of the journal line this event was read from." },
+      why: { type: ["string", "null"] },
+    },
+    description: "One event of one workflow run (packages/naive/src/engine/run-events.ts): a line a step wrote, or one of the workflow-run kind's own events.",
+  };
   schemas.Answer = {
     type: "object",
     required: ["ok"],
@@ -194,6 +213,29 @@ export function openapiDocument(): Obj {
     "/library/people": { get: { operationId: "libraryPeople", tags: ["library"], summary: "People in public roles, across companies.", responses: { "200": answer({ type: "array", items: { type: "object" } }), ...failures } } },
     "/library/people/{person}": { parameters: [{ name: "person", in: "path", required: true, schema: { type: "string", pattern: "^[a-z0-9-]+$" } }], get: { operationId: "libraryPerson", tags: ["library"], summary: "One person and every public role they hold.", responses: { "200": answer({ type: "object" }), ...failures } } },
     "/ventures/{venture}": { parameters: [ventureParam], get: { operationId: "ventureOverview", summary: "The venture overview (system/overview).", responses: { "200": answer(), ...failures } } },
+    // The run event stream (interfaces/run-events-sse.ts), served only in a process where a harness registered it:
+    // `naive api` does. It is not a route of the route table, so it is written here.
+    "/ventures/{venture}/runs/{run}/events": {
+      parameters: [
+        ventureParam,
+        { name: "run", in: "path", required: true, description: "A run id, as the run log holds it.", schema: { type: "string" } },
+        { name: "after", in: "query", required: false, description: "Send only the events past this cursor. Last-Event-ID does the same, and after wins.", schema: { type: "integer", minimum: 0 } },
+        { name: "follow", in: "query", required: false, description: "Keep reading until the run ends. Off by default, which reads the journals once.", schema: { type: "boolean" } },
+        { name: "for", in: "query", required: false, description: "Milliseconds to follow at most, after which the stream ends with the run still open.", schema: { type: "integer", minimum: 0 } },
+      ],
+      get: {
+        operationId: "runEvents",
+        tags: ["system"],
+        summary: "A workflow run's events as Server-Sent Events",
+        description: "Every event of one run in the order the venture's one timeline holds them: each line a step wrote under its session as a wrote event, then, once the run line lands, the workflow-run kind's own events with the state each left. Each frame's id is the event's cursor, so a client that drops the connection resumes with Last-Event-ID or after, and the frame's event is the event's own name. A final naive frame carries the run's state, whether it ended and the last cursor. It writes nothing.",
+        responses: {
+          "200": { description: "The event stream. One frame per event, and a naive frame at the end.", content: { "text/event-stream": { schema: { $ref: `${COMPONENT}RunEvent` } } } },
+          "404": { description: "No such venture.", content: { "application/json": { schema: { $ref: `${COMPONENT}Answer` } } } },
+          "405": { description: "This endpoint takes GET.", content: { "application/json": { schema: { $ref: `${COMPONENT}Answer` } } } },
+          "422": { description: "The venture's journals could not be read.", content: { "application/json": { schema: { $ref: `${COMPONENT}Answer` } } } },
+        },
+      },
+    },
   };
 
   const seen = new Set<string>();

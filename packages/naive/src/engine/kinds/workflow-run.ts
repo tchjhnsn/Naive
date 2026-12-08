@@ -130,6 +130,9 @@ export const workflowRun: NodeKind<RunState, RunData, RunEvents> = {
   },
 };
 
+/** Whether a run's state is one it never leaves. Read from the table, so the three end states are named once. */
+export const runEnded = (s: RunState): boolean => workflowRun.states[s].absorbing === true;
+
 /** The workflow-run kind as the Lean generator and `kindProblems` read it. */
 export const WORKFLOW_RUN = describe(workflowRun);
 /** The kinds this module offers the Lean generator, described. */
@@ -148,13 +151,21 @@ const RUNNER: Actor = { kind: "system", id: "runner" };
 const STARTER: Actor = { kind: "agent", id: "the runner's role", session: null };
 const PERSON: Actor = { kind: "person", id: "a person", verified: true };
 type Fired = { readonly event: EventOf<RunEvents>; readonly actor: Actor };
+/** What a run line and the verdicts on its steps say the run did, which `runEvents` turns into the events it implies. */
+export interface RunSeen {
+  readonly outcome: "done" | "failed" | "skipped";
+  readonly steps: readonly StepSeen[];
+  readonly why?: string | null;
+}
+/** One of a run's events, who fired it, and the state it left. */
+export interface RunMoved extends Fired { readonly to: NodeState<RunState, RunData> }
 
 /**
  * What a run line and run-proof's verdict on its steps say happened, in step order. Pure. A run line is written only
  * once its prerequisites were met, so its start is admitted with them met. A run whose outcome is failed stopped at
  * its last result; one a person skipped (`naive due record --outcome skipped`) is abandoned with that as the reason.
  */
-export function runEvents(opts: { readonly outcome: "done" | "failed" | "skipped"; readonly steps: readonly StepSeen[]; readonly why?: string | null }): readonly Fired[] {
+export function runEvents(opts: RunSeen): readonly Fired[] {
   const out: Fired[] = [{ event: { kind: "start", payload: { prerequisites: true } }, actor: STARTER }];
   if (opts.outcome === "skipped") {
     out.push({ event: { kind: "abandon", payload: { reason: opts.why?.trim() || "a person skipped this occurrence" } }, actor: PERSON });
@@ -174,12 +185,26 @@ export function runEvents(opts: { readonly outcome: "done" | "failed" | "skipped
   return out;
 }
 
-/** A run's own state now: the events its line and verdicts imply, admitted one by one through the machine. Pure. */
-export function runStateOf(opts: { readonly outcome: "done" | "failed" | "skipped"; readonly steps: readonly StepSeen[]; readonly why?: string | null; readonly at: Instant }): NodeState<RunState, RunData> {
-  let state: NodeState<RunState, RunData> = { s: workflowRun.initial.s, data: workflowRun.initial.data, causes: [] };
+/** The state a run is in before anything has started it. Pure. */
+export const runInitial = (): NodeState<RunState, RunData> => ({ s: workflowRun.initial.s, data: workflowRun.initial.data, causes: [] });
+
+/**
+ * Each event a run's line and verdicts imply, admitted one by one through the machine, with the state it left. Pure.
+ * An event the machine refuses or holds leaves the state as it was, so its entry carries the state it did not change:
+ * that is how a `finish` on a run still waiting on a person leaves the run waiting.
+ */
+export function runTrace(opts: RunSeen & { readonly at: Instant }): readonly RunMoved[] {
+  let state = runInitial();
+  const out: RunMoved[] = [];
   for (const { event, actor } of runEvents(opts)) {
     const ctx: StepCtx = { actor, at: opts.at, depends: () => [], override: null, party: () => false, admitted: false };
     state = step(workflowRun, state, event, ctx).to;
+    out.push({ event, actor, to: state });
   }
-  return state;
+  return out;
+}
+
+/** A run's own state now: the last state its trace left. Pure. */
+export function runStateOf(opts: RunSeen & { readonly at: Instant }): NodeState<RunState, RunData> {
+  return runTrace(opts).at(-1)?.to ?? runInitial();
 }
