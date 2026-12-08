@@ -6,6 +6,12 @@ One row is one event of one kind. `by` is who may fire it. `agent` is what an ac
 
 | Kind | Event | By | Agent | Refuse rule | Why |
 |---|---|---|---|---|---|
+| bug | file | anyone | hold |  | anyone files {id} |
+| bug | start | anyone | hold |  | anyone starts working {id} |
+| bug | resolve | anyone | hold |  | anyone resolves {id} |
+| bug | reopen | anyone | hold |  | anyone reopens {id} when it comes back |
+| bug | drop | person | hold |  | only a person decides {id} will not be worked |
+| bug | mark-duplicate | anyone | hold |  | anyone marks {id} a duplicate of another bug |
 | connection | declare | anyone | hold |  | anyone may declare a connection a capability cluster needs; connecting it is a person's act |
 | connection | connect | person | refuse | grants-reach | only a person connects a tool for connection {id}: a person connects it by writing the connection with status connected (mentura it/connections/{id} write --as person), and the credential stays in the host's secret store |
 | connection | fail | system evidence | refuse | wrong-party | a connection is failing once calls to it fail, which whatever called it reports |
@@ -19,6 +25,22 @@ One row is one event of one kind. `by` is who may fire it. `agent` is what an ac
 | decision | revise | person | hold |  | only a person changes a decided answer, as its next version |
 | decision | withdraw | person | hold |  | only a person withdraws a decision |
 | decision | reopen | person | hold |  | only a person reopens a decided decision |
+| goal | propose | anyone | hold |  | anyone writes {id} |
+| goal | activate | person | hold |  | only a person adopts {id} |
+| goal | meet | person | hold |  | only a person says {id} was met |
+| goal | miss | person | hold |  | only a person says {id} was missed |
+| goal | drop | person | hold |  | only a person gives {id} up |
+| goal | reopen | person | hold |  | only a person reopens {id}, which is how a status set by mistake is corrected |
+| goal | supersede | person | hold |  | only a person supersedes {id}, naming the goal that replaces it |
+| meeting | call | anyone | hold |  | anyone calls a meeting with its goal and agenda |
+| meeting | start | anyone | hold |  | anyone opens a called meeting and the agenda is worked |
+| meeting | close | person | hold |  | only a person ends a meeting with its outcome |
+| meeting | abandon | person | hold |  | only a person ends a meeting without an outcome |
+| meeting-agenda-item | add | anyone | hold |  | the agenda is written when the meeting is called, and an item may be added while it is open |
+| meeting-agenda-item | do | anyone | hold |  | whoever works the item records what was said and decided |
+| meeting-agenda-item | skip | anyone | hold |  | the item is passed over for now |
+| meeting-agenda-item | hand-off | anyone | hold |  | the item is given to someone to recommend or finish |
+| meeting-agenda-item | revisit | anyone | hold |  | the meeting loops back to an item it passed over or handed off |
 | permission | draft | anyone | hold |  | it-agent or a person drafts a permission configuration for a role; a drafted record grants nothing, so the event itself asks for no person |
 | permission | activate | person | refuse | grants-reach | only a person activates a permission configuration ({role}): an active record is what gives the role its reach, so a person puts it in place with mentura it/permissions/{role} write --as person |
 | permission | tighten | anyone | hold |  | it-agent or a person narrows a role's reach; tightening a permission configuration is a plain write |
@@ -26,11 +48,22 @@ One row is one event of one kind. `by` is who may fire it. `agent` is what an ac
 | permission | allow | person | refuse | grants-reach | only a person allows a role more than it has: answer the security-loosening decision {decision}, and mentura merge writes the wider reach |
 | permission | deny | person | refuse | person-originates | only a person answers the security-loosening decision {decision} for {role} |
 | permission | supersede | anyone | hold |  | it-agent or a person replaces a role's permissions with a new version |
+| risk | file | anyone | hold |  | anyone files {id} |
+| risk | start | anyone | hold |  | anyone starts working {id} |
+| risk | resolve | anyone | hold |  | anyone resolves {id} |
+| risk | reopen | anyone | hold |  | anyone reopens {id} when it comes back |
 | role | propose | anyone | hold |  | a lead or a person proposes a role for one business |
 | role | adopt | anyone | hold |  | a lead or a person adopts a role for one business as temporary |
 | role | promote | person | refuse | door-elsewhere | only a person makes a role durable: a lead proposes it with naive workers promotions --propose, and a person accepts it with naive workers promote {id} --by <person> |
 | role | retire | person | refuse | person-originates | only a person retires a role ({id}): a retired role stays retired |
 | role | drop | person | refuse | person-originates | only a person drops a proposed role ({id}) |
+| support-case | file | anyone | hold |  | anyone files {id} |
+| support-case | start | anyone | hold |  | anyone starts working {id} |
+| support-case | resolve | anyone | hold |  | anyone resolves {id} |
+| support-case | reopen | anyone | hold |  | anyone reopens {id} when it comes back |
+| support-case | close | person | hold |  | only a person finally closes {id}, because a closed case is never worked again |
+| support-case | wait | anyone | hold |  | anyone puts {id} on the customer |
+| support-case | hear | anyone | hold |  | anyone records that the customer answered {id} |
 | target-part | add | anyone | hold |  | anyone may add a part nobody has accepted |
 | target-part | accept | person | refuse | door-elsewhere | only a person accepts a part of the target: an agent may not set or change accepted_by or accepted_at (part {id}). Propose it with naive target propose --part <file.json>, and a person accepts it with naive target accept {id} --by <person> |
 | target-part | amend | person | refuse | door-elsewhere | part {id} was accepted by {by}, so an agent may not change it: propose the change as a new part with naive target propose --part <file.json>, and a person accepts it |

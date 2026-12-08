@@ -61,7 +61,7 @@ import { versionScopeCommits } from "../engine/version-scopes.ts";
 // Loading the workers module registers the worker and the target part with the door (EE-300). The
 // router already imported it, so the kinds load with no new edge from this file into the kinds.
 import "../engine/agents/workers.ts";
-import { admitWrite, readerFor } from "../platform/graph/admit.ts";
+import { admitWrite, blockDoor, readerFor } from "../platform/graph/admit.ts";
 import { timeBoxSpan } from "../engine/time-box-span.ts";
 import { configOf, hold } from "../engine/gate.ts";
 // Freshness (Revalidating, V-1 to V-8): stale flags on reads, and the freshness and revalidate commands.
@@ -755,6 +755,21 @@ export const writeRecordEffect = Effect.fnUntraced(function* ({ dir, r, route, r
     if (!admission) return { ok: false, error: "the connection kind is not loaded, so a connection write is refused", gate_rule: "connection-lifecycle", ...deprecated };
     if (admission.then !== "pass") return { ok: false, error: admission.why, gate_rule: "connection-lifecycle", ...deprecated };
   }
+  // Every other record type whose schema carries a transitions block (EE-305, EE-300), through the same door. Its
+  // kind is generated from the block (scripts/record-kinds.ts), so no record type is named here: the router asks
+  // whether the record has a door at all, and the door's own table says what the write may do. A move the table has
+  // no row for is refused for a person too, and a move only a person makes is held as a draft for an agent, as a
+  // write that settles a decision is. Asked after the schema, so the status is already one of the enum's words.
+  let recordHeld = false;
+  if (blockDoor(r.record) && !remote) {
+    const read = (yield* fs.exists(ventureFile(dir, file))) ? yield* Effect.result(readJson(ventureFile(dir, file))) : null;
+    if (read?._tag === "Failure") return { ok: false, error: `${file} does not parse, so the state it claims cannot be read: fix the file before writing it`, gate_rule: "record-lifecycle", ...deprecated };
+    const stored: unknown = read ? read.success : null;
+    const admission = admitWrite(r.record, stored, rec, { actor, acting: !!actingAgent(provenance.agent?.id), id: actor_id ?? provenance.agent?.id ?? null });
+    if (!admission) return { ok: false, error: `the ${r.record} kind is not loaded, so a ${r.record} write is refused`, gate_rule: "record-lifecycle", ...deprecated };
+    if (admission.then === "refuse") return { ok: false, error: admission.why, gate_rule: "record-lifecycle", refused_by: r.record, ...deprecated };
+    recordHeld = admission.then === "hold";
+  }
   const base = r.view_of ? yield* fs.readText(ventureFile(dir, file)) : null;
   const whole = base && JSON.stringify(withCore(JSON.parse(base), rec), null, 2) + "\n";
   if (whole) {
@@ -823,6 +838,7 @@ export const writeRecordEffect = Effect.fnUntraced(function* ({ dir, r, route, r
   const commitsVersion = r.record === "version-scope" && !remote
     && versionScopeCommits((yield* fs.exists(ventureFile(dir, file))) ? (yield* readJson(ventureFile(dir, file))) as Partial<VersionScope> : null, rec as Partial<VersionScope>);
   const settles = decisionHeld
+    || recordHeld
     || (r.record === "decision" && (rec.status === "decided" || rec.approved_by != null || (isObj(rec.provenance) && rec.provenance.approved_by != null)))
     || (r.record === "goal" && !remote && goalSettles(storedGoal, rec as Goal))
     || commitsVersion;
@@ -892,7 +908,7 @@ export const writeRecordEffect = Effect.fnUntraced(function* ({ dir, r, route, r
     yield* writeItem(store, briefFile, briefText);
     briefOut = { brief: { written: briefFile, provenance: (yield* log(briefFile, provenance.activity ?? "write", { derived_from: [file] })).hash } };
   }
-  return { ok: true, result: { ...briefOut, written: held2 ? held2.written : file, draft, gate: gate?.class ?? null, provenance: entry.hash, note: draft ? (gate?.drafts ? `${r.record} is a ${gate.class} decision (${gate.level}, owner ${gate.owner}): written as a draft for a person to accept` : held ? `decision ${held.id} ${held.why}: written as a draft for a person to accept` : configured ? configured.why : commitsVersion ? "only a person commits what a version ships: written as a draft for a person to accept" : "only a person settles a decision: written as a draft for a person to accept") : "written", ...(held ? { held_by: held.id } : {}), ...(configured ? { gate_rule: configured.rule, ...(configured.owner ? { owner: configured.owner } : {}) } : {}), ...(held2?.variants ? { variant: held2.variant, variants: held2.variants, decision: held2.decision } : {}), ...attributesOut, ...(detector ? { detector } : {}), ...(checked ? { write_check: checked.check } : {}) }, ...deprecated };
+  return { ok: true, result: { ...briefOut, written: held2 ? held2.written : file, draft, gate: gate?.class ?? null, provenance: entry.hash, note: draft ? (gate?.drafts ? `${r.record} is a ${gate.class} decision (${gate.level}, owner ${gate.owner}): written as a draft for a person to accept` : held ? `decision ${held.id} ${held.why}: written as a draft for a person to accept` : configured ? configured.why : commitsVersion ? "only a person commits what a version ships: written as a draft for a person to accept" : recordHeld ? `only a person moves a ${r.record} that way: written as a draft for a person to accept` : "only a person settles a decision: written as a draft for a person to accept") : "written", ...(held ? { held_by: held.id } : {}), ...(configured ? { gate_rule: configured.rule, ...(configured.owner ? { owner: configured.owner } : {}) } : {}), ...(held2?.variants ? { variant: held2.variant, variants: held2.variants, decision: held2.decision } : {}), ...attributesOut, ...(detector ? { detector } : {}), ...(checked ? { write_check: checked.check } : {}) }, ...deprecated };
 });
 
 // A write of prose or Markdown, whole: a research program (writer person in the data model, programs/<function>.md;

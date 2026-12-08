@@ -16,14 +16,21 @@ import { REGISTERED as PERMISSION } from "./kinds/permission.ts";
 import { REGISTERED as ROLE } from "./kinds/role.ts";
 import { REGISTERED as TARGET } from "./kinds/target-part.ts";
 import { REGISTERED as WORKER } from "./kinds/worker.ts";
+import { BLOCKS } from "./kinds/blocks.ts";
+import { describeBlock } from "./kinds/record-kind.ts";
 import { authorityTable } from "../platform/graph/admit.ts";
 import type { Authority, AuthorityRow } from "../platform/graph/admit.ts";
 import type { KindId, RegisteredKind } from "../platform/graph/machine.ts";
 
 export const PAGE = "docs/reference/AUTHORITY.md";
 
-/** The kinds a venture's door admits today: the connection, the decision, the role, the permission configuration, the worker and the target part. */
-export const KINDS: readonly RegisteredKind[] = [...CONNECTION, ...DECISION, ...ROLE, ...PERMISSION, ...WORKER, ...TARGET].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+/**
+ * The kinds a venture's door admits today: the connection, the decision, the role, the permission configuration,
+ * the worker and the target part, written by hand, and every kind generated from a record schema's transitions
+ * block (EE-305), which the same door admits.
+ */
+export const KINDS: readonly RegisteredKind[] = [...CONNECTION, ...DECISION, ...ROLE, ...PERMISSION, ...WORKER, ...TARGET, ...BLOCKS.map(describeBlock)]
+  .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
 
 const byText = (by: Authority): string => (by.who === "system" ? `system ${by.id}` : by.who === "party" ? `party ${by.field}` : by.who);
 const cell = (s: string): string => s.replace(/\|/g, "\\|").replace(/\n/g, " ");
