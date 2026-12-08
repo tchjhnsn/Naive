@@ -132,7 +132,7 @@ export const standingOf = (causes: readonly Cause[]): Standing =>
 
 /** A node's own state: its status, its data and the causes its own events raised. Replay gives it. */
 export interface NodeState<S extends string, D> { readonly s: S; readonly data: D; readonly causes: readonly Cause[] }
-/** A node's effective state: its own state and what its edges bring. Propagation gives it; not built. */
+/** A node's effective state: its own state and what its edges bring. `propagate.ts` gives it. */
 export interface Effective<S extends string = string, D = unknown> {
   readonly id: NodeId;
   readonly own: NodeState<S, D>;
@@ -145,8 +145,8 @@ export interface Effective<S extends string = string, D = unknown> {
 
 /**
  * The edges of the graph. `dependent` depends on `on`, and harm flows from `on` to the dependent, whatever the kind.
- * The rules over them, and propagation itself, are `propagate.ts`, which is not built; the machine names the kinds
- * because a guard reads what its node depends on.
+ * The rules over them, and propagation itself, are `propagate.ts`; the machine names the kinds because a guard
+ * reads what its node depends on.
  */
 export type EdgeKind =
   | "contains" | "instance-of" | "feeds" | "requires" | "derives" | "cites" | "binds"
@@ -439,6 +439,13 @@ export interface RegisteredKind {
   readonly table: MachineTable;
   /** The kinds whose derived pass runs before this one. Empty for a kind with events. */
   readonly after: readonly KindId[];
+  /** The edge kinds a derived kind reads. Empty for a kind with events. */
+  readonly reads: readonly EdgeKind[];
+  /**
+   * A derived kind's own state from what it depends on, with the types erased, so the derived pass runs any of
+   * them. Null for a kind with events, whose state comes from `replay`.
+   */
+  readonly derive: ((depends: (edge: EdgeKind) => readonly Effective[], on: Instant) => NodeState<string, unknown>) | null;
   readonly stored: { readonly record: string; readonly parts: FieldPath | null; readonly names_events: boolean } | null;
 }
 
@@ -492,7 +499,16 @@ export function describe<S extends string, D, M extends Record<string, unknown>>
   const stored = kind.source === "events" && kind.stored
     ? { record: kind.stored.record, parts: kind.stored.parts ?? null, names_events: kind.stored.intents !== undefined }
     : null;
-  return { id: kind.id, source: kind.source, machine: shaOf(table), stageOf, stepRaw, stepByGuards, table, after: kind.source === "edges" ? kind.after : [], stored };
+  const derive = kind.source === "edges"
+    ? (depends: (edge: EdgeKind) => readonly Effective[], on: Instant): NodeState<string, unknown> => {
+      const out = kind.derive(depends, on);
+      return { s: out.s as string, data: out.data as unknown, causes: [] };
+    }
+    : null;
+  return {
+    id: kind.id, source: kind.source, machine: shaOf(table), stageOf, stepRaw, stepByGuards, table,
+    after: kind.source === "edges" ? kind.after : [], reads: kind.source === "edges" ? kind.reads : [], derive, stored,
+  };
 }
 
 const REGISTRY = new Map<KindId, RegisteredKind>();
