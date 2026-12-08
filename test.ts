@@ -344,6 +344,7 @@ export const steps: Step[] = [
   ["departments: examples", "node", ["packages/naive/src/checks/check-departments.ts", "packages/naive/src/records/examples/workspace"]],
   ["framework/platform boundary", "node", ["packages/naive/src/checks/check-boundary.ts"]],
   ["sdlc catalog: decision classes, roles, clauses and task references", "node", ["packages/naive/src/checks/check-sdlc-catalog.ts"]],
+  ["sdlc catalog: a business's own phase projects the method-request's open list, the same as --phase", "node", ["packages/naive/src/checks/check-sdlc-catalog-test.ts"]],
   ["the type gate fails on what it must catch", "node", ["packages/naive/src/checks/check-types-test.ts"]],
   ["recipe sandbox: the example recipe renders; clock, random, import, eval, loop, state, fs and env each fail closed; 1,000 calls of 40 signals in one child", "node", ["packages/naive/src/engine/recipes/sandbox-test.ts"]],
   ["recipe scoring: losses, Brier, the seeded bootstrap and verdict; only people and producers settle a claim; a decision forecast resolves from a person's decided decision", "node", ["packages/naive/src/engine/recipes/scoring-test.ts"]],
