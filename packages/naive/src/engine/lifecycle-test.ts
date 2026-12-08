@@ -6,9 +6,20 @@ import { spawnSync } from "node:child_process";
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { advance, lifecycle, meet, recycle } from "./lifecycle.ts";
-import { phase as changePhase } from "./freshness.ts";
+import { advance, lifecycle as lifecycleEffect, meet, recycle } from "./lifecycle.ts";
+import { changePhase } from "./freshness.ts";
 import type { DecisionRecord } from "../records/types/records.d.ts";
+import { Effect } from "effect";
+import type { NaiveError } from "../core/effect/errors.ts";
+import type { VentureServices } from "../core/effect/runtime.ts";
+import { runSync } from "../core/effect/run.ts";
+// lifecycle is an Effect; the test is its entry point and runs it.
+const lifecycle = (d: string) => runSync(lifecycleEffect(d));
+
+// advance and recycle are Effects (EE-125); this test is their entry point and reads each as ok or refused.
+const attempt = <R,>(effect: Effect.Effect<R, NaiveError, VentureServices>): { ok: true; result: R; error?: undefined } | { ok: false; result?: undefined; error: string } => {
+  try { return { ok: true, result: runSync(effect) }; } catch (e) { return { ok: false, error: e instanceof Error ? e.message : String(e) }; }
+};
 
 const repo = new URL("../../../..", import.meta.url).pathname;
 const tmp = mkdtempSync(join(tmpdir(), "lifecycle-"));
@@ -29,33 +40,33 @@ const phaseOf = () => JSON.parse(readFileSync(join(dir, "venture.json"), "utf8")
 const l = lifecycle(dir);
 expect("the venture's phase, its question and its gate come from the phase definitions", l.phase === "validation" && l.current?.gate === "Product-market fit: retention holds" && l.next.id === "beachhead", JSON.stringify(l.current));
 expect("the current phase's exit criteria come from the telos, none met yet", l.exit_criteria.map((c) => c.id).join() === "retention,time-saved" && !l.ready && l.blocking.filter((b) => !b.startsWith("proof:")).length === 2);
-expect("an agent cannot move the phase", !advance(dir, "beachhead", { by: { kind: "agent", via: "mcp" } }).ok && phaseOf() === "validation");
-let r = advance(dir, "beachhead", { by: person });
+expect("an agent cannot move the phase", !attempt(advance(dir, "beachhead", { by: { kind: "agent", via: "mcp" } })).ok && phaseOf() === "validation");
+let r = attempt(advance(dir, "beachhead", { by: person }));
 expect("the gate refuses while exit criteria are unmet, and says which", !r.ok && /retention/.test(r.error ?? "") && phaseOf() === "validation", r.error);
-expect("skipping a phase needs an override", /skips beachhead/.test(advance(dir, "scale", { by: person }).error ?? ""));
+expect("skipping a phase needs an override", /skips beachhead/.test(attempt(advance(dir, "scale", { by: person })).error ?? ""));
 expect("an agent cannot mark a criterion met", !meet(dir, "retention", { by: { kind: "agent", via: "mcp" } }).ok);
 expect("a person marks a criterion met, with evidence", meet(dir, "retention", { evidence: "evidence/cohort-oct.json", by: person }).ok && lifecycle(dir).exit_criteria[0].met?.by === "maya");
 meet(dir, "time-saved", { by: person });
 expect("with every criterion met, the gate still waits on proof of the phase's work", !lifecycle(dir).ready && INTAKES.every((fn) => lifecycle(dir).blocking.includes(`proof: ${fn}/intake: the intake has no verified run and no meeting closed with its goal reached: hold the meeting or run naive workflow run ${fn}/intake`)) && lifecycle(dir).blocking.every((b) => b.startsWith("proof: ")), lifecycle(dir).blocking);
 closeIntake(dir);
 expect("with every criterion met and the phase's work proven, the venture is ready", lifecycle(dir).ready, lifecycle(dir).blocking);
-r = advance(dir, "beachhead", { by: person });
+r = attempt(advance(dir, "beachhead", { by: person }));
 expect("the person moves the venture on, and the gate is recorded", r.ok && phaseOf() === "beachhead" && r.result !== undefined && "gate" in r.result && r.result.gate.passed === true, r.error);
 expect("the move is in provenance", readFileSync(join(dir, "provenance.jsonl"), "utf8").includes("validation -> beachhead"));
 // Going back is the gate's recycle outcome, not an advance (EE-264).
-const back = advance(dir, "validation", { reason: "retention fell", by: person });
+const back = attempt(advance(dir, "validation", { reason: "retention fell", by: person }));
 expect("an advance refuses an earlier phase and names the recycle", !back.ok && /naive phase recycle validation/.test(back.error ?? "") && phaseOf() === "beachhead", back.error);
-expect("an agent cannot recycle", !recycle(dir, "validation", { why: "retention fell", by: { kind: "agent", via: "mcp", id: "strategy-agent" } }).ok && phaseOf() === "beachhead");
-expect("a recycle needs a reason", !recycle(dir, "validation", { by: person }).ok && phaseOf() === "beachhead");
-expect("a recycle needs the deciding person's name", !recycle(dir, "validation", { why: "retention fell", by: { kind: "person", via: "cli" } }).ok && phaseOf() === "beachhead");
-expect("a recycle goes back, never on or sideways", !recycle(dir, "scale", { why: "retention fell", by: person }).ok
-  && /not earlier than beachhead/.test(recycle(dir, "scale", { why: "retention fell", by: person }).error ?? "")
-  && !recycle(dir, "beachhead", { why: "retention fell", by: person }).ok
-  && !recycle(dir, "nowhere", { why: "retention fell", by: person }).ok && phaseOf() === "beachhead");
-expect("a recycle names only gate items the phase it leaves has", !recycle(dir, "validation", { why: "retention fell", items: ["made-up"], by: person }).ok
-  && /one-segment/.test(recycle(dir, "validation", { why: "retention fell", items: ["made-up"], by: person }).error ?? "") && phaseOf() === "beachhead");
+expect("an agent cannot recycle", !attempt(recycle(dir, "validation", { why: "retention fell", by: { kind: "agent", via: "mcp", id: "strategy-agent" } })).ok && phaseOf() === "beachhead");
+expect("a recycle needs a reason", !attempt(recycle(dir, "validation", { by: person })).ok && phaseOf() === "beachhead");
+expect("a recycle needs the deciding person's name", !attempt(recycle(dir, "validation", { why: "retention fell", by: { kind: "person", via: "cli" } })).ok && phaseOf() === "beachhead");
+expect("a recycle goes back, never on or sideways", !attempt(recycle(dir, "scale", { why: "retention fell", by: person })).ok
+  && /not earlier than beachhead/.test(attempt(recycle(dir, "scale", { why: "retention fell", by: person })).error ?? "")
+  && !attempt(recycle(dir, "beachhead", { why: "retention fell", by: person })).ok
+  && !attempt(recycle(dir, "nowhere", { why: "retention fell", by: person })).ok && phaseOf() === "beachhead");
+expect("a recycle names only gate items the phase it leaves has", !attempt(recycle(dir, "validation", { why: "retention fell", items: ["made-up"], by: person })).ok
+  && /one-segment/.test(attempt(recycle(dir, "validation", { why: "retention fell", items: ["made-up"], by: person })).error ?? "") && phaseOf() === "beachhead");
 expect("nothing was recorded by a refused recycle", !existsSync(join(dir, "decisions")));
-const rc = recycle(dir, "validation", { why: "retention fell to 31 per cent", items: ["one-segment"], by: person });
+const rc = attempt(recycle(dir, "validation", { why: "retention fell to 31 per cent", items: ["one-segment"], by: person }));
 expect("a person moves the venture back, and the phase changes", rc.ok && phaseOf() === "validation", rc.error);
 const d: DecisionRecord = JSON.parse(readFileSync(join(dir, "decisions/recycle-1.decision.json"), "utf8"));
 expect("the recycle is a decided decision carrying the phases, the reason and the gate items",
@@ -63,7 +74,7 @@ expect("the recycle is a decided decision carrying the phases, the reason and th
   && d.class === "continue-or-stop" && d.provenance?.drafted_by?.kind === "framework" && JSON.stringify(d.phase_change) === JSON.stringify({ kind: "recycle", from: "beachhead", to: "validation", gate_items: ["one-segment"] })
   && (d.provenance?.reasons ?? []).some((x) => x.claim === "retention fell to 31 per cent"), JSON.stringify(d));
 expect("the recycle is in provenance", readFileSync(join(dir, "provenance.jsonl"), "utf8").includes("recycled to validation: retention fell to 31 per cent (decision recycle-1)"));
-const second = recycle(dir, "discovery", { why: "the problem was wrong", by: person });
+const second = attempt(recycle(dir, "discovery", { why: "the problem was wrong", by: person }));
 expect("each recycle keeps its own decision, and the gate items are optional", second.ok && phaseOf() === "discovery"
   && (JSON.parse(readFileSync(join(dir, "decisions/recycle-2.decision.json"), "utf8")) as DecisionRecord).phase_change?.gate_items === undefined, second.error);
 // A venture that has gone back once stood in a later phase, so its own decisions are no forgery.
@@ -86,8 +97,17 @@ expect("a decision approved in a phase the venture was never in still fails", fo
 const vPath = join(dir, "venture.json");
 const vBefore = readFileSync(vPath, "utf8");
 writeFileSync(vPath, JSON.stringify({ ...JSON.parse(vBefore), phase: "beachhead" }, null, 2) + "\n");
-const stale = changePhase(dir, "validation", { from: "discovery", by: person });
+const stale = attempt(changePhase(dir, "advance", { to: "validation", read: "discovery", gate: true }, { by: person }));
 expect("a phase change read in a phase the business has since left is refused, so it cannot move the business back", !stale.ok && /moved/.test(String(stale.error)) && phaseOf() === "beachhead", JSON.stringify(stale));
+// The model's other rule, BackMovesDecided: the write itself refuses a recycle with no decided decision for that move.
+const unrecorded = attempt(changePhase(dir, "recycle", { to: "validation", read: "beachhead", why: "no decision", decision: "made-up", by: String(person.id) }, { by: person }));
+expect("the write refuses a recycle whose decision is not a decided recycle for that move", !unrecorded.ok && /decided recycle decision/.test(String(unrecorded.error)) && phaseOf() === "beachhead", JSON.stringify(unrecorded));
+// A recycle decision file that cannot be parsed is not read as "no decided decision": it fails with ParseError.
+mkdirSync(join(dir, "decisions"), { recursive: true });
+writeFileSync(join(dir, "decisions/recycle-corrupt.decision.json"), "{ not json");
+const corrupt = runSync(Effect.flip(changePhase(dir, "recycle", { to: "validation", read: "beachhead", why: "corrupt", decision: "recycle-corrupt", by: String(person.id) }, { by: person })));
+expect("a corrupt recycle decision fails with ParseError and leaves the phase", corrupt._tag === "ParseError" && phaseOf() === "beachhead", corrupt._tag);
+rmSync(join(dir, "decisions/recycle-corrupt.decision.json"));
 writeFileSync(vPath, vBefore);
 rmSync(tmp, { recursive: true, force: true });
 console.log(failed ? `\n${failed} failing` : "\nall passing");

@@ -7,12 +7,15 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { context } from "../../engine/upgrades.ts";
 import * as mig from "../../engine/migrations/telos-to-goals.ts";
-import { lifecycle, meet } from "../../engine/lifecycle.ts";
+import { lifecycle as lifecycleEffect, meet } from "../../engine/lifecycle.ts";
+import { runSync } from "../../core/effect/run.ts";
 import { exitCriteria, scale } from "../../engine/canonical.ts";
 import { check } from "../../engine/check-frameworks.ts";
 import { telosView } from "../../../../../frameworks/telos/adapter.ts";
 import { call } from "../../router/router.ts";
 import { read } from "./answer.ts";
+// lifecycle is an Effect; the test is its entry point and runs it.
+const lifecycle = (d: string) => runSync(lifecycleEffect(d));
 
 const repo = new URL("../../../../..", import.meta.url).pathname;
 const tmp = mkdtempSync(join(tmpdir(), "canonical-"));

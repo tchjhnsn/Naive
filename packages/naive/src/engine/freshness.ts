@@ -35,13 +35,17 @@ import { createHash } from "node:crypto";
 import { appendFileSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, isAbsolute, join, relative, resolve as resolvePath } from "node:path";
-import { agentFromEnv, entries as provEntries, record as prov } from "../core/provenance.ts";
+import { agentFromEnv, entries as provEntries, record as prov, recordEffect } from "../core/provenance.ts";
 import { files as ventureFiles, glob, resolve as resolveRoute, routes } from "../records/routes/routes.ts";
 import { connect, LOCAL, sourcesOf } from "../store/connectors/index.ts";
-import { decisions as decisionMatrix, PHASES, type RankedDecision } from "./decisions.ts";
+import { decisions as decisionMatrix, type RankedDecision } from "./decisions.ts";
 import { ventureFile } from "../core/venture-paths.ts";
-import { validateFile } from "../records/validate.ts";
-import { writeRecord } from "../store/record-write.ts";
+import { validateFile, validateValue } from "../records/validate.ts";
+import { writeRecordEffect } from "../store/record-write.ts";
+import { Effect } from "effect";
+import { IoError, ParseError, Refused, SchemaInvalid, type NotFound } from "../core/effect/errors.ts";
+import { readJson, VentureFs } from "../core/effect/fs.ts";
+import { isPhaseId, transition, type PhaseEvent, type PhaseId, type PhasePayload } from "./kinds/phase.ts";
 import type { FreshnessLog, FreshnessProfiles, FreshnessProfilesProfile, ProvenanceEntry, WhereUsed } from "../records/types/records.d.ts";
 import { nowMs } from "../platform/clock.ts";
 
@@ -147,6 +151,15 @@ export function events(dir: string): FreshnessLog[] {
   const f = ventureFile(dir, LOG);
   return existsSync(f) ? readFileSync(f, "utf8").split("\n").filter((l) => l.trim()).map((l) => JSON.parse(l)) : [];
 }
+
+/** The freshness log read through VentureFs: a missing log is none, a line that is not JSON fails with ParseError. */
+export const eventsEffect = Effect.fnUntraced(function* (dir: string): Effect.fn.Return<FreshnessLog[], IoError | ParseError, "naive/VentureFs"> {
+  const f = ventureFile(dir, LOG);
+  const fs = yield* VentureFs;
+  if (!(yield* fs.exists(f))) return [];
+  const text = yield* fs.readText(f).pipe(Effect.catchTag("NotFound", () => Effect.succeed("")));
+  return yield* Effect.try({ try: () => text.split("\n").filter((l) => l.trim()).map((l): FreshnessLog => JSON.parse(l)), catch: (cause) => new ParseError({ path: f, cause }) });
+});
 
 // When the venture last changed phase. A phase changed by hand in venture.json, after the last
 // recorded change, counts from venture.json's file time, with a warning.
@@ -376,8 +389,23 @@ function parseTarget(dir: string, target: string, items: RecordFile[]): Target |
   return { error: `${value} is not a record, folder or package in this venture${resolveR(value).r ? " (no record at that route yet)" : ""}` };
 }
 
+// One log line and its provenance note, shared by the sync append (revalidate, verify) and appendEffect (a phase change).
+const logLine = (event: Event, by: Agent) => ({ at: event.at, event: event.event, ...(event.target ? { target: event.target } : {}), ...(event.from ? { from: event.from, to: event.to } : {}), ...(event.reason ? { reason: event.reason } : {}), ...(event.pivot ? { pivot: true } : {}), by });
+const logNote = (event: Event) => `${event.event} ${event.target ? `${event.target.kind}:${event.target.value}` : `${event.from} -> ${event.to}`}${event.reason ? `: ${event.reason}` : ""}`;
+
+/** Appends one line to the freshness log through VentureFs, checked against its schema first, then its provenance line. */
+const appendEffect = Effect.fnUntraced(function* (dir: string, event: Event, by: Agent): Effect.fn.Return<{ line: ReturnType<typeof logLine>; provenance: string }, SchemaInvalid | IoError | NotFound | ParseError, "naive/VentureFs"> {
+  const line = logLine(event, by);
+  const v = validateValue("freshness-log.schema.json", line);
+  if (v.status !== 0) return yield* new SchemaInvalid({ schema: "freshness-log.schema.json", errors: (v.stdout || v.stderr).trim().split("\n").filter(Boolean) });
+  const fs = yield* VentureFs;
+  yield* fs.append(ventureFile(dir, LOG), JSON.stringify(line) + "\n");
+  const entry = yield* recordEffect(dir, { entity: LOG, route: "knowledge/freshness-log", activity: "write", agent: by, note: logNote(event) });
+  return { line, provenance: entry.hash };
+});
+
 function append(dir: string, event: Event, by: Agent) {
-  const line = { at: event.at, event: event.event, ...(event.target ? { target: event.target } : {}), ...(event.from ? { from: event.from, to: event.to } : {}), ...(event.reason ? { reason: event.reason } : {}), ...(event.pivot ? { pivot: true } : {}), by };
+  const line = logLine(event, by);
   const scratch = mkdtempSync(join(tmpdir(), "freshness-"));
   writeFileSync(join(scratch, "line.json"), JSON.stringify(line));
   const v = validateFile("freshness-log.schema.json", join(scratch, "line.json"));
@@ -385,8 +413,7 @@ function append(dir: string, event: Event, by: Agent) {
   if (v.status !== 0) throw new Error(`does not match packages/naive/src/records/freshness-log.schema.json:\n${(v.stdout + v.stderr).trim()}`);
   mkdirSync(dirname(ventureFile(dir, LOG)), { recursive: true });
   appendFileSync(ventureFile(dir, LOG), JSON.stringify(line) + "\n");
-  const what = event.target ? `${event.target.kind}:${event.target.value}` : `${event.from} -> ${event.to}`;
-  const entry = prov(dir, { entity: LOG, route: "knowledge/freshness-log", activity: "write", agent: by, note: `${event.event} ${what}${event.reason ? `: ${event.reason}` : ""}` });
+  const entry = prov(dir, { entity: LOG, route: "knowledge/freshness-log", activity: "write", agent: by, note: logNote(event) });
   return { line, provenance: entry.hash };
 }
 
@@ -430,35 +457,52 @@ export function verify(dir: string, target: string, { reason, by, now }: { reaso
   return { ok: true, result: { verified: `${tt.kind}:${tt.value}`, at: stamp, records: covered.map((i) => i.path), provenance: w.provenance, note: `${covered.length === 1 ? covered[0].path : count(covered.length, "record")} checked and still right; fresh again from ${stamp}` } };
 }
 
+/** What a phase change returns: the move, when, the records it made stale and the provenance of its log line. */
+export interface PhaseChanged { venture: string; from: PhaseId; to: PhaseId; at: string; stale: string[]; provenance: string; note: string }
+
 /**
- * Moves the venture to another phase and records when, so per-phase records go stale (V-2). `from` is the phase
- * the caller read; a business that has moved since is refused, so a decision made on a stale read never lands.
+ * A decision id is kept for a recycle only when that decision is decided and records exactly this move, so the phase
+ * kind's `decided` guard reads a fact and not a claim (BackMovesDecided in docs/design/models/phase/Phase.tla).
  */
-export function phase(dir: string, to: string, { reason, by, now, from: read }: { reason?: string; by?: Agent; now?: string | number; from?: string } = {}) {
-  if (!PHASES.includes(to)) return { ok: false, error: `${to} is not a phase (${PHASES.join(", ")})` };
-  const file = join(dir, "venture.json");
-  const v = load(file);
-  // The caller decided from the phase it read. If the business moved since, that decision no longer holds:
-  // a second person's advance read two phases back would otherwise move the business back with no recycle.
-  if (read !== undefined && v.phase !== read) return { ok: false, error: `${v.id} moved from ${read} to ${v.phase} after this change was decided; run it again from ${v.phase}` };
-  if (v.phase === to) return { ok: false, error: `${v.id} is already in ${to}` };
+const decidedRecycle = Effect.fnUntraced(function* (dir: string, id: string | undefined, from: PhaseId, to: string): Effect.fn.Return<string | undefined, IoError | ParseError, "naive/VentureFs"> {
+  if (!id) return undefined;
+  // A decision that is not there is no decided recycle; a file that cannot be read or parsed fails with its own error.
+  const d = yield* readJson(ventureFile(dir, `decisions/${id}.decision.json`)).pipe(Effect.catchTag("NotFound", () => Effect.succeed(null)));
+  const r = d !== null && typeof d === "object" ? d as { status?: unknown; phase_change?: { kind?: unknown; from?: unknown; to?: unknown } } : null;
+  return r?.status === "decided" && r.phase_change?.kind === "recycle" && r.phase_change.from === from && r.phase_change.to === to ? id : undefined;
+});
+
+/**
+ * Moves the venture to another phase and records when, so per-phase records go stale (V-2). This is the write the phase
+ * kind (packages/naive/src/engine/kinds/phase.ts) judges: it reads the phase venture.json holds now and asks the kind's
+ * table with the event and what the caller decided on, so a change decided on a phase the business has since left is
+ * refused (`fresh`), and a recycle lands only with its decided decision. A refusal fails with Refused, a record that
+ * would not match its schema with SchemaInvalid, and nothing is written.
+ */
+export const changePhase = Effect.fn("changePhase")(function* (dir: string, event: PhaseEvent, payload: PhasePayload, { reason, by, now }: { reason?: string; by?: Agent; now?: string | number } = {}):
+  Effect.fn.Return<PhaseChanged, Refused | SchemaInvalid | IoError | NotFound | ParseError, "naive/VentureFs"> {
+  const v = (yield* readJson(join(dir, "venture.json"))) as { id: string; phase: unknown; core?: unknown };
+  if (!isPhaseId(v.phase)) return yield* new Refused({ rule: "phase", message: `${v.id} names no phase the lifecycle knows (${String(v.phase)})` });
   const from = v.phase;
+  const agent = by ?? agentFromEnv("person", "router");
+  const asked: PhasePayload = event === "recycle" ? { ...payload, decision: yield* decidedRecycle(dir, payload.decision, from, payload.to) } : payload;
+  const t = transition(from, event, agent.kind === "agent" ? "agent" : "person", asked);
+  if (t.refused) return yield* new Refused({ rule: `phase-${t.refused.guard ?? t.refused.rule}`, message: t.refused.why });
+  const to = t.to;
   // Leaving Discovery needs the core product, as packages/naive/src/engine/init-venture.ts scaffolds it for a later phase.
   const next = { ...v, phase: to, ...(to !== "discovery" && !v.core ? { core: { promise: "", promised_to: "", must_not: "", competence: "" } } : {}) };
-  const scratch = mkdtempSync(join(tmpdir(), "freshness-"));
-  writeFileSync(join(scratch, "venture.json"), JSON.stringify(next));
-  const ok = validateFile("venture.schema.json", join(scratch, "venture.json"));
-  rmSync(scratch, { recursive: true, force: true });
-  if (ok.status !== 0) return { ok: false, error: `venture.json would not match its schema:\n${(ok.stdout + ok.stderr).trim()}` };
-  const agent = by ?? agentFromEnv("person", "router");
+  const ok = validateValue("venture.schema.json", next);
+  if (ok.status !== 0) return yield* new SchemaInvalid({ schema: "venture.schema.json", errors: (ok.stdout || ok.stderr).trim().split("\n").filter(Boolean) });
   // The log goes first: it can refuse, and a refused move must leave the phase where it was.
-  const stamp = iso(Math.max(nowOf(now), ...events(dir).map((e) => Date.parse(e.at) + 1)));
-  const w = append(dir, { at: stamp, event: "phase", from, to, reason }, agent);
-  writeRecord(dir, "venture.json", next, { agent, note: `phase ${from} -> ${to}${reason ? `: ${reason}` : ""}` });
-  const P = profiles(dir);
-  const due = recordFiles(dir).filter((i) => P.profiles[profileFor(P, i.record, i.route)].per_phase).map((i) => i.path);
-  return { ok: true, result: { venture: v.id, from, to, at: stamp, stale: due, provenance: w.provenance, note: `${count(due.length, "record")} with a per-phase profile ${due.length === 1 ? "is" : "are"} stale until checked or redone in ${to}${next.core && !v.core ? "; fill in the core product in venture.json" : ""}` } };
-}
+  const stamp = iso(Math.max(nowOf(now), ...(yield* eventsEffect(dir)).map((e) => Date.parse(e.at) + 1)));
+  const w = yield* appendEffect(dir, { at: stamp, event: "phase", from, to, reason }, agent);
+  yield* writeRecordEffect(dir, "venture.json", next, { agent, note: `phase ${from} -> ${to}${reason ? `: ${reason}` : ""}` });
+  const due = yield* Effect.try({
+    try: () => { const P = profiles(dir); return recordFiles(dir).filter((i) => P.profiles[profileFor(P, i.record, i.route)].per_phase).map((i) => i.path); },
+    catch: (cause) => new IoError({ path: dir, op: "read the freshness profiles of", cause }),
+  });
+  return { venture: v.id, from, to, at: stamp, stale: due, provenance: w.provenance, note: `${count(due.length, "record")} with a per-phase profile ${due.length === 1 ? "is" : "are"} stale until checked or redone in ${to}${next.core && !v.core ? "; fill in the core product in venture.json" : ""}` };
+});
 
 /**
  * Freezes the venture into a static shell at out (V-3, with C-11): every record that is not a live

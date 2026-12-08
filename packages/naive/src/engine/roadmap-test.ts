@@ -10,7 +10,20 @@ import { join } from "node:path";
 import { check, ordered, roadmapOf, roadmaps } from "./check-roadmap.ts";
 import { install } from "./roadmaps.ts";
 import { ventureFile } from "../core/venture-paths.ts";
-import { advance, lifecycle, meet, playbookOf, playbooks } from "./lifecycle.ts";
+import { advance, lifecycle as lifecycleEffect, meet, playbookOf as playbookOfEffect, playbooks as playbooksEffect } from "./lifecycle.ts";
+import { Effect } from "effect";
+import type { NaiveError } from "../core/effect/errors.ts";
+import type { VentureServices } from "../core/effect/runtime.ts";
+import { runSync } from "../core/effect/run.ts";
+// lifecycle is an Effect; the test is its entry point and runs it.
+const lifecycle = (d: string) => runSync(lifecycleEffect(d));
+const playbookOf = (id: string) => runSync(playbookOfEffect(id));
+const playbooks = () => runSync(playbooksEffect());
+
+// advance and recycle are Effects (EE-125); this test is their entry point and reads each as ok or refused.
+const attempt = <R,>(effect: Effect.Effect<R, NaiveError, VentureServices>): { ok: true; result: R; error?: undefined } | { ok: false; result?: undefined; error: string } => {
+  try { return { ok: true, result: runSync(effect) }; } catch (e) { return { ok: false, error: e instanceof Error ? e.message : String(e) }; }
+};
 
 const repo = new URL("../../../..", import.meta.url).pathname;
 const tmp = mkdtempSync(join(tmpdir(), "roadmap-"));
@@ -70,7 +83,7 @@ meet(dir, "retention", { evidence: "evidence/cohort-oct.json", by: person });
 meet(dir, "time-saved", { by: person });
 l = lifecycle(dir);
 expect("under revenue-first, Validation clears on people paid, and retention alone does not clear it", l.current?.gate === "People paid" && !l.ready && l.blocking.some((b) => /people paid/i.test(b)), JSON.stringify(l.blocking));
-expect("the gate refuses the move", !advance(dir, "beachhead", { by: person }).ok);
+expect("the gate refuses the move", !attempt(advance(dir, "beachhead", { by: person })).ok);
 writeFileSync(vf, JSON.stringify({ ...v, lifecycle_playbook: "product-first" }, null, 2));
 closeIntake(dir);
 l = lifecycle(dir);

@@ -17,7 +17,8 @@ import { resolve } from "node:path";
 import { agentFromEnv } from "../../core/provenance.ts";
 import { authorFromProcess } from "../../terms/authorship.ts";
 import { ventureDir } from "../../router/router.ts";
-import { freeze, freshness, phase, revalidate, verify } from "../../engine/freshness.ts";
+import { freeze, freshness, revalidate, verify } from "../../engine/freshness.ts";
+import { runPromise } from "../../core/effect/run.ts";
 
 export const COMMANDS = ["revalidate", "verify", "phase", "freshness"];
 
@@ -50,7 +51,9 @@ export async function main(cmd: string, argv: string[], workspace?: string): Pro
     const author = authorFromProcess({ via: "cli", by: opt("by") });
     if (author.kind !== "person") { console.error("a phase change is a person's decision; set MENTURA_ACTOR=person. An agent can suggest it, never make it"); return 1; }
     // Through the lifecycle gate (packages/naive/src/engine/lifecycle.ts), as naive phase does: exit criteria first.
-    r = (await import("../../engine/lifecycle.ts")).advance(dir, target, { reason: opt("reason"), override: opt("override"), by: author, now });
+    // The CLI is the entry point that runs the advance Effect; a refusal is its sentence and exit code 1.
+    r = await runPromise((await import("../../engine/lifecycle.ts")).advance(dir, target, { reason: opt("reason"), override: opt("override"), by: author, now }))
+      .then((result): Reply => ({ ok: true, result }), (e: unknown): Reply => ({ ok: false, error: e instanceof Error ? e.message : String(e) }));
   } else if (cmd === "freshness") {
     const out = opt("freeze");
     if (out) r = await freeze(dir, resolve(out), { now });
