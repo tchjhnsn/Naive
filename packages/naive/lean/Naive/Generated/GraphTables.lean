@@ -2005,6 +2005,36 @@ def quote : Table := {
     { src := "draft", event := "void-draft", to := some "void", guards := [] }
   ]
 }
+/-- The reasoning-loop kind's table, as describe in machine.ts gives it. -/
+def reasoning_loop : Table := {
+  states := [
+    { name := "asking", stage := .«open», absorbing := false },
+    { name := "calling", stage := .«open», absorbing := false },
+    { name := "feeding", stage := .«open», absorbing := false },
+    { name := "done", stage := .done, absorbing := true },
+    { name := "out-of-budget", stage := .gone, absorbing := true },
+    { name := "stopped", stage := .gone, absorbing := true }
+  ],
+  events := [
+    { kind := "call-tool", cls := .reaction, fire := .system "runner", agent := .refuse, overridable := false },
+    { kind := "router-answers", cls := .reaction, fire := .system "runner", agent := .refuse, overridable := false },
+    { kind := "feed", cls := .reaction, fire := .system "runner", agent := .refuse, overridable := false },
+    { kind := "answer", cls := .reaction, fire := .system "runner", agent := .refuse, overridable := false },
+    { kind := "budget-out", cls := .reaction, fire := .system "runner", agent := .refuse, overridable := false },
+    { kind := "stop", cls := .act, fire := .person, agent := .refuse, overridable := false }
+  ],
+  moves := [
+    { src := "asking", event := "call-tool", to := some "calling", guards := ["within-budget"] },
+    { src := "calling", event := "router-answers", to := some "feeding", guards := ["says-what-happened"] },
+    { src := "feeding", event := "feed", to := some "asking", guards := ["carries-the-answer"] },
+    { src := "asking", event := "answer", to := some "done", guards := ["within-budget", "nothing-pending", "output-valid"] },
+    { src := "asking", event := "answer", to := none, guards := ["within-budget"] },
+    { src := "asking", event := "budget-out", to := some "out-of-budget", guards := ["budget-spent", "nothing-pending"] },
+    { src := "asking", event := "stop", to := some "stopped", guards := ["names-who"] },
+    { src := "calling", event := "stop", to := some "stopped", guards := ["names-who"] },
+    { src := "feeding", event := "stop", to := some "stopped", guards := ["names-who"] }
+  ]
+}
 /-- The recall kind's table, as describe in machine.ts gives it. -/
 def «recall» : Table := {
   states := [

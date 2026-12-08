@@ -45,6 +45,7 @@ import { VentureFs, readJson } from "../core/effect/fs.ts";
 import { recordProvenance } from "../core/effect/provenance.ts";
 import { runIn, runPromise } from "../core/effect/run.ts";
 import { isNaiveError, ParseError, type NaiveError } from "../core/effect/errors.ts";
+import { useRouter } from "../core/effect/router-port.ts";
 import type { VentureServices } from "../core/effect/runtime.ts";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { basename, dirname, join, relative } from "node:path";
@@ -334,6 +335,12 @@ export const callEffect = Effect.fnUntraced(function* (args: CallArgs): Effect.f
   if ("answer" in ran) return ran.answer;
   return yield* (isNaiveError(ran.error) ? Effect.fail(ran.error) : Effect.die(ran.error));
 });
+
+// The router registers itself with the port in core (packages/naive/src/core/effect/router-port.ts), so a program in
+// the engine, which may not import the router because the two would be a cycle, still calls every tool through it:
+// Naive's own reasoning loop (packages/naive/src/engine/agents/loop.ts) is the one that does. A process that never
+// loads this module has no router, and that program says so and writes nothing.
+useRouter(callEffect);
 
 // Caching hook (F-2): one top-level call is one action; the calls it makes join it and share its memo.
 // Context hook: every call is timed and measured for agent vitals (packages/naive/src/core/instrumentation.ts).

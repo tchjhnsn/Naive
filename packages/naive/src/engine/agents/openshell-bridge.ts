@@ -47,7 +47,7 @@ import type { NaiveError } from "../../core/effect/errors.ts";
 import { readJson, VentureFs } from "../../core/effect/fs.ts";
 import { entriesEffect } from "../../core/provenance.ts";
 import type { Entry } from "../../core/provenance.ts";
-import { type AgentHook, type CommandResult, HostedRefusal, hostHook, isHosted, missingHook } from "../../core/runtime.ts";
+import { type AgentSandboxHook, type CommandResult, HostedRefusal, hostHook, isHosted, missingHook, sandboxHook } from "../../core/runtime.ts";
 import { ventureFile } from "../../core/venture-paths.ts";
 import { nowIso } from "../../platform/clock.ts";
 import { decisionFile, propose } from "../decisions.ts";
@@ -354,7 +354,7 @@ async function verdictFor(rule: PendingRule, boundary: string | null, injected: 
  * create writes the policy, then `sandbox create`, `policy apply` and `provider attach`.
  * The credential argument is the provider's name (`worker-token`), never the token.
  */
-export function openShellAgent(run: CommandRunner): AgentHook {
+export function openShellAgent(run: CommandRunner): AgentSandboxHook {
   return {
     async create(spec) {
       const dir = mkdtempSync(join(tmpdir(), "naive-sandbox-"));
@@ -405,7 +405,7 @@ function providerNames(providers: readonly Provider[]): { name: string; credenti
   return providers.map((provider) => ({ name: provider.name, credential: provider.credential }));
 }
 
-async function callHook(hook: AgentHook, action: SandboxAction, spec: Parameters<AgentHook["create"]>[0] | null, sandboxId: string | null): Promise<{ sandbox_id: string | null; error: string | null }> {
+async function callHook(hook: AgentSandboxHook, action: SandboxAction, spec: Parameters<AgentSandboxHook["create"]>[0] | null, sandboxId: string | null): Promise<{ sandbox_id: string | null; error: string | null }> {
   try {
     if (action === "create") {
       if (!spec) return { sandbox_id: null, error: "create had no policy" };
@@ -468,9 +468,10 @@ export const profileConnections = Effect.fnUntraced(function* (dir: string): Eff
  * Hosted, with no agent hook, this fails with the missingHook refusal.
  */
 export const syncSandboxes = Effect.fn("syncSandboxes")(function* (dir: string, opts: SyncOptions): Effect.fn.Return<SyncReport, NaiveError | HostedRefusal, "naive/VentureFs"> {
-  const found = isHosted() ? hostHook("agent") : openShellAgent(opts.run ?? spawnOpenShell);
+  // The sandbox half of the agent hook: a host that registered the reasoning loop alone creates no sandbox.
+  const found = isHosted() ? sandboxHook(hostHook("agent")) : openShellAgent(opts.run ?? spawnOpenShell);
   if (!found) return yield* Effect.fail(missingHook("syncing a worker sandbox", "agent", "it creates, stops and deletes a worker sandbox"));
-  const hook: AgentHook = found;
+  const hook: AgentSandboxHook = found;
   const fs = yield* VentureFs;
   const venturePath = ventureFile(dir, "venture.json");
   if (!(yield* fs.exists(venturePath))) return yield* new NotFound({ what: "venture.json", path: "venture.json" });
@@ -522,7 +523,7 @@ export const syncSandboxes = Effect.fn("syncSandboxes")(function* (dir: string, 
       errors.push({ worker: transition.worker, error: `${transition.worker} would stop a sandbox, and it has none` });
       continue;
     }
-    let spec: Parameters<AgentHook["create"]>[0] | null = null;
+    let spec: Parameters<AgentSandboxHook["create"]>[0] | null = null;
     let generation = view.generation;
     if (action === "create") {
       generation = view.generation + 1;

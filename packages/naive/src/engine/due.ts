@@ -64,7 +64,7 @@ export const LIVE = new Set(["write", "accept", "merge", "rollback"]);
 export type Cadence = "daily" | "weekly" | "monthly" | "quarterly";
 export type WorkflowTrigger = { kind: "intake" | "schedule" | "event" | "request"; cadence?: Cadence; route?: string; during?: "campaign" | "sprint" };
 /** The part of a function workflow this reads. `steps` comes along from the file for the skipped ledger. */
-export type DueWorkflow = { id: string; function: string; title: string; trigger: WorkflowTrigger; steps?: FunctionWorkflow["steps"]; subject?: FunctionWorkflow["subject"] };
+export type DueWorkflow = { id: string; function: string; title: string; trigger: WorkflowTrigger; steps?: FunctionWorkflow["steps"]; subject?: FunctionWorkflow["subject"]; reads?: FunctionWorkflow["reads"] };
 /**
  * One line of the run log. `steps` is the step ids the run finished, when it reported them (the older form, which
  * proves nothing). `run`, `started`, `results` and `observed` are the run's package (EE-227,

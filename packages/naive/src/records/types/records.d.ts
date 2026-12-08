@@ -7871,6 +7871,15 @@ export type NaiveConfig = {
       };
     };
   };
+  /** Where Naive's own reasoning loop asks a model (packages/naive/src/core/effect/model.ts, the design's section "A reasoning loop of our own"): an OpenAI-compatible chat completions endpoint, which covers Ollama and most gateways. The key is named and never written: key_env is the environment variable that holds it, as the cascade names its models, so no config, record, log or error carries a key. The environment sets the same three (NAIVE_MODEL_BASE_URL, NAIVE_MODEL, NAIVE_MODEL_KEY_ENV) and the config wins. With no model named here and none in the environment the loop does not run, and a laptop run keeps NAIVE_AGENT_CMD. */
+  model?: {
+    /** The endpoint's base URL, without /chat/completions: http://localhost:11434/v1 for Ollama. */
+    base_url: string;
+    /** The model to ask for, as the endpoint names it. */
+    model: string;
+    /** The environment variable that holds the key, never the key itself. Default NAIVE_MODEL_KEY. A variable that is not set means no Authorization header, which is how a local Ollama is reached. */
+    key_env?: string;
+  };
   /** Opt-in for System 1 judgments (EE-252, packages/naive/src/engine/caching.ts): send lets a judgment's state leave the machine for the judge (NAIVE_JUDGE_CMD on a laptop, the host's judge hook when hosted), and requires set_by naming the person who turned it on. Without it every judge site keeps its offline rule and says so. A cached answer is reused either way, since reusing one sends nothing. beta.jev still lets feedback routing alone send. */
   judge?: {
     send?: boolean;

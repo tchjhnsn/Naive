@@ -15,7 +15,11 @@
 //   git       a git working copy: (args, opts) => { status, stdout, stderr }, answered at once (the same shape as spawnSync)
 //   sql       the host's SQL client for durable work on durable.engine postgres: () => an effect/sql SqlClient, or a promise of
 //             it. The host owns the pool and its driver (@effect/sql-pg), so Naive depends on no database driver (EE-161).
-//   agent     creates, stops and deletes one worker's sandbox: { create(spec), stop(sandboxId), delete(sandboxId) },
+//   agent     what runs an agent here. Either shape, or one object that is both:
+//             { loop: true, budget? } says Naive's own reasoning loop runs a workflow's generate steps
+//             (packages/naive/src/engine/agents/loop.ts), which is how a hosted or headless run with no
+//             NAIVE_AGENT_CMD runs one; and
+//             creates, stops and deletes one worker's sandbox: { create(spec), stop(sandboxId), delete(sandboxId) },
 //             each a result or a promise of one. No environment variable. A laptop with no hook keeps NAIVE_AGENT_CMD.
 //             OpenShell is one implementation of this hook, registered by a host or used by the bridge on a laptop.
 //             spec carries the worker id, the policy and boundary, and provider names, and never a secret value.
@@ -49,12 +53,28 @@ export type AgentSandboxSpec = {
 };
 export type AgentCreateResult = { readonly sandbox_id: string };
 export type AgentDone = { readonly ok: true };
-/** The `agent` host hook. Each method returns a result or a promise of one. */
-export type AgentHook = {
+/** One shape of the `agent` hook: a worker's sandbox. Each method returns a result or a promise of one. */
+export type AgentSandboxHook = {
   create(spec: AgentSandboxSpec): AgentCreateResult | Promise<AgentCreateResult>;
   stop(sandboxId: string): AgentDone | Promise<AgentDone>;
   delete(sandboxId: string): AgentDone | Promise<AgentDone>;
 };
+/**
+ * The other shape: a host saying that Naive's own reasoning loop runs the agent's steps
+ * (packages/naive/src/engine/agents/loop.ts). It carries no method, because the loop is an Effect in this process
+ * that the runner runs itself, in the venture's own services and span; the hook is how a host says a run with no
+ * NAIVE_AGENT_CMD uses the loop, and `budget` caps the model calls one step may make.
+ */
+export type AgentLoopHook = { readonly loop: true; readonly budget?: number };
+/** The `agent` host hook: a worker's sandbox, the reasoning loop, or one object that is both. */
+export type AgentHook = AgentSandboxHook | AgentLoopHook | (AgentSandboxHook & AgentLoopHook);
+
+/** The sandbox half of a registered agent hook, or undefined when the host registered the loop alone. */
+export const sandboxHook = (hook: AgentHook | undefined): AgentSandboxHook | undefined =>
+  (hook !== undefined && typeof Reflect.get(hook, "create") === "function" ? hook as AgentSandboxHook : undefined);
+/** Whether the registered agent hook says the reasoning loop runs the agent's steps. */
+export const loopHook = (hook: AgentHook | undefined): AgentLoopHook | undefined =>
+  (hook !== undefined && Reflect.get(hook, "loop") === true ? hook as AgentLoopHook : undefined);
 
 /**
  * The `signer` hook (docs/design/SIGNED_IDENTITY_2026-12-08.md): signs one act with one of the keys named, which the
@@ -72,16 +92,17 @@ const registered: { [K in HookName]: Hooks[K] | undefined } = { judge: undefined
 
 function isAgentHook(fn: unknown): fn is AgentHook {
   if (typeof fn !== "object" || fn === null) return false;
-  return typeof Reflect.get(fn, "create") === "function"
+  const sandbox = typeof Reflect.get(fn, "create") === "function"
     && typeof Reflect.get(fn, "stop") === "function"
     && typeof Reflect.get(fn, "delete") === "function";
+  return sandbox || Reflect.get(fn, "loop") === true;
 }
 
 /** Registers a host hook. A hosted host calls this at start, the way it registers connectors. */
 export function registerHook<K extends HookName>(name: K, fn: Hooks[K]): void {
   if (!(name in HOOKS)) throw new Error(`no host hook ${name}: the hooks are ${Object.keys(HOOKS).join(", ")}`);
   if (name === "agent") {
-    if (!isAgentHook(fn)) throw new Error("the agent hook is { create, stop, delete }");
+    if (!isAgentHook(fn)) throw new Error("the agent hook is { create, stop, delete }, { loop: true }, or one object that is both");
     registered.agent = fn;
     return;
   }
