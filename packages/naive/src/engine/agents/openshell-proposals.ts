@@ -15,6 +15,10 @@
 // Where a connection's endpoints name the host, the class is that connection's action instead.
 // The connection record stores endpoints (EE-304). This function reads them.
 //
+// A pending rule is a REST rule (an action and a path) or an MCP rule (protocol mcp, an MCP method and, for
+// tools/call, a tool name). An MCP rule's tool is read as words too, so a tool named send_email is a
+// public-commitment, and its candidate policy for the prover is an mcp endpoint allowing that method and tool.
+//
 // An approved rule widens network reach only. Nothing here changes worker.writes.
 
 import { createHash } from "node:crypto";
@@ -28,6 +32,8 @@ export type ProposalTarget = {
   readonly host: string;
   readonly action: string;
   readonly path?: string;
+  /** The MCP tool a tools/call rule names. */
+  readonly tool?: string;
 };
 
 export type ConnectionAction = {
@@ -44,8 +50,13 @@ export type ConnectionForClass = {
 export type PendingRule = {
   readonly hash: string;
   readonly host: string;
+  /** rest for an HTTP rule, mcp for an MCP rule (OpenShell's `protocol: mcp`). */
+  readonly protocol: "rest" | "mcp";
+  /** The HTTP method of a rest rule, or the MCP method of an mcp rule, such as tools/call. */
   readonly action: string;
   readonly path: string;
+  /** The tool an mcp tools/call rule names, else empty. */
+  readonly tool: string;
   readonly rule: string;
   readonly yaml: string | null;
 };
@@ -87,7 +98,7 @@ function hostKey(host: string): string {
 function classFromConnection(target: ProposalTarget, connections: readonly ConnectionForClass[]): string | null {
   const host = hostKey(target.host);
   if (!host) return null;
-  const wanted = new Set(tokens(target.action));
+  const wanted = new Set(tokens(`${target.action} ${target.tool ?? ""}`));
   for (const connection of connections) {
     const named = (connection.endpoints ?? []).some((endpoint) => hostKey(endpoint.host) === host);
     if (!named) continue;
@@ -109,7 +120,7 @@ function classFromConnection(target: ProposalTarget, connections: readonly Conne
  * as words. A request those words do not name is reach.
  */
 export function proposalClass(target: ProposalTarget, connections: readonly ConnectionForClass[] = []): string {
-  return classFromConnection(target, connections) ?? classFromText(`${target.host} ${target.action} ${target.path ?? ""}`) ?? REACH_CLASS;
+  return classFromConnection(target, connections) ?? classFromText(`${target.host} ${target.action} ${target.path ?? ""} ${target.tool ?? ""}`) ?? REACH_CLASS;
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -137,14 +148,18 @@ function oneRule(value: unknown, index: number): PendingRule | string {
   if (!isRecord(value)) return `pending rule ${index} is not an object`;
   const host = text(value.host);
   if (!host) return `pending rule ${index} names no host`;
-  const action = text(value.action) || "get";
+  const protocol = text(value.protocol).toLowerCase() === "mcp" ? "mcp" : "rest";
+  const action = text(value.action) || text(value.method) || (protocol === "mcp" ? "tools/call" : "get");
   const path = text(value.path);
-  const rule = text(value.rule) || `${action} ${host}${path}`;
+  const params = isRecord(value.params) ? value.params : {};
+  const tool = protocol === "mcp" ? text(value.tool) || text(params.name) : "";
+  const rule = text(value.rule) || (protocol === "mcp" ? `mcp ${action}${tool ? ` ${tool}` : ""} ${host}${path}` : `${action} ${host}${path}`);
   const yaml = text(value.yaml) || null;
   const given = text(value.hash) || text(value.id);
-  const hash = given ? slug(given).slice(0, 64) : hashOf({ host, action, path, rule });
+  // A rest rule hashes as it always did, so a rule filed before MCP rules keeps its decision id.
+  const hash = given ? slug(given).slice(0, 64) : hashOf(protocol === "mcp" ? { host, protocol, action, path, tool, rule } : { host, action, path, rule });
   if (!hash) return `pending rule ${index} has no hash`;
-  return { hash, host, action, path, rule, yaml };
+  return { hash, host, protocol, action, path, tool, rule, yaml };
 }
 
 /** The pending rules a `openshell rule get --status pending` printed, or why it could not be read. */
@@ -167,7 +182,7 @@ const RULE_MARK = "Rule: ";
 
 /** The note a filed decision carries: the prover verdict on the first line, then the rule. */
 export function proposalNote(evidence: string, rule: PendingRule): string {
-  const body = { hash: rule.hash, host: rule.host, action: rule.action, path: rule.path, rule: rule.rule };
+  const body = { hash: rule.hash, host: rule.host, ...(rule.protocol === "mcp" ? { protocol: rule.protocol, tool: rule.tool } : {}), action: rule.action, path: rule.path, rule: rule.rule };
   return `Evidence: ${evidence}\n${RULE_MARK}${JSON.stringify(body)}`;
 }
 
@@ -232,6 +247,21 @@ export function automaticApprovalOn(stdout: string): boolean {
 /** A candidate policy for the prover when the rule did not bring its own YAML. */
 export function candidateYaml(rule: PendingRule): string {
   if (rule.yaml) return rule.yaml.endsWith("\n") ? rule.yaml : `${rule.yaml}\n`;
+  if (rule.protocol === "mcp") return [
+    "version: 1",
+    "network_policies:",
+    "  proposed:",
+    "    endpoints:",
+    `      - host: ${JSON.stringify(rule.host)}`,
+    ...(rule.path ? [`        path: ${JSON.stringify(rule.path)}`] : []),
+    "        protocol: mcp",
+    "        enforcement: enforce",
+    "        rules:",
+    "          - allow:",
+    `              method: ${JSON.stringify(rule.action)}`,
+    ...(rule.tool ? [`              tool: ${JSON.stringify(rule.tool)}`] : []),
+    "",
+  ].join("\n");
   return [
     "version: 1",
     "network_policies:",

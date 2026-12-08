@@ -13,7 +13,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { ventureFile } from "../core/venture-paths.ts";
-import { policyFor, policyYaml } from "./runtime-policy.ts";
+import { policyFor, policyYaml, WORKER_MCP_TOOLS } from "./runtime-policy.ts";
 import type { Policy, PolicyFor, PolicyInput } from "./runtime-policy.ts";
 import type { ProfileConnection } from "./runtime-providers.ts";
 
@@ -123,7 +123,7 @@ const connections: ProfileConnection[] = [
   bank({ id: "draft-bank", status: "declared", endpoints: [{ host: "api.draft.test", port: 443, protocol: "https" }] }),
   bank({ id: "mailer", cluster: "messaging-delivery", endpoints: [{ host: "api.mailer.test", port: 443, protocol: "https" }] }),
 ];
-const tooled = policyFor({ ...input, connections, functionId: "finance" });
+const tooled = policyFor({ ...input, connections, functions: ["finance"] });
 const toolNames = tooled.ok ? Object.keys(tooled.policy.network_policies) : [];
 expect("the policy names only the connected connections the worker's function owns",
   tooled.ok
@@ -154,29 +154,85 @@ expect("the boundary names the same tools, so every tool allow in the policy is 
 
 const writing = policyFor({
   ...input,
-  functionId: "finance",
+  functions: ["finance"],
   connections: [bank({ access: { reads: [], writes: [{ what: "pay a bill", scope: "payments:write" }] } })],
 });
-expect("a write grant is the read-write methods on the tool, and an mcp endpoint is left out",
+expect("a write grant is the read-write methods on the tool",
   writing.ok
-  && writing.policy.network_policies.bank.endpoints[0].rules.map((r) => r.allow.method).join() === "GET,POST,PUT,PATCH,DELETE"
-  && (() => {
-    const mcp = policyFor({ ...input, functionId: "finance", connections: [bank({ endpoints: [{ host: "mcp.bank.test", port: 443, protocol: "mcp" }] })] });
-    return mcp.ok && Object.keys(mcp.policy.network_policies).join() === "naive-api" && mcp.tools.length === 1;
-  })(),
+  && writing.policy.network_policies.bank.endpoints[0].rules.map((r) => r.allow.method).join() === "GET,POST,PUT,PATCH,DELETE",
   writing.ok && writing.policy.network_policies.bank.endpoints[0].rules);
+
+// An mcp endpoint of a connection is an OpenShell mcp endpoint in the same named rule: the reads for a read-only
+// grant, and tools/call on any tool once the access grants a write.
+const mcpBank = (writes: boolean) => policyFor({
+  ...input, functions: ["finance"],
+  connections: [bank({
+    endpoints: [{ host: "api.bank.test", port: 443, protocol: "https" }, { host: "mcp.bank.test", port: 443, protocol: "mcp" }],
+    ...(writes ? { access: { reads: [], writes: [{ what: "pay a bill", scope: "payments:write" }] } } : {}),
+  })],
+});
+const mcpRead = mcpBank(false);
+const mcpWrite = mcpBank(true);
+const mcpMethods = (r: PolicyFor): string[] => (r.ok ? r.policy.network_policies.bank.endpoints[1].rules.map((x) => x.allow.method) : []);
+expect("an mcp endpoint is an mcp rule: the reads on a read-only grant, and tools/call added with a write",
+  mcpRead.ok && mcpWrite.ok
+  && mcpRead.policy.network_policies.bank.endpoints[1].protocol === "mcp"
+  && mcpRead.policy.network_policies.bank.endpoints[1].credential_binding.provider === "bank"
+  && mcpMethods(mcpRead).includes("initialize") && mcpMethods(mcpRead).includes("resources/read") && !mcpMethods(mcpRead).includes("tools/call")
+  && mcpMethods(mcpWrite).includes("tools/call")
+  && JSON.stringify(mcpRead.boundary.network_policies.bank) === JSON.stringify(mcpRead.policy.network_policies.bank)
+  && policyYaml(mcpRead.policy).includes("        protocol: \"mcp\"\n        enforcement: \"enforce\"\n        credential_binding:\n          provider: \"bank\"\n        mcp:\n          versions: [\"2025-03-26\", \"2025-06-18\", \"2025-11-25\"]"),
+  mcpRead.ok && mcpRead.policy.network_policies.bank);
+
+expect("an mcp endpoint on the host and port of a rest endpoint is refused, because OpenShell requires them to agree on protocol",
+  (() => {
+    const clash = policyFor({ ...input, functions: ["finance"], connections: [bank({ endpoints: [{ host: "api.bank.test", port: 443, protocol: "https" }, { host: "api.bank.test", port: 443, protocol: "mcp" }] })] });
+    return !clash.ok && clash.error.includes("api.bank.test:443") && clash.error.includes("different ports");
+  })());
+
+// Naive's own MCP server, a naive api on its own port: the naive-mcp rule on /mcp with the worker token and only
+// the tools a worker may call.
+const withMcp = policyFor({ ...input, mcp: { host: "mcp.naive.test", port: 8443 } });
+const mcpRule = withMcp.ok ? withMcp.policy.network_policies["naive-mcp"] : null;
+const mcpEp = mcpRule?.endpoints[0];
+expect("the mcp input adds naive-mcp: path /mcp, the worker token, and tools/call only on the worker's tools",
+  withMcp.ok && mcpEp?.protocol === "mcp" && mcpEp.path === "/mcp" && mcpEp.credential_binding.provider === "naive-api"
+  && Object.keys(withMcp.policy.network_policies).join() === "naive-api,naive-mcp"
+  && JSON.stringify(withMcp.boundary.network_policies["naive-mcp"]) === JSON.stringify(mcpRule)
+  && mcpEp.rules.some((r) => r.allow.method === "tools/call" && JSON.stringify(r.allow.tool?.any) === JSON.stringify(WORKER_MCP_TOOLS))
+  && !JSON.stringify(mcpRule).includes("mentura_setup") && !JSON.stringify(mcpRule).includes("mentura_run")
+  && withMcp.providers.length === 1
+  && policyYaml(withMcp.policy).includes("        path: \"/mcp\"\n        protocol: \"mcp\""),
+  withMcp.ok && mcpRule);
+
+expect("an mcp host and port equal to the api's is refused, and an mcp host that is not a hostname is refused",
+  (() => {
+    const same = policyFor({ ...input, mcp: { host: "api.naive.test", port: 443 } });
+    const url = policyFor({ ...input, mcp: { host: "https://mcp.naive.test", port: 443 } });
+    return !same.ok && same.error.includes("naive-mcp") && !url.ok && url.error.includes("mcp host");
+  })());
+
+// A lead's tools are every function of its portfolio: the union, each connection once.
+const portfolio = policyFor({
+  ...input, functions: ["finance", "marketing-and-sales", "finance"],
+  connections: [bank(), bank({ id: "mailer", cluster: "messaging-delivery", endpoints: [{ host: "api.mailer.test", port: 443, protocol: "https" }] })],
+});
+expect("several functions name the connections each owns, each once",
+  portfolio.ok && portfolio.tools.map((t) => t.connection).sort().join() === "bank,mailer"
+  && Object.keys(portfolio.policy.network_policies).join() === "naive-api,bank,mailer",
+  portfolio.ok && portfolio.tools.map((t) => t.connection));
 
 expect("no function names no tool, and a connection that takes the API's own name is refused",
   (() => {
-    const none = policyFor({ ...input, connections, functionId: null });
-    const taken = policyFor({ ...input, functionId: "finance", connections: [bank({ id: "naive-api" })] });
+    const none = policyFor({ ...input, connections, functions: [] });
+    const taken = policyFor({ ...input, functions: ["finance"], connections: [bank({ id: "naive-api" })] });
     return none.ok && Object.keys(none.policy.network_policies).join() === "naive-api" && none.tools.length === 0
       && !taken.ok && taken.error.includes("naive-api") && taken.error.includes("rename");
   })());
 
 // The role's own permission (EE-311): the connection ids its permission record names narrow the tools again.
 const twoBanks: ProfileConnection[] = [bank(), bank({ id: "card", endpoints: [{ host: "api.card.test", port: 443, protocol: "https" }] })];
-const configured = policyFor({ ...input, connections: twoBanks, functionId: "finance", tooling: ["bank"] });
+const configured = policyFor({ ...input, connections: twoBanks, functions: ["finance"], tooling: ["bank"] });
 expect("the policy names only the connections the role's permission record names",
   configured.ok
   && Object.keys(configured.policy.network_policies).join() === "naive-api,bank"
@@ -187,9 +243,9 @@ expect("the policy names only the connections the role's permission record names
 
 expect("an empty list is a role configured to reach no tool, and null or no tooling narrows nothing",
   (() => {
-    const no = policyFor({ ...input, connections: twoBanks, functionId: "finance", tooling: [] });
-    const open = policyFor({ ...input, connections: twoBanks, functionId: "finance", tooling: null });
-    const left = policyFor({ ...input, connections: twoBanks, functionId: "finance" });
+    const no = policyFor({ ...input, connections: twoBanks, functions: ["finance"], tooling: [] });
+    const open = policyFor({ ...input, connections: twoBanks, functions: ["finance"], tooling: null });
+    const left = policyFor({ ...input, connections: twoBanks, functions: ["finance"] });
     return no.ok && no.tools.length === 0 && Object.keys(no.policy.network_policies).join() === "naive-api"
       && open.ok && open.tools.map((t) => t.connection).join() === "bank,card"
       && left.ok && left.tools.map((t) => t.connection).join() === "bank,card";
@@ -197,12 +253,12 @@ expect("an empty list is a role configured to reach no tool, and null or no tool
 
 expect("a connection the role names but that is not connected is still named nowhere",
   (() => {
-    const down = policyFor({ ...input, connections, functionId: "finance", tooling: ["bank", "ledger", "mailer"] });
+    const down = policyFor({ ...input, connections, functions: ["finance"], tooling: ["bank", "ledger", "mailer"] });
     return down.ok && down.tools.map((t) => t.connection).join() === "bank"
       && !JSON.stringify(down.policy).includes("api.ledger.test") && !JSON.stringify(down.policy).includes("api.mailer.test");
   })());
 
-const again = policyFor({ ...input, connections, functionId: "finance" });
+const again = policyFor({ ...input, connections, functions: ["finance"] });
 const toolYaml = tooled.ok ? policyYaml(tooled.policy) : "";
 expect("the tool is YAML under its own name, after naive-api, with no gap note of its own, over two runs",
   toolYaml.includes("  bank:\n    endpoints:\n      - host: \"api.bank.test\"")

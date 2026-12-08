@@ -16,7 +16,7 @@ import { policyFor } from "../runtime-policy.ts";
 import { deploy, move } from "./workers.ts";
 import { RULES_LOG, syncProposals, syncSandboxes } from "./openshell-bridge.ts";
 import type { CommandRunner } from "./openshell-bridge.ts";
-import { REACH_CLASS, applyChoice, automaticApprovalOn, decisionIdFor, evidenceOfNote, parsePending, proposalClass, proposalNote, proverEvidence, ruleFromNote } from "./openshell-proposals.ts";
+import { REACH_CLASS, applyChoice, automaticApprovalOn, candidateYaml, decisionIdFor, evidenceOfNote, parsePending, proposalClass, proposalNote, proverEvidence, ruleFromNote } from "./openshell-proposals.ts";
 import { roleReach } from "./reach.ts";
 
 const repo = new URL("../../../../..", import.meta.url).pathname;
@@ -51,6 +51,23 @@ const rule = parsed.ok ? parsed.rules[0] : undefined;
 expect("the decision id is sandbox, the worker and the rule hash", !!rule && decisionIdFor("strategy-agent-worker-1", rule.hash) === `sandbox-strategy-agent-worker-1-${rule.hash}`);
 const noted = rule ? proposalNote("not checked", rule) : "";
 expect("the note keeps the evidence and the rule", evidenceOfNote(noted) === "not checked" && ruleFromNote(noted)?.host === "payments.example.com");
+// An MCP rule: protocol mcp, a method and the tool it names. Its tool is read as words, it keeps its fields through
+// the note, a rest rule hashes as before, and its candidate policy is an mcp endpoint for that method and tool.
+const mcpParsed = parsePending(JSON.stringify([{ host: "mcp.mailer.test", protocol: "mcp", method: "tools/call", params: { name: "send_email" } }]));
+const mcpRule = mcpParsed.ok ? mcpParsed.rules[0] : undefined;
+const restAgain = parsePending(JSON.stringify([{ host: "payments.example.com", action: "payment", rule: "allow payments" }]));
+expect("an MCP rule parses its protocol, method and tool, and a rest rule keeps its hash",
+  !!mcpRule && mcpRule.protocol === "mcp" && mcpRule.action === "tools/call" && mcpRule.tool === "send_email"
+  && restAgain.ok && !!rule && restAgain.rules[0].hash === rule.hash && rule.protocol === "rest" && rule.tool === "",
+  mcpRule);
+expect("an MCP tool is read as words for the class, and kept through the note",
+  !!mcpRule && proposalClass({ host: mcpRule.host, action: mcpRule.action, path: mcpRule.path, tool: mcpRule.tool }) === "public-commitment"
+  && proposalClass({ host: "mcp.mailer.test", action: "tools/call", tool: "list_templates" }) === REACH_CLASS
+  && ruleFromNote(proposalNote("not checked", mcpRule))?.tool === "send_email"
+  && ruleFromNote(proposalNote("not checked", mcpRule))?.protocol === "mcp");
+expect("an MCP rule's candidate policy is an mcp endpoint allowing that method and tool",
+  !!mcpRule && candidateYaml(mcpRule).includes("protocol: mcp") && candidateYaml(mcpRule).includes('method: "tools/call"')
+  && candidateYaml(mcpRule).includes('tool: "send_email"') && !!rule && candidateYaml(rule).includes("protocol: rest"));
 expect("no prover verdict is not checked", proverEvidence(null) === "not checked" && proverEvidence("  within the boundary\n") === "within the boundary");
 expect("automatic approval is on only when the CLI says so", automaticApprovalOn("true") && automaticApprovalOn('{"automatic_approval":true}') && !automaticApprovalOn("") && !automaticApprovalOn("false"));
 expect("an open decision waits, a recorded one is skipped, deny keeps the person's reason",
@@ -161,6 +178,16 @@ try {
   pending = [...pending, { host: "logs.example.com", action: "get", rule: "allow logs.example.com" }];
   const checked = await runPromise(syncProposals(dir, { api, run, prover: () => ({ status: 0, stdout: "within the boundary\n", stderr: "" }) }));
   expect("the prover's verdict is the decision's evidence", checked.ok && checked.filed.length === 1 && checked.filed[0]?.evidence === "within the boundary", checked);
+
+  // The boundary the proposals path proves against is the one create proves against: with mcp, naive-mcp is in it.
+  pending = [...pending, { host: "mcp.mailer.test", protocol: "mcp", action: "tools/call", tool: "send_email", rule: "allow send_email" } as { host: string; action: string; rule: string }];
+  let seenBoundary = "";
+  const withMcp = await runPromise(syncProposals(dir, { api, mcp: { host: "mcp.naive.test", port: 8443 }, run, prover: (args) => { seenBoundary = readFileSync(String(args[3]), "utf8"); return { status: 0, stdout: "within the boundary\n", stderr: "" }; } }));
+  expect("the proposals boundary names naive-mcp, and an MCP rule files a decision that names its tool",
+    withMcp.ok && withMcp.filed.length === 1 && withMcp.filed[0]?.class === "public-commitment"
+    && seenBoundary.includes("  naive-mcp:") && seenBoundary.includes("mentura_write")
+    && readFileSync(ventureFile(dir, `decisions/${withMcp.filed[0]?.decision}.decision.json`), "utf8").includes("send_email"),
+    { withMcp, seenBoundary: seenBoundary.slice(0, 200) });
 
   automatic = true;
   const other = runSync(deploy(dir, { role: "strategy-agent", by: "strategy-agent", sponsor: person, task: "Stay stopped while approval is automatic.", writes: ["purpose/competitor/*"] }));

@@ -7,7 +7,12 @@
 //
 // GET does not open an SSE stream, so it is 405, and DELETE does not end a session, so it is 405. No session id is
 // issued or stored, and `Mcp-Session-Id` is not sent. Resumability and `Last-Event-ID` are not built. The HTTP+SSE
-// transport of protocol revision 2024-11-05 is not built. The `mcp` network rule in `policyFor` is not built.
+// transport of protocol revision 2024-11-05 is not built. The revision lets a server leave all three out: this
+// server sends no message of its own outside a call, so a GET stream would carry nothing and there is nothing to
+// resume, and every request carries its worker token, so a session would add state and no check.
+// The `mcp` network rule for this endpoint is naive-mcp in engine/runtime-policy.ts, for a `naive api` on its own
+// port, because OpenShell requires endpoints that can match the same request to agree on protocol, and the REST
+// API's endpoint matches every path on its host and port.
 //
 // A bearer token is resolved by `acting()` (packages/naive/src/interfaces/api/server.ts). The worker it names is the
 // actor `handle` uses, and the token on the provenance line is the token id, never the bearer secret.

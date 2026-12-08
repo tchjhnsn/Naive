@@ -196,6 +196,13 @@ export function portfolioOf(id: string, dir?: string | null): string[] | null {
   return r?.portfolio?.length && !isPersonRole(r) ? r.portfolio.filter(isFunction) : null;
 }
 
+/** The functions whose connections a worker of this role may reach as tools: a function agent its own function, a
+ *  lead every function of its portfolio, and any other role none. policyFor in runtime-policy.ts reads the list. */
+export function toolFunctionsOf(role: string, dir?: string | null): string[] {
+  const fn = functionOfAgent(role);
+  return fn ? [fn] : portfolioOf(role, dir) ?? [];
+}
+
 /**
  * The globs a deployer may give a worker: a function agent its own reach, a lead its whole portfolio (every function
  * it plans for, with its own plan, decisions and handoffs), any other agent role its role's reach, and a worker none,

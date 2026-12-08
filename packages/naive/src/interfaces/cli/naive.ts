@@ -232,7 +232,10 @@
 //                                                   print the harness settings that deny direct writes to records and
 //                                                   allow the naive MCP server; --element limits the places to that
 //                                                   element's routes (EE-302); writes nothing
-//   naive sandbox openshell --worker <id> --api <host:port> [--boundary] [--json]
+//   naive sandbox claude-code --install [--worker <id> | --element <id>] [--json]
+//                                                   install those settings in the business folder, keeping a file
+//                                                   a person changed (packages/naive/src/interfaces/rules.ts)
+//   naive sandbox openshell --worker <id> --api <host:port> [--mcp <host:port>] [--boundary] [--json]
 //                                                   print the OpenShell sandbox policy for an active worker, or the
 //                                                   role's boundary with --boundary; writes nothing
 //   naive watch [--once] [--list] [--every <duration>] [--json]
@@ -789,8 +792,14 @@ else if (cmd === "build" || cmd === "start") {
   const args = rest.filter((a, i) => a !== "--venture" && rest[i - 1] !== "--venture");
   process.exit(run("packages/naive/src/engine/loop.ts", [here(), ...args]));
 } else if (cmd === "sandbox") {
-  // Harness settings that refuse direct writes to records (packages/naive/src/engine/harness-sandbox.ts).
+  // Harness settings that refuse direct writes to records (packages/naive/src/engine/harness-sandbox.ts), printed, or
+  // installed with --install through the rules installer's marker (packages/naive/src/interfaces/rules.ts).
   const args = rest.filter((a, i) => a !== "--venture" && rest[i - 1] !== "--venture");
+  if (args.includes("--install")) {
+    const at = args.findIndex((a, i) => !a.startsWith("--") && args[i - 1] !== "--worker" && args[i - 1] !== "--element");
+    const more = args.filter((a, i) => a !== "--install" && i !== at);
+    process.exit(run("packages/naive/src/interfaces/rules.ts", [here(), "--sandbox", at < 0 ? "" : args[at], ...more]));
+  }
   process.exit(run("packages/naive/src/engine/harness-sandbox.ts", [here(), ...args]));
 } else if (cmd === "watch") {
   // Records whose bytes no provenance line explains, each filed as an adopt or restore decision (packages/naive/src/engine/unattributed.ts).
