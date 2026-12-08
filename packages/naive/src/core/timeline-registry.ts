@@ -3,13 +3,13 @@
 // itself without a cycle.
 
 import type { Effect } from "effect";
-import type { ChainBroken, JournalId, JournalWrite, TimelineEventIn } from "./timeline-port.ts";
+import type { ChainBroken, JournalRef, JournalWrite, TimelineEventIn } from "./timeline-port.ts";
 import type { IoError, ParseError } from "./effect/errors.ts";
 import type { Refused } from "./effect/errors.ts";
 
 export type TimelineAppend = (
   _dir: string,
-  _journal: JournalId,
+  _journal: JournalRef,
   _line: Readonly<Record<string, unknown>>,
   _events: readonly TimelineEventIn[],
   _key: string,

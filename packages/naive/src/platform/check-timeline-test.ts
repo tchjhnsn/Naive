@@ -91,4 +91,22 @@ test("a sequence number two journals share fails, and two different numbers do n
   assert.deepEqual(checkTree(dir).errors, []);
 });
 
+test("a detector's ledger and an experiment log share the one timeline, so a number they share with a journal fails", () => {
+  const dir = mkdtempSync(join(tmpdir(), "timeline-ledgers-"));
+  writeFileSync(join(dir, "venture.json"), `${JSON.stringify({ id: "t", name: "T" })}\n`);
+  writeFileSync(join(dir, "a.json"), "{}\n");
+  mkdirSync(join(dir, "governance/detectors"), { recursive: true });
+  mkdirSync(join(dir, "competitors/[id]"), { recursive: true });
+  const prov = chainLine("genesis", { at: "2026-01-01T00:00:00.000Z", entity: "a.json", activity: "write", sha256: "aa", seq: 1, timeline_key: "p" });
+  const trial = chainLine("genesis", { kind: "trial", id: "t1", detector: "gate-confidence", at: "2026-01-01T00:00:01.000Z", seq: 2, timeline_key: "t" });
+  const experiment = chainLine("genesis", { kind: "experiment", id: "e1", at: "2026-01-01T00:00:02.000Z", seq: 3, timeline_key: "e" });
+  writeFileSync(join(dir, "provenance.jsonl"), `${JSON.stringify(prov)}\n`);
+  writeFileSync(join(dir, "governance/detectors/gate-confidence.trials.jsonl"), `${JSON.stringify(trial)}\n`);
+  writeFileSync(join(dir, "competitors/[id]/signals.experiments.jsonl"), `${JSON.stringify(experiment)}\n`);
+  assert.deepEqual(checkTree(dir).errors, []);
+  writeFileSync(join(dir, "competitors/[id]/signals.experiments.jsonl"), `${JSON.stringify({ ...experiment, seq: 2 })}\n`);
+  const shared = checkTree(dir).errors;
+  assert.ok(shared.some((e) => e.includes("sequence 2") && e.includes("gate-confidence.trials.jsonl:1") && e.includes("signals.experiments.jsonl:1")), shared.join("\n"));
+});
+
 console.log(`\n${passed} tests passed`);

@@ -404,7 +404,7 @@ async function callInAction({ venture, route, action, input, actor = "agent", ac
   // Recipe hook (autoresearch build plan item 6): recipes/<pattern> reads a recipe's tip and writes an experiment, scored
   // inside the write (packages/naive/src/router/recipes.ts). It is imported only here, because it reaches the TypeScript
   // scorer, and Node strips no types under node_modules, where an app that installs Naive keeps it.
-  if (r.recipe) return { ...(await (await import("./recipes.ts")).recipeAction({ dir, r, route, pattern: params.pattern, action, input, actor, actor_id, via, provenance })), ...deprecated };
+  if (r.recipe) return { ...(await (await import("./recipes.ts")).recipeAction({ dir, r, route, pattern: params.pattern, action, input, actor, actor_id, via, provenance, run })), ...deprecated };
 
   if (action === "view") {
     const inner = await callThrough({ venture, route, action: r.kind === "command" ? "run" : "read", input, actor, actor_id, workspace, via, provenance, reads_as_of }, run);

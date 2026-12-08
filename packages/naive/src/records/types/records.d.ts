@@ -2927,6 +2927,10 @@ export type DetectorTrial = {
     id: string;
   };
   note?: string;
+  /** This line's place on the venture's one timeline (EE-300). Absent on a line written before the counter. */
+  seq?: number;
+  /** The idempotency key of the append that wrote this line. */
+  timeline_key?: string;
   /** The previous line's hash, or genesis for the first line. */
   prev: string;
   /** sha256 of prev followed by this line without its hash field, as JSON with sorted keys. */
@@ -3865,6 +3869,10 @@ export type Experiment = {
   span?: ExperimentSpan;
   /** On a keep, the hash of the held draft's provenance line */
   provenance?: string;
+  /** This line's place on the venture's one timeline (EE-300). Absent on a line written before the counter. */
+  seq?: number;
+  /** The idempotency key of the append that wrote this line. */
+  timeline_key?: string;
   prev: ExperimentPrev;
   hash: ExperimentHash;
 };

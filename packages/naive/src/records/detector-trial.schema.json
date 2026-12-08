@@ -142,6 +142,16 @@
     "note": {
       "type": "string"
     },
+    "seq": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "This line's place on the venture's one timeline (EE-300). Absent on a line written before the counter."
+    },
+    "timeline_key": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The idempotency key of the append that wrote this line."
+    },
     "prev": {
       "type": "string",
       "pattern": "^([0-9a-f]{64}|genesis)$",

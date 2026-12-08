@@ -38,7 +38,7 @@ const DETECTOR = {
 };
 
 interface Reply { ok: boolean, error?: string, conflict?: { current: string | null }, result?: Record<string, unknown> & { detector?: Record<string, unknown>, draft?: boolean, written?: string } }
-interface LedgerLine { kind: string, id: string, call?: string, outcome?: string, signal?: string, trial?: string, provenance?: string, score?: number, criterion?: Record<string, unknown>, by?: { kind: string, id: string } }
+interface LedgerLine { kind: string, id: string, seq?: number, timeline_key?: string, call?: string, outcome?: string, signal?: string, trial?: string, provenance?: string, score?: number, criterion?: Record<string, unknown>, by?: { kind: string, id: string } }
 
 function venture(id: string, withDetector: boolean): string {
   const made = cli("init", join(ws, `ventures/${id}`), "--id", id, "--layers", "purpose");
@@ -128,6 +128,10 @@ for (let i = 0; i < ${each}; i++) { const r = await appendTrial({ venture: "para
   expect("the ledger's chain verifies after parallel appends", v.ok, v.errors.slice(0, 3).join("; "));
   const prov = spawnSync(process.execPath, [join(repo, "packages/naive/src/platform/check-provenance.ts"), dir], { encoding: "utf8" });
   expect("the provenance chain verifies after parallel appends", prov.status === 0, prov.stdout + prov.stderr);
+  const seqs = lines.map((l) => l.seq);
+  expect("every ledger line took its own number from the one counter", seqs.every((n) => Number.isInteger(n)) && new Set(seqs).size === seqs.length && lines.every((l) => typeof l.timeline_key === "string"), JSON.stringify(seqs));
+  const timeline = spawnSync(process.execPath, [join(repo, "packages/naive/src/platform/check-timeline.ts"), dir], { encoding: "utf8" });
+  expect("no number is on the ledger and on another journal after parallel appends", timeline.status === 0, timeline.stdout + timeline.stderr);
   // Parallel resolutions of one trial: exactly one lands.
   const target = lines[0]?.id ?? "";
   const resolveCode = `const { resolveTrial } = await import(${JSON.stringify(mod)});

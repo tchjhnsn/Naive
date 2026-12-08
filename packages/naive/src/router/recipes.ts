@@ -18,7 +18,9 @@
 //                earlier tip; an agent's discard and every fail land nothing;
 //             6. the experiment line is appended to <pattern>.experiments.jsonl, hash-chained, with the candidate (and a
 //                live tip that had no line yet) stored by its sha in the blob store and the span named; what landed
-//                nothing answers ok false with its verdict.
+//                nothing answers ok false with its verdict. The log is a ledger of the venture's one timeline
+//                (journal `experiments`, packages/naive/src/platform/graph/timeline.ts): the line is appended through
+//                appendLine under the one lock and takes its `seq` from the one counter.
 //
 //   accept  { over_holdout? }: a person promotes the held tip (build plan item 8, "mentura accept recipes/<pattern>").
 //           It refuses an agent, a tip that is live already and a spent holdout budget (distinct tips checked under
@@ -32,11 +34,16 @@
 //
 // The evaluator writes the log; no route appends to it, so an agent cannot supply a score.
 import { createHash } from "node:crypto";
-import { appendFileSync, closeSync, existsSync, mkdirSync, openSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { closeSync, existsSync, mkdirSync, openSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
+import { Effect } from "effect";
+import { IoError, SchemaInvalid, type NaiveError } from "../core/effect/errors.ts";
+import { VentureFs } from "../core/effect/fs.ts";
+import { chainLine } from "../core/run-chain.ts";
+import { appendLine } from "../platform/graph/timeline.ts";
 import { readBlob, writeBlob } from "../core/blobs.ts";
 import { tracing, withSpan } from "../core/instrumentation.ts";
-import { actingAgent, agentFromEnv, entries, record as prov } from "../core/provenance.ts";
+import { actingAgent, agentFromEnv, entries, record as prov, recordEffect } from "../core/provenance.ts";
 import { now, wallClock } from "../platform/clock.ts";
 import { decisionFile, propose } from "../engine/decisions.ts";
 import { ventureFile } from "../core/venture-paths.ts";
@@ -46,6 +53,7 @@ import type { Scored } from "../engine/recipes/eval-set.ts";
 import { chainOnto } from "../engine/generators/experiment.ts";
 import { gateWrite, heldDraft } from "./gate-hooks.ts";
 import type { EvalPlan, Experiment } from "../records/types/records.d.ts";
+import type { RunEffect } from "./router.ts";
 
 type Obj = Record<string, unknown>;
 type Answer = { ok: boolean; [k: string]: unknown };
@@ -54,6 +62,8 @@ type Tip = { sha: string; source: string; from: "log" | "live" };
 export type RecipeCall = {
   dir: string; r: Obj; route: string; pattern: string | undefined; action: string; input: unknown; actor: string; actor_id?: string; via?: string;
   provenance?: { agent?: Obj; note?: string; derived_from?: string[]; confidence?: number | string | null };
+  /** How the router runs an Effect for this call: its own runtime, or the services of a caller already in Effect. */
+  run: RunEffect;
 };
 
 /** A pattern as the eval plan schema has it: segments of lowercase words, or a literal [id]. */
@@ -130,21 +140,19 @@ async function locked<T>(dir: string, pattern: string, fn: () => Promise<T>): Pr
   try { return await fn(); } finally { rmSync(lock, { force: true }); }
 }
 
-/** Appends one experiment line, chained to the line before and checked against its schema, and logs it in provenance as
- *  the evaluator's. */
-function appendExperiment(dir: string, pattern: string, route: string, line: Omit<Experiment, "prev" | "hash">): Experiment {
+/** Appends one experiment line on the timeline, chained to the line before and checked against its schema first,
+ *  and logs it in provenance as the evaluator's. The key is the line's id, so the same line is written once. */
+const appendExperiment = Effect.fnUntraced(function* (dir: string, pattern: string, route: string, line: Omit<Experiment, "prev" | "hash">): Effect.fn.Return<Experiment, NaiveError, "naive/VentureFs"> {
   const file = ventureFile(dir, logFile(pattern));
-  const before = existsSync(file) ? readFileSync(file, "utf8") : "";
-  const last = logLines(dir, pattern).at(-1);
-  const chained = chainOnto(last ? last.hash : "genesis", line);
-  const v = validateValue("experiment.schema.json", chained);
-  if (v.status !== 0) throw new Error(`the experiment line does not match experiment.schema.json: ${(v.stdout || v.stderr).trim()}`);
-  const text = JSON.stringify(chained) + "\n";
-  mkdirSync(dirname(file), { recursive: true });
-  appendFileSync(file, text);
-  prov(dir, { entity: logFile(pattern), route, activity: "write", agent: { ...EVALUATOR }, sha256: sha(before + text), note: `experiment ${chained.id}: ${chained.verdict}` });
-  return chained;
-}
+  const key = `${route}#${line.id}`;
+  const check = validateValue("experiment.schema.json", chainLine("genesis", { ...line, seq: 1, timeline_key: key }));
+  if (check.status !== 0) return yield* new SchemaInvalid({ schema: "experiment.schema.json", errors: [(check.stdout || check.stderr).trim()] });
+  const written = yield* appendLine(dir, { journal: "experiments", name: pattern }, line, [], key).pipe(
+    Effect.mapError((e): NaiveError => (e._tag === "ChainBroken" ? new IoError({ path: file, op: "append", cause: e.message }) : e)));
+  const bytes = yield* (yield* VentureFs).readBytes(file);
+  yield* recordEffect(dir, { entity: logFile(pattern), route, activity: "write", agent: { ...EVALUATOR }, sha256: sha(bytes), note: `experiment ${line.id}: ${line.verdict ?? line.result}` });
+  return written.line as unknown as Experiment;
+});
 
 /** The answer for a logged line: a keep is ok, with where it landed; a discard or fail is refused with its verdict. */
 function answer(dir: string, line: Experiment, extra: Obj = {}): Answer {
@@ -229,7 +237,7 @@ export async function recipeAction(c: RecipeCall): Promise<Answer> {
           landed = prov(dir, { entity: liveFile(pattern), route: c.route, activity: "write", agent, derived_from: [`${pattern}.plan.json`], note });
         }
       }
-      return answer(dir, appendExperiment(dir, pattern, c.route, lineOf(landed?.hash)));
+      return answer(dir, await c.run(appendExperiment(dir, pattern, c.route, lineOf(landed?.hash))));
     });
   });
 }
@@ -273,7 +281,7 @@ async function accept(c: RecipeCall, pattern: string): Promise<Answer> {
       landed = prov(dir, { entity: liveFile(pattern), route: c.route, activity: "accept", agent: person, derived_from: [`${pattern}.plan.json`, draftFile(liveFile(pattern))],
         note: result === "pass" ? `accepted ${tip.sha}: the holdout check passed` : `accepted ${tip.sha} over a failed holdout check` });
     }
-    const logged = appendExperiment(dir, pattern, c.route, landed ? { ...line, provenance: landed.hash } as Omit<Experiment, "prev" | "hash"> : line);
+    const logged = await c.run(appendExperiment(dir, pattern, c.route, landed ? { ...line, provenance: landed.hash } as Omit<Experiment, "prev" | "hash"> : line));
     if (!lands) return { ok: false, result: "fail", line: logged, error: `the holdout check of ${tip.sha} failed: the draft stays; accept over it with --over-holdout, which is logged` };
     return { ok: true, result: { result, over_holdout: result === "fail", written: liveFile(pattern), tip: tip.sha, line: logged,
       note: result === "pass" ? "the holdout check passed: the tip is live" : "accepted over a failed holdout check: the tip is live, and the override is logged" } };
