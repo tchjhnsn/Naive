@@ -12,7 +12,9 @@ import { existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { ventureFile } from "../core/venture-paths.ts";
 import { configOf } from "../core/effect/config.ts";
-import { ParseError } from "../core/effect/errors.ts";
+import { Effect } from "effect";
+import { type IoError, ParseError } from "../core/effect/errors.ts";
+import { writeJson } from "../core/effect/fs.ts";
 import { runSync } from "../core/effect/run.ts";
 import { line } from "./detectors.ts";
 import { withWorkspace } from "./workspace-rules.ts";
@@ -189,13 +191,25 @@ export function readConfig(dir: string): NaiveConfig {
  * line. A caller that logs the write itself still passes no `log`, and the file is written directly as before.
  */
 export function writeConfig(dir: string, cfg: NaiveConfig, log?: WriteInput): NaiveConfig {
-  const order = ["naive", "packages", "kits", "triggers", "gate"];
-  const fields: Record<string, unknown> = cfg;
-  const out = Object.fromEntries([...order.filter((k) => fields[k] !== undefined).map((k) => [k, fields[k]]), ...Object.entries(cfg).filter(([k]) => !order.includes(k))]);
+  const out = orderedConfig(cfg);
   if (log) writeRecord(dir, CONFIG, out, log);
   else writeFileSync(ventureFile(dir, CONFIG), JSON.stringify(out, null, 2) + "\n");
   return out;
 }
+
+/** The config with its keys in the stable order writeConfig writes: naive, packages, kits, triggers, gate, then the rest. Pure. */
+export function orderedConfig(cfg: NaiveConfig): NaiveConfig {
+  const order = ["naive", "packages", "kits", "triggers", "gate"];
+  const fields: Record<string, unknown> = cfg;
+  return Object.fromEntries([...order.filter((k) => fields[k] !== undefined).map((k) => [k, fields[k]]), ...Object.entries(cfg).filter(([k]) => !order.includes(k))]);
+}
+
+/** writeConfig with no log, as an Effect through VentureFs: the caller logs the write itself. */
+export const writeConfigEffect = Effect.fnUntraced(function* (dir: string, cfg: NaiveConfig): Effect.fn.Return<NaiveConfig, IoError, "naive/VentureFs"> {
+  const out = orderedConfig(cfg);
+  yield* writeJson(ventureFile(dir, CONFIG), out);
+  return out;
+});
 
 /** The pinned packages as { name: { version, early, channel } }. */
 export function pins(cfg: NaiveConfig): Record<string, Pin> {

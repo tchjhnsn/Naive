@@ -20,6 +20,9 @@
 //     system of record. A connection points at the source map; it never overrides it.
 //   - an endpoint's host is not a hostname, the same host, port and protocol is listed twice, or protocol http
 //     names anything but localhost (EE-304). A scheme or a path fails the schema before these rules run.
+//   - its status is not one of the states of the connection kind (packages/naive/src/engine/kinds/connection.ts,
+//     EE-310): declared, connected, failing or revoked. The states live there, so this check holds no word list of
+//     its own, and the summary counts the connected ones, the only ones a worker's sandbox policy may name.
 // It does not connect to anything: the app's connectors act, and a connector being present is not permission to act.
 //
 // It reads files through VentureFs (EE-125). Findings exit 1; a folder that does not exist, or a departments.json that
@@ -36,6 +39,7 @@ import type { CapabilityCluster, Connection } from "../records/types/records.d.t
 import { LOCAL, MAP } from "../store/connectors/index.ts";
 import { resolve } from "../store/connectors/resolve.ts";
 import { APPROVAL_CLASS } from "../engine/generators/connection.ts";
+import { STATUSES, isConnected, statusOf } from "../engine/kinds/connection.ts";
 
 // EE_ROOT points the catalog checks at another copy of the repository (used by check-connections-test.ts).
 const root = process.env.EE_ROOT?.replace(/\/?$/, "/") ?? new URL("../../../..", import.meta.url).pathname;
@@ -95,7 +99,7 @@ let cached: Known | undefined;
 const knownFacts = (): Known => (cached ??= runSync(readCatalog).known);
 
 /** The decision classes a venture defines: its own governance/decision-rights.json, else Naive's template. */
-const classesOf = (v: string) => Effect.gen(function* () {
+const classesOf = Effect.fnUntraced(function* (v: string) {
   const fs = yield* VentureFs;
   const own = ventureFile(v, "governance/decision-rights.json");
   const f = (yield* fs.exists(own)) ? own : join(root, "packages/naive/template/governance/decision-rights.json");
@@ -132,6 +136,9 @@ export function endpointErrors(endpoints: Connection["endpoints"] | undefined): 
 export function connectionErrors(c: Connection, map: unknown, classes: Set<string>, known: Known = knownFacts()): string[] {
   const { clusters, integrations } = known;
   const out: string[] = [];
+  // The states are the connection kind's (EE-310), so this check holds no word list of its own. The schema refuses
+  // any other word first; a caller that passes a record the schema has not seen hears it here.
+  if (c.status !== undefined && statusOf(c.status) === null) out.push(`status ${JSON.stringify(c.status)} is not one of ${STATUSES.join(", ")}, the states of the connection kind: run naive upgrade`);
   if (clusters.size && !clusters.has(c.cluster)) out.push(`cluster ${c.cluster} is not in ${CATALOG}`);
   if (c.integration && !integrations.has(c.integration)) out.push(`integration ${c.integration} is not an integration id in any layer's tooling/integrations.json`);
   for (const a of c.actions) {
@@ -157,7 +164,7 @@ export function connectionErrors(c: Connection, map: unknown, classes: Set<strin
 }
 
 /** Every venture folder at or under d (a folder with a venture.json), skipping node_modules and dot folders. */
-const walk = (d: string): Effect.Effect<string[], never, "naive/VentureFs"> => Effect.gen(function* () {
+const walk = Effect.fnUntraced(function* (d: string): Effect.fn.Return<string[], never, "naive/VentureFs"> {
   const fs = yield* VentureFs;
   const out: string[] = (yield* fs.exists(join(d, "venture.json"))) ? [d] : [];
   const names = yield* fs.list(d).pipe(Effect.orElseSucceed((): string[] => []));
@@ -169,10 +176,10 @@ const walk = (d: string): Effect.Effect<string[], never, "naive/VentureFs"> => E
 });
 
 /** Checks the catalog and, when dir is given, every connection in every venture under it. */
-export const checkConnections = (dir: string | undefined) => Effect.gen(function* () {
+export const checkConnections = Effect.fn("checkConnections")(function* (dir: string | undefined) {
   const fs = yield* VentureFs;
   const { errors, known } = yield* readCatalog;
-  let ventures = 0, connections = 0;
+  let ventures = 0, connections = 0, connected = 0;
   if (dir) {
     if (!(yield* fs.exists(dir))) return yield* Effect.fail(new CannotRun({ message: `no such folder: ${dir}` }));
     for (const v of yield* walk(dir)) {
@@ -192,18 +199,19 @@ export const checkConnections = (dir: string | undefined) => Effect.gen(function
         const bad = schemaErrors("connection.schema.json", raw.value);
         if (bad.length) { for (const e of bad) errors.push(`${where}: ${e}`); continue; }
         const c = raw.value as Connection;
+        if (isConnected(c.status ?? "declared")) connected++;
         if (`${c.id}.json` !== name) errors.push(`${where}: id ${c.id} is not its file name`);
         for (const e of connectionErrors(c, map, classes, known)) errors.push(`${where}: ${e}`);
       }
     }
   }
-  return { errors, clusters: known.clusters.size, ventures, connections };
+  return { errors, clusters: known.clusters.size, ventures, connections, connected };
 });
 
 if (import.meta.url === `file://${process.argv[1]}`) {
   const dir = process.argv[2];
-  await runMain(Effect.map(checkConnections(dir), ({ errors, clusters, ventures, connections }) => {
+  await runMain(Effect.map(checkConnections(dir), ({ errors, clusters, ventures, connections, connected }) => {
     if (errors.length) { for (const e of errors) console.error(`FAIL  ${e}`); process.exitCode = 1; return; }
-    console.log(`${clusters} capability clusters${dir ? `, ${connections} connections in ${ventures} ventures` : ""}: every action that sends, pays or signs names its approval class, and no connection claims a field another source owns.`);
+    console.log(`${clusters} capability clusters${dir ? `, ${connections} connections in ${ventures} ventures, ${connected} connected` : ""}: every action that sends, pays or signs names its approval class, and no connection claims a field another source owns.`);
   }));
 }

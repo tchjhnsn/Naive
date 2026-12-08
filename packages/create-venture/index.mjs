@@ -12,6 +12,13 @@
 //                      [--use-npm | --use-pnpm | --use-yarn | --use-bun] [--skip-install] [--no-git]
 //                      [--framework <spec>] [--reset-preferences] [--venture-name "<name>"] [--no-workspace]
 //                      [--door <door>] [--account <id>] [--observed] [--mode observed|run]
+//                      [--layout structured|flat|hidden]
+//
+// --layout hidden is the business folder (docs/design/PLUGIN_SETUP_AND_BUSINESS_FOLDER_2026-12-06.md section 4): the
+// whole store under .naive/, and at the top only what a person reads, one folder per function with the rules its
+// agents follow. So it gets no src/ and no .vscode/, and its .gitignore does not ignore the store. It still gets a
+// package.json and an install, because npm and npx read a project's manifest and its bins only at the project's
+// root, and .mcp.json runs the store's one door as `npx naive mcp` there.
 //
 // venture.json mode (EE-193) is run unless --observed or --mode says otherwise. --mode observed|run is the
 // explicit form and is passed through to init-venture. --observed writes observed. The two disagreeing is
@@ -37,7 +44,7 @@
 // ~/.config/naive/create-venture.json, so the next venture can reuse them.
 
 import { spawnSync } from "node:child_process";
-import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmdirSync, rmSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { basename, dirname, join, relative, resolve, sep } from "node:path";
 import { createInterface } from "node:readline/promises";
@@ -145,6 +152,9 @@ ventureName ??= basename(dir);
 const id = slug(basename(dir));
 if (!id) fail(`${basename(dir)} has no letters or digits to make a venture id from`);
 if (existsSync(dir) && readdirSync(dir).length) fail(`${dir} already exists and is not empty. create-venture only creates new ventures; to bring an existing project in, create one here and run naive port or naive migrate.`);
+// The folders missing on the way to dir before this run, the deepest first: dir itself when it is missing, then its parents.
+const missing = [];
+for (let p = dir; !existsSync(p) && dirname(p) !== p; p = dirname(p)) missing.push(p);
 // A workspace file that does not parse stops here, before the venture folder is made.
 const { ensureWorkspace, addVenture, findWorkspace, loadWorkspace } = await import(fwModule("packages/naive/src/engine/workspace.ts"));
 let ownWorkspace = null;
@@ -219,8 +229,10 @@ const given = opt("phase") || opt("layers") || opt("legal-form") || opt("dump");
 if (given) answers = { phase: opt("phase") ?? "discovery", layers: opt("layers") ?? null, legalForm: opt("legal-form") ?? null, dump: opt("dump") ?? null };
 else if (interactive) answers.phase = await choose("Which phase is the venture in?", PHASES, prefs?.phase ?? "discovery");
 // The layout (EE-086): structured (knowledge/, meta/, the org chart in venture.json) unless --layout flat.
+// hidden is the business folder (docs/design/PLUGIN_SETUP_AND_BUSINESS_FOLDER_2026-12-06.md section 4): the whole
+// store under .naive/, with the rules the founder's agents read the only files they see.
 const layout = opt("layout") ?? "structured";
-if (!["flat", "structured"].includes(layout)) fail(`unknown layout ${layout}: structured or flat`);
+if (!["flat", "structured", "hidden"].includes(layout)) fail(`unknown layout ${layout}: structured, flat or hidden`);
 const structured = layout === "structured";
 // A solo founder owns every function; on a team, each function is asked once. In the structured layout the
 // functions are the org chart's (one per package, flat) and ownership goes in venture.json; in the flat one,
@@ -291,15 +303,26 @@ const initScript = fwModule("packages/naive/src/engine/init-venture.ts");
 const init = spawnSync("node", [initScript, dir, id, "--phase", answers.phase, "--type", vtype.id, "--layout", layout, "--mode", ventureMode,
   ...(answers.layers ? ["--layers", answers.layers] : []), ...(answers.legalForm ? ["--legal-form", answers.legalForm] : [])], { encoding: "utf8" });
 if (init.status !== 0) fail((init.stderr || init.stdout).trim());
-const vfile = join(dir, "venture.json");
+// init-venture finished, so this run holds the folder (docs/design/models/start/Start.tla). Until the install starts, a
+// failure removes what this run made: dir when it was missing, else every entry in dir, which was empty, and then each
+// parent that was missing only while it is empty, so nothing a person or another run put beside dir is removed.
+// An install failure keeps the folder on purpose: the message tells the person to run the install there.
+let building = true;
+process.on("exit", (code) => {
+  if (!building || code === 0) return;
+  for (const f of readdirSync(dir)) rmSync(join(dir, f), { recursive: true, force: true });
+  for (const p of missing) try { rmdirSync(p); } catch { /* not empty, or gone: another run may hold it now */ }
+});
+// Where each logical file sits in this venture's layout (packages/naive/src/core/venture-paths.ts). It is read
+// before the venture record, because the hidden layout keeps that record at .naive/business.json.
+const { ventureFile: vf, physical, ventureIgnore } = await import(fwModule("packages/naive/src/core/venture-paths.ts"));
+const vfile = vf(dir, "venture.json");
 const venture = JSON.parse(readFileSync(vfile, "utf8"));
 venture.name = ventureName;
 if (mode === "team") venture.members = people.slice(1).map((p) => ({ role: p.role === "general-partner" ? "partner" : p.role, kind: "person" }));
 // The org chart (EE-086): each function's owner. Hats are read from here, never stored twice.
 if (structured) for (const f of Object.keys(venture.functions ?? {})) venture.functions[f].owner = observed ? null : (ownerOf[f] ?? null);
 writeFileSync(vfile, JSON.stringify(venture, null, 2) + "\n");
-// Where each logical file sits in this venture's layout (packages/naive/src/core/venture-paths.ts).
-const { ventureFile: vf, physical } = await import(fwModule("packages/naive/src/core/venture-paths.ts"));
 
 // people/: the roster and one file per founder, the venture.json of human capital (EE-082).
 // An observed venture creates no people. A placeholder Founder is a guess, and joined is not today.
@@ -382,11 +405,21 @@ writeFileSync(join(dir, "package.json"), JSON.stringify({
   devDependencies: { [fw.name]: spec },
   ...(fw.engines?.node ? { engines: { node: fw.engines.node } } : {}),
 }, null, 2) + "\n");
-writeFileSync(join(dir, ".gitignore"), "node_modules/\n.naive/\n.DS_Store\n# Founder conversations and what is caught in them stay local, in case a redaction misses something.\n**/raw/sources/conversations-*/\n**/raw/sources/diagnosis-*/\n# Founder-supplied originals stay out of git (EE-070).\n**/raw/**/original.*\n# A data stream's activity (bank transactions, CRM events) stays out of git; only its stream.json and summary.md are versioned.\n/*/_streams/*/*\n!/*/_streams/*/stream.json\n!/*/_streams/*/summary.md\n/k-base/*/_streams/*/*\n!/k-base/*/_streams/*/stream.json\n!/k-base/*/_streams/*/summary.md\n");
+// What git ignores, by layout (ventureIgnore in packages/naive/src/core/venture-paths.ts). A .gitignore is a dotfile
+// and git reads one only at the top of the work tree and in the folders below it, so it stays at the top on every
+// layout, the hidden one included. On that layout it does not ignore .naive/, because there the store is the
+// business: git never descends into an excluded directory, so .naive/.gitignore could not re-include one record.
+writeFileSync(join(dir, ".gitignore"), ventureIgnore(layout));
 
 // Venture programs (EE-161): one example program and one example done-criterion, run on the venture runtime with
 // `naive run src/naive/hello.ts` and named by a handoff criterion with `runs: "effect"`. A plain async function works too.
-const programs = {
+//
+// The hidden layout gets neither (docs/design/PLUGIN_SETUP_AND_BUSINESS_FOLDER_2026-12-06.md section 4). The folder a
+// person opens there is the business, in plain words, and `src/` is the first thing Torian named as machinery a person
+// should not have to see. An example is only worth writing where a reader will find it, and on that layout the two
+// places a business keeps code are `codebase/` and `repo/`, both of which stay visible and hold nothing until the
+// business has code. `naive run <file>` still runs any program the business keeps, so nothing is taken away.
+const programs = layout === "hidden" ? {} : {
   "src/naive/hello.ts": `// A venture program: naive run src/naive/hello.ts
 // The default export is an Effect, or a function of { dir } that returns a value, a promise or an Effect. It runs on
 // the venture runtime Naive provides, with the same copy of Effect Naive uses (the pin in package.json).
@@ -420,15 +453,24 @@ for (const [file, text] of Object.entries(programs)) {
 }
 
 // Editor completion for records (I-26): every record file is mapped to its JSON Schema in the installed framework.
-const { routes } = await import(fwModule("packages/naive/src/router/router.ts"));
-const schemas = new Map();
-for (const r of routes()) if (r.kind === "record" && r.schema && r.form !== "md") for (const f of r.files ?? []) if (f.endsWith(".json")) schemas.set(r.schema, [...(schemas.get(r.schema) ?? []), `/${physical(dir, f)}`]);
-mkdirSync(join(dir, ".vscode"), { recursive: true });
-writeFileSync(join(dir, ".vscode/settings.json"), JSON.stringify({
-  "json.schemas": [...schemas].map(([schema, fileMatch]) => ({ fileMatch: [...new Set(fileMatch)], url: `./node_modules/${fw.name}/${schema}` })),
-}, null, 2) + "\n");
+//
+// Not on the hidden layout. The file's whole job is to help somebody hand-edit a record file, and that layout's own
+// setup forbids exactly that: the rules installer writes `Edit(/.naive/**)` into the deny list and `.naive/` into the
+// sandbox's denyWrite (section 5.2 rule 2, packages/naive/src/interfaces/rules.ts), and the rules say to write
+// through the router instead. Offering completion for an edit the same install refuses would be two answers to one
+// question. A record is read and written through the naive MCP server or the `naive` command there.
+if (layout !== "hidden") {
+  const { routes } = await import(fwModule("packages/naive/src/router/router.ts"));
+  const schemas = new Map();
+  for (const r of routes()) if (r.kind === "record" && r.schema && r.form !== "md") for (const f of r.files ?? []) if (f.endsWith(".json")) schemas.set(r.schema, [...(schemas.get(r.schema) ?? []), `/${physical(dir, f)}`]);
+  mkdirSync(join(dir, ".vscode"), { recursive: true });
+  writeFileSync(join(dir, ".vscode/settings.json"), JSON.stringify({
+    "json.schemas": [...schemas].map(([schema, fileMatch]) => ({ fileMatch: [...new Set(fileMatch)], url: `./node_modules/${fw.name}/${schema}` })),
+  }, null, 2) + "\n");
+}
 
 // 5. Install, then git, as create-next-app does.
+building = false;
 if (!flag("skip-install")) {
   console.log(`Installing the framework with ${manager}:\n- ${fw.name}\n`);
   // A git pin from a clone installs from the clone itself, so no network or repository access is needed here; the pin

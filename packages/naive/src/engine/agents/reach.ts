@@ -29,13 +29,17 @@
 // at it/permissions/<role>.json, and while it is active its writes are the role's reach, read fresh on every write.
 // A role with no record, or whose record is drafted, widening or superseded, keeps the derivation, so a business
 // that writes none of these behaves as it did. `derivedReach` is the derivation on its own, which is the ceiling a
-// record is held to: packages/naive/src/engine/permissions.ts measures a write against it.
+// record is held to: packages/naive/src/engine/permissions.ts measures a write against it. The record is read by
+// that module's Effect program, run through the one bridge below, so a record that is not JSON throws instead of
+// reading as no configuration, which would hand the role the wider reach it derives.
 //
 //   permissionWrites("it-agent", dir)         // the globs its active permission record gives it, or null for none
 //   derivedReach("it-agent", dir)             // the reach the role derives with no permission record
 
 import { existsSync, readFileSync } from "node:fs";
+import { Effect } from "effect";
 import { runSync } from "../../core/effect/run.ts";
+import type { VentureServices } from "../../core/effect/runtime.ts";
 import { readDataModel } from "../../records/index.ts";
 import { routes } from "../../records/routes/routes.ts";
 import { PLANS, narrowWrites, routeGlob, within } from "../../platform/access.ts";
@@ -50,6 +54,13 @@ import type { DataModel, Worker } from "../../records/types/records.d.ts";
 import { nowIso } from "../../platform/clock.ts";
 
 const cache = new Map<string, string[]>();
+
+/**
+ * The one place this module runs an effect. The reads it needs are Effect programs (EE-125) and the reach rules
+ * that ask for them are still synchronous, so each goes through here until they are effects too. A read that fails,
+ * such as a permission record that is not JSON, throws its tagged error rather than reading as nothing.
+ */
+const sync = <A, E>(effect: Effect.Effect<A, E, VentureServices>): A => runSync(effect);
 
 /**
  * The function id an acting role is the function agent of: the role is `<function>-agent` for a function that
@@ -98,7 +109,7 @@ export { PERMISSIONS, readPermission };
  * superseded one gives null, so the role falls back to the reach it derives.
  */
 export function permissionWrites(role: string, dir?: string | null): string[] | null {
-  const rec = readPermission(dir, role);
+  const rec = sync(readPermission(dir, role));
   if (!rec || rec.status !== "active") return null;
   return permissionReach(rec.status, rec.writes);
 }
@@ -143,7 +154,7 @@ export function intersectWrites(left: readonly string[], right: readonly string[
 /** A workflow route pattern as a write glob: `[id]` is one segment, the same spelling `functionWrites` uses. */
 const asGlob = (route: string): string => route.replaceAll("[id]", "*");
 /** The shipped element graph, once per process. The read goes through VentureFs. */
-const graph = () => runSync(shippedGraph());
+const graph = () => sync(shippedGraph());
 
 /** A lead's own reach: its lead plan, decisions and handoffs (packages/naive/src/engine/agents/lead-spec.ts). */
 const leadOwn = (id: string): string[] => [`operations/lead/${id}`, "decisions/*", "operations/handoff/*"];

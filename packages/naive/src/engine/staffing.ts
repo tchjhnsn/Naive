@@ -88,6 +88,9 @@ export function planCandidates(staffing: Pick<Staffing, "candidates">, functions
 export const distinct = (plans: readonly CandidatePlan[]): CandidatePlan[] => plans.filter((p, i) => p.deployments.length
   && !plans.slice(0, i).some((q) => q.deployments.length && JSON.stringify(q.deployments.map((d) => d.role)) === JSON.stringify(p.deployments.map((d) => d.role))));
 
+/** A worker that holds reach now or will on resume. */
+const isLive = (w: Pick<Worker, "status">): boolean => w.status === "active" || w.status === "suspended";
+
 /** Where the plan stands. Pure. */
 export function staffingState(reached: boolean, decision: Pick<DecisionRecord, "status" | "answer" | "candidates"> | null, workers: readonly Worker[]): Stage {
   if (!reached) return "specs-missing";
@@ -95,11 +98,15 @@ export function staffingState(reached: boolean, decision: Pick<DecisionRecord, "
   if (decision.status !== "decided") return decision.status === "withdrawn" ? "declined" : "awaiting-decision";
   const chosen = candidateFor(decision, decision.answer);
   if (!chosen) return "declined";
+  // Deployed only while a chosen worker is live, none of them waits proposed, and no other candidate's worker is live,
+  // so a plan decided again, or whose chosen workers all ended, reads ready-to-apply (docs/design/models/staffing/).
   const mine = workers.filter((w) => w.plan?.candidate === chosen.id);
-  return mine.length && mine.every((w) => w.status !== "proposed") ? "deployed" : "ready-to-apply";
+  const others = workers.filter((w) => w.plan?.candidate !== chosen.id);
+  return mine.some(isLive) && mine.every((w) => w.status !== "proposed") && !others.some(isLive) ? "deployed" : "ready-to-apply";
 }
 
-const gatesAndDecision = (dir: string, staffing: Staffing) => Effect.gen(function* () {
+
+const gatesAndDecision = Effect.fnUntraced(function* (dir: string, staffing: Staffing) {
   const report = yield* specGatesEffect(dir);
   const file = decisionFile(dir, staffing.decision);
   const decision = file ? (yield* readJson(ventureFile(dir, file))) as DecisionRecord : null;
@@ -109,7 +116,7 @@ const gatesAndDecision = (dir: string, staffing: Staffing) => Effect.gen(functio
 });
 
 /** The gates and where the staffing plan stands, with the next step. Reads only. */
-export const status = (dir: string, def: SpecGates = loadGates()) => Effect.gen(function* () {
+export const status = Effect.fn("status")(function* (dir: string, def: SpecGates = loadGates()) {
   const { staffing } = def;
   const { report, decision, workers, reached } = yield* gatesAndDecision(dir, staffing);
   const stage = staffingState(reached, decision, workers);
@@ -131,7 +138,7 @@ export const status = (dir: string, def: SpecGates = loadGates()) => Effect.gen(
 });
 
 /** The venture's departments, or null when it lists none. */
-const departmentsOf = (dir: string) => Effect.gen(function* () {
+const departmentsOf = Effect.fnUntraced(function* (dir: string) {
   const fs = yield* VentureFs;
   const file = ventureFile(dir, "venture.json");
   if (!(yield* fs.exists(file))) return null;
@@ -144,7 +151,7 @@ const departmentsOf = (dir: string) => Effect.gen(function* () {
  * worker written as proposed. Refused, naming what is missing, while the gate before staffing is not reached; refused
  * when anyone but the drafting lead is acting; and a rerun leaves a plan already filed as it is.
  */
-export const draft = (dir: string, opts: { by?: string; sponsor?: string; at?: string } = {}, def: SpecGates = loadGates()): Effect.Effect<{ filed: boolean; decision: string; drafted_by?: string; candidates: CandidatePlan[]; workers: string[] }, NaiveError, "naive/VentureFs"> => Effect.gen(function* () {
+export const draft = Effect.fn("draft")(function* (dir: string, opts: { by?: string; sponsor?: string; at?: string } = {}, def: SpecGates = loadGates()): Effect.fn.Return<{ filed: boolean; decision: string; drafted_by?: string; candidates: CandidatePlan[]; workers: string[] }, NaiveError, "naive/VentureFs"> {
   const { staffing } = def;
   const { report, decision, reached } = yield* gatesAndDecision(dir, staffing);
   if (!reached) return yield* new Refused({ rule: "staffing-gate", message: `the staffing plan waits until ${staffing.after} is reached, and these are missing:\n${missingFor(report, staffing.after).join("\n")}`, hint: "naive staffing status shows each gate by its question and where its answers live." });
@@ -190,10 +197,11 @@ export const draft = (dir: string, opts: { by?: string; sponsor?: string; at?: s
 
 /**
  * A person applies the decided plan: the chosen candidate's proposed workers are activated in their name with the
- * decision, through the worker activate path, and the other candidates' proposed workers are ended. Refused for an
+ * decision, through the worker activate path, and every other candidate's worker that has not ended is ended. A chosen
+ * candidate whose workers have all ended is deployed afresh. Refused for an
  * acting agent, while the decision is not decided on a candidate, and while the gate is no longer reached.
  */
-export const apply = (dir: string, opts: { by?: string; at?: string } = {}, def: SpecGates = loadGates()): Effect.Effect<{ decision: string; candidate: string; activated: string[]; ended: string[]; unchanged: string[] }, NaiveError, "naive/VentureFs"> => Effect.gen(function* () {
+export const apply = Effect.fn("apply")(function* (dir: string, opts: { by?: string; at?: string } = {}, def: SpecGates = loadGates()): Effect.fn.Return<{ decision: string; candidate: string; activated: string[]; ended: string[]; unchanged: string[] }, NaiveError, "naive/VentureFs"> {
   const { staffing } = def;
   const by = opts.by?.trim() ?? "";
   const refused = refusedPerson(dir, by || undefined) ?? (by ? null : "name the person (--by)");
@@ -204,10 +212,23 @@ export const apply = (dir: string, opts: { by?: string; at?: string } = {}, def:
   const chosen = decision.status === "decided" ? candidateFor(decision, decision.answer) : null;
   if (!chosen) return yield* new Refused({ rule: "staffing-decision", message: decision.status === "decided" ? `${staffing.decision} was decided as ${decision.answer ?? "nothing"}, which is no candidate, so nothing is deployed` : `${staffing.decision} is ${decision.status}: a person decides it first`, hint: `naive decide ${staffing.decision} --by <person> --answer <candidate>` });
   const activated: string[] = [], ended: string[] = [], unchanged: string[] = [];
+  // Every other candidate's worker that is not ended is ended, live ones too, so a plan decided again never leaves the
+  // old choice active beside the new one (docs/design/models/staffing/).
   for (const w of workers) {
-    if (w.status !== "proposed") { unchanged.push(w.id); continue; }
-    if (w.plan?.candidate === chosen.id) activated.push((yield* move(dir, w.id, { event: "activate", by, decision: staffing.decision, at: opts.at })).id);
-    else ended.push((yield* move(dir, w.id, { event: "end", by, how: "revoked", at: opts.at })).id);
+    if (w.status === "ended") { unchanged.push(w.id); continue; }
+    if (w.plan?.candidate !== chosen.id) ended.push((yield* move(dir, w.id, { event: "end", by, how: "revoked", at: opts.at })).id);
+    else if (w.status === "proposed") activated.push((yield* move(dir, w.id, { event: "activate", by, decision: staffing.decision, at: opts.at })).id);
+    else unchanged.push(w.id);
+  }
+  // A chosen candidate whose every worker has ended (ended by an earlier apply, or by hand) is deployed afresh: one new
+  // worker per role it held, proposed in the name of the same lead and activated by this person with the decision.
+  const mine = workers.filter((w) => w.plan?.candidate === chosen.id);
+  if (mine.length && mine.every((w) => w.status === "ended")) {
+    const byRole = new Map(mine.map((w) => [w.role, w]));
+    for (const w of byRole.values()) {
+      const fresh = yield* deploy(dir, { role: w.role, by: w.deployed_by, sponsor: w.sponsor, mode: w.mode, plan: { decision: staffing.decision, candidate: chosen.id }, at: opts.at, ...(w.task ? { task: w.task } : {}) }, { acting: null });
+      activated.push((yield* move(dir, fresh.id, { event: "activate", by, decision: staffing.decision, at: opts.at })).id);
+    }
   }
   return { decision: staffing.decision, candidate: chosen.id, activated, ended, unchanged };
 });

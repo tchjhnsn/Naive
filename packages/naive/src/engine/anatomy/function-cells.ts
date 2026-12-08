@@ -39,7 +39,7 @@ const isParts = (v: unknown): v is AnatomyParts => {
   return v.parts.every((part) => isRecord(part) && typeof part.id === "string" && Array.isArray(part.edges));
 };
 
-const readCatalog = <T>(path: string, ok: (v: unknown) => v is T): Effect.Effect<T, NaiveError, "naive/VentureFs"> => Effect.gen(function* () {
+const readCatalog = Effect.fnUntraced(function*<T>(path: string, ok: (v: unknown) => v is T): Effect.fn.Return<T, NaiveError, "naive/VentureFs"> {
   const value = yield* readJson(path);
   if (!ok(value)) return yield* new ParseError({ path, cause: "the file is not the anatomy catalog" });
   return value;
@@ -198,7 +198,7 @@ export function anatomyOf(graph: ElementGraph, profiles: AnatomyProfiles, parts:
 }
 
 /** The framework cells of one function. Reads the profiles, the parts and the element graph through VentureFs. */
-export const functionAnatomy = (functionId: string, performer: AnatomyProfilesPerformer = "agent"): Effect.Effect<FunctionCells, NaiveError, "naive/VentureFs"> => Effect.gen(function* () {
+export const functionAnatomy = Effect.fnUntraced(function* (functionId: string, performer: AnatomyProfilesPerformer = "agent"): Effect.fn.Return<FunctionCells, NaiveError, "naive/VentureFs"> {
   const profiles = yield* readProfiles();
   const parts = yield* readParts();
   const graph = buildGraph(yield* shippedInput());

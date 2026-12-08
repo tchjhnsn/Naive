@@ -5,10 +5,14 @@
 // provenance line, since a person writing it is the person deciding.
 
 import { createHash } from "node:crypto";
+import { Effect } from "effect";
 import { existsSync, readdirSync, readFileSync, unlinkSync } from "node:fs";
 import { join } from "node:path";
 import { ventureFile } from "../core/venture-paths.ts";
-import { schemaFailure, logWrite as prov } from "./write-effects.ts";
+import { recordProvenance } from "../core/effect/provenance.ts";
+import type { NaiveError } from "../core/effect/errors.ts";
+import type { VentureServices } from "../core/effect/runtime.ts";
+import { schemaFailureEffect } from "./write-effects.ts";
 import type { SourceJudgment } from "../terms/sources.ts";
 import type { EntryAgent } from "../core/provenance.ts";
 import { quarantineWhy, screenText, type Screen } from "../engine/screen.ts";
@@ -16,6 +20,8 @@ import { quarantineWhy, screenText, type Screen } from "../engine/screen.ts";
 type Obj = Record<string, unknown>;
 const isRecord = (v: unknown): v is Obj => typeof v === "object" && v !== null && !Array.isArray(v);
 const sha256 = (text: string) => createHash("sha256").update(text).digest("hex");
+/** A connector's thrown value as the words a router answer shows. */
+const messageOf = (e: unknown): string => e instanceof Error ? e.message : String(e);
 
 const nullableString = (value: unknown, name: string): { ok: true; value: string | null } | { ok: false; error: string } => {
   if (value === undefined || value === null) return { ok: true, value: null };
@@ -88,31 +94,42 @@ export function planRawSource(id: string, input: unknown, existing: { id: string
 
 type Store = { writes: string; write: (path: string, content: string) => Promise<unknown> };
 
-/** Writes source.json and text.md, then one provenance line. A refusal writes nothing. */
-export async function commitRawSource({ dir, id, route, input, store, sourceFile, agent, note, schemaName, person = false }: {
+/** What a raw-source write answers: the router passes it on as the call's answer. */
+type Committed = { ok: true; result: { written: string; provenance: string; sha256: string; note: string; screen: Screen } } | { ok: false; error: string; screen?: Screen };
+
+type CommitArgs = {
   dir: string; id: string; route: string; input: unknown; store: Store; sourceFile: string;
   agent: EntryAgent; note?: string; schemaName: string; person?: boolean;
-}): Promise<{ ok: true; result: { written: string; provenance: string; sha256: string; note: string; screen: Screen } } | { ok: false; error: string; screen?: Screen }> {
+};
+
+/**
+ * Writes source.json and text.md, then one provenance line. A refusal writes nothing.
+ *
+ * It is an Effect, so the router's write path yields it: the schema goes through RecordValidator and the line through
+ * Provenance, in the services of whoever started the write, and nothing here starts a runtime of its own (EE-125).
+ */
+export const commitRawSourceEffect = Effect.fnUntraced(function* ({ dir, id, route, input, store, sourceFile, agent, note, schemaName, person = false }: CommitArgs): Effect.fn.Return<Committed, NaiveError, VentureServices> {
   const textFile = sourceFile.replace(/source\.json$/, "text.md");
   if (sourceOccupied(dir, sourceFile, textFile)) return { ok: false, error: `${route} is raw and immutable: add a new capture, do not edit this one` };
-  const { judgeSource } = await import("../terms/sources.ts");
+  const { judgeSource } = yield* Effect.promise(() => import("../terms/sources.ts"));
   const planned = planRawSource(id, input, sourceHashes(dir, id), judgeSource);
   if (planned.ok === false) return { ok: false, error: planned.error };
   const recordText = JSON.stringify(planned.record, null, 2) + "\n";
-  const failed = schemaFailure(schemaName, JSON.parse(recordText) as unknown);
+  const failed = yield* schemaFailureEffect(schemaName, JSON.parse(recordText) as unknown);
   if (failed !== null) return { ok: false, error: `does not match ${schemaName}:\n${failed}` };
   if (store.writes === "none") return { ok: false, error: `${route} is read-only` };
   const title = typeof planned.record.title === "string" ? `${planned.record.title}\n\n` : "";
-  const screen = await screenText(dir, title + planned.text, { site: "raw-source", topic: "a source the venture keeps about its market, its customers, its competitors or its own work" });
+  const screen = yield* Effect.promise(() => screenText(dir, title + planned.text, { site: "raw-source", topic: "a source the venture keeps about its market, its customers, its competitors or its own work" }));
   if (screen.quarantined && !person) return { ok: false, error: `${route} was not written: ${quarantineWhy(screen)}, so it is kept from agents. A person who has read it may write it themselves (mentura ${route} write --as person), which records that they decided`, screen };
   const screened = screen.quarantined ? `; ${quarantineWhy(screen)}, and a person wrote it anyway` : "";
-  try { await store.write(textFile, planned.text); }
-  catch (e) { return { ok: false, error: e instanceof Error ? e.message : String(e) }; }
-  try { await store.write(sourceFile, recordText); }
-  catch (e) {
+  const put = (file: string, content: string) => Effect.result(Effect.tryPromise({ try: () => store.write(file, content), catch: (e) => messageOf(e) }));
+  const text = yield* put(textFile, planned.text);
+  if (text._tag === "Failure") return { ok: false, error: text.failure };
+  const wrote = yield* put(sourceFile, recordText);
+  if (wrote._tag === "Failure") {
     try { unlinkSync(ventureFile(dir, textFile)); } catch { /* the text file is the leftover of a failed write */ }
-    return { ok: false, error: e instanceof Error ? e.message : String(e) };
+    return { ok: false, error: wrote.failure };
   }
-  const entry = prov(dir, { entity: sourceFile, route, activity: "write", agent, note: (note ?? "raw source and its text") + screened, derived_from: [textFile] });
+  const entry = yield* recordProvenance(dir, { entity: sourceFile, route, activity: "write", agent, note: (note ?? "raw source and its text") + screened, derived_from: [textFile] });
   return { ok: true, result: { written: sourceFile, provenance: entry.hash, sha256: planned.sha256, note: screen.quarantined ? `written by a person; ${quarantineWhy(screen)}` : screen.note ? `written; ${screen.note}` : "written", screen } };
-}
+});

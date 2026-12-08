@@ -45,7 +45,7 @@ t("naive help lists naive's commands and the record commands, named naive", () =
 t("naive check runs every checker that reads a venture, and honours checks.off and checks.warn", () => {
   const units = ["../../checks/", "../../platform/"].map((u) => fileURLToPath(new URL(u, import.meta.url)));
   // The checkers of Naive's own files, and the ones that need an argument a venture folder does not give.
-  const notVenture = new Set(["check-activities", "check-anatomy", "check-authority", "check-boundary", "check-canary", "check-capabilities", "check-clock", "check-data-model", "check-decisions", "check-direct-writes", "check-docs-claims", "check-element-anatomy", "check-elements", "check-evals", "check-experiments", "check-faithful-author", "check-functions", "check-integrations", "check-judges",
+  const notVenture = new Set(["check-activities", "check-anatomy", "check-authority", "check-boundary", "check-canary", "check-capabilities", "check-clock", "check-data-model", "check-decisions", "check-direct-writes", "check-docs-claims", "check-effect-foundation", "check-element-anatomy", "check-elements", "check-evals", "check-experiments", "check-faithful-author", "check-functions", "check-integrations", "check-judges",
     "check-language-rubric", "check-naics", "check-nextjs-status", "check-nouns", "check-patterns", "check-pcf", "check-pcf-coverage", "check-phases", "check-ready", "check-record-paths", "check-route-not-path", "check-sdlc-catalog", "check-seams", "check-tools",
     "check-types", "check-visibility-rubric", "check-visibility", "check-write-scope"]);
   const all = units.flatMap((u) => readdirSync(u)).filter((f) => /^(check|lint)-[a-z-]+\.ts$/.test(f) && !f.endsWith("-test.ts")).map((f) => f.replace(/\.ts$/, ""));
@@ -61,6 +61,23 @@ t("naive check runs every checker that reads a venture, and honours checks.off a
   assert.doesNotMatch(off.stdout, /^(pass|FAIL)\s+telos:/m);
   // A checker in platform is named by its path there.
   assert.match(off.stdout, /^off\s+where-used: turned off/m, off.stdout + off.stderr);
+});
+
+// The hidden layout (docs/design/PLUGIN_SETUP_AND_BUSINESS_FOLDER_2026-12-06.md section 4): the venture record moves
+// into the store, so a command finds the venture through isVentureDir and reads the record through ventureFile.
+t("a command finds a hidden venture and reads its venture record in the store", () => {
+  const up = naive(dir, "upgrade", dir, "--layout", "hidden");
+  assert.equal(up.status, 0, up.stderr);
+  assert.ok(!existsSync(join(dir, "venture.json")), "venture.json is gone from the top of the folder");
+  assert.ok(existsSync(join(dir, ".naive", "business.json")));
+  // naive info reads the record itself, so a raw join(dir, "venture.json") would not find it.
+  const i = naive(dir, "info");
+  assert.equal(i.status, 0, i.stderr);
+  assert.match(i.stdout, /^Venture {6}(?!none here).*kettle/m, i.stdout);
+  // A route command through the router is not served here yet: structure.ts, packages.ts and the checkers
+  // read venture.json by that name, which the hidden layout does not have (not built, the L1 layout PR).
+  const r = naive(dir, "venture", "read");
+  assert.notEqual(r.status, 0);
 });
 
 t("an unknown command still fails with usage", () => {

@@ -2,19 +2,26 @@
 // itself (packages/naive/src/engine/kinds/permission.ts) holds the table and judges authority; this module measures
 // one write against the business's delegation and the role's own derived reach, and hands the measurement to it.
 //
-//   reachCheck(dir, stored, input, reachOf)  // { wider, beyond, added, unknown, why }, what the ceiling leaves out
-//   ceilingErrors(dir, record)               // the sentences check-delegation.ts prints for a record at rest
-//   readPermission(dir, role)                // one role's permission record, read fresh
-//   readPermissions(dir)                     // every permission record a business keeps
-//   rightsOf(dir, role)                      // { source, from, rights }: what the role may decide, and where it says so
-//   rightOf(dir, role, class)                // the right in force over one class, or null
-//   rightErrors(right, ceiling)              // the sentences one decision right is wrong about, for both callers
+//   reachCheck(stored, input, ceiling)  // { wider, beyond, added, unknown, why }, what the ceiling leaves out
+//   ceilingErrors(record, ceiling)      // the sentences check-delegation.ts prints for a record at rest
+//   readPermission(dir, role)           // one role's permission record, read fresh
+//   readPermissions(dir)                // every permission record a business keeps, and every file that did not read
+//   rightsOf(dir, role)                 // { source, from, rights }: what the role may decide, and where it says so
+//   rightOf(dir, role, class)           // the right in force over one class, or null
+//   rightErrors(right, ceiling)         // the sentences one decision right is wrong about, for both callers
 //
-// The router does not call this module: the door in packages/naive/src/platform/graph/admit.ts hands the business
-// folder to the decoder that packages/naive/src/engine/agents/workers.ts registers, and that decoder calls
-// `reachCheck` and then the kind. So a write is admitted in one place and the layers stay the right way round.
+// The two measurements are pure: the ceiling arrives as an argument, so neither reads a file or the clock. Both
+// readers are Effect programs over VentureFs (EE-125), so a caller runs them at its own edge and a test provides
+// MemoryFs. The other half of the ceiling, the business's delegation, is read by `readVentureDelegation` in
+// packages/naive/src/core/delegation.ts, which binds by the record's own rules in venture-paths.ts, and inside layer A, where the
+// write path can read it. A record or a delegation that does not read is never read as nothing there either.
+//
+// The router does not measure anything itself: the door in packages/naive/src/platform/graph/admit.ts hands the
+// business folder and that business's delegation to the decoder that packages/naive/src/engine/agents/workers.ts
+// registers, and that decoder calls `reachCheck` and then the kind. So a write is admitted in one place, the layers
+// stay the right way round and the door does no I/O.
 // This module is the framework (layer B) and the role's own derivation is the agents (layer D), so the derivation
-// arrives as `reachOf` from the caller rather than by an import, the way runtime-policy.ts takes a role's reach.
+// arrives as `reachOf` in the ceiling rather than by an import, the way runtime-policy.ts takes a role's reach.
 //
 // Two ceilings, both the founder's. The write globs may not pass the reach the role derives with no permission
 // record (`derivedReach` in agents/reach.ts), so a record never hands a role a route its function does not own. The
@@ -31,17 +38,19 @@
 // and a role it has written no record for is ruled on exactly as it was. `rightErrors` is the rule both are held to,
 // so the framework's defaults and a business's records cannot drift apart: a one-way door is always escalate, a
 // recommend-approve right names its approver, and that approver holds a live grant of the class reaching the root.
+// The rights readers are Effect programs over VentureFs like the others, and `rightErrors` is pure.
 //
 // Not built: a command that drafts, activates or widens a record, so a person's write through the router does it; the
 // tooling the record carries, which K7 of the plugin setup build plan owns; and the venture-wide class register
 // (governance/decision-rights.json), which stays where it is, because it defines the classes and their venture-wide
 // level and the gate reads it, while a permission record says what one role may do with them.
 
-import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { Effect } from "effect";
 import { join } from "node:path";
-import { FUNCTIONS, grantBacked, liveGrant, readDelegation, scopeWithin, ventureFile } from "../core/venture-paths.ts";
+import { type IoError, ParseError } from "../core/effect/errors.ts";
+import { readJson, VentureFs } from "../core/effect/fs.ts";
+import { FUNCTIONS, grantBacked, liveGrant, scopeWithin, ventureFile } from "../core/venture-paths.ts";
 import { narrowWrites } from "../platform/access.ts";
-import { now } from "../platform/clock.ts";
 import { statusOf, type ReachCheck } from "./kinds/permission.ts";
 import type { Delegation, Permission } from "../records/types/records.d.ts";
 
@@ -50,23 +59,25 @@ const naiveRoot = new URL("../../../..", import.meta.url).pathname;
 /** Where a business keeps one permission configuration per role (EE-308). */
 export const PERMISSIONS = "it/permissions";
 
-/** One business's permission record for a role, or null when it has none or the file does not parse. Read fresh. */
-export function readPermission(dir: string | null | undefined, role: string): Permission | null {
-  if (!dir || !/^[a-z0-9][a-z0-9-]*$/.test(role)) return null;
-  const file = ventureFile(dir, `${PERMISSIONS}/${role}.json`);
-  if (!existsSync(file)) return null;
-  try {
-    const rec: Permission = JSON.parse(readFileSync(file, "utf8"));
-    return rec.role === role || rec.id === role ? rec : null;
-  } catch { return null; }
-}
-
 /**
  * The reach a role has with no permission configuration, which is the ceiling a configuration narrows. It is
  * `derivedReach` in packages/naive/src/engine/agents/reach.ts, passed in rather than imported, because that module
  * is the agents (layer D) and this one is the framework (layer B). Null says the role derives no reach at all.
  */
 export type ReachOf = (role: string) => string[] | null;
+
+/**
+ * The ceiling one write or one record at rest is measured against, read by the caller: the reach the role derives,
+ * the business's delegation (null when it keeps none) and the day the grants are judged live on. The measurements
+ * below take it, so they are pure.
+ */
+export interface Ceiling {
+  readonly reachOf: ReachOf;
+  readonly delegation: Delegation | null;
+  readonly today: string;
+}
+/** What a record at rest is measured against: the delegation half of the ceiling. */
+export type DelegationCeiling = Pick<Ceiling, "delegation" | "today">;
 
 /** The globs a record asks for, read from untrusted bytes. */
 const globs = (record: unknown): string[] => {
@@ -80,17 +91,54 @@ export const roleOf = (record: unknown): string => {
   return typeof r["role"] === "string" ? r["role"] : typeof r["id"] === "string" ? r["id"] : "";
 };
 
-/** A business's delegation record, or null when it keeps none or the file does not read. */
-export function readVentureDelegation(dir: string | null | undefined): Delegation | null {
-  if (!dir) return null;
-  const file = join(ventureFile(dir, "governance"), "delegation.json");
-  if (!existsSync(file)) return null;
-  try { return readDelegation(file); } catch { return null; }
+/**
+ * One role's permission record, read fresh, or null when the business keeps none for that role. A file that does
+ * not parse fails with ParseError and is never read as no permission: a corrupt record would otherwise hand the
+ * role the wider reach it derives.
+ */
+export const readPermission = Effect.fnUntraced(function* (dir: string | null | undefined, role: string): Effect.fn.Return<Permission | null, IoError | ParseError, "naive/VentureFs"> {
+  if (!dir || !/^[a-z0-9][a-z0-9-]*$/.test(role)) return null;
+  const path = ventureFile(dir, `${PERMISSIONS}/${role}.json`);
+  const read = yield* Effect.result(readJson(path));
+  if (read._tag === "Failure") {
+    if (read.failure._tag === "NotFound") return null;
+    return yield* read.failure;
+  }
+  // The parse boundary: a body that is not an object is a file that does not read, not a business with no record.
+  if (read.success === null || typeof read.success !== "object") return yield* new ParseError({ path, cause: "a permission configuration is an object" });
+  const rec = read.success as Permission;
+  return rec.role === role || rec.id === role ? rec : null;
+});
+
+/** Every permission record a business keeps, and one sentence per file that did not read. */
+export interface PermissionRecords {
+  readonly records: readonly Permission[];
+  /** A file that is not the JSON it should be, reported and never dropped: `it/permissions/<role>.json: <why>`. */
+  readonly unreadable: readonly string[];
 }
 
 /**
+ * Every permission record a business keeps, by role. A missing folder is none. A file that does not read is listed
+ * in `unreadable` with its reason, so the caller reports it instead of ruling on a business whose records it could
+ * not all read.
+ */
+export const readPermissions = Effect.fnUntraced(function* (dir: string): Effect.fn.Return<PermissionRecords, IoError, "naive/VentureFs"> {
+  const fs = yield* VentureFs;
+  const folder = ventureFile(dir, PERMISSIONS);
+  if (!(yield* fs.exists(folder))) return { records: [], unreadable: [] };
+  const records: Permission[] = [];
+  const unreadable: string[] = [];
+  for (const f of (yield* fs.list(folder)).filter((x) => x.endsWith(".json")).sort()) {
+    const read = yield* Effect.result(readJson(join(folder, f)));
+    if (read._tag === "Failure") unreadable.push(`${PERMISSIONS}/${f}: ${read.failure.message}`);
+    else records.push(read.success as Permission);
+  }
+  return { records: records.sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)), unreadable };
+});
+
+/**
  * Why one grant a permission record claims is not backed by the business's delegation, or null when it is. The
- * delegation is the ceiling: a class the founder did not hand to this role is not a class the role holds.
+ * delegation is the ceiling: a class the founder did not hand to this role is not a class the role holds. Pure.
  */
 export function grantError(d: Delegation | null, role: string, grant: NonNullable<Permission["grants"]>[number], today: string): string | null {
   if ((d?.one_way_doors ?? []).includes(grant.class)) return `${grant.class} is a one-way door and stays with ${d?.root ?? "the founder"}`;
@@ -147,47 +195,49 @@ export function matrixRight(row: unknown): Right | null {
 /**
  * The framework's default decision rights for one function's agent: the rows of its decision matrix, which say which
  * classes that function's work raises and, for its agent, the level and approver Naive ships. Null when the module
- * has no matrix or it does not read. `root` names a copy of the repository, as check-functions.ts --root does.
+ * has no matrix. A matrix that does not parse fails with ParseError and is never read as no rights. `root` names a
+ * copy of the repository, as check-functions.ts --root does.
  */
-export function matrixRights(fn: string, root: string = naiveRoot): Right[] | null {
-  const file = join(root, "packages/naive/src/functions", fn, "decisions.json");
-  if (!existsSync(file)) return null;
-  try {
-    const rows = (JSON.parse(readFileSync(file, "utf8")) as { rows?: unknown }).rows;
-    if (!Array.isArray(rows)) return null;
-    return rows.map(matrixRight).filter((r): r is Right => r !== null);
-  } catch { return null; }
-}
+export const matrixRights = Effect.fnUntraced(function* (fn: string, root: string = naiveRoot): Effect.fn.Return<Right[] | null, IoError | ParseError, "naive/VentureFs"> {
+  const path = join(root, "packages/naive/src/functions", fn, "decisions.json");
+  const read = yield* Effect.result(readJson(path));
+  if (read._tag === "Failure") {
+    if (read.failure._tag === "NotFound") return null;
+    return yield* read.failure;
+  }
+  const rows = read.success !== null && typeof read.success === "object" ? (read.success as { rows?: unknown }).rows : undefined;
+  if (!Array.isArray(rows)) return yield* new ParseError({ path, cause: "a decision matrix has a rows list" });
+  return rows.map(matrixRight).filter((r): r is Right => r !== null);
+});
 
 /**
  * The decision rights a role's permission record gives it, or null when the business has none for that role, the
  * record is not active, or it names no rights at all. An empty list is a role configured to decide nothing, which is
  * not the same as a record that leaves the field out, so the one falls through to the default and the other does not.
  */
-export function permissionRights(dir: string | null | undefined, role: string): Right[] | null {
-  const rec = readPermission(dir, role);
+export const permissionRights = Effect.fnUntraced(function* (dir: string | null | undefined, role: string): Effect.fn.Return<Right[] | null, IoError | ParseError, "naive/VentureFs"> {
+  const rec = yield* readPermission(dir, role);
   if (!rec || rec.status !== "active" || !Array.isArray(rec.decision_rights)) return null;
   return rec.decision_rights.map((r) => ({ class: r.class, level: r.level, approver: r.approver ?? null }));
-}
+});
 
 /**
  * The decision rights in force over a role: its active permission record's when it names them, else the framework's
  * default for the function it is the agent of, else none. This is the one reader, so a business that writes no
  * permission record is ruled on exactly as it was and one that writes a record is ruled on by its record.
  */
-export function rightsOf(dir: string | null | undefined, role: string, { root = naiveRoot }: { root?: string } = {}): Rights {
-  const configured = permissionRights(dir, role);
+export const rightsOf = Effect.fnUntraced(function* (dir: string | null | undefined, role: string, opts: { root?: string } = {}): Effect.fn.Return<Rights, IoError | ParseError, "naive/VentureFs"> {
+  const configured = yield* permissionRights(dir, role);
   if (configured) return { source: "permission", from: `${PERMISSIONS}/${role}`, rights: configured };
   const fn = functionOfRole(role);
-  const rows = fn ? matrixRights(fn, root) : null;
+  const rows = fn ? yield* matrixRights(fn, opts.root ?? naiveRoot) : null;
   if (fn && rows) return { source: "function", from: `packages/naive/src/functions/${fn}/decisions.json`, rights: rows };
   return { source: "none", from: null, rights: [] };
-}
+});
 
 /** The right in force over one class for one role, or null when the role holds none over it. */
-export function rightOf(dir: string | null | undefined, role: string, cls: string, opts: { root?: string } = {}): Right | null {
-  return rightsOf(dir, role, opts).rights.find((r) => r.class === cls) ?? null;
-}
+export const rightOf = (dir: string | null | undefined, role: string, cls: string, opts: { root?: string } = {}) =>
+  Effect.map(rightsOf(dir, role, opts), (r) => r.rights.find((x) => x.class === cls) ?? null);
 
 /**
  * What a decision right is measured against. `classes` are the class ids that exist, `personOnly` the one-way doors
@@ -212,7 +262,7 @@ export interface RightCeiling {
  * functions.ts for the framework's default rights in a function matrix, and `ceilingErrors` for a business's
  * permission record, so the two cannot drift apart. The delegation is the ceiling, and a right that names an
  * approver who cannot approve is a defect wherever it is written. A right's level is the resolved one, so a matrix
- * row that says recommend is reported as recommend-approve: there is one vocabulary for a level, the register's.
+ * row that says recommend is reported as recommend-approve: there is one vocabulary for a level, the register's. Pure.
  */
 export function rightErrors(right: Right, c: RightCeiling): string[] {
   const out: string[] = [];
@@ -238,31 +288,29 @@ export function rightErrors(right: Right, c: RightCeiling): string[] {
 
 /**
  * What one write of a permission record asks for that its ceiling does not cover. `wider` is the globs outside the
- * reach `reachOf` gives the role, `beyond` is one sentence per grant the delegation does not back, `added` is the
- * globs this write adds to the ones the stored record already covered, measured with the same glob containment the
- * router uses, and `unknown` says the role derives no reach at all, which fails closed.
+ * reach the ceiling's `reachOf` gives the role, `beyond` is one sentence per grant the delegation does not back,
+ * `added` is the globs this write adds to the ones the stored record already covered, measured with the same glob
+ * containment the router uses, and `unknown` says the role derives no reach at all, which fails closed. Pure.
  */
-export function reachCheck(dir: string | null | undefined, stored: unknown, input: unknown, reachOf: ReachOf): ReachCheck {
+export function reachCheck(stored: unknown, input: unknown, ceiling: Ceiling): ReachCheck {
   const role = roleOf(input) || roleOf(stored);
   if (!role) return { wider: [], added: [], unknown: true, why: "a permission configuration names the role it governs" };
-  const ceiling = reachOf(role);
-  if (ceiling === null) {
+  const derived = ceiling.reachOf(role);
+  if (derived === null) {
     return { wider: [], added: [], unknown: true, why: `${role} is not a role anything is deployed as, so it has no reach a permission configuration could narrow` };
   }
   const asks = globs(input);
-  const wider = narrowWrites(asks, ceiling).wider;
-  const today = now().toISOString().slice(0, 10);
-  const d = readVentureDelegation(dir);
+  const wider = narrowWrites(asks, derived).wider;
   const grants = (input !== null && typeof input === "object" && Array.isArray((input as Record<string, unknown>)["grants"])
     ? (input as { grants: NonNullable<Permission["grants"]> }).grants : []);
-  const classes = grants.map((g) => grantError(d, role, g, today)).filter((e): e is string => e !== null);
+  const classes = grants.map((g) => grantError(ceiling.delegation, role, g, ceiling.today)).filter((e): e is string => e !== null);
   const added = stored === null || stored === undefined ? [] : narrowWrites(asks, globs(stored)).wider;
   return { wider, beyond: classes, added, unknown: false, why: null };
 }
 
 /**
  * Every sentence a permission record at rest is wrong about, for check-delegation.ts. It reads the record as it
- * stands, so a drafted one is checked too: a record nobody could activate is a defect, not a draft.
+ * stands, so a drafted one is checked too: a record nobody could activate is a defect, not a draft. Pure.
  *
  * This is the delegation half of the ceiling, and the structure: a class the founder did not grant the role, a one-
  * way door, a scope or an expiry wider than the grant, an id that is not the role, a status the kind does not know,
@@ -277,36 +325,24 @@ export function reachCheck(dir: string | null | undefined, stored: unknown, inpu
  * one rule is off. A role's own level needs no grant of its own, as a function matrix's does not: `grants` above is
  * where a record claims a class, and the rights are the RACI view over it.
  */
-export function ceilingErrors(dir: string, record: Permission, { classes }: { classes?: ReadonlySet<string> } = {}): string[] {
+export function ceilingErrors(record: Permission, ceiling: DelegationCeiling, { classes }: { classes?: ReadonlySet<string> } = {}): string[] {
   const out: string[] = [];
   const at = `${PERMISSIONS}/${record.id}`;
   if (record.role !== record.id) out.push(`${at}: governs ${record.role}, so its id and file name are ${record.role}`);
   if (statusOf(record) === null) out.push(`${at}: names a status the permission kind does not know`);
-  const today = now().toISOString().slice(0, 10);
-  const d = readVentureDelegation(dir);
   for (const g of record.grants ?? []) {
-    const why = grantError(d, record.role, g, today);
+    const why = grantError(ceiling.delegation, record.role, g, ceiling.today);
     if (why) out.push(`${at}: ${why}`);
   }
+  const d = ceiling.delegation;
   const personOnly = new Set([...(d?.one_way_doors ?? []), ...(d?.never_redelegated ?? [])]);
-  const ceiling: RightCeiling = { role: record.role, delegation: d, today, where: "governance/delegation.json", personOnly, ...(classes ? { classes } : {}) };
+  const rc: RightCeiling = { role: record.role, delegation: d, today: ceiling.today, where: "governance/delegation.json", personOnly, ...(classes ? { classes } : {}) };
   const seen = new Set<string>();
   for (const r of record.decision_rights ?? []) {
     if (seen.has(r.class)) out.push(`${at}: class ${r.class} has two decision rights`);
     seen.add(r.class);
-    for (const why of rightErrors({ class: r.class, level: r.level, approver: r.approver ?? null }, ceiling)) out.push(`${at}: ${why}`);
+    for (const why of rightErrors({ class: r.class, level: r.level, approver: r.approver ?? null }, rc)) out.push(`${at}: ${why}`);
   }
   if (record.status === "widening" && !record.widening) out.push(`${at}: is widening and names no security-loosening decision`);
   return out;
-}
-
-/** Every permission record a business keeps, by role. A missing folder is none, and a file that does not read is skipped. */
-export function readPermissions(dir: string): Permission[] {
-  const folder = ventureFile(dir, PERMISSIONS);
-  if (!existsSync(folder)) return [];
-  const out: Permission[] = [];
-  for (const f of readdirSync(folder).filter((x) => x.endsWith(".json")).sort()) {
-    try { out.push(JSON.parse(readFileSync(join(folder, f), "utf8")) as Permission); } catch { /* a file that does not parse is reported by validate.ts */ }
-  }
-  return out.sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
 }

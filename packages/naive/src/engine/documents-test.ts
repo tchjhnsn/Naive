@@ -121,6 +121,16 @@ t("entries name each key's row before the table",
 t("markers change nothing else: removing them gives the plain copy",
   marked.replace(/<!-- naive:(section [a-z0-9-]+|end) -->\n/g, "").replace(/<!-- naive:rows [^>]* -->\n/g, "").replace(/\n\n\n/g, "\n\n") === md.replace(/\n\n\n/g, "\n\n"), marked);
 
+// markers: "sections" is the business folder's page (packages/naive/src/interfaces/folders.ts): the two section
+// markers a read-back needs, and not the rows marker, which nothing reads and which runs to 1,895 characters on one
+// line of the coaching example's business plan.
+const justSections = renderMarkdown(c, "plan", read(true), { at: "2026-12-01T00:00:00Z", business: "Steadfast Coaching", markers: "sections" });
+t("markers: \"sections\" wraps each section and leaves the rows marker out",
+  justSections.includes("<!-- naive:section problem -->\n## The problem\n") && justSections.includes("<!-- naive:end -->\n")
+  && !justSections.includes("<!-- naive:rows"), justSections);
+t("a page with section markers alone is the marked copy without its rows markers",
+  justSections === marked.replace(/<!-- naive:rows [^>]* -->\n/g, ""), justSections);
+
 const linked = renderMarkdown(c, "plan", read(true), { at: "2026-12-01T00:00:00Z", link: (p, text) => (p.startsWith("service-delivery/") ? `[${text}](Records/${p})` : null) });
 t("link makes the first cell of a row a link to its record, and only where it gives one",
   linked.includes("| [Coaching \\| monthly](Records/service-delivery/offers/a.json) | 120 |") && linked.includes("| Rent | 900 |"), linked);

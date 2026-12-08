@@ -18,7 +18,6 @@
 
 import { Effect } from "effect";
 import { recordProvenance } from "../core/effect/provenance.ts";
-import { runPromise } from "../core/effect/run.ts";
 import type { NaiveError } from "../core/effect/errors.ts";
 import type { VentureServices } from "../core/effect/runtime.ts";
 import { address } from "../store/connectors/contract.ts";
@@ -112,7 +111,6 @@ export const handoffWriteRuleEffect = Effect.fnUntraced(function* ({ store, file
   const why = handoffWriteRefusal({ stored, input, person, actorId, who: claimantOf(agent, actorId) });
   return why ? { ok: false, error: why } : { ok: true, base: cur?.version ?? null, stored };
 });
-export const handoffWriteRule = (args: HandoffWrite): Promise<HandoffRuled> => runPromise(handoffWriteRuleEffect(args));
 
 type Claim = {
   dir: string; r: RouteEntry; id?: string; route: string; requested: string; file: string; actor: string; actor_id?: string;
@@ -157,4 +155,3 @@ export const claimHandoffEffect = Effect.fnUntraced(function* ({ dir, r, id, rou
     return { ok: true, result: { claimed: entity, claimed_by: who, status: "in-progress", version: w.version, provenance: entry.hash } };
   }
 });
-export const claimHandoff = (args: Claim): Promise<Answer> => runPromise(claimHandoffEffect(args));

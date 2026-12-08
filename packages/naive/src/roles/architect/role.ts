@@ -15,7 +15,7 @@ const program: RoleProgram = {
   checks: [{
     id: "adr-cites-decision",
     description: "Every adr artifact is built from a decision record that exists in the venture",
-    run: (ctx) => Effect.gen(function* () {
+    run: Effect.fnUntraced(function* (ctx) {
       const fs = yield* VentureFs;
       const out: RoleFinding[] = [];
       if (!ctx.venture) return out;

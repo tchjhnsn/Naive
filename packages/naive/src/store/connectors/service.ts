@@ -22,9 +22,8 @@ export const registryConnectors: ConnectorsShape = { connect: connectEffect, con
 export const Connectors: Context.Reference<ConnectorsShape> = Context.Reference<ConnectorsShape>("naive/Connectors", { defaultValue: () => registryConnectors });
 
 /** The connector for the source that holds `recordType` in `dir`, through the Connectors in scope. */
-export const connectorFor = (dir: string, recordType: string, context: Record<string, string> = {}): Effect.Effect<Connected, NaiveError, "naive/VentureFs"> =>
-  Effect.gen(function* () {
-    const c = yield* Connectors;
-    const source = yield* c.sourceFor(dir, recordType, context);
-    return { source, connector: yield* c.connect(source, dir) };
-  });
+export const connectorFor = Effect.fnUntraced(function* (dir: string, recordType: string, context: Record<string, string> = {}): Effect.fn.Return<Connected, NaiveError, "naive/VentureFs"> {
+  const c = yield* Connectors;
+  const source = yield* c.sourceFor(dir, recordType, context);
+  return { source, connector: yield* c.connect(source, dir) };
+});

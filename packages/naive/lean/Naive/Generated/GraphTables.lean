@@ -42,6 +42,76 @@ def conformance : Table := {
     { src := "settled", event := "close", to := some "closed", guards := [] }
   ]
 }
+/-- The connection kind's table, as describe in machine.ts gives it. -/
+def connection : Table := {
+  states := [
+    { name := "absent", stage := .absent, absorbing := false },
+    { name := "declared", stage := .proposed, absorbing := false },
+    { name := "connected", stage := .done, absorbing := false },
+    { name := "failing", stage := .«open», absorbing := false },
+    { name := "revoked", stage := .gone, absorbing := true }
+  ],
+  events := [
+    { kind := "declare", cls := .act, fire := .anyone, agent := .hold, overridable := false },
+    { kind := "connect", cls := .act, fire := .person, agent := .refuse, overridable := false },
+    { kind := "fail", cls := .observation, fire := .system "evidence", agent := .refuse, overridable := false },
+    { kind := "recover", cls := .observation, fire := .system "evidence", agent := .refuse, overridable := false },
+    { kind := "revoke", cls := .act, fire := .person, agent := .refuse, overridable := false }
+  ],
+  moves := [
+    { src := "absent", event := "declare", to := some "declared", guards := [] },
+    { src := "declared", event := "connect", to := some "connected", guards := [] },
+    { src := "connected", event := "fail", to := some "failing", guards := [] },
+    { src := "failing", event := "recover", to := some "connected", guards := [] },
+    { src := "connected", event := "revoke", to := some "revoked", guards := [] },
+    { src := "failing", event := "revoke", to := some "revoked", guards := [] }
+  ]
+}
+/-- The copy-element kind's table, as describe in machine.ts gives it. -/
+def copy_element : Table := {
+  states := [
+    { name := "missing", stage := .absent, absorbing := false },
+    { name := "held", stage := .proposed, absorbing := false },
+    { name := "undecided", stage := .proposed, absorbing := false },
+    { name := "decided", stage := .«open», absorbing := false },
+    { name := "withdrawn", stage := .absent, absorbing := false },
+    { name := "live", stage := .done, absorbing := false }
+  ],
+  events := [
+    { kind := "draft", cls := .act, fire := .anyone, agent := .hold, overridable := false },
+    { kind := "merge", cls := .act, fire := .anyone, agent := .hold, overridable := false },
+    { kind := "decided", cls := .reaction, fire := .system "projector", agent := .refuse, overridable := false },
+    { kind := "withdrawn", cls := .reaction, fire := .system "projector", agent := .refuse, overridable := false },
+    { kind := "reopened", cls := .reaction, fire := .system "projector", agent := .refuse, overridable := false },
+    { kind := "held", cls := .reaction, fire := .system "projector", agent := .refuse, overridable := false },
+    { kind := "written", cls := .reaction, fire := .system "projector", agent := .refuse, overridable := false },
+    { kind := "rejected", cls := .reaction, fire := .system "projector", agent := .refuse, overridable := false },
+    { kind := "removed", cls := .reaction, fire := .system "projector", agent := .refuse, overridable := false }
+  ],
+  moves := [
+    { src := "missing", event := "draft", to := some "undecided", guards := [] },
+    { src := "undecided", event := "draft", to := none, guards := [] },
+    { src := "withdrawn", event := "draft", to := some "undecided", guards := ["named"] },
+    { src := "decided", event := "merge", to := some "live", guards := [] },
+    { src := "undecided", event := "decided", to := some "decided", guards := [] },
+    { src := "live", event := "decided", to := none, guards := [] },
+    { src := "undecided", event := "withdrawn", to := some "withdrawn", guards := [] },
+    { src := "decided", event := "reopened", to := some "undecided", guards := [] },
+    { src := "live", event := "reopened", to := none, guards := [] },
+    { src := "missing", event := "held", to := some "held", guards := [] },
+    { src := "undecided", event := "held", to := some "held", guards := [] },
+    { src := "decided", event := "held", to := some "held", guards := [] },
+    { src := "withdrawn", event := "held", to := some "held", guards := [] },
+    { src := "missing", event := "written", to := some "live", guards := [] },
+    { src := "held", event := "written", to := some "live", guards := [] },
+    { src := "undecided", event := "written", to := some "live", guards := [] },
+    { src := "decided", event := "written", to := some "live", guards := [] },
+    { src := "withdrawn", event := "written", to := some "live", guards := [] },
+    { src := "live", event := "written", to := none, guards := [] },
+    { src := "held", event := "rejected", to := some "missing", guards := [] },
+    { src := "live", event := "removed", to := some "missing", guards := [] }
+  ]
+}
 /-- The decision kind's table, as describe in machine.ts gives it. -/
 def decision : Table := {
   states := [
@@ -75,6 +145,31 @@ def decision : Table := {
     { src := "decided", event := "reopen", to := some "open", guards := ["fluid"] }
   ]
 }
+/-- The document kind's table, as describe in machine.ts gives it. -/
+def document : Table := {
+  states := [
+    { name := "missing", stage := .absent, absorbing := false },
+    { name := "drafted", stage := .proposed, absorbing := false },
+    { name := "approved", stage := .done, absorbing := false },
+    { name := "stale", stage := .«open», absorbing := false },
+    { name := "published", stage := .done, absorbing := false }
+  ],
+  events := [
+    { kind := "draft", cls := .act, fire := .anyone, agent := .hold, overridable := false },
+    { kind := "approve", cls := .act, fire := .person, agent := .hold, overridable := false },
+    { kind := "publish", cls := .act, fire := .person, agent := .refuse, overridable := false },
+    { kind := "bound-record-changed", cls := .reaction, fire := .system "projector", agent := .refuse, overridable := false }
+  ],
+  moves := [
+    { src := "missing", event := "draft", to := some "drafted", guards := ["below-approved"] },
+    { src := "stale", event := "draft", to := some "drafted", guards := ["below-approved"] },
+    { src := "drafted", event := "approve", to := some "approved", guards := [] },
+    { src := "approved", event := "publish", to := some "published", guards := ["publicly-committed"] },
+    { src := "drafted", event := "bound-record-changed", to := some "stale", guards := [] },
+    { src := "approved", event := "bound-record-changed", to := some "stale", guards := [] },
+    { src := "published", event := "bound-record-changed", to := some "stale", guards := [] }
+  ]
+}
 /-- The gap kind's table, as describe in machine.ts gives it. -/
 def gap : Table := {
   states := [
@@ -99,6 +194,30 @@ def gap : Table := {
     { src := "changing_thing", event := "evidence-differs", to := none, guards := [] },
     { src := "open", event := "change-the-thing", to := some "changing_thing", guards := [] },
     { src := "open", event := "change-the-target", to := some "target_changed", guards := ["has-reason"] }
+  ]
+}
+/-- The loop-occurrence kind's table, as describe in machine.ts gives it. -/
+def loop_occurrence : Table := {
+  states := [
+    { name := "due", stage := .«open», absorbing := false },
+    { name := "asked", stage := .«open», absorbing := false },
+    { name := "started", stage := .done, absorbing := false },
+    { name := "failed", stage := .done, absorbing := true },
+    { name := "skipped", stage := .done, absorbing := true }
+  ],
+  events := [
+    { kind := "ask", cls := .act, fire := .anyone, agent := .hold, overridable := false },
+    { kind := "start", cls := .act, fire := .anyone, agent := .hold, overridable := false },
+    { kind := "skip", cls := .act, fire := .anyone, agent := .hold, overridable := false },
+    { kind := "run-failed", cls := .reaction, fire := .system "evidence", agent := .refuse, overridable := false }
+  ],
+  moves := [
+    { src := "due", event := "ask", to := some "asked", guards := ["asks"] },
+    { src := "asked", event := "start", to := some "started", guards := ["answered-start"] },
+    { src := "due", event := "start", to := some "started", guards := ["auto", "not-answered-skip"] },
+    { src := "asked", event := "start", to := some "started", guards := ["auto", "not-answered-skip"] },
+    { src := "asked", event := "skip", to := some "skipped", guards := ["answered-skip", "after-last-run"] },
+    { src := "started", event := "run-failed", to := some "failed", guards := [] }
   ]
 }
 /-- The permission kind's table, as describe in machine.ts gives it. -/
@@ -154,6 +273,47 @@ def role : Table := {
     { src := "temporary", event := "retire", to := some "retired", guards := [] },
     { src := "durable", event := "retire", to := some "retired", guards := [] },
     { src := "proposed", event := "drop", to := some "retired", guards := [] }
+  ]
+}
+/-- The sync-copy kind's table, as describe in machine.ts gives it. -/
+def sync_copy : Table := {
+  states := [
+    { name := "unlinked", stage := .absent, absorbing := false },
+    { name := "linked", stage := .«open», absorbing := false },
+    { name := "pulling", stage := .«open», absorbing := false },
+    { name := "pushing", stage := .«open», absorbing := false },
+    { name := "conflicted", stage := .«open», absorbing := false }
+  ],
+  events := [
+    { kind := "link", cls := .act, fire := .anyone, agent := .hold, overridable := false },
+    { kind := "pull-start", cls := .act, fire := .anyone, agent := .hold, overridable := false },
+    { kind := "pull-done", cls := .observation, fire := .system "sync", agent := .refuse, overridable := false },
+    { kind := "pull-failed", cls := .observation, fire := .system "sync", agent := .refuse, overridable := false },
+    { kind := "push-start", cls := .act, fire := .anyone, agent := .hold, overridable := false },
+    { kind := "push-accepted", cls := .observation, fire := .system "sync", agent := .refuse, overridable := false },
+    { kind := "push-stale", cls := .observation, fire := .system "sync", agent := .refuse, overridable := false },
+    { kind := "push-failed", cls := .observation, fire := .system "sync", agent := .refuse, overridable := false },
+    { kind := "conflicts-settled", cls := .observation, fire := .system "sync", agent := .refuse, overridable := false },
+    { kind := "reset", cls := .act, fire := .person, agent := .refuse, overridable := false }
+  ],
+  moves := [
+    { src := "unlinked", event := "link", to := some "linked", guards := [] },
+    { src := "linked", event := "pull-start", to := some "pulling", guards := [] },
+    { src := "conflicted", event := "pull-start", to := some "pulling", guards := [] },
+    { src := "pulling", event := "pull-done", to := some "linked", guards := ["point-forward", "no-conflicts"] },
+    { src := "pulling", event := "pull-done", to := some "conflicted", guards := ["point-forward", "conflicts-open"] },
+    { src := "pulling", event := "pull-failed", to := some "linked", guards := ["point-kept", "no-conflicts"] },
+    { src := "pulling", event := "pull-failed", to := some "conflicted", guards := ["point-kept", "conflicts-open"] },
+    { src := "linked", event := "push-start", to := some "pushing", guards := [] },
+    { src := "conflicted", event := "push-start", to := some "pushing", guards := [] },
+    { src := "pushing", event := "push-accepted", to := some "linked", guards := ["no-conflicts"] },
+    { src := "pushing", event := "push-accepted", to := some "conflicted", guards := ["conflicts-open"] },
+    { src := "pushing", event := "push-stale", to := some "pulling", guards := ["retries-left"] },
+    { src := "pushing", event := "push-failed", to := some "linked", guards := ["point-kept", "no-conflicts"] },
+    { src := "pushing", event := "push-failed", to := some "conflicted", guards := ["point-kept", "conflicts-open"] },
+    { src := "conflicted", event := "conflicts-settled", to := some "linked", guards := ["no-conflicts"] },
+    { src := "linked", event := "reset", to := none, guards := [] },
+    { src := "conflicted", event := "reset", to := none, guards := [] }
   ]
 }
 /-- The target-part kind's table, as describe in machine.ts gives it. -/

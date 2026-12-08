@@ -17,7 +17,8 @@
 // In order, and any failure stops the build:
 //   0. copy     ./copy.ts (EE-216): text before design. Every element the sitemap plans has a message record a
 //               person stands behind, or the build is refused and names the elements. A person who chose the
-//               one-shot decision passes, and the build record says the output is unapproved
+//               one-shot decision passes, and the build record says the output is unapproved. The gate runs
+//               again before the record, and a change while the builders ran refuses the build
 //   1. gate     packages/naive/src/engine/check-public.ts (EE-064): every public variant names its source,
 //               audience and approver, and copies no ten-word run of its source
 //   2. compile  each field reaches the output only through packages/naive/src/engine/visibility.ts publicValue: the field
@@ -34,6 +35,8 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 
 import { join, relative, resolve } from "node:path";
 import { check, CONTENT, frontmatter } from "../../../engine/check-public.ts";
 import { gate as copyGate } from "./copy.ts";
+import { Effect } from "effect";
+import { runMain } from "../../../core/effect/run.ts";
 import { leaks } from "../../../engine/check-leaks.ts";
 import { visibilityOf } from "../../../engine/visibility.ts";
 import { ventureFile } from "../../../core/venture-paths.ts";
@@ -115,7 +118,7 @@ const unescape = (s: string) => s.replace(/&lt;/g, "<").replace(/&gt;/g, ">").re
 /**
  * Builds one channel. opts.channels are channels registered by the app; else the venture's naive.config.json.
  */
-export function build(channel: string, dir: string, opts: { out?: string, channels?: Record<string, Channel> } = {}): BuildResult {
+export const build = Effect.fnUntraced(function* (channel: string, dir: string, opts: { out?: string, channels?: Record<string, Channel> } = {}) {
   dir = resolve(dir);
   const named = channelsFor(dir);
   const channels = opts.channels ?? named.channels;
@@ -123,33 +126,39 @@ export function build(channel: string, dir: string, opts: { out?: string, channe
   const ch = channels[channel];
   if (!ch) {
     const known = Object.keys(channels);
-    return { ok: false, channel, errors: [known.length ? `no channel ${channel}: one of ${known.join(", ")}` : `no channel ${channel}: the venture names no channel in naive.config.json publish_build.channels`] };
+    return { ok: false, channel, errors: [known.length ? `no channel ${channel}: one of ${known.join(", ")}` : `no channel ${channel}: the venture names no channel in naive.config.json publish_build.channels`] } satisfies BuildResult;
   }
   // 0. copy: text before design (EE-216). A page is built only from words a person stands behind, unless that
   // person chose the one-shot path themselves, which the build record then carries.
-  const copy = copyGate(dir);
-  if (!copy.ok) return { ok: false, channel, stage: "copy", errors: copy.errors };
+  const copy = yield* copyGate(dir);
+  if (!copy.ok) return { ok: false, channel, stage: "copy", errors: copy.errors } satisfies BuildResult;
   // 1. gate
   const gate = check(dir);
-  if (gate.errors.length) return { ok: false, channel, stage: "gate", errors: gate.errors.flatMap((x: { file: string, errors: string[] }) => x.errors.map((e) => `${x.file}: ${e}`)) };
+  if (gate.errors.length) return { ok: false, channel, stage: "gate", errors: gate.errors.flatMap((x: { file: string, errors: string[] }) => x.errors.map((e) => `${x.file}: ${e}`)) } satisfies BuildResult;
   // 2 and 3. compile and build: each script reads the venture only through publicValue, and writes under out.
   const env = { ...process.env, NAIVE_VENTURE: dir, NAIVE_PUBLISH_OUT: out };
   for (const b of ch.builders) {
     const r = spawnSync("node", [resolve(dir, b)], { env, encoding: "utf8" });
-    if (r.status !== 0) return { ok: false, channel, stage: "build", errors: [`${b}: ${(r.stderr || r.stdout).trim()}`] };
+    if (r.status !== 0) return { ok: false, channel, stage: "build", errors: [`${b}: ${(r.stderr || r.stdout).trim()}`] } satisfies BuildResult;
   }
   // 4. verify
   const outputs = ch.outputs.map((p) => ({ path: p, file: join(out, p) }));
   const errors: string[] = [];
   for (const o of outputs) if (!existsSync(o.file)) errors.push(`${o.path}: the channel's builders did not write it`);
-  if (errors.length) return { ok: false, channel, stage: "build", errors };
+  if (errors.length) return { ok: false, channel, stage: "build", errors } satisfies BuildResult;
   const wording = internalWording(dir);
   for (const o of outputs) {
     const text = unescape(readFileSync(o.file, "utf8"));
     for (const w of wording) if (text.includes(w.text)) errors.push(`${o.path} carries the internal wording of ${w.rel}#${w.field}: publish it through an approved variant`);
   }
   for (const l of leaks(outputs.map((o) => o.file), { venture: dir })) errors.push(`${relative(out, l.file)} matches ${l.pattern}: "${l.text}"`);
-  if (errors.length) return { ok: false, channel, stage: "verify", errors };
+  if (errors.length) return { ok: false, channel, stage: "verify", errors } satisfies BuildResult;
+  // The copy gate again (docs/design/models/copy/Copy.tla): a section planned, or the one-shot choice taken
+  // back, while the builders ran would otherwise leave a record that says what stage 0 saw and no longer holds.
+  const after = yield* copyGate(dir);
+  if (!after.ok || after.mode !== copy.mode || after.unapproved.join() !== copy.unapproved.join()) {
+    return { ok: false, channel, stage: "copy", errors: [`the text changed while the pages were built (${copy.mode}, unapproved: ${copy.unapproved.join(", ") || "none"}; now ${after.mode}, unapproved: ${after.unapproved.join(", ") || "none"}): build again`, ...after.errors] } satisfies BuildResult;
+  }
   // 5. record
   const all = variants(dir);
   const record: BuildRecord = {
@@ -164,15 +173,16 @@ export function build(channel: string, dir: string, opts: { out?: string, channe
   };
   mkdirSync(join(out, "generated"), { recursive: true });
   writeFileSync(join(out, `generated/publish-build.${channel}.json`), JSON.stringify(record, null, 2) + "\n");
-  return { ok: true, ...record };
-}
+  return { ok: true, ...record } satisfies BuildResult;
+});
 
 if (import.meta.url === `file://${process.argv[1]}`) {
   const argv = process.argv.slice(2);
   const oi = argv.indexOf("--out");
   const [channel, dir] = argv.filter((a, i) => !a.startsWith("--") && argv[i - 1] !== "--out");
   if (!channel || !dir) { console.error("usage: node packages/naive/src/functions/marketing-and-sales/marketing/publish-build.ts <channel> <venture dir> [--out <dir>] [--json]"); process.exit(2); }
-  const r = build(channel, dir, oi >= 0 ? { out: argv[oi + 1] } : {});
+  const r = await runMain(build(channel, dir, oi >= 0 ? { out: argv[oi + 1] } : {}));
+  if (!r) process.exit(2);
   if (argv.includes("--json")) console.log(JSON.stringify(r, null, 2));
   else if (r.ok) {
     console.log(`built ${channel} for ${r.venture}: ${r.outputs.map((o) => o.path).join(", ")}`);

@@ -8,9 +8,10 @@ import { Cause, Effect, Exit } from "effect";
 import { existsSync, readFileSync } from "node:fs";
 import { confidenceCall, writerRule } from "../engine/gate.ts";
 import { askGate } from "../engine/gate-service.ts";
-import { blockedWrite, overrideProblem } from "../engine/prerequisites.ts";
+import { blockedWriteEffect, overrideProblem } from "../engine/prerequisites.ts";
 import type { Override, OverrideRecord } from "../engine/prerequisites.ts";
 import { runSync } from "../core/effect/run.ts";
+import type { NaiveError } from "../core/effect/errors.ts";
 import { trialOf, writeHeld } from "../engine/gate-drafts.ts";
 import { reachRefusal } from "../engine/agents/reach.ts";
 import { entries as provEntries } from "../core/provenance.ts";
@@ -55,12 +56,14 @@ export function ownerOfWrite({ dir, r, route, file, projector, remote = false, a
  * A person may pass an explicit override (--override --by <person> --why <text>); then the write goes on and the
  * provenance line keeps who overrode what and why. An agent never may, whatever role it acts in.
  * Returns { refusal } to stop the write, { override } to let it through on the record, or null when nothing is locked.
+ *
+ * An Effect, so the write path yields it and the lock reads the venture through the write's own VentureFs.
  */
-export function prerequisiteOfWrite({ dir, r, route, actor = "agent", acting = false, projector = false, override }: {
+export const prerequisiteOfWriteEffect = Effect.fnUntraced(function* ({ dir, r, route, actor = "agent", acting = false, projector = false, override }: {
   dir: string; r: GateRoute; route: string; actor?: string; acting?: boolean; projector?: boolean; override?: Override | null;
-}): { refusal?: Refusal; override?: OverrideRecord } | null {
+}): Effect.fn.Return<{ refusal?: Refusal; override?: OverrideRecord } | null, NaiveError, "naive/VentureFs"> {
   if (projector) return null;
-  const blocked = blockedWrite(dir, { route, table: r.route });
+  const blocked = yield* blockedWriteEffect(dir, { route, table: r.route });
   if (!blocked) return null;
   const refs = blocked.missing.map((m) => `${m.kind} ${m.ref}`);
   const no = overrideProblem({ actor, acting, override });
@@ -69,7 +72,7 @@ export function prerequisiteOfWrite({ dir, r, route, actor = "agent", acting = f
     ? `That override does not count: ${no}.`
     : `A person may pass --override --by <person> --why <text>, which this line will keep, or take the entry off under prerequisites in naive.config.json. Run naive blocked to see what to do first.`;
   return { refusal: { ok: false, error: `${blocked.why}. ${fix}`, gate_rule: blocked.rule, refused_by: blocked.source, fix: { command: "naive blocked --json", built: true, then: "what each workflow is missing, and what unblocks it first" } } };
-}
+});
 
 /**
  * A function agent's write reach, checked on every write before the schema: an agent acting as <function>-agent
@@ -100,7 +103,7 @@ export type GateWriteArgs = {
 };
 
 /** gateWrite as an Effect: the venture's gate asked through the Gate service (engine/gate-service.ts). */
-export const gateWriteEffect = ({ dir, r, route, requested, file, actor, actor_id, provenance = {}, gate, projector = false }: GateWriteArgs): Effect.Effect<Verdict | null> => Effect.gen(function* () {
+export const gateWriteEffect = Effect.fnUntraced(function* ({ dir, r, route, requested, file, actor, actor_id, provenance = {}, gate, projector = false }: GateWriteArgs): Effect.fn.Return<Verdict | null> {
   const settled = projector && r.writer === "projection";
   const config = yield* Effect.exit(Effect.try({ try: () => configFor(dir), catch: (e) => e }));
   if (Exit.isFailure(config)) {

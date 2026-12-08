@@ -3,7 +3,7 @@
 // (EE-011). Starting layers come from scaffold/defaults.json, by phase (EE-012).
 //
 //   node packages/naive/src/engine/init-venture.ts <dir> <id> [--phase discovery] [--parent <id>] [--legal-form llc] [--layers purpose,governance]
-//                                [--type <venture type>] [--layout flat|structured|src] [--mode observed|run] [--observed]
+//                                [--type <venture type>] [--layout flat|structured|src|hidden] [--mode observed|run] [--observed]
 //
 // --mode (EE-193) writes venture.json mode. observed means an outside-in model of a company. run means a person
 // is running it. --observed is the same as --mode observed. With neither, the field stays absent, and absence is
@@ -25,9 +25,10 @@ import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync
 import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { CODE_OVER_DOCS } from "../core/code-over-docs.ts";
-import { KBASE, ventureFile } from "../core/venture-paths.ts";
+import { BUSINESS, HIDDEN, KBASE, storeIgnore, ventureFile } from "../core/venture-paths.ts";
 import { primaryAnatomy } from "./generators/anatomy-cells.ts";
 import { writeRecord, programWriter } from "../store/record-write.ts";
+import { LOCK, claimFolder, release, undo } from "./start-claim.ts";
 import type { Venture, VentureLayer, VentureTypes } from "../records/types/records.d.ts";
 
 // scaffold/defaults.json has no schema (record type scaffold): its shape is the one this script reads.
@@ -52,9 +53,10 @@ const observed = boolFlag("observed") || modeName === "observed";
 const ventureMode: "observed" | "run" | null = observed ? "observed" : modeName === "run" ? "run" : null;
 // --layout structured (EE-086): knowledge/, meta/ and an org chart in venture.json. --layout src (EE-118
 // step 8): the template's src/<function>/ and public/, with each package folder under its function.
-// Without either, the flat layout.
+// --layout hidden (the business folder, docs/design/PLUGIN_SETUP_AND_BUSINESS_FOLDER_2026-12-06.md section 4):
+// the whole store under .naive/, with AGENTS.md the only file a person sees. Without any of them, the flat layout.
 const layout = flag("layout") ?? "flat";
-if (!["flat", "structured", "src"].includes(layout)) { console.error(`unknown layout ${layout}: flat, structured or src`); process.exit(2); }
+if (!["flat", "structured", "src", "hidden"].includes(layout)) { console.error(`unknown layout ${layout}: flat, structured, src or hidden`); process.exit(2); }
 const unknownFlag = args.find((a) => a.startsWith("--"));
 if (unknownFlag) { console.error(`unknown flag ${unknownFlag}`); process.exit(2); }
 const structured = layout === "structured";
@@ -62,15 +64,26 @@ const ventureTypes: VentureTypes = JSON.parse(readFileSync(join(here, "venture-t
 const vtype = typeId ? ventureTypes.types.find((t) => t.id === typeId) : null;
 if (typeId && !vtype) { console.error(`unknown venture type ${typeId}: see node packages/naive/src/engine/venture-type.ts list`); process.exit(2); }
 const [dir, id] = args;
-if (!dir || !id) { console.error("usage: node packages/naive/src/engine/init-venture.ts <dir> <id> [--phase discovery] [--parent <id>] [--legal-form llc] [--layout flat|structured|src] [--mode observed|run] [--observed]"); process.exit(2); }
+if (!dir || !id) { console.error("usage: node packages/naive/src/engine/init-venture.ts <dir> <id> [--phase discovery] [--parent <id>] [--legal-form llc] [--layout flat|structured|src|hidden] [--mode observed|run] [--observed]"); process.exit(2); }
 if (!layers[phase]) { console.error(`unknown phase ${phase}: one of ${Object.keys(layers).join(", ")}`); process.exit(2); }
+// The claim (docs/design/models/start/Start.tla, start-claim.ts): another run's lock is refused before the empty check,
+// and the claim below reads the folder again once it holds the lock.
+const claimedBy = (): never => { console.error(`${dir} is claimed by ${LOCK}: another run is starting a business there. Wait for it, or remove ${LOCK} if no run is.`); process.exit(1); };
+if (existsSync(join(dir, LOCK))) claimedBy();
 if (existsSync(dir) && readdirSync(dir).length) { console.error(`${dir} already exists and is not empty: init creates new ventures only, and never writes into an existing project`); process.exit(1); }
 
 const ALL = ["purpose", "knowledge", "operations", "evidence", "governance", "interface"];
 const on = only !== null ? only.split(",").filter(Boolean) : [...new Set([...(layers[phase] ?? []), ...(vtype?.layers ?? []), ...(legalForm && legalForm !== "none" ? formalized : [])])];
 const unknown = on.filter((l) => !ALL.includes(l));
 if (unknown.length) { console.error(`unknown layers: ${unknown.join(", ")}; one of ${ALL.join(", ")}`); process.exit(2); }
-mkdirSync(dir, { recursive: true });
+const claimed = claimFolder(dir);
+if (claimed.refused === "claimed") claimedBy();
+if (claimed.refused) { console.error(`${dir} filled while this run was starting: another run made a business there first. init never writes into an existing project`); process.exit(1); }
+const claim = claimed.claim;
+// Any exit before the run finishes (process.exit with a nonzero code, or a thrown error) removes what this run made
+// (undo in start-claim.ts). Only the claim's owner registers it, so a refused run removes nothing.
+let holding = true;
+process.on("exit", (code) => { if (holding && code !== 0 && claim) undo(claim); });
 // Whoever runs init: the acting agent when the environment names one, else a person. Every record it creates is logged.
 // init copies templates: its lines are a program's, so no stub reads as a record a person confirmed.
 const agent = programWriter("naive-init");
@@ -97,6 +110,22 @@ if (structured) {
   // names them, and venture.schema.json refuses a null owner, so the shared writer would refuse this draft.
   writeFileSync(join(dir, "venture.json"), JSON.stringify(venture, null, 2) + "\n");
   for (const sub of [KBASE, "meta"]) mkdirSync(join(dir, sub), { recursive: true });
+}
+if (layout === "hidden") {
+  // The venture record first, where the hidden layout keeps it, so every path below resolves under .naive/.
+  // Written directly, not through writeRecord, for the reason the src layout writes it directly: this draft has no
+  // layers yet, which venture.schema.json refuses. The whole record is written and logged below.
+  venture.layout = "hidden";
+  mkdirSync(join(dir, HIDDEN), { recursive: true });
+  // The store's own .gitignore (C-17) is written beside business.json because on this layout the store is the
+  // business: it leaves every place a record moves to in git and keeps the cache, the blob store and the rest of
+  // the internals out. Nothing else writes it until the first release (router/orchestration/releases.ts), and by
+  // then the first commit has happened. Every other layout keeps the lazy write it always had.
+  const firstFiles: [string, string][] = [
+    [BUSINESS, JSON.stringify(venture, null, 2) + "\n"],
+    [join(HIDDEN, ".gitignore"), storeIgnore("hidden")],
+  ];
+  for (const [path, body] of firstFiles) writeFileSync(join(dir, path), body);
 }
 if (layout === "src") {
   // venture.json first, so every package path below resolves into src/<function>/, then the template's
@@ -137,8 +166,10 @@ for (const [name, what] of Object.entries(structured ? {} : pillars.stubs)) {
 writeRecord(dir, "profile.md", `# ${id}\n\nWhat this venture is, in a few sentences. Its machine fields are in venture.json (EE-011).\n\n## Changelog\n`, { agent, note: `the profile of venture ${id}` });
 if (!structured) writeRecord(dir, "venture.json", venture, { agent, note: `created venture ${id}` });
 // The venture's root layout (EE-072, I-4): every route's layout chain starts here. Lines shaped
-// "key: value" are instructions the router hands an agent with the layout.
-writeFileSync(join(dir, "AGENTS.md"), `# AGENTS.md: ${id}
+// "key: value" are instructions the router hands an agent with the layout. On the hidden layout the rules
+// installer writes it instead, with the rules of the business folder a person sees, and owns it from then on
+// (packages/naive/src/interfaces/rules.ts, run at the end of this script).
+if (layout !== "hidden") writeFileSync(join(dir, "AGENTS.md"), `# AGENTS.md: ${id}
 
 The map of this venture for agents. Read it, then a route's layout, before writing anything here.
 
@@ -209,12 +240,32 @@ for (const [file, rec] of [["industries/primary.json", anatomy.industry], ["mark
   mkdirSync(dirname(ventureFile(dir, file)), { recursive: true });
   writeRecord(dir, file, rec, { agent, note: `the primary ${file.startsWith("markets/") ? "market" : "industry"}, every cell unknown` });
 }
-// The type's functions are imported like any department (EE-047): listed in venture.json, with their folders.
-// A venture with no type starts with strategy and products only (EE-270, scaffold/defaults.json departments); the
-// rest join when need-now suggests them and the maker adds them. In the structured layout the org chart is
-// venture.json's functions; the flat and src layouts import departments.
-if (!structured) for (const d of vtype ? vtype.departments : departments) {
-  const r = spawnSync("node", [join(here, "add-department.ts"), dir, d], { encoding: "utf8" });
-  if (r.status !== 0) { console.error((r.stderr || r.stdout).trim()); process.exit(1); }
+// The scripts init finishes with, each run as its own process through this one door, in order.
+//
+// The type's functions are imported like any department (EE-047): listed in venture.json, with their folders. A
+// venture with no type starts with strategy and products only (EE-270, scaffold/defaults.json departments); the rest
+// join when need-now suggests them and the maker adds them. In the structured layout the org chart is venture.json's
+// functions; the flat and src layouts import departments.
+//
+// Then the rules a person's agents read in the business folder, and the harness settings that back them (the business
+// folder, section 5): the root AGENTS.md, one in each function folder, .claude/ and .cursor/rules/. Only the hidden
+// layout has function folders to put them in, and the functions must be in the venture record first, so it goes
+// last. The installer is a harness file (layer C) and this script is the framework (layer B), so it is run and never
+// imported, which is why both steps are processes and one loop starts them: a step that failed, or a spawn that never
+// ran at all (r.error, which leaves r.status null and would otherwise pass the guard and skip the step without a
+// word), exits 1 while this run still holds the claim, so the undo above empties the half-made business.
+const steps: { script: string; args: string[]; say?: boolean }[] = [
+  ...(structured ? [] : (vtype ? vtype.departments : departments).map((d) => ({ script: "add-department.ts", args: [dir, d] }))),
+  ...(layout === "hidden" ? [{ script: "../interfaces/rules.ts", args: [dir], say: true }] : []),
+];
+for (const step of steps) {
+  const r = spawnSync("node", [join(here, step.script), ...step.args], { encoding: "utf8" });
+  if (r.error || r.status !== 0) {
+    console.error(r.error ? `${step.script} did not run in ${dir}: ${r.error.message}` : (r.stderr || r.stdout).trim());
+    process.exit(1);
+  }
+  if (step.say) process.stdout.write(r.stdout);
 }
+if (claim) release(claim);
+holding = false;
 console.log(`created ${vtype ? `${vtype.label.toLowerCase()} ` : ""}venture ${id} (${phase}) in ${dir} with ${on.join(", ") || "no layers"}, products/, accounts/ and the three pillars.${venture.core ? " Fill in the core product before ranking products." : ""}`);

@@ -14,6 +14,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { call } from "../../router/router.ts";
 import { derivedReach, permissionWrites, reachRefusal, roleReach } from "../../engine/agents/reach.ts";
+import { runSync } from "../../core/effect/run.ts";
 import { rightOf, rightsOf } from "../../engine/permissions.ts";
 import type { Permission } from "../../records/types/records.d.ts";
 
@@ -92,13 +93,13 @@ try {
   const withRights: Permission = { ...tight, decision_rights: [{ class: "spend-register-upkeep", level: "escalate" }] };
   const gaveRights = await ask({ route, action: "write", input: withRights, actor: "person" });
   expect("a person writes the decision rights, and they are the ones in force", gaveRights.ok
-    && rightsOf(dir, "finance-agent").source === "permission" && rightOf(dir, "finance-agent", "spend-money") === null, JSON.stringify(gaveRights));
+    && runSync(rightsOf(dir, "finance-agent")).source === "permission" && runSync(rightOf(dir, "finance-agent", "spend-money")) === null, JSON.stringify(gaveRights));
   const louder = await ask({ route, action: "write", input: { ...withRights, decision_rights: [{ class: "spend-register-upkeep", level: "decide" }] }, actor: "agent", actor_id: "it-agent" });
   expect("an agent raising a role's level in place is refused, naming the way on", !louder.ok
     && louder.gate_rule === "permission-lifecycle" && !!louder.error?.includes("spend-register-upkeep at decide"), JSON.stringify(louder));
   const quieter = await ask({ route, action: "write", input: { ...withRights, decision_rights: [] }, actor: "agent", actor_id: "it-agent" });
   expect("taking a right away is a plain write, and the role then decides nothing",
-    quieter.ok && rightsOf(dir, "finance-agent").rights.length === 0, JSON.stringify(quieter));
+    quieter.ok && runSync(rightsOf(dir, "finance-agent")).rights.length === 0, JSON.stringify(quieter));
 
   // The it function owns the record, so no other agent writes one.
   const lead = await ask({ route, action: "write", input: { ...narrow, writes: ["finance/budget/*"] }, actor: "agent", actor_id: "finance-lead" });

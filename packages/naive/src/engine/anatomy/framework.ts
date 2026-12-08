@@ -223,7 +223,7 @@ const isProfiles = (v: unknown): v is AnatomyProfiles => isRecord(v) && Array.is
 const repoRoot = new URL("../../../../../", import.meta.url).pathname;
 
 /** The shipped graph and the shipped parts and profiles, read through VentureFs. */
-export const loadFramework = (ref: string): Effect.Effect<FrameworkReport, NaiveError, "naive/VentureFs"> => Effect.gen(function* () {
+export const loadFramework = Effect.fn("loadFramework")(function* (ref: string): Effect.fn.Return<FrameworkReport, NaiveError, "naive/VentureFs"> {
   const parts = yield* readJson(join(repoRoot, "packages/naive/src/functions/anatomy-parts.json"));
   const profiles = yield* readJson(join(repoRoot, "packages/naive/src/functions/anatomy-profiles.json"));
   if (!isParts(parts) || !isProfiles(profiles)) return yield* new CannotRun({ message: "anatomy-parts.json or anatomy-profiles.json is not the catalog" });

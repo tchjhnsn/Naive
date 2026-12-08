@@ -126,6 +126,96 @@ flowchart TD
 
 Not built: a time box's own measures and review, a check that a time box names workflows the venture has, and a command to open or close one (a person writes the record through its route).
 
+## Runtime view
+
+How one tick of the loop runs, from `naive loop tick` (or one beat of `naive loop watch`) to the run log.
+Everything here runs on the laptop, in one process per tick, holding `.naive/loop.lock`. The hosted working copy is designed and not built, so no host runs the loop yet.
+
+### State model checked first
+
+`docs/design/models/loop/Loop.tla` models one event workflow in ask mode: someone writes to its route, the loop asks "start it now?", a person answers start or skip, and a start runs and ends done or failed. A question is named by `askId`, the time of the run that last settled or failed, cut to a key. TLC checked one rule: each answer a person gives acts once, because it is an answer about one occurrence.
+
+On the code as it was, TLC broke it (`Loop.cfg`, where the key keeps only the minute, as `askId` did). Its shortest path (10 states):
+
+1. A record is written to the workflow's route, so the workflow is due, and the loop asks about its first occurrence.
+2. A person answers start. The next tick starts it, and the run fails.
+3. Because the last run failed, the loop asks before it starts it again. A person answers start, and the restarted run fails again within the same minute.
+4. The question about the second failure has the same id as the question about the first, already answered start. The next tick starts the workflow again, with no one asked, and goes on doing so until the minute turns.
+
+That breaks two rules this design states: a person's start is about one occurrence, and a workflow whose last run failed is not started again on the loop's own word.
+
+The fix: `askId` keeps the run's whole time, to the millisecond. A run always ends after the answer that started it, so a new run is always a new question. With that key TLC finds no broken rule (`LoopExact.cfg`, 13,754 distinct states). `packages/naive/src/engine/loop-test.ts` replays the path: on the old `askId` the second failure is started on the old answer, and on the new one the loop asks.
+
+One effect of the fix: a question filed before it, still open, under the id cut to the minute, is not read again. The loop files the question once more under the new id, and the old one stays open until a person withdraws it. An old question already answered start but not yet acted on is not read either, so the person answers the new one.
+
+### The occurrence as a kind
+
+Each due occurrence is now the node kind `loop-occurrence` on the venture graph's one machine (`packages/naive/src/engine/kinds/loop-occurrence.ts`, EE-300), keyed by `askId`. Its states are due, asked, started, failed and skipped, and failed and skipped are absorbing. Its events are `ask`, `start` and `skip`, which the loop fires and anyone may, and `run-failed`, which only the evidence reader fires when the run log says the run failed. The guards read the loop mode and a person's answer on the occurrence's question, which is a decision, so the rule that only a person answers stays with the decision kind and is not repeated here. A decided skip wins over the mode, so auto does not start an occurrence a person answered skip, and a skip is allowed only after the last run, the model's `lastRun = None \/ t > lastRun`. `plan` in `packages/naive/src/engine/loop.ts` reads the occurrence's state with `occurrenceState` from its question and from the run log's lines for it (a skip whose `by` names its decision, or any run after the last one), so a started, failed or skipped state lasts across ticks and a second action under the same answer is refused by the table, and takes the first move `nextEvent` allows as the action, and `tick` asks `transition` before each ask, start, skip and failed run, so a move the table refuses fails the tick before anything is written for it.
+
+The table differs from the model in two ways. The model folds a start and the end of its run into one step, and the kind splits them into `start` and `run-failed`, because the loop learns the outcome after the start returns. The model counts the answers each key used, and the kind holds that count as its state: started, failed and skipped have no `start` or `skip` row, so the model's bug path ends in a refused `start` (`node packages/naive/src/engine/kinds/loop-occurrence-test.ts`). An occurrence has no record of its own and its events are not on the timeline, so nothing replays it (not built).
+
+What the model does not cover. The lock keeps two loop ticks apart, but a person who starts the same workflow by hand with `naive workflow run` while a tick starts it is not kept apart from it, so that occurrence can run twice (not built). A question a person withdraws leaves its occurrence waiting: the loop does not ask again until a new run is recorded, so a person starts it by hand or records it skipped (`naive due record --outcome skipped`); changing the mode to auto helps only when the last run did not fail. Two runs with the same time share one question, which a fixed clock makes possible: with `NAIVE_NOW` pinned, or a tick replayed with `--at`, an old answer can act again (simulations and tests only). The model has one workflow, ask mode and no time box; auto, the phase list and time boxes only choose which branch of the plan a step takes.
+
+### 1. Auto: start and record
+
+```mermaid
+sequenceDiagram
+  autonumber
+  participant W as naive loop tick (loop.ts)
+  participant D as naive due (due.ts)
+  participant R as naive workflow run (workflow-run.ts)
+  participant G as router and gate
+  participant S as .naive/workflow-runs.jsonl
+  W->>W: take .naive/loop.lock, or refuse (one-loop)
+  W->>D: what is due now, with prerequisites and time boxes
+  D-->>W: due entries
+  W->>W: plan: mode for each (workflow, time box, function, venture, manual)
+  alt blocked on prerequisites, or no NAIVE_AGENT_CMD
+    W-->>W: blocked, nothing started
+  else auto and the last run did not fail
+    W->>R: start as the function agent (at most --max per tick)
+    R->>G: each step's writes, as that role
+    G-->>R: written, or held as a draft for a person
+    R->>S: the run with its proof
+    alt the run did not start (exit 3)
+      W->>S: a failed run
+    end
+  end
+  W->>W: release the lock
+```
+
+Built: all of it. Records the gate holds as drafts do not make an event workflow due until a person accepts them.
+
+### 2. Ask: question, answer, start or skip
+
+```mermaid
+sequenceDiagram
+  autonumber
+  participant W as naive loop tick
+  participant Q as decisions/run-<function>-<workflow>-<last run or first>
+  actor P as Person
+  participant S as run log
+  W->>Q: no question for this occurrence: file it, options start and skip
+  W->>Q: next tick: still open, wait
+  P->>Q: naive decide, answer start or skip
+  alt start
+    W->>W: next tick starts it as in scenario 1
+    W->>S: the run, done or failed
+  else skip
+    W->>S: a skipped run, which settles the occurrence
+  else any other answer, or withdrawn
+    W-->>W: wait; nothing is started
+  end
+```
+
+Built: all of it.
+
+### 3. A failed run is asked about first
+
+In ask and in auto, a workflow whose last run failed goes to scenario 2, with a question named by the failed run's time. Because that name keeps the time to the millisecond, a restart that fails again is a new question, so each restart needs its own start from a person.
+
+Built: all of it, with the fix above.
+
 ## Owners
 
 Every element has one accountable owner, the A of RACI: a role or a person. The owner answers for the element. It is not the performer: who performs an activity, and whether a person approves it, is the venture's `operations/activity-assignments.json` or the default for the activity's kind, and `naive owners` shows both beside each other.

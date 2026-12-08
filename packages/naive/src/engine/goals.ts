@@ -132,7 +132,7 @@ const isRequirement = (v: unknown): v is Requirement => hasId(v);
 const fileOf = (id: string) => `${GOALS}/${id}.json`;
 
 /** Every JSON record in one of a venture's record folders, by file name. A folder that is not there holds none. */
-const collection = <T>(dir: string, rel: string, is: (v: unknown) => v is T): Effect.Effect<{ rec: T, file: string }[], NaiveError, "naive/VentureFs"> => Effect.gen(function* () {
+const collection = Effect.fnUntraced(function*<T>(dir: string, rel: string, is: (v: unknown) => v is T): Effect.fn.Return<{ rec: T, file: string }[], NaiveError, "naive/VentureFs"> {
   const fs = yield* VentureFs;
   const folder = ventureFile(dir, rel);
   if (!(yield* fs.isDirectory(folder))) return [];
@@ -156,7 +156,7 @@ export const readRequirements = (dir: string): Effect.Effect<{ rec: Requirement,
  * foundation/goals shows only live records, so a reader is told "no goals yet" while an agent's drafts wait; `naive
  * goals list` shows these too, marked as drafts. Only variant a is read: the others are the same goal's alternatives.
  */
-export const readDraftGoals = (dir: string): Effect.Effect<GoalRecord[], NaiveError, "naive/VentureFs"> => Effect.gen(function* () {
+export const readDraftGoals = Effect.fn("readDraftGoals")(function* (dir: string): Effect.fn.Return<GoalRecord[], NaiveError, "naive/VentureFs"> {
   const held = (yield* Effect.sync(() => inbox(dir))).filter((d) => d.file.startsWith(`${GOALS}/`) && d.file.endsWith(".json"));
   const out: GoalRecord[] = [];
   for (const d of held) {
@@ -167,7 +167,7 @@ export const readDraftGoals = (dir: string): Effect.Effect<GoalRecord[], NaiveEr
 });
 
 /** Every goal a venture has, live first and then the held drafts of goals that have no live record. */
-export const allGoals = (dir: string): Effect.Effect<GoalRecord[], NaiveError, "naive/VentureFs"> => Effect.gen(function* () {
+export const allGoals = Effect.fnUntraced(function* (dir: string): Effect.fn.Return<GoalRecord[], NaiveError, "naive/VentureFs"> {
   const live = yield* readGoals(dir);
   const ids = new Set(live.map((g) => g.goal.id));
   return [...live, ...(yield* readDraftGoals(dir)).filter((d) => !ids.has(d.goal.id))];
@@ -208,7 +208,7 @@ const whoOf = (e: Entry): string => e.agent?.id ?? e.agent?.kind ?? "unknown";
  * hold. Drafts are versions too, marked by their activity, because a held draft is part of the goal's history even
  * though it was never live.
  */
-export const historyOf = (dir: string, id: string): Effect.Effect<GoalVersion[], NaiveError, "naive/VentureFs"> => Effect.gen(function* () {
+export const historyOf = Effect.fn("historyOf")(function* (dir: string, id: string): Effect.fn.Return<GoalVersion[], NaiveError, "naive/VentureFs"> {
   const path = fileOf(id);
   const out: GoalVersion[] = [];
   for (const e of (yield* entriesEffect(dir)).filter((x) => x.entity === path || x.entity.endsWith(`://${path}`))) {
@@ -232,7 +232,7 @@ export interface StatusInput {
  * that does not name an existing successor. On success the goal is written and the change is in provenance, with its
  * bytes in the blob store, so `naive goals history` can read this version back.
  */
-export const setStatus = (dir: string, id: string, status: GoalStatus, input: StatusInput = {}): Effect.Effect<{ goal: Goal, from: GoalStatus, provenance: string }, NaiveError, "naive/VentureFs"> => Effect.gen(function* () {
+export const setStatus = Effect.fn("setStatus")(function* (dir: string, id: string, status: GoalStatus, input: StatusInput = {}): Effect.fn.Return<{ goal: Goal, from: GoalStatus, provenance: string }, NaiveError, "naive/VentureFs"> {
   const fs = yield* VentureFs;
   if (!isStatus(status)) return yield* new Refused({ rule: "goal-status", message: `${String(status)} is not a goal status`, hint: `one of ${STATUSES.join(", ")}` });
   const by = input.by;

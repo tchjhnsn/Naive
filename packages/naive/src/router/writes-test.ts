@@ -93,6 +93,23 @@ const cliW = spawnSync("node", [join(repo, "packages/naive/src/interfaces/cli/me
 const cliOut = JSON.parse(cliW.stdout || "{}");
 expect("M-3 and M-17 through the CLI: the answer carries changed and next", cliW.status === 0 && cliOut.changed?.record?.to === "confirmed" && cliOut.next?.route, cliW.stderr || cliOut);
 
+// Effects run at the entry points (EE-125): callEffect is the router for a caller that is already an Effect, and the
+// pipeline's Effects then run in that caller's own services. A RecordValidator the caller provides reaches the write
+// path through callEffect and not through call, which runs on the process runtime; both answer in the same shape.
+const { Effect, Layer } = await import("effect");
+const { callEffect } = await import("./router.ts");
+const { RecordValidator } = await import("../records/record-validator.ts");
+const { SchemaInvalid } = await import("../core/effect/errors.ts");
+const { VentureLayer } = await import("../core/effect/runtime.ts");
+const refuses = Layer.succeed(RecordValidator, { validate: (schema: string) => Effect.fail(new SchemaInvalid({ schema, errors: ["the caller's own validator refuses every record"] })) });
+const solution = { venture: "acme", statement: "Online booking, again", alternatives: ["a receptionist"], evidence: [] };
+const viaEffect = await Effect.runPromise(Effect.provide(callEffect({ venture: "acme", route: "validation/solution", action: "write", input: solution, actor: "person", workspace: ws }), [VentureLayer(acme), refuses])) as Reply<Written>;
+expect("callEffect runs the write path in the caller's services: a provided RecordValidator refuses the record", !viaEffect.ok && /refuses every record/.test(viaEffect.error ?? ""), viaEffect);
+const viaCall = await c<Written>("validation/solution", "write", { input: solution, actor: "person" });
+const viaEffectAgain = await Effect.runPromise(Effect.provide(callEffect({ venture: "acme", route: "validation/solution", action: "read", actor: "person", workspace: ws }), VentureLayer(acme))) as Reply<Row>;
+const viaCallAgain = await c<Row>("validation/solution", "read", { actor: "person" });
+expect("call stays the edge adapter and answers as before, and callEffect answers in the same shape", viaCall.ok && viaEffectAgain.ok === viaCallAgain.ok && JSON.stringify(viaEffectAgain.result) === JSON.stringify(viaCallAgain.result), { viaCall: viaCall.error, viaEffectAgain: viaEffectAgain.error });
+
 type RouteRow = { route: string; kind: string; record?: string; actions: string[]; collection?: string };
 type Hint = { route: string | null; action: string | null; command?: string };
 const routeTable = routes() as RouteRow[];

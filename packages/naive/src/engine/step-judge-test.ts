@@ -2,7 +2,7 @@
 // and a stand-in agent harness on the strategy function's competitor review: the feed-decisions call read against its
 // lines (match, none, unsure), the fallback to the agent with no judge or no consent, the rule when nothing can match, the
 // write step acting on the call, a judge step's evidence being its answer log line, the review flag beside a verdict it
-// never changes, and that the gate asks no model while the agent writes through it.
+// never changes, the steps its module settles by rule, and that the gate asks no model while the agent writes through it.
 //
 //   node packages/naive/src/engine/step-judge-test.ts
 
@@ -15,7 +15,7 @@ import { workflowsOf } from "./due.ts";
 import { propose } from "./decisions.ts";
 import { reviewFlags, reviewRun, verifyStep, type ProofFacts, type Step, type StepCheck } from "./run-proof.ts";
 import { feedCall, NONE } from "./step-judge.ts";
-import { runWorkflow } from "./workflow-run.ts";
+import { finished, runWorkflow } from "./workflow-run.ts";
 
 const repo = new URL("../../../../", import.meta.url).pathname;
 let failed = 0;
@@ -86,7 +86,7 @@ const CONSENT = { judge: { send: true, set_by: { person: "Ana", at: "2026-11-28T
 const config = (c: unknown) => writeFileSync(join(dir, "naive.config.json"), JSON.stringify(c));
 const run = async () => {
   const out: string[] = [];
-  const r = await runWorkflow(dir, "strategy/competitor-review", { harness: `${process.execPath} ${harness}`, log: (l) => out.push(l) });
+  const r = finished(await runWorkflow(dir, "strategy/competitor-review", { harness: `${process.execPath} ${harness}`, log: (l) => out.push(l) }));
   const by = new Map((r.run.results ?? []).map((x) => [x.step, x]));
   const v = new Map(r.check.steps.map((s) => [s.step, s]));
   return { r, by, v, out, handed: handed(r.run.run as string) };
@@ -106,7 +106,10 @@ try {
   const a = await run();
   expect("with no judge, the feed-decisions step falls back to the agent and says so",
     a.handed.some((h) => h.step === "feed-decisions") && a.by.get("feed-decisions")?.engine?.by === "agent" && /there is no judge/.test(a.by.get("feed-decisions")?.engine?.why ?? ""), a.by.get("feed-decisions"));
-  expect("a code step has no runner yet: the agent runs it, saying so", a.by.get("identify-competitors")?.engine?.by === "agent" && /not built/.test(a.by.get("identify-competitors")?.engine?.why ?? ""), a.by.get("identify-competitors"));
+  expect("the module's code steps are settled by rule: no agent is handed them, and each is reasoned",
+    ["name-the-decision", "check-sources"].every((id) => a.by.get(id)?.engine?.by === "rule" && a.by.get(id)?.status === "nothing-to-record" && !a.handed.some((h) => h.step === id) && a.v.get(id)?.verdict === "reasoned"), [a.by.get("name-the-decision"), a.by.get("check-sources")]);
+  expect("a step to consider whose test does not hold is not needed by rule, and no agent is started for it",
+    ["predict-next-move", "win-loss"].every((id) => a.by.get(id)?.status === "not-needed" && a.by.get(id)?.engine?.by === "rule" && !a.handed.some((h) => h.step === id)), [a.by.get("predict-next-move"), a.by.get("win-loss")]);
 
   // A judge but no consent: the same fallback, and nothing is sent.
   process.env.NAIVE_JUDGE_CMD = `${process.execPath} ${judgeScript}`;

@@ -194,10 +194,12 @@ export async function handle(msg: Message, notify: (m: unknown) => void = () => 
           if (a.venture && !dir) { r = { ok: false, error: `no venture ${a.venture}` }; break; }
           if (Array.isArray(a.functions) && a.functions.length) { r = { ok: true, result: (await import("../../engine/agents/lead-spec.ts")).routeFor({ functions: a.functions, measure: a.measure ?? null, classes: a.classes ?? [] }, dir) }; break; }
           if (typeof a.task !== "string" || !a.task.trim()) { r = { ok: false, error: "give functions, a list of at least one function id, or task, the task in plain words for the judge to label" }; break; }
-          // Rule 1 on the judge (EE-257): with no judge or no consent the caller labels the task, as before, and the answer says so.
-          const { routeText } = await import("../../engine/classify-task.ts");
+          // Rule 1 on the judge (EE-257): with no judge or no consent the caller labels the task, as before, and the
+          // answer says so. The site's program carries the judge under it (EE-252), and this server is the edge that runs it.
+          const { routeTextEffect } = await import("../../engine/classify-task.ts");
+          const { runPromise } = await import("../../core/effect/run.ts");
           const { JudgeWithheld } = await import("../../engine/caching.ts");
-          try { r = { ok: true, result: await routeText(a.task, dir, { measure: a.measure ?? null }) }; }
+          try { r = { ok: true, result: await runPromise(routeTextEffect(a.task, dir, { measure: a.measure ?? null })) }; }
           catch (e) { r = { ok: false, error: e instanceof JudgeWithheld ? `the task was not labelled: ${e.message}. Give functions (and classes) yourself, as without a judge` : (e as Error).message }; }
           break;
         }

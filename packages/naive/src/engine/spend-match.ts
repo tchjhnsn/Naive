@@ -34,6 +34,7 @@ import { lineOf, question, questionsBeside } from "../core/judge-questions.ts";
 import { ventureFile } from "../core/venture-paths.ts";
 import { choiceCall, crossShortlist, shortlist, type Pair } from "./alignment.ts";
 import { judge, JudgeWithheld } from "./caching.ts";
+import { isConnected } from "./kinds/connection.ts";
 import type { Connection, SpendRegister } from "../records/types/records.d.ts";
 
 const QUESTIONS = questionsBeside(import.meta.url, "spend-match");
@@ -65,7 +66,7 @@ const dupKey = (p: Pair<SpendFacts>) => `same:${p.a.id}:${p.b.id}`;
 /** The line-and-connection pairs worth asking about: an unlinked active line against a connected tool no active line names. Pure. */
 export function linkPairs(connections: readonly ConnectionFacts[], spend: readonly SpendFacts[]): Pair<SpendFacts, ConnectionFacts>[] {
   const named = new Set(spend.filter(active).map((s) => s.connection).filter(Boolean));
-  const unpaid = connections.filter((c) => (c.status ?? "planned") === "connected" && !named.has(c.id));
+  const unpaid = connections.filter((c) => isConnected(c.status ?? "declared") && !named.has(c.id));
   return crossShortlist(spend.filter((s) => active(s) && !s.connection), unpaid, lineText, toolText);
 }
 
@@ -107,7 +108,7 @@ export function decideSpend(links: readonly Pair<SpendFacts, ConnectionFacts>[],
   return out;
 }
 
-const listJson = <T>(dir: string, rel: string) => Effect.gen(function* () {
+const listJson = Effect.fnUntraced(function*<T>(dir: string, rel: string) {
   const fs = yield* VentureFs;
   const d = ventureFile(dir, rel);
   if (!(yield* fs.exists(d))) return [] as T[];

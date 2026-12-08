@@ -25,6 +25,7 @@ import { assignedSteps, assignmentsFor } from "./assignments.ts";
 import type { Phase, TeamPlanRole } from "./function-spec.ts";
 import { functionAgent, functionIds, naivePath, teamPlanEntry } from "./function-spec.ts";
 import { leadAgent, leadIds, leadTeamPlanEntry } from "./lead-spec.ts";
+import { Effect } from "effect";
 import { runSync } from "../../core/effect/run.ts";
 import { elementWork, shippedGraph } from "../element-graph.ts";
 import { WORKERS, functionOfAgent, memoryRoute, readWorker, workerOfAgent, workerReach } from "./reach.ts";
@@ -115,7 +116,16 @@ export function agentBrief(role: string, dir: string | null): AgentBrief | Error
   const scope = briefScope(dir);
   const staffing = (r: string): { staffed?: boolean } => (dir ? { staffed: (roleOf(dir, r) as { occupant?: string } | null)?.occupant === "agent" } : {});
   const fn = /^(.+)-agent$/.exec(role)?.[1];
-  if (fn && (functionIds() as string[]).includes(fn)) {
+  const isFunctionAgent = !!fn && (functionIds() as string[]).includes(fn);
+  // The one edge where this synchronous brief runs Effect programs: the decision rights in force (EE-309) for a function
+  // agent or a worker's role, and for a worker deployed for an element the shipped graph it reads its work from.
+  const worker = !isFunctionAgent && workerOfAgent(role) ? readWorker(dir, role) : null;
+  const rightsRole = isFunctionAgent ? role : worker?.role ?? null;
+  const read = runSync(Effect.all({
+    rights: rightsRole ? rightsOf(dir, rightsRole) : Effect.succeed(null),
+    graph: worker?.element ? shippedGraph() : Effect.succeed(null),
+  }));
+  if (fn && isFunctionAgent) {
     const s = functionAgent(fn);
     const assigned = dir ? assignmentsFor(dir, fn) : null;
     const workflows = s.workflows.map((w) => json(join(s.module, "workflows", `${w}.json`), w)).filter((w): w is BriefJson => !!w)
@@ -123,7 +133,7 @@ export function agentBrief(role: string, dir: string | null): AgentBrief | Error
     return {
       kind: "function-agent", role: s.role, scope,
       spec: { ...s, module: rel(s.module), instructions: s.instructions ? rel(s.instructions) : null, decisions: s.decisions ? rel(s.decisions) : null },
-      instructions: text(s.instructions), workflows, decisions: json(s.decisions, "decisions"), rights: rightsOf(dir, s.role),
+      instructions: text(s.instructions), workflows, decisions: json(s.decisions, "decisions"), rights: read.rights,
       ...(assigned ? { assignments: assigned.activities } : {}),
       env: { MENTURA_ACTOR_ID: s.role }, team_plan_entry: teamPlanEntry(s, phase), ...staffing(s.role),
       how: `Act as ${s.role}: follow instructions, read foundation/telos and foundation/goals first and name which goal the run serves, run a workflow's steps in order (a step with consider is optional: run it only when its when condition holds or a person asks, and otherwise say you considered it and why you did not run it), reach the workflow's goal and stop only when its done_criteria pass, raise a question in decisions/* when your decision rights say escalate and bring a recommendation to the approver when they say recommend-approve (rights, which are this business's permission configuration for you when it keeps one and the framework's default otherwise), and write only the routes in spec.writes. Ask the person what only they can know; when no one answers, record the gap as an assumption on the record and never write a guess as a fact. Cite the record behind every claim. Skill paths under /function/ are relative to spec.module.${assigned?.activities.length ? " Some of your activities have a rule, from the venture's own assignments or by default from the activity's kind: follow the rule of each entry in assignments, and of a step's assignment." : ""}`,
@@ -132,14 +142,14 @@ export function agentBrief(role: string, dir: string | null): AgentBrief | Error
   // A digital worker (EE-235): its spec is its deployment record, its instructions its role's, and its reach what the
   // router will still give it now. It is only a deployment in a venture, so without a venture folder there is no brief.
   if (workerOfAgent(role)) {
-    const rec = readWorker(dir, role);
+    const rec = worker;
     if (!rec) return new Error(`no worker ${role}${dir ? ` in this venture: its record would be ${WORKERS}/${role}.json` : ": name the venture it was deployed in with --venture"}`);
     const r = loadRoles(dir ?? undefined).get(rec.role);
     const wfn = functionOfAgent(rec.role) ?? (r?.function && (functionIds() as string[]).includes(r.function) ? r.function : null);
     const p = wfn ? functionAgent(wfn) : null;
     const { writes, gone } = workerReach(rec, dir, nowIso());
     // The element's skills and decision classes are the graph's step facts (EE-302). Skill and decision-class nodes are not built.
-    const facts = rec.element ? elementWork(runSync(shippedGraph()), rec.element) : null;
+    const facts = rec.element && read.graph ? elementWork(read.graph, rec.element) : null;
     const element = rec.element ? { id: rec.element, skills: facts?.skills ?? [], classes: facts?.classes ?? [] } : null;
     const named = new Set(element ? element.skills : (rec.skills ?? []));
     const skills = p ? p.skills.filter((s) => named.has(s.name)).map((s) => text(join(p.module, `${s.path.replace("/function/", "")}SKILL.md`))).filter((f): f is BriefFile => !!f) : [];
@@ -158,7 +168,7 @@ export function agentBrief(role: string, dir: string | null): AgentBrief | Error
     return {
       kind: "worker", role: rec.id, scope,
       spec: { ...rec, writes, ...(p ? { label: p.label, charter: p.charter, module: rel(p.module) } : {}), ...(gone ? { reach_gone: gone } : {}) },
-      instructions, skills, ...(element ? { element } : {}), rights: rightsOf(dir, rec.role), team, memory, env: { MENTURA_ACTOR_ID: rec.id }, ...staffing(rec.id),
+      instructions, skills, ...(element ? { element } : {}), rights: read.rights, team, memory, env: { MENTURA_ACTOR_ID: rec.id }, ...staffing(rec.id),
       how: `Act as ${rec.id}, a digital worker deployed as ${rec.role} by ${rec.deployed_by}, sponsored by ${rec.sponsor}${task ? `, for one task: ${/[.!?]$/.test(task) ? task : `${task}.`} Do that task and nothing else` : ". Do the role's work"}, hand anything beyond it back to ${rec.deployed_by}, and write only the routes in spec.writes and your own memory.${onElement}${onTeam} Read your memory first (${memoryRoute(rec.id)}${memory ? `, ${memory.entries.length} entr${memory.entries.length === 1 ? "y" : "ies"}` : ", empty so far"}); when you learn something your work will need again, add a dated entry there citing its source. It is yours alone: no other worker reads or writes it. ${gone ? `Your reach is gone because ${gone}, so every write is refused: tell ${rec.deployed_by}.` : rec.expires ? `Your reach ends at ${rec.expires}, after which every write is refused.` : "Your reach lasts until a person suspends or ends you."} It is never wider than ${rec.role}'s reach or ${rec.deployed_by}'s${element ? `, or than the routes element ${element.id}'s steps write` : ""}.`,
     };
   }

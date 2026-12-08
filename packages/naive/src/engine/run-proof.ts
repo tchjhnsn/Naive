@@ -10,7 +10,9 @@
 //                      line of this venture's log, written under the step's session by the role that ran the run (or a
 //                      digital worker of its function), inside the step's time window, through the router, to a route the
 //                      step may write (its `writes`, else its function's write reach), with its bytes in the blob
-//                      store. A done step with no evidence, or with one line that fails, is unproven.
+//                      store. A done step with no evidence, or with one line that fails, is unproven. On a step whose
+//                      engine is person a person's own line counts too (ownStep), because that step is theirs to do,
+//                      so a person who writes their records under its session proves it (EE-227).
 //   not-needed         only for a step with `consider` (EE-181): the run judged it not right for this business now,
 //                      and says why. Reported as considered.
 //   nothing-to-record  only for a step whose declared writes are all decisions/*: no decision was needed, and the run
@@ -133,6 +135,8 @@ export function allowedRoutes(step: Step, runner: string): string[] {
   const fn = functionOfAgent(runner) ?? workerOfAgent(runner)?.function ?? null;
   return fn ? functionWrites(fn) : ["decisions/*", "operations/handoff/*"];
 }
+/** Whether this line is the person's own work on their own step: a person's step is nobody's to do but theirs. */
+export const ownStep = (step: Step, line: Entry): boolean => step.engine === "person" && line.agent?.kind === "person";
 const fits = (route: string, patterns: readonly string[]) => patterns.some((p) => routeMatches(p, route) || within(route, p));
 const decisionStep = (s: Step) => !!s.writes?.length && s.writes.every((w) => w === "decisions/*" || w === "decisions");
 
@@ -170,7 +174,7 @@ export function verifyStep(step: Step, result: StepResult | undefined, run: { ru
     const where = `${line.entity} (${h.slice(0, 12)})`;
     if (!WORK.has(line.activity)) problems.push(`${where} is a ${line.activity}, which puts no work down`);
     if (line.agent?.session !== session) problems.push(`${where} was written under session ${line.agent?.session ?? "none"}, not ${session}`);
-    if (!actsFor(run.by, line)) problems.push(`${where} was written by ${line.agent?.id ?? line.agent?.kind ?? "nobody named"}, not ${run.by} or a worker of its function`);
+    if (!actsFor(run.by, line) && !ownStep(step, line)) problems.push(`${where} was written by ${line.agent?.id ?? line.agent?.kind ?? "nobody named"}, not ${run.by}${step.engine === "person" ? ", a person" : ""} or a worker of its function`);
     if (from && Date.parse(line.at) < Date.parse(from)) problems.push(`${where} was written at ${line.at}, before the step started at ${from}`);
     if (to && Date.parse(line.at) > Date.parse(to)) problems.push(`${where} was written at ${line.at}, after the step ended at ${to}`);
     if (!line.route) problems.push(`${where} did not go through the router`);
@@ -218,7 +222,7 @@ export function chainBreak(lines: readonly Entry[]): string | null {
 export const evidenceFor = (lines: readonly Entry[], session: string): string[] => lines.filter((l) => l.agent?.session === session && WORK.has(l.activity) && l.hash).map((l) => l.hash as string);
 
 /** What verification reads of a venture: its provenance lines by hash, its blob store and where the chain breaks. */
-export const proofFacts = (dir: string): Effect.Effect<ProofFacts, NaiveError, "naive/VentureFs"> => Effect.gen(function* () {
+export const proofFacts = Effect.fn("proofFacts")(function* (dir: string): Effect.fn.Return<ProofFacts, NaiveError, "naive/VentureFs"> {
   const lines = yield* entriesEffect(dir);
   const shas = [...new Set(lines.map((l) => l.sha256).filter((s): s is string => typeof s === "string"))];
   const held = new Set<string>();
@@ -230,14 +234,14 @@ export const proofFacts = (dir: string): Effect.Effect<ProofFacts, NaiveError, "
 });
 
 /** Every run in the venture's log, checked, oldest first; with `workflow`, that workflow's only. */
-export const verifyRuns = (dir: string, workflow?: string): Effect.Effect<RunCheck[], NaiveError, "naive/VentureFs"> => Effect.gen(function* () {
+export const verifyRuns = Effect.fnUntraced(function* (dir: string, workflow?: string): Effect.fn.Return<RunCheck[], NaiveError, "naive/VentureFs"> {
   const flows = new Map((yield* workflowsOf(dir)).map((w) => [`${w.function}/${w.id}`, w]));
   const facts = yield* proofFacts(dir);
   return (yield* readRuns(dir)).filter((r) => workflow === undefined || r.workflow === workflow).map((r) => verifyRun(r, flows.get(r.workflow), facts));
 });
 
 /** One run, checked, by its id. */
-export const verifyRunById = (dir: string, id: string): Effect.Effect<RunCheck, NaiveError, "naive/VentureFs"> => Effect.gen(function* () {
+export const verifyRunById = Effect.fnUntraced(function* (dir: string, id: string): Effect.fn.Return<RunCheck, NaiveError, "naive/VentureFs"> {
   const hit = (yield* verifyRuns(dir)).filter((r) => r.run === id);
   if (!hit.length) return yield* new Refused({ rule: "known-run", message: `the venture's run log has no run ${id}`, hint: "naive runs lists them" });
   return hit[hit.length - 1];

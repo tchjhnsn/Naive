@@ -84,7 +84,7 @@ const isObject = (v: unknown): v is Record<string, unknown> => typeof v === "obj
 const KEBAB = /^[a-z][a-z0-9-]*$/;
 
 /** A venture's records of one type, read through VentureFs: each file at the type's venture paths whose folder has no wildcard. */
-export const recordsOf = (dir: string, recordType: string) => Effect.gen(function* () {
+export const recordsOf = Effect.fn("recordsOf")(function* (dir: string, recordType: string) {
   const fs = yield* VentureFs;
   const type = (readDataModel() as DataModel).records.find((r) => r.id === recordType);
   const out: { path: string; body: unknown }[] = [];
@@ -145,7 +145,7 @@ const artifactTypes: RoleCheck = {
 const reads: RoleCheck = {
   id: "reads",
   description: "Every record type the role reads is in the data model, and in a venture at least one record of it exists",
-  run: (ctx) => Effect.gen(function* () {
+  run: Effect.fnUntraced(function* (ctx) {
     const out: RoleFinding[] = [];
     for (const t of ctx.role.reads ?? []) {
       if (!ctx.lint.model.records.some((r) => r.id === t)) { out.push({ rule: "reads-known", family: "protocol", severity: "error", message: `${role(ctx.role)} reads ${t}, which is not a record type in the data model`, kind: t }); continue; }
@@ -158,7 +158,7 @@ const reads: RoleCheck = {
 const lintSuites: RoleCheck = {
   id: "lint-suites",
   description: "Every lint suite the role runs is a command route, and in a venture each one runs and its findings are reported",
-  run: (ctx) => Effect.gen(function* () {
+  run: Effect.fnUntraced(function* (ctx) {
     const out: RoleFinding[] = [];
     for (const s of ctx.role.lint_suites ?? []) {
       if (!suiteScript(s)) { out.push({ rule: "suite-known", family: "protocol", severity: "error", message: `${role(ctx.role)} runs the lint suite ${s}, which is not a command route` }); continue; }
@@ -198,7 +198,7 @@ export const programFile = (id: string, root: string = REPO): string | null =>
   ["role.ts", "role.mjs"].map((n) => join(root, LIBRARY, id, n)).find((f) => existsSync(f)) ?? null;
 
 /** Imports a library role.ts and returns its default export, checked; a module that is not a valid RoleProgram is CannotRun. */
-export const importProgram = (file: string, id: string): Effect.Effect<RoleProgram, CannotRun> => Effect.gen(function* () {
+export const importProgram = Effect.fnUntraced(function* (file: string, id: string): Effect.fn.Return<RoleProgram, CannotRun> {
   const mod = yield* Effect.tryPromise({ try: (): Promise<unknown> => import(pathToFileURL(file).href), catch: (cause) => new CannotRun({ message: `${file} cannot be imported${cause instanceof Error ? `: ${cause.message}` : ""}`, cause }) });
   const value = isObject(mod) ? mod.default : undefined;
   const problems = programProblems(value, id);
@@ -207,7 +207,7 @@ export const importProgram = (file: string, id: string): Effect.Effect<RoleProgr
 });
 
 /** A role's program: the default checks, then the library role.ts's. `ignored` names a venture role.ts that was not loaded. */
-export const loadProgram = (id: string, { venture, root = REPO }: { venture?: string | null; root?: string } = {}) => Effect.gen(function* () {
+export const loadProgram = Effect.fn("loadProgram")(function* (id: string, { venture, root = REPO }: { venture?: string | null; root?: string } = {}) {
   const r = loadRoles(venture ?? undefined, root).get(id);
   if (!r) return yield* new NotFound({ what: "role", path: `${LIBRARY}/${id}/role.json` });
   const file = programFile(id, root);
@@ -228,7 +228,7 @@ export type RunInput = { venture: string | null; lint: LintContext; levels: Reco
  * Runs a program's checks in order and returns its findings as log lines. A check that fails, or throws, is reported as
  * a protocol error under its own id and the rest still run. A protocol finding is always an error.
  */
-export const runProgram = (program: RoleProgram, r: Role, input: RunInput, at: string) => Effect.gen(function* () {
+export const runProgram = Effect.fn("runProgram")(function* (program: RoleProgram, r: Role, input: RunInput, at: string) {
   const kinds = new Set((r.artifacts ?? []).flatMap((a) => ("document_kind" in a ? [a.document_kind] : [])));
   const ctx: RoleContext = {
     role: r, venture: input.venture, lint: input.lint, levels: input.levels, runSuite: input.runSuite ?? runSuite, recordsOf,
@@ -257,7 +257,7 @@ const bare = (): { ctx: LintContext; inputs: LintInput[] } => ({
  * Runs the programs of the roles named (every library and venture role with all) and, in a venture, appends every
  * finding to the venture's lint findings log. ids an unknown role fails with NotFound.
  */
-export const checkRoles = (ids: readonly string[] | "all", { venture = null, at = now().toISOString(), config, root = REPO, runSuite: suites }: { venture?: string | null; at?: string; config?: NaiveConfig; root?: string; runSuite?: RoleContext["runSuite"] } = {}) => Effect.gen(function* () {
+export const checkRoles = Effect.fn("checkRoles")(function* (ids: readonly string[] | "all", { venture = null, at = now().toISOString(), config, root = REPO, runSuite: suites }: { venture?: string | null; at?: string; config?: NaiveConfig; root?: string; runSuite?: RoleContext["runSuite"] } = {}) {
   const read = venture ? yield* readArtifacts(venture) : bare();
   const input: RunInput = { venture, lint: read.ctx, levels: levelsOf(config ?? (venture ? readConfig(venture) : {})), artifacts: read.inputs, runSuite: suites };
   const list = ids === "all" ? [...loadRoles(venture ?? undefined, root).keys()].sort() : ids;

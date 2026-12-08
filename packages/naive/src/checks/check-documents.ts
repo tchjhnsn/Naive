@@ -18,6 +18,8 @@
 //     schema of no record type it reads defines, a table names no columns, a list or entries name no field, a ^
 //     column (the parent record) sits in a table with no items, or a written section or a hole says how to show
 //     records it does not read (EE-282);
+//   - a section's `requires` names a record it does not bind, a status no record type it binds lists, or a decision
+//     class no function's decisions.json has (EE-312);
 //   - a kind's style names a brand record type the data model lacks, or a field that record type's schema does not
 //     define (EE-230);
 //   - a rung requires a record path no record type matches, or a decision class no function's decisions.json has.
@@ -134,6 +136,38 @@ export function catalogErrors(c: DocumentCatalog, known: Known): string[] {
 type Section = DocumentCatalog["kinds"][number]["sections"][number];
 
 /**
+ * The findings for one section's `requires` (EE-312): every record path and every status it names is one of the
+ * records the section binds, a status is a value of that record type's own status field, and a decision class is one
+ * some function's decisions.json has. A section whose record types have no schema in `known` is not checked for
+ * statuses. Pure.
+ */
+function requireErrors(s: Section, known: Known): string[] {
+  const r = s.requires;
+  if (r === undefined) return [];
+  const out: string[] = [];
+  const bound = s.from === undefined ? [] : recordTypesOf(s.from, known.recordTypes);
+  for (const path of r.records ?? []) {
+    const types = recordTypesOf(path, known.recordTypes);
+    if (!types.length) out.push(`requires the record ${path}, which no venture record type in ${DATA_MODEL} matches`);
+    else if (!types.some((t) => bound.includes(t))) out.push(`requires the record ${path}, which it does not bind: a section requires only what it reads`);
+  }
+  for (const cls of r.decisions ?? []) if (!known.classes.has(cls)) out.push(`requires a decision of class ${cls}, which no function's decisions.json has`);
+  if (r.status?.length) {
+    const schemas = bound.flatMap((id) => (known.sectionSchemas?.has(id) ? [{ id, schema: known.sectionSchemas.get(id) }] : []));
+    const values = new Set(schemas.flatMap(({ schema }) => statusValues(schema)));
+    if (schemas.length && !values.size) out.push(`requires a status, but no record type it binds (${bound.join(" or ")}) has a status field with values`);
+    else for (const value of r.status) if (schemas.length && !values.has(value)) out.push(`requires the status ${value}, which the ${bound.join(" or ")} schema does not list (it lists ${[...values].sort().join(", ")})`);
+  }
+  return out;
+}
+
+/** The values of one record type's own `status` field, empty when its schema declares none. Pure. */
+function statusValues(schema: unknown): string[] {
+  const status = isObject(schema) && isObject(schema.properties) ? schema.properties.status : undefined;
+  return isObject(status) && Array.isArray(status.enum) ? status.enum.map(String) : [];
+}
+
+/**
  * The findings for one section's shape (EE-282): a table names its columns, a list its field, a written section or a
  * hole says nothing about records it does not read, and every field, items path and column field a bound section
  * names is a field path (EE-300) the schema of a record type it reads defines. A section whose record types have no
@@ -145,9 +179,10 @@ export function sectionErrors(s: Section, known: Known): string[] {
   if (s.write !== undefined || s.hole !== undefined) {
     const what = s.write !== undefined ? "is written" : "is a hole";
     if (s.write !== undefined && s.from !== undefined) out.push(`${what} and also reads ${s.from}: a written section reads no record`);
-    for (const key of ["field", "as", "columns", "items"] as const) if (s[key] !== undefined) out.push(`${what} and names ${key}, which only a section that reads records uses`);
+    for (const key of ["field", "as", "columns", "items", "requires"] as const) if (s[key] !== undefined) out.push(`${what} and names ${key}, which only a section that reads records uses`);
     return out;
   }
+  out.push(...requireErrors(s, known));
   if (as === "table" && !s.columns?.length) out.push("is a table with no columns: name each column's title and field");
   if (as !== "table" && s.columns !== undefined) out.push(`names columns but shows its records as ${as}, not a table`);
   if (as === "list" && !s.field) out.push("is a list with no field: name the string or list of strings each bullet reads");
@@ -226,7 +261,7 @@ const knownFrom = (departments: unknown, model: unknown, artifactSchema: unknown
 });
 
 /** The schema of each record type a kind's style names, read from the path the data model gives it. */
-const styleSchemasFor = (c: DocumentCatalog, model: unknown) => Effect.gen(function* () {
+const styleSchemasFor = Effect.fnUntraced(function* (c: DocumentCatalog, model: unknown) {
   const out = new Map<string, unknown>();
   for (const id of new Set(c.kinds.flatMap((k) => k.style.map((s) => s.record_type)))) {
     const schema = ((model as DataModel).records ?? []).find((r) => r.id === id)?.schema;
@@ -236,7 +271,7 @@ const styleSchemasFor = (c: DocumentCatalog, model: unknown) => Effect.gen(funct
 });
 
 /** The schema of each venture record type a section's `from` matches, read from the path the data model gives it. */
-const sectionSchemasFor = (c: DocumentCatalog, model: unknown) => Effect.gen(function* () {
+const sectionSchemasFor = Effect.fnUntraced(function* (c: DocumentCatalog, model: unknown) {
   const fs = yield* VentureFs;
   const out = new Map<string, unknown>();
   const records = (model as DataModel).records ?? [];
@@ -255,7 +290,7 @@ const sectionSchemasFor = (c: DocumentCatalog, model: unknown) => Effect.gen(fun
  * part it names, so schemaHasPath can follow a field into it. A reference inside the part it pulls in is resolved
  * against that file. Local references (`#/$defs/x`) are left for schemaHasPath; depth is bounded.
  */
-const inlineRefs = (schema: unknown, file: string, depth = 0): Effect.Effect<unknown, CannotRun, "naive/VentureFs"> => Effect.gen(function* () {
+const inlineRefs = Effect.fnUntraced(function* (schema: unknown, file: string, depth: number = 0): Effect.fn.Return<unknown, CannotRun, "naive/VentureFs"> {
   if (depth > 6 || schema === null || typeof schema !== "object") return schema;
   if (Array.isArray(schema)) {
     const out: unknown[] = [];
@@ -302,7 +337,7 @@ const decisionClasses = Effect.gen(function* () {
 });
 
 /** The document artifacts in one venture: artifacts/*.json with a document_kind. */
-const documentsIn = (dir: string) => Effect.gen(function* () {
+const documentsIn = Effect.fnUntraced(function* (dir: string) {
   const fs = yield* VentureFs;
   const folder = ventureFile(dir, "artifacts");
   const out: Document[] = [];
@@ -316,7 +351,7 @@ const documentsIn = (dir: string) => Effect.gen(function* () {
 });
 
 /** Reads the catalog and what it cites, checks it, then checks each venture's documents against the ladder. */
-export const checkDocuments = (ventures: string[] = []) => Effect.gen(function* () {
+export const checkDocuments = Effect.fn("checkDocuments")(function* (ventures: string[] = []) {
   const raw = yield* read(CATALOG);
   const v = validateValue("document-catalog.schema.json", raw);
   if (v.status !== 0) {
