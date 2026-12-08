@@ -6,7 +6,8 @@ import { runSync } from "../../core/effect/run.ts";
 import type { AnatomyProfiles } from "../../records/types/records.d.ts";
 import { ruleFor, type Level } from "./cells.ts";
 import { frameworkCells } from "./framework.ts";
-import { anatomyOf, functionAnatomy, readParts, readProfiles } from "./function-cells.ts";
+import { anatomyOf, formatRollup, functionAnatomy, readParts, readProfiles } from "./function-cells.ts";
+import { spawnSync } from "node:child_process";
 
 const profiles = runSync(readProfiles());
 const parts = runSync(readParts());
@@ -108,6 +109,14 @@ t("every level 4 and level 5 cell the profiles mark inherited cites that rule", 
 })).map((row) => row.element));
 const byId = new Map(live.elements.map((row) => [row.element, row]));
 t("no parent of an incomplete child is complete", live.elements.every((row) => !row.children.some((id) => byId.get(id)?.complete === false) || row.complete === false));
+
+const cli = (...args: string[]) => spawnSync("node", ["packages/naive/src/interfaces/cli/naive.ts", "anatomy", ...args], { encoding: "utf8", cwd: new URL("../../../../../", import.meta.url).pathname, maxBuffer: 64 * 1024 * 1024 });
+const rolled = cli("rollup", "strategy");
+const strategyCells = runSync(functionAnatomy("strategy"));
+t("naive anatomy rollup strategy prints the tree from 1.0, each element's counts, and how many are complete", rolled.status === 0 && rolled.stdout.split("\n")[3]?.startsWith("1.0  own ") === true && rolled.stdout.includes("\n  1.1  own ") && rolled.stdout.includes("(absent ") && rolled.stdout.includes(`of ${strategyCells.elements.length} elements complete`) && rolled.stdout === `${formatRollup(strategyCells)}\n`, rolled.stderr || rolled.stdout.slice(0, 400));
+const rolledJson = cli("rollup", "strategy", "--json");
+t("naive anatomy rollup --json is functionAnatomy's report", rolledJson.status === 0 && JSON.stringify(JSON.parse(rolledJson.stdout)) === JSON.stringify(strategyCells), rolledJson.stderr);
+t("an unknown function or a stray flag cannot run", cli("rollup", "nope").status !== 0 && cli("rollup").status !== 0 && cli("rollup", "strategy", "--bogus").status !== 0);
 
 console.log(fails ? `${fails} failed` : "element anatomy function cells: all pass");
 process.exitCode = fails ? 1 : 0;
