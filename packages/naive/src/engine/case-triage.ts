@@ -159,7 +159,7 @@ export function decideCase(c: SupportCase, answers: Readonly<Record<string, Judg
   return { case: c.id, labels, proposed, changed, route, escalate, toPerson: escalate.length > 0, left: labels.filter((l) => l.kind !== "noul" && !l.sure).map((l) => l.key) };
 }
 
-const listJson = <T>(dir: string, rel: string) => Effect.gen(function* () {
+const listJson = Effect.fnUntraced(function*<T>(dir: string, rel: string) {
   const fs = yield* VentureFs;
   const d = ventureFile(dir, rel);
   if (!(yield* fs.exists(d))) return [] as T[];
@@ -172,7 +172,7 @@ const listJson = <T>(dir: string, rel: string) => Effect.gen(function* () {
 });
 
 /** The case and what it is judged against, read through VentureFs. A missing case fails with NotFound. */
-export const caseContext = (dir: string, id: string) => Effect.gen(function* () {
+export const caseContext = Effect.fn("caseContext")(function* (dir: string, id: string) {
   const fs = yield* VentureFs;
   const file = ventureFile(dir, `support/cases/${id}.json`);
   if (!(yield* fs.exists(file))) return yield* Effect.fail(new NotFound({ what: `support case ${id}`, path: file }));

@@ -77,7 +77,7 @@ export const Judge = Context.Service<"naive/Judge", JudgeShape>("naive/Judge");
 export const JudgeLive: Layer.Layer<"naive/Judge", never, "naive/HostRuntime"> = Layer.effect(Judge, Effect.gen(function* () {
   const host = yield* HostRuntime;
   return {
-    ask: ({ feature, input, cmd }) => Effect.gen(function* () {
+    ask: Effect.fnUntraced(function* ({ feature, input, cmd }) {
       if (yield* host.hosted) {
         const hook = yield* host.hook("judge");
         if (!hook) return yield* Effect.fail(missingHook(feature, "judge"));
@@ -98,7 +98,6 @@ export const JudgeFake = (answer: (input: string) => CommandResult): Layer.Layer
   Layer.succeed(Judge, { ask: ({ input }) => Effect.sync(() => ({ result: answer(input), by: "the fake judge" })) });
 
 /** Asks through whichever judge is provided. */
-export const askJudge = (request: JudgeAsk): Effect.Effect<JudgeAnswer | null, HostedRefusal, "naive/Judge"> =>
-  Effect.gen(function* () { return yield* (yield* Judge).ask(request); });
+export const askJudge = Effect.fnUntraced(function* (request: JudgeAsk): Effect.fn.Return<JudgeAnswer | null, HostedRefusal, "naive/Judge"> { return yield* (yield* Judge).ask(request); });
 
 export { HostedRefusal };

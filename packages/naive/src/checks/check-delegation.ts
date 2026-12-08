@@ -13,6 +13,13 @@
 //     an expiry no earlier; a never-redelegated class is passed on by nobody; every chain reaches
 //     the root without a cycle.
 //   extends: the template's never_redelegated and one_way_doors bind too; one it cannot read fails.
+//   permissions (EE-308): each it/permissions/<role>.json a business keeps names the role its file name does, a
+//     status the permission kind knows, and decision classes backed by a live grant to that role in this
+//     delegation, in a scope at least as wide, ending no later and never a one-way door; a widening record names
+//     its decision. The delegation is the ceiling, so a record that asks past it is a defect at rest, drafted or
+//     not, and a file that does not read is an error of its own, not a record to skip. Its write globs are measured
+//     against the reach the role derives at the router, where the door has that derivation (reachCheck in
+//     ../engine/permissions.ts).
 //
 //   node packages/naive/src/checks/check-delegation.ts [venture dir | delegation.json] [--today YYYY-MM-DD]
 //
@@ -24,6 +31,8 @@ import { grantBacked, liveGrant, readDelegation } from "../core/venture-paths.ts
 import { loadRoles, type Role } from "../roles/roles.ts";
 import { independent } from "./verify.ts";
 import { readSchema } from "../records/index.ts";
+import { ceilingErrors, readPermissions } from "../engine/permissions.ts";
+import { runMain } from "../core/effect/run.ts";
 import type { Delegation, DecisionRights, DepartmentCatalog } from "../records/types/records.d.ts";
 import { now } from "../platform/clock.ts";
 
@@ -114,6 +123,15 @@ d.grants.forEach((g, i) => {
   if (!b.ok) errors.push(`${at}: exceeds its grantor's authority: ${b.why}`);
 });
 
+// Permission configurations (EE-308): the delegation is the ceiling, so a business's records are held to it here,
+// measured against `d`, the delegation this check already read. A record is checked as it stands, drafted ones
+// included: one nobody could activate is a defect, not a draft. A file that does not read is reported, not skipped.
+const read = venture ? await runMain(readPermissions(venture)) : { records: [], unreadable: [] };
+if (!read) process.exit(2);
+const permissions = read.records;
+errors.push(...read.unreadable.map((u) => `${u}; nothing is measured against the ceiling until it reads`));
+for (const p of permissions) errors.push(...ceilingErrors(p, { delegation: d, today }));
+
 const where = file.startsWith(root) ? file.slice(root.length) : file;
 if (errors.length) { console.log(errors.map((e) => `FAIL  ${e}`).join("\n")); console.log(`${where}: ${errors.length} error(s)`); process.exit(1); }
-console.log(`${where}: ${d.grants.length} grants, ${roles.size} roles: every chain reaches ${d.root}, no role verifies itself${leads.length ? `; ${leads.length} leads cover the ${functions.size} functions once each` : ""}`);
+console.log(`${where}: ${d.grants.length} grants, ${roles.size} roles: every chain reaches ${d.root}, no role verifies itself${leads.length ? `; ${leads.length} leads cover the ${functions.size} functions once each` : ""}${permissions.length ? `; ${permissions.length} permission configurations inside the ceiling` : ""}`);

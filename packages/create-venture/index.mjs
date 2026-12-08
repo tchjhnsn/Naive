@@ -44,7 +44,7 @@
 // ~/.config/naive/create-venture.json, so the next venture can reuse them.
 
 import { spawnSync } from "node:child_process";
-import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmdirSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { basename, dirname, join, relative, resolve, sep } from "node:path";
 import { createInterface } from "node:readline/promises";
@@ -151,7 +151,16 @@ const dir = resolve(target);
 ventureName ??= basename(dir);
 const id = slug(basename(dir));
 if (!id) fail(`${basename(dir)} has no letters or digits to make a venture id from`);
-if (existsSync(dir) && readdirSync(dir).length) fail(`${dir} already exists and is not empty. create-venture only creates new ventures; to bring an existing project in, create one here and run naive port or naive migrate.`);
+// The start of the folder is the start kind (packages/naive/src/engine/kinds/start.ts): this run reads its state and
+// asks its table, and holds init's claim until its own writes are done. An older framework has no kind, so its init
+// releases the claim itself and this run removes nothing on a failure.
+const startKind = existsSync(fwModule("packages/naive/src/engine/kinds/start.ts"));
+const claimApi = startKind ? await import(fwModule("packages/naive/src/engine/start-claim.ts")) : null;
+const kindApi = startKind ? await import(fwModule("packages/naive/src/engine/kinds/start.ts")) : null;
+const { runSync: runEffect } = startKind ? await import(fwModule("packages/naive/src/core/effect/run.ts")) : { runSync: null };
+const seen = claimApi ? runEffect(claimApi.observe(dir)) : (existsSync(dir) && readdirSync(dir).length ? "filled" : "unclaimed");
+if (seen === "filled") fail(`${dir} already exists and is not empty. create-venture only creates new ventures; to bring an existing project in, create one here and run naive port or naive migrate.`);
+if (seen !== "unclaimed") fail(`${dir} ${kindApi.transition(seen, "claim", { owner: true, entries: [] }).refused}`);
 // The folders missing on the way to dir before this run, the deepest first: dir itself when it is missing, then its parents.
 const missing = [];
 for (let p = dir; !existsSync(p) && dirname(p) !== p; p = dirname(p)) missing.push(p);
@@ -300,19 +309,17 @@ rl?.close();
 // 4. The venture itself, by the framework's own scaffold.
 console.log(`\nCreating a new ${vtype.label.toLowerCase()} in ${bold(dir)}, with ${observed ? "no people and no owner named" : mode === "solo" ? `${me} as its ${role}, wearing every hat` : `${people.length} founders`}.\n`);
 const initScript = fwModule("packages/naive/src/engine/init-venture.ts");
-const init = spawnSync("node", [initScript, dir, id, "--phase", answers.phase, "--type", vtype.id, "--layout", layout, "--mode", ventureMode,
+const init = spawnSync("node", [initScript, dir, id, "--phase", answers.phase, "--type", vtype.id, "--layout", layout, "--mode", ventureMode, ...(startKind ? ["--hold"] : []),
   ...(answers.layers ? ["--layers", answers.layers] : []), ...(answers.legalForm ? ["--legal-form", answers.legalForm] : [])], { encoding: "utf8" });
 if (init.status !== 0) fail((init.stderr || init.stdout).trim());
 // init-venture finished, so this run holds the folder (docs/design/models/start/Start.tla). Until the install starts, a
-// failure removes what this run made: dir when it was missing, else every entry in dir, which was empty, and then each
-// parent that was missing only while it is empty, so nothing a person or another run put beside dir is removed.
-// An install failure keeps the folder on purpose: the message tells the person to run the install there.
+// failure is the claimant's fail on the start kind, and undo (packages/naive/src/engine/start-claim.ts) removes what
+// this run made: every entry in dir, then the claim, then each folder that was missing, only while it is empty, so
+// nothing a person or another run put beside dir is removed. An install failure keeps the folder on purpose: the
+// message tells the person to run the install there.
+const held = { dir, made: missing };
 let building = true;
-process.on("exit", (code) => {
-  if (!building || code === 0) return;
-  for (const f of readdirSync(dir)) rmSync(join(dir, f), { recursive: true, force: true });
-  for (const p of missing) try { rmdirSync(p); } catch { /* not empty, or gone: another run may hold it now */ }
-});
+process.on("exit", (code) => { if (building && code !== 0 && claimApi) runEffect(claimApi.undo(held)); });
 // Where each logical file sits in this venture's layout (packages/naive/src/core/venture-paths.ts). It is read
 // before the venture record, because the hidden layout keeps that record at .naive/business.json.
 const { ventureFile: vf, physical, ventureIgnore } = await import(fwModule("packages/naive/src/core/venture-paths.ts"));
@@ -469,7 +476,9 @@ if (layout !== "hidden") {
   }, null, 2) + "\n");
 }
 
-// 5. Install, then git, as create-next-app does.
+// 5. Install, then git, as create-next-app does. The business is written, so this run finishes the start and drops
+// the claim before the install.
+if (claimApi) runEffect(claimApi.release(held));
 building = false;
 if (!flag("skip-install")) {
   console.log(`Installing the framework with ${manager}:\n- ${fw.name}\n`);

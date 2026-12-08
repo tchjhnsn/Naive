@@ -48,7 +48,7 @@ const LOCK_STALE_MS = 30_000;
 const LOCK_TRIES = 200;
 
 /** Runs an Effect while holding an exclusive lock file for the item f it writes. */
-const withLock = <A, E>(f: string, use: Effect.Effect<A, E, "naive/VentureFs">): Effect.Effect<A, E | NaiveError, "naive/VentureFs"> => Effect.gen(function* () {
+const withLock = Effect.fnUntraced(function*<A, E>(f: string, use: Effect.Effect<A, E, "naive/VentureFs">): Effect.fn.Return<A, E | NaiveError, "naive/VentureFs"> {
   const fs = yield* VentureFs;
   const lock = join(dirname(f), `.${basename(f)}.lock`);
   for (let i = 0; ; i++) {
@@ -68,7 +68,7 @@ export const connectEffects = ({ id = "venture", root, writes = "direct", ventur
   if (writes === "pull-request") return Effect.fail(new Refused({ rule: "filesystem-options", message: "the filesystem connector writes direct or none" }));
   const top = root;
 
-  const walk = (d: string, rel = ""): Effect.Effect<string[], NaiveError, "naive/VentureFs"> => Effect.gen(function* () {
+  const walk = Effect.fnUntraced(function* (d: string, rel: string = ""): Effect.fn.Return<string[], NaiveError, "naive/VentureFs"> {
     const fs = yield* VentureFs;
     if (!(yield* fs.exists(d))) return [];
     const out: string[] = [];
@@ -99,7 +99,7 @@ export const connectEffects = ({ id = "venture", root, writes = "direct", ventur
     return String(git("log", "-1", "--format=%H", "--", p).stdout).trim() || null;
   });
   /** The file's bytes when it is a file, else null. */
-  const bytesOf = (f: string) => Effect.gen(function* () {
+  const bytesOf = Effect.fnUntraced(function* (f: string) {
     const fs = yield* VentureFs;
     const st = yield* fs.stat(f);
     return st && !st.isDirectory ? yield* fs.readBytes(f) : null;
@@ -107,7 +107,7 @@ export const connectEffects = ({ id = "venture", root, writes = "direct", ventur
 
   const c: EffectConnector = {
     id, kind: "filesystem", writes, root: top,
-    list: (prefix = "") => Effect.gen(function* () {
+    list: Effect.fnUntraced(function* (prefix = "") {
       const fs = yield* VentureFs;
       const pre = prefix ? yield* safePathEffect(prefix) : "";
       const paths = (yield* listed()).filter((p) => !pre || p === pre || p.startsWith(`${pre}/`)).sort();
@@ -115,7 +115,7 @@ export const connectEffects = ({ id = "venture", root, writes = "direct", ventur
       for (const path of paths) out.push({ path, version: blobSha(yield* fs.readBytes(yield* file(path))) });
       return out;
     }),
-    read: (p) => Effect.gen(function* () {
+    read: Effect.fnUntraced(function* (p) {
       // One read: the version is the hash of exactly the content returned, even while another process appends.
       const bytes = yield* bytesOf(yield* file(p));
       if (!bytes) return null;
@@ -124,11 +124,11 @@ export const connectEffects = ({ id = "venture", root, writes = "direct", ventur
       const commit = yield* lastCommit(path, content);
       return { path, content, version: blobSha(bytes), ...(commit ? { commit } : {}) };
     }),
-    version: (p) => Effect.gen(function* () {
+    version: Effect.fnUntraced(function* (p) {
       const bytes = yield* bytesOf(yield* file(p));
       return bytes ? blobSha(bytes) : null;
     }),
-    search: (query, { limit = 50 } = {}) => Effect.gen(function* () {
+    search: Effect.fnUntraced(function* (query, { limit = 50 } = {}) {
       const fs = yield* VentureFs;
       const out: Listed[] = [];
       for (const path of (yield* listed()).sort()) {
@@ -138,7 +138,7 @@ export const connectEffects = ({ id = "venture", root, writes = "direct", ventur
       }
       return out;
     }),
-    write: (p, content, opts = {}) => Effect.gen(function* () {
+    write: Effect.fnUntraced(function* (p, content, opts = {}) {
       if (writes === "none") return yield* Effect.fail(new Refused({ rule: "read-only", message: `${id} is read-only` }));
       const fs = yield* VentureFs;
       const f = yield* file(p);

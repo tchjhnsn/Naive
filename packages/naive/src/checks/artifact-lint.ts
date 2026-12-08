@@ -287,7 +287,7 @@ export const toLines = (input: LintInput, findings: Finding[], at: string): Lint
 }));
 
 /** The venture's artifacts and what they are checked against, read through VentureFs. naive role check reads them too. */
-export const readArtifacts = (dir: string) => Effect.gen(function* () {
+export const readArtifacts = Effect.fn("readArtifacts")(function* (dir: string) {
   const fs = yield* VentureFs;
   const model = readDataModel() as DataModel;
   const catalog = readCatalog();
@@ -335,7 +335,7 @@ export const supportFindings = (dir: string, inputs: LintInput[], level: Level, 
 });
 
 /** Lints every artifact the venture holds and appends every finding to the log. */
-export const lintVenture = (dir: string, { at = now().toISOString(), config, judge }: { at?: string; config?: NaiveConfig; judge?: { cmd?: string | string[]; send?: boolean } } = {}) => Effect.gen(function* () {
+export const lintVenture = Effect.fn("lintVenture")(function* (dir: string, { at = now().toISOString(), config, judge }: { at?: string; config?: NaiveConfig; judge?: { cmd?: string | string[]; send?: boolean } } = {}) {
   const { inputs, ctx, skipped } = yield* readArtifacts(dir);
   const lv = levels(config ?? inheritedConfig(dir));
   const supported = yield* supportFindings(dir, inputs, lv["section-supported"], judge);

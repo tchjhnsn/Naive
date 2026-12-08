@@ -6227,6 +6227,70 @@ export type People = {
   updated?: string;
 };
 
+/** One role's permission configuration (EE-308): what that role may write, which decision classes it holds, which decisions it may take and which tools it needs, in one record at it/permissions/<role>.json (route it/permissions/[id]). Permissions are configuration, not decisions: a decision record keeps questions and answers and never holds who may decide. The it function owns the record, because APQC 8.0 puts identity and access management under IT. The founder's delegation (governance/delegation.json) and the role's own derived reach are the ceiling, and no record passes either: packages/naive/src/checks/check-delegation.ts refuses one that does, and the door refuses the write. Tightening is a plain write. Widening is not: the record moves to widening with the security-loosening decision it waits on, and only a person's answer puts the wider reach in place. Its status follows the permission kind's table in packages/naive/src/engine/kinds/permission.ts, run by the one machine in packages/naive/src/platform/graph/machine.ts, after the TLC-checked model Permission.tla of the plugin setup design: drafted, active once a person activates it, widening while a person is asked, and superseded when a new version replaces it. A role with no active record keeps the reach packages/naive/src/engine/agents/reach.ts derives for it, so a business that writes none of these behaves as it did. */
+export type Permission = {
+  /** The role this configuration governs, and the file name without .json. One record per role */
+  id: string;
+  /** The role governed: an id in the role library, in the business's governance/roles, or <function>-agent. The same id as this record's, so the file name says whose permissions these are */
+  role: string;
+  /** Its place in the statechart. Only an active record gives the role its reach; a drafted, widening or superseded one gives none, and the role falls back to its derived reach */
+  status: "drafted" | "active" | "widening" | "superseded";
+  /** The write globs the role may write, each inside the reach the role derives without this record. An empty list is a role that writes nothing. The router reads this list on every write while the record is active (reachRefusal in packages/naive/src/engine/agents/reach.ts) */
+  writes: string[];
+  /** The decision classes the role holds. Each one is backed by a live grant to this role in governance/delegation.json: the delegation is the ceiling, and this record never adds a class the founder did not hand over */
+  grants?: {
+    /** A decision class id in governance/decision-rights.json */
+    class: string;
+    /** venture, or the folder the grant covers. No wider than the grant in governance/delegation.json it rests on */
+    scope?: string;
+    /**
+     * The day the grant ends, or null for no end. No later than the delegation grant it rests on
+     * @format date
+     */
+    expires?: string | null;
+    /** The id of the grant in governance/delegation.json this rests on, when it names one */
+    grant?: string;
+  }[];
+  /** What the role may decide. The decision matrices in packages/naive/src/functions/<id>/decisions.json are still the source of truth; moving them here is K5 of the plugin setup build plan and is not built, so a record that names none changes nothing */
+  decision_rights?: {
+    /** A decision class id */
+    class: string;
+    /** What the role may do with the class, on the levels of governance/decision-rights.json */
+    level: "decide" | "decide-inform" | "recommend-approve" | "escalate";
+    /** The role or person who decides when the level is recommend-approve */
+    approver?: string;
+  }[];
+  /** The tools the role needs, by capability cluster. Nothing reads this yet: the join to connections and to a worker's sandbox policy is K7 of the plugin setup build plan and is not built */
+  tooling?: {
+    /** Capability cluster ids in packages/naive/src/functions/it/capability-clusters.json the role cannot work without */
+    required?: string[];
+    /** Capability cluster ids the role works better with */
+    preferred?: string[];
+  };
+  /** The person who activated this record. Only a person activates one */
+  activated_by?: string;
+  /**
+   * @format date-time
+   */
+  activated_at?: string;
+  /** What this record asks for while it is widening. The record keeps its own writes meanwhile, so nothing is wider until a person allows it */
+  widening?: {
+    /** The open security-loosening decision a person answers. Until they do, the reach is the writes above and not the ones asked for */
+    decision: string;
+    /** The write globs asked for, which still have to sit inside the ceiling */
+    writes?: string[];
+    /** The decision classes asked for */
+    grants?: string[];
+    /** Why the role needs more than it has, in the asker's words */
+    why: string;
+  };
+  /** The permission record this one replaces, when it replaces one */
+  supersedes?: string;
+  /** The permission record that replaced this one */
+  superseded_by?: string;
+  note?: string;
+};
+
 /** How strict each phase gate is (EE-156): per phase, the gate items with what proves each and how its strength is measured on the evidence levels (adapted from GRADE), and named presets that set each item's minimum level and boundary (fail-closed refuses the phase change, fail-open passes and names the shortfall as an open risk). Every threshold is an unvalidated prior. */
 export type PhaseGatePolicies = {
   version: string;

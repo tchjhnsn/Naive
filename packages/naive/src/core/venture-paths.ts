@@ -77,17 +77,39 @@ export function grantBacked(d: Delegation, g: Grant, today: string, seen: Set<Gr
 export const OLD_TEMPLATE = "governance/venture-template/", TEMPLATE = "packages/naive/template/governance/";
 export const templatePath = (p: string): string => String(p).startsWith(OLD_TEMPLATE) ? TEMPLATE + String(p).slice(OLD_TEMPLATE.length) : p;
 
+/** A delegation record bound to its template, or why it cannot be. Both fields are declared on both members, as
+ *  `Backing` above declares `why`, so a reader resolves either without strictNullChecks. */
+export type Bound = { ok: true; delegation: Delegation; why?: undefined } | { ok: false; delegation?: undefined; why: string };
+
+/** Where in this repository the template a delegation record extends sits. */
+export const delegationTemplate = (ext: string): string => join(new URL("../../../..", import.meta.url).pathname, templatePath(ext));
+
+/**
+ * A delegation record bound to the template it extends, or why that extends cannot be honored. `templateText` is
+ * the template file as read, or null when it is missing. A record that extends nothing binds as it is. Pure, so
+ * the synchronous reader below and the Effect one in delegation.ts bind by one rule and cannot drift.
+ */
+export function bindDelegation(d: Delegation, templateText: string | null): Bound {
+  if (d.extends === undefined) return { ok: true, delegation: d };
+  if (templateText === null) return { ok: false, why: `delegation extends ${d.extends}, which does not exist` };
+  let t: Delegation;
+  try { t = JSON.parse(templateText); } catch (e) { return { ok: false, why: `delegation extends ${d.extends}, which cannot be read: ${e instanceof Error ? e.message : String(e)}` }; }
+  if (t.register !== "delegation" || t.extends !== undefined || t.root !== d.root) return { ok: false, why: `delegation extends ${d.extends}, which is not a base delegation record with root ${d.root}` };
+  const union = (k: "never_redelegated" | "one_way_doors") => [...new Set([...(t[k] ?? []), ...(d[k] ?? [])])];
+  return { ok: true, delegation: { ...d, never_redelegated: union("never_redelegated"), one_way_doors: union("one_way_doors") } };
+}
+
 export function readDelegation(file: string): Delegation {
   const d: Delegation = JSON.parse(readFileSync(file, "utf8"));
   if (d.extends === undefined) return d;
-  const base = join(new URL("../../../..", import.meta.url).pathname, templatePath(d.extends));
-  if (!existsSync(base)) throw new Error(`delegation extends ${d.extends}, which does not exist`);
-  let t: Delegation;
-  try { t = JSON.parse(readFileSync(base, "utf8")); } catch (e) { throw new Error(`delegation extends ${d.extends}, which cannot be read: ${e instanceof Error ? e.message : String(e)}`); }
-  if (t.register !== "delegation" || t.extends !== undefined || t.root !== d.root) throw new Error(`delegation extends ${d.extends}, which is not a base delegation record with root ${d.root}`);
-  const union = (k: "never_redelegated" | "one_way_doors") => [...new Set([...(t[k] ?? []), ...(d[k] ?? [])])];
-  return { ...d, never_redelegated: union("never_redelegated"), one_way_doors: union("one_way_doors") };
+  const base = delegationTemplate(d.extends);
+  const bound = bindDelegation(d, existsSync(base) ? readFileSync(base, "utf8") : null);
+  if (!bound.ok) throw new Error(bound.why);
+  return bound.delegation;
 }
+
+/** Where one business keeps its delegation record. */
+export const delegationFile = (dir: string): string => join(ventureFile(dir, "governance"), "delegation.json");
 
 /** What stays at the top of a structured venture: its own files and what tools keep there. The migration moves everything else. */
 export const TOP = new Set(["venture.json", "AGENTS.md", "README.md", "package.json", "package-lock.json", "pnpm-lock.yaml", "yarn.lock", "bun.lock", "bun.lockb", ".gitignore", ".vscode"]);

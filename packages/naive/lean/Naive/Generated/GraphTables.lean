@@ -220,6 +220,34 @@ def loop_occurrence : Table := {
     { src := "started", event := "run-failed", to := some "failed", guards := [] }
   ]
 }
+/-- The permission kind's table, as describe in machine.ts gives it. -/
+def permission : Table := {
+  states := [
+    { name := "absent", stage := .absent, absorbing := false },
+    { name := "drafted", stage := .proposed, absorbing := false },
+    { name := "active", stage := .«open», absorbing := false },
+    { name := "widening", stage := .«open», absorbing := false },
+    { name := "superseded", stage := .gone, absorbing := true }
+  ],
+  events := [
+    { kind := "draft", cls := .act, fire := .anyone, agent := .hold, overridable := false },
+    { kind := "activate", cls := .act, fire := .person, agent := .refuse, overridable := false },
+    { kind := "tighten", cls := .act, fire := .anyone, agent := .hold, overridable := false },
+    { kind := "ask-to-widen", cls := .act, fire := .anyone, agent := .hold, overridable := false },
+    { kind := "allow", cls := .act, fire := .person, agent := .refuse, overridable := false },
+    { kind := "deny", cls := .act, fire := .person, agent := .refuse, overridable := false },
+    { kind := "supersede", cls := .act, fire := .anyone, agent := .hold, overridable := false }
+  ],
+  moves := [
+    { src := "absent", event := "draft", to := some "drafted", guards := [] },
+    { src := "drafted", event := "activate", to := some "active", guards := ["within-ceiling"] },
+    { src := "active", event := "tighten", to := none, guards := [] },
+    { src := "active", event := "ask-to-widen", to := some "widening", guards := [] },
+    { src := "widening", event := "allow", to := some "active", guards := ["within-ceiling"] },
+    { src := "widening", event := "deny", to := some "active", guards := [] },
+    { src := "active", event := "supersede", to := some "superseded", guards := [] }
+  ]
+}
 /-- The phase kind's table, as describe in machine.ts gives it. -/
 def phase : Table := {
   states := [
@@ -281,6 +309,27 @@ def role : Table := {
     { src := "temporary", event := "retire", to := some "retired", guards := [] },
     { src := "durable", event := "retire", to := some "retired", guards := [] },
     { src := "proposed", event := "drop", to := some "retired", guards := [] }
+  ]
+}
+/-- The start kind's table, as describe in machine.ts gives it. -/
+def start : Table := {
+  states := [
+    { name := "unclaimed", stage := .absent, absorbing := false },
+    { name := "writing", stage := .«open», absorbing := false },
+    { name := "done", stage := .done, absorbing := true },
+    { name := "undone", stage := .gone, absorbing := false },
+    { name := "filled", stage := .done, absorbing := true }
+  ],
+  events := [
+    { kind := "claim", cls := .act, fire := .anyone, agent := .hold, overridable := false },
+    { kind := "finish", cls := .act, fire := .party, agent := .refuse, overridable := false },
+    { kind := "fail", cls := .act, fire := .party, agent := .refuse, overridable := false }
+  ],
+  moves := [
+    { src := "unclaimed", event := "claim", to := some "writing", guards := ["empty"] },
+    { src := "undone", event := "claim", to := some "writing", guards := ["empty"] },
+    { src := "writing", event := "finish", to := some "done", guards := [] },
+    { src := "writing", event := "fail", to := some "undone", guards := [] }
   ]
 }
 /-- The sync-copy kind's table, as describe in machine.ts gives it. -/

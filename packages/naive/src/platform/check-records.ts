@@ -34,7 +34,7 @@ export function governing(): (file: string) => { schema: string, form: string } 
 }
 
 /** Validates every record of the venture at dir and returns the findings and how many records it checked. */
-export const checkRecords = (dir: string) => Effect.gen(function* () {
+export const checkRecords = Effect.fnUntraced(function* (dir: string) {
   const fs = yield* VentureFs;
   if (!(yield* fs.exists(join(dir, "venture.json")))) return yield* Effect.fail(new CannotRun({ message: `${dir} has no venture.json` }));
   const schemaOf = governing();

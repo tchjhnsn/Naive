@@ -139,20 +139,20 @@ export function entityOf(id: string, m: Manifest, s: Submissions, ind: Industry)
   };
 }
 
-const readJson = (path: string) => Effect.gen(function* () {
+const readJson = Effect.fnUntraced(function* (path: string) {
   const fs = yield* VentureFs;
   if (!(yield* fs.exists(path))) return {};
   const text = yield* fs.readText(path);
   try { return JSON.parse(text) as Record<string, unknown>; } catch { return {}; }
 });
 
-const readRows = (path: string) => Effect.gen(function* () {
+const readRows = Effect.fnUntraced(function* (path: string) {
   const fs = yield* VentureFs;
   return (yield* fs.exists(path)) ? parseCsv(yield* fs.readText(path)) : null;
 });
 
 /** SEC's submissions record: source/submissions.json, or the one file under source/submissions/ that names the company. */
-const readSubmissions = (dir: string) => Effect.gen(function* () {
+const readSubmissions = Effect.fnUntraced(function* (dir: string) {
   const fs = yield* VentureFs;
   const flat = join(dir, "source", "submissions.json");
   if (yield* fs.exists(flat)) return (yield* readJson(flat)) as Submissions;
@@ -166,7 +166,7 @@ const readSubmissions = (dir: string) => Effect.gen(function* () {
 });
 
 /** Reads a full-records business folder. A file the dataset has not written yet is read as empty and said so. */
-export const readSource = (dir: string): Effect.Effect<ObservedSource, IoError | NotFound, "naive/VentureFs"> => Effect.gen(function* () {
+export const readSource = Effect.fn("readSource")(function* (dir: string): Effect.fn.Return<ObservedSource, IoError | NotFound, "naive/VentureFs"> {
   const manifest = (yield* readJson(join(dir, "manifest.json"))) as Manifest;
   const id = manifest.business_id ?? dir.split("/").filter(Boolean).at(-1) ?? "business";
   const entity = entityOf(id, manifest, yield* readSubmissions(dir), (yield* readJson(join(dir, "industry.json"))) as Industry);

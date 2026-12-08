@@ -247,7 +247,7 @@ export function startOffProblems(start: MakerStart, workflows: ReadonlyMap<strin
  * What one workflow, or one of its steps, requires: the shipped chain plus what the venture added. A step inherits the
  * workflow's. `off` holds what the venture's person turned off and, in the maker start, what the framework turns off.
  */
-export const requirementsOf = (dir: string, workflow: string, step?: string): Effect.Effect<{ reqs: Requirement[]; off: Set<string> }, NaiveError> => Effect.gen(function* () {
+export const requirementsOf = Effect.fn("requirementsOf")(function* (dir: string, workflow: string, step?: string): Effect.fn.Return<{ reqs: Requirement[]; off: Set<string> }, NaiveError> {
   const w = allFlows().get(workflow);
   const cfg = yield* prerequisiteConfig(dir);
   const own = cfg?.workflows?.[workflow];
@@ -261,7 +261,7 @@ export const requirementsOf = (dir: string, workflow: string, step?: string): Ef
 });
 
 /** Whether a record is live at a route: a file the route names is there. A held draft lives in _drafts/, so it is not. */
-const liveAt = (fs: VentureFsShape, dir: string, ref: string): Effect.Effect<boolean> => Effect.gen(function* () {
+const liveAt = Effect.fnUntraced(function* (fs: VentureFsShape, dir: string, ref: string): Effect.fn.Return<boolean> {
   const { r, params } = resolve(ref);
   if (!r || r.kind !== "record") return false;
   const patterns = r.collection === "item" && params.id !== undefined ? r.files.map((f) => f.replace(/\*\*\/\*|\*/, String(params.id))) : r.files;
@@ -271,7 +271,7 @@ const liveAt = (fs: VentureFsShape, dir: string, ref: string): Effect.Effect<boo
 });
 
 /** Whether any file under `at` matches the rest of a pattern's segments, where `*` stands for one name. */
-const anyFile = (fs: VentureFsShape, at: string, segs: readonly string[]): Effect.Effect<boolean> => Effect.gen(function* () {
+const anyFile = Effect.fnUntraced(function* (fs: VentureFsShape, at: string, segs: readonly string[]): Effect.fn.Return<boolean> {
   const [head, ...rest] = segs;
   if (head === undefined) return false;
   const names = head.includes("*")
@@ -291,7 +291,7 @@ export const MEETING_ROUTE = "operations/meeting/[id]";
 const UNREADABLE: unique symbol = Symbol("unreadable");
 
 /** The facts the venture can offer about the entries asked about. Anything it cannot answer is recorded as unresolved, so it fails closed. */
-export const gatherFacts = (dir: string, reqs: readonly Requirement[]): Effect.Effect<Facts, NaiveError, "naive/VentureFs"> => Effect.gen(function* () {
+export const gatherFacts = Effect.fn("gatherFacts")(function* (dir: string, reqs: readonly Requirement[]): Effect.fn.Return<Facts, NaiveError, "naive/VentureFs"> {
   const fs = yield* VentureFs;
   const live = new Set<string>(), known = new Set<string>();
   const unresolved = new Map<RequireKind, string>();
@@ -330,7 +330,7 @@ export const gatherFacts = (dir: string, reqs: readonly Requirement[]): Effect.E
 });
 
 /** Whether a workflow, or one of its steps, may run in this venture. Fails closed on anything it cannot resolve. */
-export const prerequisitesOfEffect = (dir: string, workflow: string, step?: string): Effect.Effect<Prerequisites, NaiveError, "naive/VentureFs"> => Effect.gen(function* () {
+export const prerequisitesOfEffect = Effect.fnUntraced(function* (dir: string, workflow: string, step?: string): Effect.fn.Return<Prerequisites, NaiveError, "naive/VentureFs"> {
   const { reqs, off } = yield* requirementsOf(dir, workflow, step);
   if (!reqs.length) return MET;
   return judge(reqs, yield* gatherFacts(dir, reqs), off);
@@ -343,7 +343,7 @@ export const prerequisitesOfEffect = (dir: string, workflow: string, step?: stri
 export const prerequisitesOf = (dir: string, workflow: string, step?: string): Prerequisites => runSync(prerequisitesOfEffect(dir, workflow, step));
 
 /** Every workflow of the functions the venture lists, with its verdict. The facts are gathered once for all of them. */
-export const blockedForEffect = (dir: string): Effect.Effect<Map<string, Prerequisites>, NaiveError, "naive/VentureFs"> => Effect.gen(function* () {
+export const blockedForEffect = Effect.fn("blockedForEffect")(function* (dir: string): Effect.fn.Return<Map<string, Prerequisites>, NaiveError, "naive/VentureFs"> {
   const mine = [...allFlows().keys()].filter((id) => functionsOf(dir).includes(id.split("/")[0]));
   const each = new Map<string, { reqs: Requirement[]; off: Set<string> }>();
   for (const id of mine) each.set(id, yield* requirementsOf(dir, id));
@@ -364,7 +364,7 @@ export type BlockedWrite = { readonly rule: "prerequisites"; readonly source: "f
  * Whether a write to a route is locked: null when some workflow that writes it may run, or when no workflow writes it
  * at all, and the lock when every workflow that writes it is blocked. Decisions and handoffs are never locked.
  */
-export const blockedWriteEffect = (dir: string, { route, table }: { route: string; table?: string }): Effect.Effect<BlockedWrite | null, NaiveError, "naive/VentureFs"> => Effect.gen(function* () {
+export const blockedWriteEffect = Effect.fn("blockedWriteEffect")(function* (dir: string, { route, table }: { route: string; table?: string }): Effect.fn.Return<BlockedWrite | null, NaiveError, "naive/VentureFs"> {
   if (alwaysOpen(route, table)) return null;
   const mine = functionsOf(dir);
   const writers = writersOf(route, table).filter((id) => mine.includes(id.split("/")[0]));
@@ -402,7 +402,7 @@ export type BlockedRow = {
 };
 
 /** The venture's workflows in hierarchical order: the phase that first lists one as active, then its function, then the module's order. */
-export const blockedList = (dir: string): Effect.Effect<BlockedRow[], NaiveError, "naive/VentureFs"> => Effect.gen(function* () {
+export const blockedList = Effect.fn("blockedList")(function* (dir: string): Effect.fn.Return<BlockedRow[], NaiveError, "naive/VentureFs"> {
   const verdicts = yield* blockedForEffect(dir);
   const phase = new Map<string, string>();
   for (const p of PHASES) for (const w of (yield* loadPhase(p.id)).workflows) if (!phase.has(w)) phase.set(w, p.id);

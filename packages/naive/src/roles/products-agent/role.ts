@@ -13,7 +13,7 @@ const program: RoleProgram = {
   checks: [{
     id: "capability-goals",
     description: "Every live or building product capability names a goal, and every goal it names exists",
-    run: (ctx) => Effect.gen(function* () {
+    run: Effect.fnUntraced(function* (ctx) {
       const out: RoleFinding[] = [];
       if (!ctx.venture) return out;
       const goals = new Set((yield* ctx.recordsOf(ctx.venture, "goal")).flatMap((g) => (isObject(g.body) && typeof g.body.id === "string" ? [g.body.id] : [])));

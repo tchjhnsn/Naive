@@ -57,3 +57,16 @@ export function mayReadSome(dir: string | null | undefined, roleId: string | nul
 export function mayReadItem(dir: string | null | undefined, roleId: string | null | undefined, listRoute: string, id: string): boolean {
   return may(dir, roleId, "read", listRoute) || may(dir, roleId, "read", `${listRoute}/${id}`);
 }
+
+/**
+ * Whether one write glob sits inside another: every route the child matches, the parent matches too. A `*` stands
+ * for one segment, so instantiating the child's wildcards and testing the parent decides it. Pure.
+ */
+export const within = (child: string, parent: string): boolean => routeGlob(parent).test(child.replace(/\*/g, "x"));
+
+/** The globs of `child` that `parent` covers, and the ones it does not. Pure. */
+export function narrowWrites(child: readonly string[], parent: readonly string[]): { writes: string[]; wider: string[] } {
+  const writes: string[] = [], wider: string[] = [];
+  for (const g of child) (parent.some((p) => within(g, p)) ? writes : wider).push(g);
+  return { writes, wider };
+}

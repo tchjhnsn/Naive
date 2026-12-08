@@ -2,7 +2,7 @@
 // VentureFs instead of importing node:fs, so a test can provide an in-memory one (MemoryFs) and a
 // host can provide its own. NodeFs is the default, backed by node:fs.
 import { Context, Effect, Layer, Predicate } from "effect";
-import { appendFileSync, closeSync, existsSync, linkSync, mkdirSync, openSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { appendFileSync, closeSync, existsSync, linkSync, mkdirSync, openSync, readdirSync, readFileSync, renameSync, rmdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 import { IoError, NotFound, ParseError } from "./errors.ts";
 
@@ -18,6 +18,8 @@ export type VentureFsShape = {
   readonly isDirectory: (path: string) => Effect.Effect<boolean>;
   readonly rename: (from: string, to: string) => Effect.Effect<void, IoError>;
   readonly remove: (path: string) => Effect.Effect<void, IoError>;
+  /** Removes a folder only while it is empty, never what is inside it. False when it holds anything or is gone. */
+  readonly removeEmptyDir: (path: string) => Effect.Effect<boolean>;
   readonly link: (from: string, to: string) => Effect.Effect<void, IoError>;
 };
 
@@ -45,6 +47,7 @@ export const nodeFs: VentureFsShape = {
   isDirectory: (path) => Effect.sync(() => existsSync(path) && statSync(path).isDirectory()),
   rename: (from, to) => Effect.try({ try: () => { mkdirSync(dirname(to), { recursive: true }); renameSync(from, to); }, catch: io(from, "rename") }),
   remove: (path) => Effect.try({ try: () => rmSync(path, { recursive: true, force: true }), catch: io(path, "remove") }),
+  removeEmptyDir: (path) => Effect.sync(() => { try { rmdirSync(path); return true; } catch { return false; } }),
   link: (from, to) => Effect.try({ try: () => linkSync(from, to), catch: io(from, "link") }),
 };
 
@@ -73,6 +76,8 @@ export const memoryFs = (files: Record<string, string> = {}): VentureFsShape & {
     isDirectory: (path) => Effect.sync(() => under(path).length > 0),
     rename: (from, to) => Effect.sync(() => { const t = map.get(from); if (t !== undefined) { map.delete(from); map.set(to, t); } }),
     remove: (path) => Effect.sync(() => { map.delete(path); mtimes.delete(path); inodes.delete(path); for (const k of under(path)) map.delete(k); }),
+    // Folders are implied by the files under them, so an empty folder is already gone.
+    removeEmptyDir: (path) => Effect.sync(() => !map.has(path) && under(path).length === 0),
     link: (from, to) => Effect.suspend(() => {
       const t = map.get(from);
       if (t === undefined || map.has(to)) return Effect.fail(new IoError({ path: from, op: "link", cause: t === undefined ? "missing" : "exists" }));
@@ -85,14 +90,14 @@ export const memoryFs = (files: Record<string, string> = {}): VentureFsShape & {
 export const MemoryFs = (files: Record<string, string> = {}) => Layer.succeed(VentureFs, memoryFs(files));
 
 /** Read and parse a JSON file through VentureFs. */
-export const readJson = (path: string): Effect.Effect<unknown, IoError | NotFound | ParseError, "naive/VentureFs"> => Effect.gen(function* () {
+export const readJson = Effect.fnUntraced(function* (path: string): Effect.fn.Return<unknown, IoError | NotFound | ParseError, "naive/VentureFs"> {
   const fs = yield* VentureFs;
   const text = yield* fs.readText(path);
   return yield* Effect.try({ try: (): unknown => JSON.parse(text), catch: (cause) => new ParseError({ path, cause }) });
 });
 
 /** Write a value as JSON with a trailing newline, the way every Naive record is written. */
-export const writeJson = (path: string, value: unknown): Effect.Effect<void, IoError, "naive/VentureFs"> => Effect.gen(function* () {
+export const writeJson = Effect.fnUntraced(function* (path: string, value: unknown): Effect.fn.Return<void, IoError, "naive/VentureFs"> {
   const fs = yield* VentureFs;
   yield* fs.writeText(path, `${JSON.stringify(value, null, 2)}\n`);
 });
