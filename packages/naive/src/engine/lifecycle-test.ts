@@ -9,10 +9,11 @@ import { join } from "node:path";
 import { advance, lifecycle as lifecycleEffect, meet, recycle } from "./lifecycle.ts";
 import { changePhase } from "./freshness.ts";
 import type { DecisionRecord } from "../records/types/records.d.ts";
-import { Effect } from "effect";
+import { Deferred, Effect, Exit } from "effect";
 import type { NaiveError } from "../core/effect/errors.ts";
+import { nodeFs, VentureFs, type VentureFsShape } from "../core/effect/fs.ts";
 import type { VentureServices } from "../core/effect/runtime.ts";
-import { runSync } from "../core/effect/run.ts";
+import { runPromise, runSync } from "../core/effect/run.ts";
 // lifecycle is an Effect; the test is its entry point and runs it.
 const lifecycle = (d: string) => runSync(lifecycleEffect(d));
 
@@ -109,6 +110,41 @@ const corrupt = runSync(Effect.flip(changePhase(dir, "recycle", { to: "validatio
 expect("a corrupt recycle decision fails with ParseError and leaves the phase", corrupt._tag === "ParseError" && phaseOf() === "beachhead", corrupt._tag);
 rmSync(join(dir, "decisions/recycle-corrupt.decision.json"));
 writeFileSync(vPath, vBefore);
+
+// The race .naive/phase.lock closes (Phase.cfg's bug path in docs/design/models/phase/): two changes read the same
+// phase, both pass `fresh`, and both land. Here both read validation: a advances to beachhead, b recycles to discovery.
+// The interleaving is forced: a's first write after its read of venture.json waits until b has touched the file system,
+// and b starts only once a has read. Before the lock both landed; with it, b waits for a and is refused by `fresh`.
+const race = join(tmp, "race");
+cpSync(join(repo, "packages/naive/src/records/examples/workspace/ventures/tandem"), race, { recursive: true });
+const raceVenture = join(race, "venture.json");
+writeFileSync(raceVenture, JSON.stringify({ ...JSON.parse(readFileSync(raceVenture, "utf8")), phase: "validation" }, null, 2) + "\n");
+mkdirSync(join(race, "decisions"), { recursive: true });
+writeFileSync(join(race, "decisions/recycle-race.decision.json"), JSON.stringify({ id: "recycle-race", status: "decided", phase_change: { kind: "recycle", from: "validation", to: "discovery" } }));
+type Op = (...args: unknown[]) => Effect.Effect<unknown, unknown>;
+const around = (wrap: (op: string, args: unknown[], run: Effect.Effect<unknown, unknown>) => Effect.Effect<unknown, unknown>): VentureFsShape =>
+  Object.fromEntries(Object.entries(nodeFs).map(([op, f]) => [op, (...args: unknown[]) => wrap(op, args, (f as Op)(...args))])) as unknown as VentureFsShape;
+const MUTATES = new Set(["writeText", "append", "createExclusive", "rename", "remove", "link"]);
+const raced = await runPromise(Effect.gen(function* () {
+  const aRead = yield* Deferred.make<void>();
+  const bUnderWay = yield* Deferred.make<void>();
+  let aHasRead = false;
+  const aFs = around((op, args, run) => op === "readText" && args[0] === raceVenture
+    ? Effect.tap(run, () => { aHasRead = true; return Deferred.succeed(aRead, undefined); })
+    : aHasRead && MUTATES.has(op) ? Effect.andThen(Deferred.await(bUnderWay), run) : run);
+  const bFs = around((_op, _args, run) => Effect.tap(run, () => Deferred.succeed(bUnderWay, undefined)));
+  const a = Effect.exit(changePhase(race, "advance", { to: "beachhead", read: "validation", gate: true }, { by: person }).pipe(Effect.provideService(VentureFs, aFs)));
+  const b = Deferred.await(aRead).pipe(Effect.andThen(Effect.exit(changePhase(race, "recycle", { to: "discovery", read: "validation", why: "retention fell", decision: "recycle-race", by: String(person.id) }, { by: person })
+    .pipe(Effect.provideService(VentureFs, bFs)))));
+  return yield* Effect.all([a, b], { concurrency: "unbounded" });
+}));
+const landed = raced.filter(Exit.isSuccess);
+const refusedBy = raced.filter(Exit.isFailure).map((e) => { const f = Exit.findErrorOption(e); return f._tag === "Some" && f.value._tag === "Refused" ? f.value.rule : "other"; });
+const phaseLines = readFileSync(join(race, "knowledge/freshness.jsonl"), "utf8").split("\n").filter((l) => l.includes('"event":"phase"'));
+const racePhase = JSON.parse(readFileSync(raceVenture, "utf8")).phase;
+expect("of two phase changes read in the same phase at once, one lands and the other is refused by fresh",
+  landed.length === 1 && refusedBy.join() === "phase-fresh" && phaseLines.length === 1 && Exit.isSuccess(landed[0]) && racePhase === landed[0].value.to,
+  JSON.stringify({ landed: landed.length, refusedBy, phaseLines: phaseLines.length, racePhase }));
 rmSync(tmp, { recursive: true, force: true });
 console.log(failed ? `\n${failed} failing` : "\nall passing");
 process.exit(failed ? 1 : 0);

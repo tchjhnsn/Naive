@@ -60,7 +60,7 @@ expect("the second spelling of the sources of truth sits at the same file and re
 
 // The reserved names are what makes the mapping invertible: no internal of the store may be called one of them.
 const INTERNALS = [".gitignore", "adapters.json", "beta.json", "blobs", "cache", "decision-index.json", "decision-index-history.jsonl",
-  "durable-runs", "events.jsonl", "judge-answers.jsonl", "lint-findings.jsonl", "loop.lock", "publish", "sandbox-rules.jsonl",
+  "durable-runs", "events.jsonl", "judge-answers.jsonl", "lint-findings.jsonl", "loop.lock", "phase.lock", "publish", "sandbox-rules.jsonl",
   "sandboxes.jsonl", "signals.json", "stale.json", "sync.json", "telemetry.jsonl", "telemetry-salt", "telemetry-sent.json",
   "timeline.json", "timeline.lock", "trigger-errors.jsonl", "triggers.json", "types", "upgrade", "worker-tokens.json", "workflow-runs.jsonl"];
 expect("no internal of the store is called by a name the layout reserves",
