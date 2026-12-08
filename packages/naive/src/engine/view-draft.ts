@@ -3,10 +3,12 @@
 // record's value, private or not, can reach it. Its answer is parsed, stamped as an agent's draft and checked against
 // the saved-view schema and viewProblems. Nothing is written here: saving is a PUT to views/<id>, which meets the gate.
 // The prompt, the parse and the check are pure; askHarness is the one call out, to the person's own harness
-// (NAIVE_AGENT_CMD, ignored in hosted mode), and with none the caller hands the prompt back to run elsewhere.
+// (NAIVE_AGENT_CMD, ignored in hosted mode) through the process service, and with none the caller hands the prompt
+// back to run elsewhere.
 
-import { spawnSync } from "node:child_process";
-import { envCommand } from "../core/runtime.ts";
+import { Effect } from "effect";
+import { HostRuntime } from "../core/effect/host-runtime.ts";
+import { NaiveProcess } from "../core/effect/process.ts";
 import { columnsOf, type Column } from "../records/tables.ts";
 import { validateValue } from "../records/validate.ts";
 import { viewProblems, type ViewProblem } from "../records/views.ts";
@@ -51,16 +53,22 @@ export function draftPrompt(ask: DraftRequest, columns: readonly PromptColumn[],
   ].join("\n");
 }
 
-/** The harness's answer to the prompt, null when no harness is set, or why it failed. */
-export function askHarness(prompt: string, cwd: string): { ok: true; text: string | null } | { ok: false; error: string } {
-  const harness = envCommand("NAIVE_AGENT_CMD");
+export type HarnessAnswer = { ok: true; text: string | null } | { ok: false; error: string };
+
+/** The harness's answer to the prompt, null when no harness is set, or why it failed. It never fails: a harness
+ *  that did not start, that a hosted run refuses or that exited non-zero is an error the caller shows. */
+export const askHarness = Effect.fnUntraced(function* (prompt: string, cwd: string): Effect.fn.Return<HarnessAnswer, never, "naive/HostRuntime" | "naive/NaiveProcess"> {
+  const harness = yield* (yield* HostRuntime).envCommand("NAIVE_AGENT_CMD");
   if (!harness) return { ok: true, text: null };
   const [bin, ...args] = harness.trim().split(/\s+/);
-  const p = spawnSync(bin, args, { input: prompt, encoding: "utf8", cwd });
-  if (p.error) return { ok: false, error: `NAIVE_AGENT_CMD did not start: ${p.error.message}` };
+  const p = yield* Effect.catch(
+    (yield* NaiveProcess).run({ feature: "drafting a saved view", command: bin, args, input: prompt, cwd }),
+    (e) => Effect.succeed({ failed: `NAIVE_AGENT_CMD did not start: ${e.message}` } as const),
+  );
+  if ("failed" in p) return { ok: false, error: p.failed };
   if (p.status !== 0) return { ok: false, error: `NAIVE_AGENT_CMD failed: ${(p.stderr || p.stdout || "").trim().slice(0, 400)}` };
-  return { ok: true, text: p.stdout ?? "" };
-}
+  return { ok: true, text: p.stdout };
+});
 
 /** The object in a model's answer, which may wrap it in prose or a code fence, or why there is none. */
 export function parseDraft(text: string): { ok: true; value: { [k: string]: Json } } | { ok: false; error: string } {

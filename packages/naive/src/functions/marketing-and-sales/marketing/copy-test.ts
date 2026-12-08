@@ -13,6 +13,10 @@ import { join, relative } from "node:path";
 import { approve, merge, propose, reopen, withdraw } from "../../../engine/decisions.ts";
 import { draft as draftE, elementId, filesOfRef, gate as gateE, oneShot as oneShotE, parseAnswer, report as reportE, schemaError } from "./copy.ts";
 import type { Answer, DraftOptions } from "./copy.ts";
+import { Layer } from "effect";
+import { Laptop } from "../../../core/effect/host-runtime.ts";
+import { fakeProcess, NaiveProcess } from "../../../core/effect/process.ts";
+import { ventureRuntime } from "../../../core/effect/runtime.ts";
 import { runPromise, runSync } from "../../../core/effect/run.ts";
 import { build as buildEffect } from "./publish-build.ts";
 const build = (...a: Parameters<typeof buildEffect>) => runSync(buildEffect(...a));
@@ -248,6 +252,25 @@ const joined = await draft(v, { element: "home-what", propose: true, ask: harnes
 expect("drafting the element adds its options to that open decision and files no other",
   joined.proposed[0]?.ok && joined.proposed[0]?.decision === "headline-words" && joined.proposed[0]?.filed === "kept"
   && !existsSync(join(v, "marketing/message/decisions/home-what-2.decision.json")), joined.proposed);
+
+// With no `ask` the drafting goes to the person's own harness, through the process service, so a stand-in for that
+// service shows what the harness is handed and no process is started here.
+{
+  const before = process.env.NAIVE_AGENT_CMD;
+  process.env.NAIVE_AGENT_CMD = "my-harness --quiet";
+  const fake = fakeProcess(() => ({ status: 0, stdout: JSON.stringify({ elements: [] }), stderr: "" }));
+  const runtime = ventureRuntime(v, { host: Laptop, process: Layer.succeed(NaiveProcess, fake) });
+  try {
+    await runtime.runPromise(draftE(v, { element: "home-what" }));
+    const call = fake.calls[0];
+    expect("with no stand-in answer the drafting asks NAIVE_AGENT_CMD through the process service, in the venture, as the agent",
+      fake.calls.length === 1 && call?.command === "my-harness" && call?.args?.[0] === "--quiet" && call?.cwd === v
+      && call?.env?.MENTURA_ACTOR_ID === "marketing-and-sales-agent" && (call?.input ?? "").length > 0, call);
+  } finally {
+    await runtime.dispose();
+    if (before === undefined) delete process.env.NAIVE_AGENT_CMD; else process.env.NAIVE_AGENT_CMD = before;
+  }
+}
 
 console.log(failed ? `\n${failed} failing` : "\nall passing");
 process.exit(failed ? 1 : 0);
