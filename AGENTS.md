@@ -424,7 +424,7 @@ Records are what every other object is written as, and the store is what holds t
 - Graph coverage (EE-305): everything with a state is a node kind of the venture graph, or is listed with the reason it is not yet.
   The kinds are listed once, in `packages/naive/src/engine/kinds/index.ts`, which the door's registry, `scripts/graph-lean.ts` and the check read.
   `node packages/naive/src/checks/check-graph-coverage.ts [--report]` fails when an element graph node kind or a status-like enum field of a record schema is neither covered by a kind nor listed in `packages/naive/src/checks/graph-coverage.json` with a reason of a fixed class (not-built, event, payload, reference, grade, classification), and on a listed key that no longer exists, so the list only shrinks; building a kind moves its keys to covered in the same change.
-  Today 13 kinds are registered (connection, copy element, decision, document, gap, loop occurrence, permission, role, route, sync copy, target part, worker, workflow run) and 9 of 96 stateful things are covered (`node packages/naive/src/checks/check-graph-coverage-test.ts`).
+  Today 14 kinds are registered (connection, copy element, decision, document, gap, loop occurrence, permission, role, route, start, sync copy, target part, worker, workflow run) and 9 of 96 stateful things are covered (`node packages/naive/src/checks/check-graph-coverage-test.ts`).
   A route is a derived kind (`packages/naive/src/engine/kinds/route.ts`): locked while its capability or a prerequisite is not done, held while the gate holds a draft on it, open otherwise, with no events of its own; every runtime view and workflow view names, at each step, the route the step writes and its state.
   Nothing feeds a route its edges at runtime yet, because propagation is not built (`node packages/naive/src/engine/kinds/route-test.ts`).
 - The venture graph's machine (EE-300, `packages/naive/src/platform/graph/`): a venture is one graph of stateful nodes driven by one event stream, and `machine.ts` is the interpreter every kind runs.
@@ -1231,7 +1231,7 @@ Every new or changed file that reads or writes files, can fail, runs work at onc
 
 - Errors are tagged: a program fails with one of the errors in `packages/naive/src/core/effect/errors.ts`, written `return yield* new IoError({ ... })`, never `throw new Error`.
 - Files are reached through `VentureFs` (`packages/naive/src/core/effect/fs.ts`), with `MemoryFs` in a test, never through `node:fs` directly.
-- Effects run only at an entry point: the CLI, the MCP server, the HTTP API, a module's own `if (import.meta.url === ...)` block, or a script of this repository.
+- Effects run only at an entry point: the CLI, the MCP server, the HTTP API, a module's own `if (import.meta.url === ...)` block, a script of this repository, or `init-venture.ts`, a whole-file script.
   `runSync` and `runPromise` in `packages/naive/src/core/effect/run.ts` are how code that is not Effect yet calls in, and they belong at that edge, not in the middle of a program.
 - A reusable effect is `Effect.fn("name")` or `Effect.fnUntraced` for a small helper or a hot path, never a function whose whole body is `return Effect.gen(...)`, and extra behaviour is another argument to `Effect.fn` rather than `.pipe`.
 - Pure functions stay plain, and a checker's rules are pure so a test can break each one on a copy.

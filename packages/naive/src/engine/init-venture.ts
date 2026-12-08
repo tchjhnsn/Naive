@@ -3,7 +3,7 @@
 // (EE-011). Starting layers come from scaffold/defaults.json, by phase (EE-012).
 //
 //   node packages/naive/src/engine/init-venture.ts <dir> <id> [--phase discovery] [--parent <id>] [--legal-form llc] [--layers purpose,governance]
-//                                [--type <venture type>] [--layout flat|structured|src|hidden] [--mode observed|run] [--observed]
+//                                [--type <venture type>] [--layout flat|structured|src|hidden] [--mode observed|run] [--observed] [--hold]
 //
 // --mode (EE-193) writes venture.json mode. observed means an outside-in model of a company. run means a person
 // is running it. --observed is the same as --mode observed. With neither, the field stays absent, and absence is
@@ -21,14 +21,16 @@
 // so it can never overwrite a founder's files. An existing project comes in through naive port (EE-076).
 
 import { spawnSync } from "node:child_process";
-import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { CODE_OVER_DOCS } from "../core/code-over-docs.ts";
 import { BUSINESS, HIDDEN, KBASE, storeIgnore, ventureFile } from "../core/venture-paths.ts";
 import { primaryAnatomy } from "./generators/anatomy-cells.ts";
 import { writeRecord, programWriter } from "../store/record-write.ts";
-import { LOCK, claimFolder, release, undo } from "./start-claim.ts";
+import { claimFolder, observe, release, undo } from "./start-claim.ts";
+import { transition } from "./kinds/start.ts";
+import { runSync } from "../core/effect/run.ts";
 import type { Venture, VentureLayer, VentureTypes } from "../records/types/records.d.ts";
 
 // scaffold/defaults.json has no schema (record type scaffold): its shape is the one this script reads.
@@ -57,6 +59,9 @@ const ventureMode: "observed" | "run" | null = observed ? "observed" : modeName 
 // the whole store under .naive/, with AGENTS.md the only file a person sees. Without any of them, the flat layout.
 const layout = flag("layout") ?? "flat";
 if (!["flat", "structured", "src", "hidden"].includes(layout)) { console.error(`unknown layout ${layout}: flat, structured, src or hidden`); process.exit(2); }
+// --hold leaves the claim taken when the run finishes, for create-venture, which writes more into the folder and then
+// releases the claim or undoes the start itself (start-claim.ts), so one claim spans the whole run.
+const hold = boolFlag("hold");
 const unknownFlag = args.find((a) => a.startsWith("--"));
 if (unknownFlag) { console.error(`unknown flag ${unknownFlag}`); process.exit(2); }
 const structured = layout === "structured";
@@ -66,24 +71,24 @@ if (typeId && !vtype) { console.error(`unknown venture type ${typeId}: see node 
 const [dir, id] = args;
 if (!dir || !id) { console.error("usage: node packages/naive/src/engine/init-venture.ts <dir> <id> [--phase discovery] [--parent <id>] [--legal-form llc] [--layout flat|structured|src|hidden] [--mode observed|run] [--observed]"); process.exit(2); }
 if (!layers[phase]) { console.error(`unknown phase ${phase}: one of ${Object.keys(layers).join(", ")}`); process.exit(2); }
-// The claim (docs/design/models/start/Start.tla, start-claim.ts): another run's lock is refused before the empty check,
-// and the claim below reads the folder again once it holds the lock.
-const claimedBy = (): never => { console.error(`${dir} is claimed by ${LOCK}: another run is starting a business there. Wait for it, or remove ${LOCK} if no run is.`); process.exit(1); };
-if (existsSync(join(dir, LOCK))) claimedBy();
-if (existsSync(dir) && readdirSync(dir).length) { console.error(`${dir} already exists and is not empty: init creates new ventures only, and never writes into an existing project`); process.exit(1); }
+// The check (docs/design/models/start/Start.tla): what the folder shows now, asked of the start kind (kinds/start.ts).
+// A folder another run holds, or one that holds anything, is refused before anything is written.
+const refuse = (why: string | null): never => { console.error(`${dir} ${why}`); process.exit(1); };
+const seen = runSync(observe(dir));
+if (seen !== "unclaimed") refuse(transition(seen, "claim", { owner: true, entries: [] }).refused);
 
 const ALL = ["purpose", "knowledge", "operations", "evidence", "governance", "interface"];
 const on = only !== null ? only.split(",").filter(Boolean) : [...new Set([...(layers[phase] ?? []), ...(vtype?.layers ?? []), ...(legalForm && legalForm !== "none" ? formalized : [])])];
 const unknown = on.filter((l) => !ALL.includes(l));
 if (unknown.length) { console.error(`unknown layers: ${unknown.join(", ")}; one of ${ALL.join(", ")}`); process.exit(2); }
-const claimed = claimFolder(dir);
-if (claimed.refused === "claimed") claimedBy();
-if (claimed.refused) { console.error(`${dir} filled while this run was starting: another run made a business there first. init never writes into an existing project`); process.exit(1); }
+// The claim: the lock, then the folder read again, then the kind's guard. A refused run removes nothing.
+const claimed = runSync(claimFolder(dir, seen));
+if (!claimed.claim) refuse(claimed.why);
 const claim = claimed.claim;
-// Any exit before the run finishes (process.exit with a nonzero code, or a thrown error) removes what this run made
-// (undo in start-claim.ts). Only the claim's owner registers it, so a refused run removes nothing.
+// Any exit before the run finishes (process.exit with a nonzero code, or a thrown error) is the claimant's fail, and
+// undo removes what this run made. Only the claim's owner registers it.
 let holding = true;
-process.on("exit", (code) => { if (holding && code !== 0 && claim) undo(claim); });
+process.on("exit", (code) => { if (holding && code !== 0 && claim) runSync(undo(claim)); });
 // Whoever runs init: the acting agent when the environment names one, else a person. Every record it creates is logged.
 // init copies templates: its lines are a program's, so no stub reads as a record a person confirmed.
 const agent = programWriter("naive-init");
@@ -266,6 +271,6 @@ for (const step of steps) {
   }
   if (step.say) process.stdout.write(r.stdout);
 }
-if (claim) release(claim);
+if (claim && !hold) runSync(release(claim));
 holding = false;
 console.log(`created ${vtype ? `${vtype.label.toLowerCase()} ` : ""}venture ${id} (${phase}) in ${dir} with ${on.join(", ") || "no layers"}, products/, accounts/ and the three pillars.${venture.core ? " Fill in the core product before ranking products." : ""}`);
