@@ -39,7 +39,7 @@ export function blobRel(sha256: string): string {
 export const blobFile = (dir: string, sha256: string): string => ventureFile(dir, blobRel(sha256));
 
 /** Is the blob for this hash in the venture's store? */
-export const hasBlobEffect = (dir: string, sha256: string): Effect.Effect<boolean, never, "naive/VentureFs"> => Effect.gen(function* () {
+export const hasBlobEffect = Effect.fnUntraced(function* (dir: string, sha256: string): Effect.fn.Return<boolean, never, "naive/VentureFs"> {
   if (!HEX.test(sha256)) return false;
   const fs = yield* VentureFs;
   return yield* fs.exists(blobFile(dir, sha256));
@@ -53,7 +53,7 @@ export const hasBlob = (dir: string, sha256: string): boolean => runSync(hasBlob
  * temporary file beside the blob first and are renamed into place, so a reader never sees half a blob; the
  * temporary file is removed whether or not the rename happened. `dir` is the venture folder.
  */
-export const writeBlobEffect = (dir: string, bytes: string | Buffer): Effect.Effect<string, IoError, "naive/VentureFs"> => Effect.gen(function* () {
+export const writeBlobEffect = Effect.fnUntraced(function* (dir: string, bytes: string | Buffer): Effect.fn.Return<string, IoError, "naive/VentureFs"> {
   const fs = yield* VentureFs;
   const sha256 = blobHash(bytes);
   const f = blobFile(dir, sha256);
@@ -76,7 +76,7 @@ export const writeBlob = (dir: string, bytes: string | Buffer): string => runSyn
  * The bytes stored under a hash. Fails with NotFound when the venture has no such blob or the hash is not one,
  * and with ParseError when the file there does not hash to its name (a damaged blob is never served).
  */
-export const readBlobEffect = (dir: string, sha256: string): Effect.Effect<Buffer, IoError | NotFound | ParseError, "naive/VentureFs"> => Effect.gen(function* () {
+export const readBlobEffect = Effect.fnUntraced(function* (dir: string, sha256: string): Effect.fn.Return<Buffer, IoError | NotFound | ParseError, "naive/VentureFs"> {
   if (typeof sha256 !== "string" || !HEX.test(sha256)) return yield* Effect.fail(new ParseError({ path: String(sha256), cause: "not a SHA-256 in lowercase hex" }));
   const fs = yield* VentureFs;
   const f = blobFile(dir, sha256);

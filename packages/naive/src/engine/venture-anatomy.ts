@@ -187,7 +187,7 @@ export function problemsOf(def: VentureAnatomy, model: Model, boxes: readonly st
 // ---- Boundaries: options, the definition, venture.json and records ----
 
 /** Parse a caller's options into branded times, or fail as CannotRun. */
-export const parseOptions = (raw: RawOptions) => Effect.gen(function* () {
+export const parseOptions = Effect.fnUntraced(function* (raw: RawOptions) {
   const out: Options = {};
   if (raw.asOf !== undefined) {
     if (!isSystemTime(raw.asOf)) return yield* Effect.fail(new CannotRun({ message: `--as-of ${raw.asOf} is not a time; give an ISO 8601 time` }));
@@ -243,7 +243,7 @@ const ventureEffect = (dir: string) => Effect.map(readJson(join(dir, "venture.js
 }));
 
 /** The venture-relative files of a record type: live, or as the provenance log knew them at system time asOf. */
-const filesEffect = (dir: string, type: string, asOf?: SystemTime) => Effect.gen(function* () {
+const filesEffect = Effect.fnUntraced(function* (dir: string, type: string, asOf?: SystemTime) {
   const globs: string[] = venturePaths(MODEL.records.find((r) => r.id === type));
   if (asOf) {
     const known: string[] = yield* Effect.try({ try: () => pathsAsOf(dir, asOf), catch: (cause) => new CannotRun({ message: `cannot read provenance in ${dir}`, cause }) });
@@ -281,7 +281,7 @@ const filled = (v: unknown): boolean => v !== undefined && v !== null && v !== "
 type SourceCells = { files: string[], detail: Detail[], statuses: Status[] };
 
 /** The cells of one source. Live canvas cells come from leanCanvas; as of a time, from each box's record then. */
-const sourceEffect = (dir: string, source: CellSource, opts: Options) => Effect.gen(function* () {
+const sourceEffect = Effect.fnUntraced(function* (dir: string, source: CellSource, opts: Options) {
   switch (source.kind) {
     case "canvas": {
       const cells: Record<string, Status> = {};
@@ -325,7 +325,7 @@ const sourceEffect = (dir: string, source: CellSource, opts: Options) => Effect.
 });
 
 /** One sub-matrix resolved for a venture. */
-const submatrixEffect = (dir: string, s: Submatrix, phase: string, opts: Options) => Effect.gen(function* () {
+const submatrixEffect = Effect.fnUntraced(function* (dir: string, s: Submatrix, phase: string, opts: Options) {
   const parts: SourceCells[] = [];
   for (const source of sourcesOf(s, cellNamesOf, CANVAS_BOXES)) parts.push(yield* sourceEffect(dir, source, opts));
   const cells = countOf(parts.flatMap((p) => p.statuses));
@@ -339,7 +339,7 @@ const submatrixEffect = (dir: string, s: Submatrix, phase: string, opts: Options
 });
 
 /** Follow each record's nesting and references to the records they name: a market's industry and ICP. */
-const linksEffect = (dir: string, subs: SubResult[], opts: Options) => Effect.gen(function* () {
+const linksEffect = Effect.fnUntraced(function* (dir: string, subs: SubResult[], opts: Options) {
   const idsOf = (rs: readonly unknown[]) => new Set(rs.filter(isObject).map((r) => String(r.id)));
   const read = (files: readonly string[]) => Effect.all(files.map((f) => recordEffect(dir, f, opts.asOf)));
   for (const s of subs) {
@@ -370,7 +370,7 @@ const linksEffect = (dir: string, subs: SubResult[], opts: Options) => Effect.ge
 });
 
 /** The matrix for one venture, as an Effect over parsed options. */
-export const matrixEffect = (dir: string, opts: Options) => Effect.gen(function* () {
+export const matrixEffect = Effect.fn("matrixEffect")(function* (dir: string, opts: Options) {
   const def = yield* definitionEffect;
   const venture = yield* ventureEffect(dir);
   const subs: SubResult[] = [];
@@ -397,7 +397,7 @@ export const submatrixOfEffect = (dir: string, id: string, raw: RawOptions = {})
 });
 
 /** The view a viewpoint selects, by its kind, or null for an unknown viewpoint. */
-export const viewOfEffect = (dir: string, viewpoint: string, raw: RawOptions = {}) => Effect.gen(function* () {
+export const viewOfEffect = Effect.fn("viewOfEffect")(function* (dir: string, viewpoint: string, raw: RawOptions = {}) {
   const def = yield* definitionEffect;
   const p = def.viewpoints.find((x) => x.id === viewpoint);
   if (!p) return null;
@@ -433,7 +433,7 @@ const line = (s: SubResult) => `${s.label.padEnd(16)} ${String(s.owner).padEnd(2
 const unresolved = (subs: readonly SubResult[]): string[] => subs.flatMap((s) => (s.nesting?.links ?? []).filter((l) => !l.resolved)
   .map((l) => `  ${l.from}: ${l.field} ${l.to} ${l.held ? "is only a held draft; accept or reject it" : `is no ${l.record} record`}`));
 
-const cli = (argv: readonly string[]) => Effect.gen(function* () {
+const cli = Effect.fnUntraced(function* (argv: readonly string[]) {
   const usage = "usage: node packages/naive/src/engine/venture-anatomy.ts <venture dir> [--as-of <iso>] [--valid-at <date>] [--sub <id>] [--view <id>] [--json]";
   const flag = (n: string): string | undefined => { const i = argv.indexOf(n); return i >= 0 ? argv[i + 1] : undefined; };
   const dir = argv[0];

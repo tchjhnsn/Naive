@@ -17,4 +17,4 @@ export const rulesGate: GateShape = { evaluate: (input) => Effect.sync(() => eva
 export const Gate: Context.Reference<GateShape> = Context.Reference<GateShape>("naive/Gate", { defaultValue: () => rulesGate });
 
 /** Asks the Gate in scope about one write. */
-export const askGate = (input: GateInput): Effect.Effect<GateVerdict> => Effect.gen(function* () { return yield* (yield* Gate).evaluate(input); });
+export const askGate = Effect.fnUntraced(function* (input: GateInput): Effect.fn.Return<GateVerdict> { return yield* (yield* Gate).evaluate(input); });

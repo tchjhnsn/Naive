@@ -106,7 +106,7 @@ export function staffingState(reached: boolean, decision: Pick<DecisionRecord, "
 }
 
 
-const gatesAndDecision = (dir: string, staffing: Staffing) => Effect.gen(function* () {
+const gatesAndDecision = Effect.fnUntraced(function* (dir: string, staffing: Staffing) {
   const report = yield* specGatesEffect(dir);
   const file = decisionFile(dir, staffing.decision);
   const decision = file ? (yield* readJson(ventureFile(dir, file))) as DecisionRecord : null;
@@ -116,7 +116,7 @@ const gatesAndDecision = (dir: string, staffing: Staffing) => Effect.gen(functio
 });
 
 /** The gates and where the staffing plan stands, with the next step. Reads only. */
-export const status = (dir: string, def: SpecGates = loadGates()) => Effect.gen(function* () {
+export const status = Effect.fn("status")(function* (dir: string, def: SpecGates = loadGates()) {
   const { staffing } = def;
   const { report, decision, workers, reached } = yield* gatesAndDecision(dir, staffing);
   const stage = staffingState(reached, decision, workers);
@@ -138,7 +138,7 @@ export const status = (dir: string, def: SpecGates = loadGates()) => Effect.gen(
 });
 
 /** The venture's departments, or null when it lists none. */
-const departmentsOf = (dir: string) => Effect.gen(function* () {
+const departmentsOf = Effect.fnUntraced(function* (dir: string) {
   const fs = yield* VentureFs;
   const file = ventureFile(dir, "venture.json");
   if (!(yield* fs.exists(file))) return null;
@@ -151,7 +151,7 @@ const departmentsOf = (dir: string) => Effect.gen(function* () {
  * worker written as proposed. Refused, naming what is missing, while the gate before staffing is not reached; refused
  * when anyone but the drafting lead is acting; and a rerun leaves a plan already filed as it is.
  */
-export const draft = (dir: string, opts: { by?: string; sponsor?: string; at?: string } = {}, def: SpecGates = loadGates()): Effect.Effect<{ filed: boolean; decision: string; drafted_by?: string; candidates: CandidatePlan[]; workers: string[] }, NaiveError, "naive/VentureFs"> => Effect.gen(function* () {
+export const draft = Effect.fn("draft")(function* (dir: string, opts: { by?: string; sponsor?: string; at?: string } = {}, def: SpecGates = loadGates()): Effect.fn.Return<{ filed: boolean; decision: string; drafted_by?: string; candidates: CandidatePlan[]; workers: string[] }, NaiveError, "naive/VentureFs"> {
   const { staffing } = def;
   const { report, decision, reached } = yield* gatesAndDecision(dir, staffing);
   if (!reached) return yield* new Refused({ rule: "staffing-gate", message: `the staffing plan waits until ${staffing.after} is reached, and these are missing:\n${missingFor(report, staffing.after).join("\n")}`, hint: "naive staffing status shows each gate by its question and where its answers live." });
@@ -201,7 +201,7 @@ export const draft = (dir: string, opts: { by?: string; sponsor?: string; at?: s
  * candidate whose workers have all ended is deployed afresh. Refused for an
  * acting agent, while the decision is not decided on a candidate, and while the gate is no longer reached.
  */
-export const apply = (dir: string, opts: { by?: string; at?: string } = {}, def: SpecGates = loadGates()): Effect.Effect<{ decision: string; candidate: string; activated: string[]; ended: string[]; unchanged: string[] }, NaiveError, "naive/VentureFs"> => Effect.gen(function* () {
+export const apply = Effect.fn("apply")(function* (dir: string, opts: { by?: string; at?: string } = {}, def: SpecGates = loadGates()): Effect.fn.Return<{ decision: string; candidate: string; activated: string[]; ended: string[]; unchanged: string[] }, NaiveError, "naive/VentureFs"> {
   const { staffing } = def;
   const by = opts.by?.trim() ?? "";
   const refused = refusedPerson(dir, by || undefined) ?? (by ? null : "name the person (--by)");

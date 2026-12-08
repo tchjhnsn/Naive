@@ -115,7 +115,7 @@ export const yesAt = (score: number, line: number, yesWhen: YesWhen): boolean =>
 /** The roles a detector may name: the role library overlaid by the venture's roles (EE-229), and the people it names. */
 const rolesKnown = (dir: string) => Effect.sync(() => new Set<string>([...(signers(dir) as Set<string>), ...knownRoles(dir)]));
 
-const sourcesKnown = (dir: string) => Effect.gen(function* () {
+const sourcesKnown = Effect.fnUntraced(function* (dir: string) {
   const fs = yield* VentureFs;
   const out = new Set([LOCAL]);
   const f = ventureFile(dir, MAP);
@@ -127,7 +127,7 @@ const sourcesKnown = (dir: string) => Effect.gen(function* () {
 });
 
 /** The structural rules on one detector record. */
-const detectorErrors = (dir: string, d: Detector, where: string, known: { roles: Set<string>; sources: Set<string>; records: Set<string> }) => Effect.gen(function* () {
+const detectorErrors = Effect.fnUntraced(function* (dir: string, d: Detector, where: string, known: { roles: Set<string>; sources: Set<string>; records: Set<string> }) {
   const fs = yield* VentureFs;
   const errors: string[] = [];
   const yesWhen: YesWhen = d.evidence?.scale?.yes_when === "below" ? "below" : "above";
@@ -289,7 +289,7 @@ export function proposalText(d: Detector, c: Comparison): string {
 }
 
 /** Reads and checks one venture's detectors and ledgers. */
-export const readVenture = (dir: string) => Effect.gen(function* () {
+export const readVenture = Effect.fn("readVenture")(function* (dir: string) {
   const fs = yield* VentureFs;
   const errors: string[] = [], reports: DetectorReport[] = [], checked: string[] = [];
   const folder = ventureFile(dir, DETECTORS);

@@ -117,7 +117,7 @@ export function requirementProblems(i: LedgerInputs): Problems {
 }
 
 /** One venture's ledger, read from disk. */
-export const ledgerOf = (dir: string, venture: string): Effect.Effect<LedgerInputs, NaiveError, "naive/VentureFs"> => Effect.gen(function* () {
+export const ledgerOf = Effect.fnUntraced(function* (dir: string, venture: string): Effect.fn.Return<LedgerInputs, NaiveError, "naive/VentureFs"> {
   const live = yield* readGoals(dir);
   const ids = new Set(live.map((g) => g.goal.id));
   const drafts = (yield* readDraftGoals(dir)).filter((d) => !ids.has(d.goal.id));
@@ -125,10 +125,10 @@ export const ledgerOf = (dir: string, venture: string): Effect.Effect<LedgerInpu
 });
 
 /** Every venture folder under a directory: the ones that hold a venture.json. Hidden folders and node_modules are skipped. */
-export const venturesIn = (dir: string): Effect.Effect<string[], NaiveError, "naive/VentureFs"> => Effect.gen(function* () {
+export const venturesIn = Effect.fn("venturesIn")(function* (dir: string): Effect.fn.Return<string[], NaiveError, "naive/VentureFs"> {
   const fs = yield* VentureFs;
   const out: string[] = [];
-  const walk = (d: string): Effect.Effect<void, NaiveError, "naive/VentureFs"> => Effect.gen(function* () {
+  const walk = Effect.fnUntraced(function* (d: string): Effect.fn.Return<void, NaiveError, "naive/VentureFs"> {
     if (yield* fs.exists(join(d, "venture.json"))) out.push(d);
     for (const name of yield* fs.list(d)) {
       if (name === "node_modules" || name.startsWith(".") || name.startsWith("_")) continue;

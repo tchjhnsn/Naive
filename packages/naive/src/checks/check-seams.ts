@@ -91,7 +91,7 @@ export function toolsAgainstSpend(connections: readonly ConnectionFacts[], spend
 }
 
 /** Every record in one venture folder (<folder>/<id>.json), read through ventureFile so a structured venture works. */
-export const readRecords = (dir: string, folder: string) => Effect.gen(function* () {
+export const readRecords = Effect.fn("readRecords")(function* (dir: string, folder: string) {
   const fs = yield* VentureFs;
   const at = ventureFile(dir, folder);
   const records: Record<string, unknown>[] = [], problems: string[] = [];

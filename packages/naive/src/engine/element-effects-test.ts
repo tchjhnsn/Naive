@@ -68,7 +68,8 @@ try {
 
   ran("strategy/competitor-review", 7, "failed");
   const broke = await by(at(8));
-  expect("a failed run degrades its element, holds it at level 1, and degrades the pipeline it feeds", keys(broke["1.1.1.1"].effective.state).join() === "run-failed:strategy/competitor-review" && broke["1.1.1.1"].quality.level === 1 && keys(broke["3.5.1.6"].effective.state).includes("upstream:1.1.1.1"), broke["1.1.1.1"].effective);
+  // The competitor review reads the sales opportunities for its win and loss count, so the pipeline feeds it back: its own cause is the failed run alone, and the loop adds the pipeline as an upstream cause.
+  expect("a failed run degrades its element, holds it at level 1, and degrades the pipeline it feeds", keys(broke["1.1.1.1"].effective.own).join() === "run-failed:strategy/competitor-review" && keys(broke["1.1.1.1"].effective.state).includes("run-failed:strategy/competitor-review") && broke["1.1.1.1"].quality.level === 1 && keys(broke["3.5.1.6"].effective.state).includes("upstream:1.1.1.1"), broke["1.1.1.1"].effective);
   ran("strategy/competitor-review", 8, "skipped");
   expect("a skipped run settles the failure, as a person decided", (await by(at(8)))["1.1.1.1"].effective.own.tag === "operating");
 

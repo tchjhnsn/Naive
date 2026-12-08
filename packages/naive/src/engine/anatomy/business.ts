@@ -300,7 +300,7 @@ export function countReport(venture: string, elements: number, cells: readonly C
 
 const strings = (v: unknown): string[] => Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : [];
 
-const readLines = (path: string): Effect.Effect<unknown[], NaiveError, "naive/VentureFs"> => Effect.gen(function* () {
+const readLines = Effect.fnUntraced(function* (path: string): Effect.fn.Return<unknown[], NaiveError, "naive/VentureFs"> {
   const fs = yield* VentureFs;
   if (!(yield* fs.exists(path))) return [];
   const text = yield* fs.readText(path);
@@ -310,7 +310,7 @@ const readLines = (path: string): Effect.Effect<unknown[], NaiveError, "naive/Ve
   });
 });
 
-const decisionFiles = (dir: string): Effect.Effect<string[], NaiveError, "naive/VentureFs"> => Effect.gen(function* () {
+const decisionFiles = Effect.fnUntraced(function* (dir: string): Effect.fn.Return<string[], NaiveError, "naive/VentureFs"> {
   const fs = yield* VentureFs;
   const out: string[] = [];
   const stack = [dir];
@@ -329,7 +329,7 @@ const decisionFiles = (dir: string): Effect.Effect<string[], NaiveError, "naive/
   return out.sort();
 });
 
-const readDecisions = (dir: string): Effect.Effect<DecisionOff[], NaiveError, "naive/VentureFs"> => Effect.gen(function* () {
+const readDecisions = Effect.fnUntraced(function* (dir: string): Effect.fn.Return<DecisionOff[], NaiveError, "naive/VentureFs"> {
   const out: DecisionOff[] = [];
   for (const path of yield* decisionFiles(dir)) {
     const value = yield* readJson(path);
@@ -345,7 +345,7 @@ const readDecisions = (dir: string): Effect.Effect<DecisionOff[], NaiveError, "n
   return out;
 });
 
-const readClusters = (): Effect.Effect<Map<string, readonly string[]>, NaiveError, "naive/VentureFs"> => Effect.gen(function* () {
+const readClusters = Effect.fnUntraced(function* (): Effect.fn.Return<Map<string, readonly string[]>, NaiveError, "naive/VentureFs"> {
   const value = yield* readJson(CLUSTERS);
   const map = new Map<string, readonly string[]>();
   if (!isRecord(value) || !Array.isArray(value.clusters)) return map;
@@ -355,7 +355,7 @@ const readClusters = (): Effect.Effect<Map<string, readonly string[]>, NaiveErro
   return map;
 });
 
-const readConnections = (dir: string): Effect.Effect<ConnectionFact[], NaiveError, "naive/VentureFs"> => Effect.gen(function* () {
+const readConnections = Effect.fnUntraced(function* (dir: string): Effect.fn.Return<ConnectionFact[], NaiveError, "naive/VentureFs"> {
   const fs = yield* VentureFs;
   const folder = join(dir, "it/connections");
   if (!(yield* fs.isDirectory(folder))) return [];
@@ -372,7 +372,7 @@ const readConnections = (dir: string): Effect.Effect<ConnectionFact[], NaiveErro
 });
 
 /** The venture's business facts, through VentureFs. Workers are readWorkers, the graph's own reader. */
-export const readFacts = (dir: string): Effect.Effect<BusinessFacts, NaiveError, "naive/VentureFs"> => Effect.gen(function* () {
+export const readFacts = Effect.fn("readFacts")(function* (dir: string): Effect.fn.Return<BusinessFacts, NaiveError, "naive/VentureFs"> {
   const venture = yield* readJson(join(dir, "venture.json"));
   if (!isRecord(venture) || typeof venture.id !== "string") return yield* new CannotRun({ message: `${dir}/venture.json has no id` });
   if (venture.departments !== undefined && !Array.isArray(venture.departments)) return yield* new CannotRun({ message: `${dir}/venture.json departments is not a list` });
@@ -417,7 +417,7 @@ export const readFacts = (dir: string): Effect.Effect<BusinessFacts, NaiveError,
 });
 
 /** The shipped graph, with this venture's workers on it, and every element's business cells. */
-export const loadBusiness = (dir: string): Effect.Effect<{ facts: BusinessFacts; reports: BusinessReport[] }, NaiveError, "naive/VentureFs"> => Effect.gen(function* () {
+export const loadBusiness = Effect.fn("loadBusiness")(function* (dir: string): Effect.fn.Return<{ facts: BusinessFacts; reports: BusinessReport[] }, NaiveError, "naive/VentureFs"> {
   const facts = yield* readFacts(dir);
   const parts = yield* readParts();
   const profiles = yield* readProfiles();
