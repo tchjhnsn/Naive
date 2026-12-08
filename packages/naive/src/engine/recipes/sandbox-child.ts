@@ -4,20 +4,23 @@
 // docs/design/AUTORESEARCH_RECORDS_2026-11-06.md, "The sandbox (Naive)".
 //
 // Protocol: one JSON job on stdin, one JSON reply on stdout, then exit.
-//   job:   { prelude, script, callMs, calls: [{ input, knobs, mode }] }, every value a string or a number
+//   job:   { realm, module, prelude, script, callMs, memoryMb, calls: [{ input, knobs, mode }] }, every value a
+//          string or a number; realm is "vm" or "quickjs", and module is the QuickJS realm's file URL
 //   reply: { results: [{ ok: true, value } | { ok: false, reason }] }, or { error } when the job is unusable
-// Each call gets a fresh realm (a vm context with an ordinary global object, string and wasm code generation
-// off, microtasks drained inside the call's timeout). The prelude runs first, then the recipe script with the
-// call's input and knobs set as string globals the script takes and deletes at once. The script returns one
-// string, so no object from the realm reaches this process and no host object enters the realm.
+// Each call gets a fresh realm. In the vm realm that is a vm context with an ordinary global object, string and
+// wasm code generation off, microtasks drained inside the call's timeout. In the QuickJS realm it is a QuickJS
+// runtime and context inside a wasm instance (sandbox-quickjs.ts), which this process may read and nothing else.
+// The prelude runs first, then the recipe script with the call's input and knobs set as string globals the script
+// takes and deletes at once. The script returns one string, so no object from the realm reaches this process and
+// no host object enters the realm.
 //
-// Imports nothing in the repository.
+// Imports nothing in the repository: the QuickJS realm is imported by the URL the job names.
 
 import util from "node:util";
 import vm from "node:vm";
 
 type Call = { input: string; knobs: string; mode: "run" | "exports" };
-type Job = { prelude: string; script: string; callMs: number; calls: Call[] };
+type Job = { realm: "vm" | "quickjs"; module: string; prelude: string; script: string; callMs: number; memoryMb: number; calls: Call[] };
 type Result = { ok: true; value: string } | { ok: false; reason: string };
 
 const isCall = (c: unknown): c is Call => {
@@ -29,9 +32,10 @@ const isCall = (c: unknown): c is Call => {
 const asJob = (j: unknown): Job | null => {
   if (typeof j !== "object" || j === null) return null;
   const o = j as Record<string, unknown>;
-  if (typeof o.prelude !== "string" || typeof o.script !== "string" || typeof o.callMs !== "number" || !Array.isArray(o.calls)) return null;
+  if (o.realm !== "vm" && o.realm !== "quickjs") return null;
+  if (typeof o.module !== "string" || typeof o.prelude !== "string" || typeof o.script !== "string" || typeof o.callMs !== "number" || typeof o.memoryMb !== "number" || !Array.isArray(o.calls)) return null;
   if (!o.calls.every(isCall)) return null;
-  return { prelude: o.prelude, script: o.script, callMs: o.callMs, calls: o.calls };
+  return { realm: o.realm, module: o.module, prelude: o.prelude, script: o.script, callMs: o.callMs, memoryMb: o.memoryMb, calls: o.calls };
 };
 
 // A recipe's own throws are caught inside the realm and come back as a string, so what reaches here is a
@@ -55,7 +59,7 @@ const reply = (body: unknown): void => { process.stdout.write(JSON.stringify(bod
 // A recipe that leaves a rejected promise must not end the batch. Its output check fails it on its own.
 process.on("unhandledRejection", () => {});
 
-function run(job: Job): void {
+function runVm(job: Job): void {
   let prelude: vm.Script, script: vm.Script;
   try {
     prelude = new vm.Script(job.prelude, { filename: "naive-prelude.js" });
@@ -82,12 +86,19 @@ function run(job: Job): void {
   reply({ results });
 }
 
+// The QuickJS realm, imported by URL only when a job asks for it, under the read grant the host gave for it.
+function runQuickjs(job: Job): void {
+  import(job.module)
+    .then((realm: typeof import("./sandbox-quickjs.ts")) => realm.runBatch(job))
+    .then((results) => reply({ results }), (e: unknown) => reply({ error: `the QuickJS realm did not load: ${describe(e)}` }));
+}
+
 const chunks: Buffer[] = [];
 process.stdin.on("data", (c: Buffer) => { chunks.push(c); });
 process.stdin.on("end", () => {
   let parsed: unknown;
   try { parsed = JSON.parse(Buffer.concat(chunks).toString("utf8")); } catch { reply({ error: "the job is not JSON" }); return; }
   const job = asJob(parsed);
-  if (!job) { reply({ error: "the job is not { prelude, script, callMs, calls }" }); return; }
-  run(job);
+  if (!job) { reply({ error: "the job is not { realm, module, prelude, script, callMs, memoryMb, calls }" }); return; }
+  if (job.realm === "quickjs") runQuickjs(job); else runVm(job);
 });
