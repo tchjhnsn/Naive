@@ -3,8 +3,10 @@
 //
 // The element graph owns which workflows, roles, skills, tools, routes and record types an element has.
 // This file does not read those files again. frameworkCells is that query. A business cell then reads the
-// venture's own records: assignments, workers, runs, connections and provenance. cellOf grades the cell.
-// grade, complete and enumerate are not reimplemented.
+// venture's own records: assignments, workers, runs, connections, provenance, goals and requirements, element
+// owners, role overlays, decision rights and delegation, artifacts and element effects. cellOf grades the cell.
+// grade, complete and enumerate are not reimplemented. readFacts reads the records through the modules that own
+// them (goals.ts, element-owners.ts, run-proof.ts, element-effects.ts, core/delegation.ts); membersOf is pure.
 //
 // A required part is switched off, through cellOf's off, when the element's function is not in venture.json
 // departments, or a person's decided decision says so. That decision has status decided, decided_by a person,
@@ -18,8 +20,8 @@
 //   naive anatomy count [--json]
 //   naive anatomy gaps [--json]
 //
-// Goals, element owners, role overlays, decision rights, artifacts and element effects are not read (not built).
-// A done run is built. The run prover is not called (not built). A line that says verified is verified.
+// A run is graded by the run prover (verifyRun in run-proof.ts): a verified run is verified, a done run it does not
+// verify is built, and a run line's own verified flag is not read.
 
 import { Effect, Graph, Option } from "effect";
 import { join } from "node:path";
@@ -30,18 +32,42 @@ import { runMain } from "../../core/effect/run.ts";
 import type { AnatomyParts, AnatomyProfiles, AnatomyProfilesPerformer } from "../../records/types/records.d.ts";
 import { buildGraph, keyOf, readWorkers, shippedInput, type ElementGraph, type ElementNode, type GraphWorker } from "../element-graph.ts";
 import { routeMatches } from "../due.ts";
+import { readGoals, readRequirements, statusOf as goalStatusOf, type GoalStatus } from "../goals.ts";
+import { ownerInputs, resolveOwners, type OwnerSource } from "../element-owners.ts";
+import { verifyRuns } from "../run-proof.ts";
+import { effectsGraph, evidenceOf, report as effectsReport } from "../element-effects.ts";
+import { derivesFrom } from "../tool-recommendations.ts";
+import { statusOf as connectionStatusOf } from "../kinds/connection.ts";
+import { extendRole, loadRoles, VENTURE_ROLES, type Role } from "../../roles/roles.ts";
+import { readVentureDelegation } from "../../core/delegation.ts";
+import { liveGrant, ventureFile } from "../../core/venture-paths.ts";
+import { nowIso } from "../../platform/clock.ts";
+import type { GraphInput } from "../element-graph.ts";
 import { readParts, readProfiles } from "./function-cells.ts";
 import { frameworkCells } from "./framework.ts";
 import { complete, grade, cellOf, type Cell, type CellState, type Grade, type Level, type Member, type MemberState, type RuleDefect, type SwitchedOff } from "./cells.ts";
 import { count, selected, type Selector } from "./count.ts";
 
-const RUNS = ".naive/workflow-runs.jsonl";
 const CLUSTERS = new URL("../../functions/it/capability-clusters.json", import.meta.url).pathname;
 
 export type AssignmentFact = { readonly element: string; readonly performer: "agent" | "person" };
 export type RunFact = { readonly workflow: string; readonly outcome: string; readonly verified: boolean };
 export type ConnectionFact = { readonly id: string; readonly status: string; readonly functions: readonly string[] };
 export type ProvenanceFact = { readonly route: string; readonly entity: string; readonly person: boolean };
+/** A goal: its status, the functions its owner answers for, and each measure with whether a result records it. */
+export type GoalFact = { readonly id: string; readonly status: GoalStatus; readonly functions: readonly string[]; readonly measures: readonly { readonly id: string; readonly recorded: boolean }[] };
+/** A requirement that is not deleted, and the goals it derives from (derivesFrom in tool-recommendations.ts). */
+export type RequirementFact = { readonly id: string; readonly goals: readonly string[] };
+/** An element's accountable owner as resolveOwners gives it. */
+export type OwnerFact = { readonly element: string; readonly owner: string; readonly source: OwnerSource };
+/** A role of the business's own overlay, governance/roles/<id>/role.json, with the elements its pcf names. */
+export type RoleOverlayFact = { readonly id: string; readonly pcf: readonly string[]; readonly person: boolean };
+/** A class the business's governance/decision-rights.json defines, and whether a live grant in its delegation holds it. */
+export type DecisionClassFact = { readonly id: string; readonly granted: boolean };
+/** An artifact record that declares a document kind. */
+export type ArtifactFact = { readonly id: string; readonly kind: string; readonly approved: boolean };
+/** An element's state from element-effects.ts, after propagation. */
+export type ElementStateTag = "absent" | "started" | "operating" | "degraded" | "retired";
 /** A person's decided decision that turns one part off. element null means every element. */
 export type DecisionOff = { readonly id: string; readonly part: string; readonly element: string | null };
 
@@ -56,6 +82,14 @@ export type BusinessFacts = {
   readonly connections: readonly ConnectionFact[];
   readonly provenance: readonly ProvenanceFact[];
   readonly decisions: readonly DecisionOff[];
+  readonly goals: readonly GoalFact[];
+  readonly requirements: readonly RequirementFact[];
+  readonly owners: readonly OwnerFact[];
+  readonly ownersByPerson: boolean;
+  readonly roles: readonly RoleOverlayFact[];
+  readonly classes: readonly DecisionClassFact[];
+  readonly artifacts: readonly ArtifactFact[];
+  readonly elementStates: Readonly<Record<string, ElementStateTag>>;
 };
 
 export type BusinessReport = {
@@ -114,12 +148,33 @@ const runState = (outcome: string, verified: boolean): MemberState | null => {
   return null;
 };
 
+/** The connection kind's four statuses (engine/kinds/connection.ts, EE-310). A word the kind does not know is no member. */
 const connectionState = (status: string, person: boolean): MemberState | null => {
-  if (status === "planned") return "declared";
-  if (status === "connected") return person ? "verified" : "built";
-  if (status === "disconnected") return "built";
+  const s = connectionStatusOf(status);
+  if (s === "declared" || s === "failing") return "declared";
+  if (s === "connected") return person ? "verified" : "built";
   return null;
 };
+
+const goalState = (status: GoalStatus): MemberState | null => {
+  if (status === "proposed") return "declared";
+  if (status === "active") return "built";
+  if (status === "met") return "verified";
+  return null;
+};
+
+const ownerState = (source: OwnerSource, byPerson: boolean): MemberState => (source === "explicit" ? (byPerson ? "verified" : "built") : "declared");
+
+const elementState = (tag: ElementStateTag | undefined): MemberState | null => {
+  if (tag === "operating") return "verified";
+  if (tag === "started") return "built";
+  if (tag === "degraded") return "declared";
+  return null;
+};
+
+/** The goals that are members for a function: its owner answers for the function, and its status is not settled away. */
+const functionGoals = (facts: BusinessFacts, fn: string | null): GoalFact[] =>
+  fn === null ? [] : facts.goals.filter((goal) => goal.functions.includes(fn) && goalState(goal.status) !== null);
 
 /**
  * The off cellOf should cite. A decision that names the part wins. Otherwise a function the venture
@@ -156,6 +211,20 @@ const recordsOfRoute = (graph: ElementGraph, routeId: string): string[] => {
   };
   for (const e of Graph.outgoingEdges(graph.graph, index)) take(e);
   for (const e of Graph.incomingEdges(graph.graph, index)) take(e);
+  return out;
+};
+
+/** The elements that feed this one: the sources of its incoming feeds edges. */
+const upstreamOf = (graph: ElementGraph, elementId: string): string[] => {
+  const index = graph.index.get(keyOf({ kind: "element", id: elementId }));
+  if (index === undefined) return [];
+  const out: string[] = [];
+  for (const e of Graph.incomingEdges(graph.graph, index)) {
+    const edge = Option.getOrThrow(Graph.getEdge(graph.graph, e));
+    if (edge.data.kind !== "feeds") continue;
+    const node = Option.getOrThrow(Graph.getNode(graph.graph, edge.source));
+    if (node.kind === "element") out.push(node.id);
+  }
   return out;
 };
 
@@ -238,6 +307,46 @@ const membersOf = (graph: ElementGraph, element: ElementNode, part: string, grap
       }
     }
     return [...found.entries()].map(([id, state]) => ({ id, state })).sort(byId);
+  }
+  if (part === "goals-and-requirements") {
+    const goals = functionGoals(facts, fn);
+    const ids = new Set(goals.map((goal) => goal.id));
+    const rows: Member[] = goals.flatMap((goal) => {
+      const state = goalState(goal.status);
+      return state ? [{ id: `foundation/goals/${goal.id}`, state }] : [];
+    });
+    for (const req of facts.requirements) if (req.goals.some((g) => ids.has(g))) rows.push({ id: `foundation/requirements/${req.id}`, state: "built" });
+    return rows.sort(byId);
+  }
+  if (part === "measures") {
+    return functionGoals(facts, fn).flatMap((goal) => goal.measures.map((m): Member => ({ id: `${goal.id}/${m.id}`, state: m.recorded ? "verified" : "declared" }))).sort(byId);
+  }
+  if (part === "outcome") {
+    const named = new Set(ids);
+    return functionGoals(facts, fn).flatMap((goal) => goal.measures.filter((m) => m.recorded && named.has(m.id)).map((m): Member => ({ id: `${goal.id}/${m.id}`, state: "verified" }))).sort(byId);
+  }
+  if (part === "accountable-owner") {
+    const hit = facts.owners.find((o) => o.element === element.id);
+    return hit ? [{ id: hit.owner, state: ownerState(hit.source, facts.ownersByPerson) }] : [];
+  }
+  if (part === "roles") {
+    const kept = new Set(ids);
+    return facts.roles.filter((role) => kept.has(role.id) || role.pcf.includes(element.id))
+      .map((role): Member => ({ id: role.id, state: role.person ? "verified" : "built" })).sort(byId);
+  }
+  if (part === "decision-classes") {
+    const graphClasses = new Set(ids);
+    return facts.classes.filter((c) => graphClasses.has(c.id)).map((c): Member => ({ id: c.id, state: c.granted ? "verified" : "built" })).sort(byId);
+  }
+  if (part === "document-kinds") {
+    const kinds = new Set(ids);
+    return facts.artifacts.filter((a) => kinds.has(a.kind)).map((a): Member => ({ id: a.id, state: a.approved ? "verified" : "built" })).sort(byId);
+  }
+  if (part === "feeds-and-depends-on") {
+    return [element.id, ...upstreamOf(graph, element.id)].flatMap((id) => {
+      const state = elementState(facts.elementStates[id]);
+      return state ? [{ id, state }] : [];
+    }).sort(byId);
   }
   return [];
 };
@@ -371,8 +480,94 @@ const readConnections = Effect.fnUntraced(function* (dir: string): Effect.fn.Ret
   return out.sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
 });
 
-/** The venture's business facts, through VentureFs. Workers are readWorkers, the graph's own reader. */
-export const readFacts = Effect.fn("readFacts")(function* (dir: string): Effect.fn.Return<BusinessFacts, NaiveError, "naive/VentureFs"> {
+const byIdOf = <T extends { readonly id: string }>(a: T, b: T): number => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
+
+/**
+ * The goals and requirements, by goals.ts's readers. A goal's functions are its owner's: a function id, or a role
+ * whose reach (element-owners.ts's role table) names functions. A requirement's goals are derivesFrom's.
+ */
+const readGoalFacts = Effect.fnUntraced(function* (dir: string, roles: ReadonlyMap<string, { readonly reach: readonly string[] | "all" }>, functions: readonly string[]): Effect.fn.Return<{ goals: GoalFact[]; requirements: RequirementFact[] }, NaiveError, "naive/VentureFs"> {
+  const records = (yield* readGoals(dir)).map((g) => g.goal);
+  const goals = records.map((goal): GoalFact => {
+    const owner = goal.owner;
+    const reach = owner === undefined ? [] : functions.includes(owner) ? [owner] : roles.get(owner)?.reach ?? [];
+    const recorded = new Set((goal.result?.measures ?? []).map((m) => m.id));
+    return {
+      id: goal.id,
+      status: goalStatusOf(goal),
+      functions: reach === "all" ? [] : [...reach],
+      measures: (goal.measures ?? []).map((m) => ({ id: m.id, recorded: recorded.has(m.id) })),
+    };
+  }).sort(byIdOf);
+  const requirements = (yield* readRequirements(dir)).flatMap(({ rec }): RequirementFact[] =>
+    rec.status === "deleted" ? [] : [{ id: rec.id, goals: records.filter((goal) => derivesFrom(rec, goal, records)).map((goal) => goal.id) }]).sort(byIdOf);
+  return { goals, requirements };
+});
+
+/** The business's own role overlay, governance/roles/<id>/role.json, each extended from the library as loadRoles does. */
+const readRoleOverlay = Effect.fnUntraced(function* (dir: string, provenance: readonly ProvenanceFact[]): Effect.fn.Return<RoleOverlayFact[], NaiveError, "naive/VentureFs"> {
+  const fs = yield* VentureFs;
+  const base = ventureFile(dir, VENTURE_ROLES);
+  if (!(yield* fs.isDirectory(base))) return [];
+  const library = loadRoles();
+  const out: RoleOverlayFact[] = [];
+  for (const folder of (yield* fs.list(base)).sort()) {
+    const file = join(base, folder, "role.json");
+    if (!(yield* fs.exists(file))) continue;
+    const value = yield* readJson(file);
+    if (!isRecord(value) || typeof value.id !== "string") continue;
+    const role = extendRole(value as Role, library);
+    const entity = `${VENTURE_ROLES}/${folder}/role.json`;
+    out.push({ id: role.id, pcf: (role.pcf ?? []).map((p) => p.id), person: provenance.some((line) => line.person && line.entity === entity) });
+  }
+  return out.sort(byIdOf);
+});
+
+/** The classes governance/decision-rights.json defines, each granted when a live grant of its delegation holds it. */
+const readClassFacts = Effect.fnUntraced(function* (dir: string): Effect.fn.Return<DecisionClassFact[], NaiveError, "naive/VentureFs"> {
+  const fs = yield* VentureFs;
+  const file = ventureFile(dir, "governance/decision-rights.json");
+  if (!(yield* fs.exists(file))) return [];
+  const rights = yield* readJson(file);
+  const delegation = yield* readVentureDelegation(dir);
+  const today = nowIso().slice(0, 10);
+  const classes = isRecord(rights) && Array.isArray(rights.classes) ? rights.classes : [];
+  return classes.flatMap((c): DecisionClassFact[] => {
+    if (!isRecord(c) || typeof c.id !== "string") return [];
+    const id = c.id;
+    return [{ id, granted: (delegation?.grants ?? []).some((g) => g.classes.includes(id) && liveGrant(g, today)) }];
+  }).sort(byIdOf);
+});
+
+/** Artifact records, artifacts/*.json, that declare a document kind. approved_by set is approved. */
+const readArtifacts = Effect.fnUntraced(function* (dir: string): Effect.fn.Return<ArtifactFact[], NaiveError, "naive/VentureFs"> {
+  const fs = yield* VentureFs;
+  const folder = ventureFile(dir, "artifacts");
+  if (!(yield* fs.isDirectory(folder))) return [];
+  const out: ArtifactFact[] = [];
+  for (const name of (yield* fs.list(folder)).sort()) {
+    if (!name.endsWith(".json")) continue;
+    const value = yield* readJson(join(folder, name));
+    if (!isRecord(value) || typeof value.document_kind !== "string") continue;
+    const id = typeof value.id === "string" ? value.id : name.slice(0, -".json".length);
+    out.push({ id, kind: value.document_kind, approved: typeof value.approved_by === "string" && value.approved_by.trim() !== "" });
+  }
+  return out.sort(byIdOf);
+});
+
+/** Each element's state after propagation, from element-effects.ts at now. */
+const readElementStates = Effect.fnUntraced(function* (dir: string, input: GraphInput): Effect.fn.Return<Record<string, ElementStateTag>, NaiveError, "naive/VentureFs"> {
+  const at = nowIso();
+  const out: Record<string, ElementStateTag> = {};
+  for (const row of effectsReport(effectsGraph(input), yield* evidenceOf(dir, at), at)) out[row.element.id] = row.effective.state.tag;
+  return out;
+});
+
+/**
+ * The venture's business facts, through VentureFs. Workers are readWorkers, the graph's own reader. input is the
+ * shipped graph input, read when the caller has not read it already.
+ */
+export const readFacts = Effect.fn("readFacts")(function* (dir: string, given?: GraphInput): Effect.fn.Return<BusinessFacts, NaiveError, "naive/VentureFs"> {
   const venture = yield* readJson(join(dir, "venture.json"));
   if (!isRecord(venture) || typeof venture.id !== "string") return yield* new CannotRun({ message: `${dir}/venture.json has no id` });
   if (venture.departments !== undefined && !Array.isArray(venture.departments)) return yield* new CannotRun({ message: `${dir}/venture.json departments is not a list` });
@@ -388,11 +583,8 @@ export const readFacts = Effect.fn("readFacts")(function* (dir: string): Effect.
       assignments.push({ element, performer: row.performer });
     }
   }
-  const runs: RunFact[] = [];
-  for (const line of yield* readLines(join(dir, RUNS))) {
-    if (!isRecord(line) || typeof line.workflow !== "string" || typeof line.outcome !== "string") continue;
-    runs.push({ workflow: line.workflow, outcome: line.outcome, verified: line.verified === true });
-  }
+  // The run prover decides: a run it verifies is verified, and a run line's own verified flag is not read.
+  const runs: RunFact[] = (yield* verifyRuns(dir)).map((check) => ({ workflow: check.workflow, outcome: check.verdict === "not-finished" ? "failed" : "done", verified: check.verdict === "verified" }));
   const provenance: ProvenanceFact[] = [];
   for (const line of yield* readLines(join(dir, "provenance.jsonl"))) {
     if (!isRecord(line)) continue;
@@ -402,6 +594,14 @@ export const readFacts = Effect.fn("readFacts")(function* (dir: string): Effect.
     const person = isRecord(line.agent) && line.agent.kind === "person";
     provenance.push({ route, entity, person });
   }
+  const input = given ?? (yield* shippedInput());
+  const owning = yield* ownerInputs(dir);
+  const { goals, requirements } = yield* readGoalFacts(dir, owning.roles, departments);
+  const owners = resolveOwners(owning).flatMap((o): OwnerFact[] => {
+    if (!o.owner || !o.source) return [];
+    const who = o.owner.role ?? o.owner.person;
+    return who === undefined ? [] : [{ element: o.id, owner: who, source: o.source }];
+  });
   return {
     venture: venture.id,
     departments,
@@ -413,15 +613,23 @@ export const readFacts = Effect.fn("readFacts")(function* (dir: string): Effect.
     connections: yield* readConnections(dir),
     provenance,
     decisions: yield* readDecisions(dir),
+    goals,
+    requirements,
+    owners,
+    ownersByPerson: provenance.some((line) => line.person && line.entity === "operations/element-owners.json"),
+    roles: yield* readRoleOverlay(dir, provenance),
+    classes: yield* readClassFacts(dir),
+    artifacts: yield* readArtifacts(dir),
+    elementStates: yield* readElementStates(dir, input),
   };
 });
 
 /** The shipped graph, with this venture's workers on it, and every element's business cells. */
 export const loadBusiness = Effect.fn("loadBusiness")(function* (dir: string): Effect.fn.Return<{ facts: BusinessFacts; reports: BusinessReport[] }, NaiveError, "naive/VentureFs"> {
-  const facts = yield* readFacts(dir);
+  const shipped = yield* shippedInput();
+  const facts = yield* readFacts(dir, shipped);
   const parts = yield* readParts();
   const profiles = yield* readProfiles();
-  const shipped = yield* shippedInput();
   const graph = buildGraph({ ...shipped, workers: facts.workers });
   return { facts, reports: businessLayer(graph, parts, profiles, facts) };
 });
