@@ -13,6 +13,11 @@
 // settle, and `abandoned` when a person gave it up with a reason. The three end states are absorbing: a new attempt is
 // a new run, never a reopened one.
 //
+// A parallel step group is steps as data (`group` in function-workflow.schema.json, read by
+// packages/naive/src/engine/workflow-group.ts): the steps of one group run side by side, and the step after them
+// starts only when every one of them has settled, which is the `group-joined` guard on `step-start`. That guard is
+// the join, and the model's JoinHolds (docs/design/models/workflows-as-effect/RunPlus.tla).
+//
 // A step settles when run-proof gives it proven, considered or reasoned. A person's step the runner reached is
 // skipped for a person, which moves the run to waiting; the later steps go on while it waits, because nothing in them
 // depends on the answer until a person gives it, so `step-done` keeps a waiting run waiting. `finish` holds only from
@@ -50,6 +55,7 @@ export interface RunData {
 }
 export type RunEvents = {
   start: { readonly prerequisites: boolean };
+  "step-start": { readonly step: string; readonly after: readonly string[] };
   "step-done": { readonly step: string };
   "await-person": { readonly step: string };
   "step-fail": { readonly step: string; readonly why: string };
@@ -84,6 +90,7 @@ export const workflowRun: NodeKind<RunState, RunData, RunEvents> = {
   initial: { s: "absent", data: { settled: [], waiting: [], failed: null, reason: null } },
   events: {
     start: { class: "act", by: { who: "anyone" }, agent: "hold", refuse_rule: null, why: "a person or the function's agent starts a run once its prerequisites are met", parse: asIs() },
+    "step-start": react("the runner reached a step, and every step of the group before it had settled"),
     "step-done": react("the step's verdict is proven, considered or reasoned"),
     "await-person": react("the runner reached a person's step, which no agent runs"),
     "step-fail": react("a step that is not a person's did not settle"),
@@ -93,6 +100,7 @@ export const workflowRun: NodeKind<RunState, RunData, RunEvents> = {
   },
   moves: [
     { from: "absent", on: "start", to: "running", when: ["prerequisites-met"] },
+    { from: ["running", "waiting"], on: "step-start", to: "same", when: ["group-joined"] },
     { from: ["running", "waiting"], on: "step-done", to: "same" },
     { from: ["running", "waiting"], on: "await-person", to: "waiting" },
     { from: ["running", "waiting"], on: "step-fail", to: "failed" },
@@ -103,6 +111,11 @@ export const workflowRun: NodeKind<RunState, RunData, RunEvents> = {
   ],
   guards: {
     "prerequisites-met": (ctx) => (payloadOf(ctx.payload)["prerequisites"] === true ? null : "the workflow's prerequisites are not met (naive blocked)"),
+    "group-joined": (ctx) => {
+      const after = payloadOf(ctx.payload)["after"];
+      const left = (Array.isArray(after) ? after.map(String) : []).filter((s) => !ctx.state.data.settled.includes(s));
+      return left.length ? `the step after a parallel group starts only when every step of the group has settled, and ${left.join(", ")} has not` : null;
+    },
     "answers-one-waiting": (ctx) => (ctx.state.data.waiting.includes(String(payloadOf(ctx.payload)["step"])) ? null : "the answer names no step the run waits on"),
     "answers-the-last": (ctx) => {
       const named = String(payloadOf(ctx.payload)["step"]);
@@ -143,6 +156,8 @@ export interface StepSeen {
   readonly step: string;
   readonly verdict: string;
   readonly person: boolean;
+  /** The steps of the parallel group before it, which must have settled before it starts (joinsOf in ../workflow-group.ts). */
+  readonly after?: readonly string[];
 }
 /** The verdicts that settle a step (OK in run-proof.ts). */
 const SETTLES = new Set(["proven", "considered", "reasoned"]);
@@ -172,6 +187,7 @@ export function runEvents(opts: RunSeen): readonly Fired[] {
     return out;
   }
   for (const s of opts.steps) {
+    out.push({ event: { kind: "step-start", payload: { step: s.step, after: s.after ?? [] } }, actor: RUNNER });
     if (SETTLES.has(s.verdict)) out.push({ event: { kind: "step-done", payload: { step: s.step } }, actor: RUNNER });
     else if (s.person) out.push({ event: { kind: "await-person", payload: { step: s.step } }, actor: RUNNER });
     else { out.push({ event: { kind: "step-fail", payload: { step: s.step, why: s.verdict } }, actor: RUNNER }); return out; }

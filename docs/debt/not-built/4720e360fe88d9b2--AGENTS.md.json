@@ -1,0 +1,6 @@
+{
+  "file": "AGENTS.md",
+  "anchor": "4720e360fe88d9b2",
+  "owner": "F-workflows",
+  "text": "A generate step starts its harness with `spawnSync`, which holds the process, so two generate steps of one group still take turns while code and judge steps of a group overlap; starting a harness without blocking is not built (`node packages/naive/src/engine/workflow-group-test.ts`)."
+}

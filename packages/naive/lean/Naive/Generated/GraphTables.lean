@@ -2844,6 +2844,7 @@ def workflow_run : Table := {
   ],
   events := [
     { kind := "start", cls := .act, fire := .anyone, agent := .hold, overridable := false },
+    { kind := "step-start", cls := .reaction, fire := .system "runner", agent := .refuse, overridable := false },
     { kind := "step-done", cls := .reaction, fire := .system "runner", agent := .refuse, overridable := false },
     { kind := "await-person", cls := .reaction, fire := .system "runner", agent := .refuse, overridable := false },
     { kind := "step-fail", cls := .reaction, fire := .system "runner", agent := .refuse, overridable := false },
@@ -2853,6 +2854,8 @@ def workflow_run : Table := {
   ],
   moves := [
     { src := "absent", event := "start", to := some "running", guards := ["prerequisites-met"] },
+    { src := "running", event := "step-start", to := none, guards := ["group-joined"] },
+    { src := "waiting", event := "step-start", to := none, guards := ["group-joined"] },
     { src := "running", event := "step-done", to := none, guards := [] },
     { src := "waiting", event := "step-done", to := none, guards := [] },
     { src := "running", event := "await-person", to := some "waiting", guards := [] },

@@ -35,6 +35,14 @@
 // again. Waiting by default waits on the workflow-run node kind, which is what would let `naive due` and `naive loop`
 // tell a waiting run from one that never ran (docs/design, workflows as Effect programs, PR 2; not built).
 //
+// The steps of a parallel group (`group` in the workflow's definition, packages/naive/src/engine/workflow-group.ts)
+// run at once, with Effect's own concurrency, and the step after the group starts only when every step of the group
+// has settled, which is the `group-joined` guard on the workflow run kind. A group's results are read back in the
+// order the group was written, so the run log and the proof keep step order, and a group step that fails stops the
+// run after the group. A step the agent runs starts its harness with spawnSync, which blocks this process, so two
+// such steps of one group still take their turns; a code step the module holds a body for and a judge step do
+// overlap. Starting a harness without blocking is not built.
+//
 // A workflow that runs once per thing (`subject` in its definition, packages/naive/src/engine/workflow-subject.ts)
 // is run about one of them: --for names it by id, every step's task names it, the run is keyed by it, so several
 // subjects of one workflow run at once and never share a run, and the run log line carries it as `for`. A run with
@@ -70,6 +78,7 @@ import { prerequisitesOf } from "./prerequisites.ts";
 import { judgeStepEffect, type Handoff } from "./step-judge.ts";
 import { subjectKey, subjectLine, subjectRefusal, subjectsOf } from "./workflow-subject.ts";
 import { moduleOf, ruledStep, type WorkflowModule } from "./workflow-module.ts";
+import { blocksOf } from "./workflow-group.ts";
 import { evidenceFor, runText, sessionOf, verifyRunById, type RunCheck, type Step, type StepResult } from "./run-proof.ts";
 import { answerFields, answerOf, answerStatus, askedState, askPerson, personSteps, waitDecisionId, waitName, type Answered, type Waiting } from "./workflow-wait.ts";
 import { now } from "../platform/clock.ts";
@@ -273,41 +282,53 @@ export async function runWorkflow(dir: string, key: string, { role, harness = en
     const results: StepResult[] = [];
     let failed: string | null = null;
     let prior: Handoff | null = null;
-    for (const s of flow.steps ?? []) {
+    /** One step, whatever its engine: a person's step waited for, else the step sent to its engine. */
+    const one = Effect.fnUntraced(function* (s: Step, takes: Handoff | null) {
       // The step's start is kept beside the open run and not stored as an activity, because the memory engine keeps
       // no activity across a process and a run that waits for a person is picked up in a new one: the first start
       // written is the one every later pass reads (stepBegan), so a step run again after a crash, or after the run
       // waited, keeps its first start and its first attempt's writes count as its evidence
       // (docs/design/models/workflow-run/WorkflowRun.tla).
       const began = yield* stepBegan(dir, "workflows", held, s.id, now().toISOString());
-      let r: StepOutcome;
-      if (waitsForPerson(s, prior, wait)) {
-        // A person's step, with waiting on: file the question once, then read the decision record before the wait
-        // and on every replay (answer first), so a person who answered while the process was down is seen even on
-        // the memory engine, where nothing of the wait outlives the process. Asking is no activity either: the
-        // question is derived from this run and this step, and filing it reuses the decision already filed, so a
-        // replay asks the same question again rather than reading a stored one.
-        const asked = yield* askPerson(dir, flow, s, run, actor, given, about);
-        let answered: Answered | null = yield* answerOf(dir, asked.decision);
-        if (!answered) {
-          waiting = asked;
-          log(`${s.id}: waiting on a person, who answers ${asked.decision}`);
-          // Suspends the run here. naive workflow resume completes this wait point from their answer.
-          answered = yield* DurableDeferred.await(point(s.id));
-        }
-        waiting = null;
-        const said: Answered = answered;
-        r = yield* Effect.promise(() => step(`step/${s.id}`, async () => runSync(settlePerson(dir, s, run, asked, said, began))));
-      } else {
-        r = yield* Effect.promise(() => step(`step/${s.id}`, async () => runPromise(runEngineStep(dir, flow, s, run, actor, harness, prior, about, given, began, rules))));
+      if (!waitsForPerson(s, takes, wait)) {
+        return yield* Effect.promise(() => step(`step/${s.id}`, async () => runPromise(runEngineStep(dir, flow, s, run, actor, harness, takes, about, given, began, rules))));
       }
-      const { failed: why, handoff, ...result } = r;
-      // A call holds until the step that takes it has run; a screen's none holds to the end of the run.
-      prior = handoff ?? (prior && (prior.rest || prior.to !== s.id) ? prior : null);
-      const by = result.engine && result.engine.by !== "agent" ? ` [${result.engine.by}]` : result.engine?.why ? ` [agent: ${result.engine.why}]` : "";
-      log(`${s.id}: ${result.status}${by}${result.evidence ? `, ${result.evidence.length} line${result.evidence.length === 1 ? "" : "s"} of evidence` : ""}${result.why ? ` (${result.why})` : ""}`);
-      results.push(result);
-      if (why) { failed = why; break; }
+      // A person's step, with waiting on: file the question once, then read the decision record before the wait
+      // and on every replay (answer first), so a person who answered while the process was down is seen even on
+      // the memory engine, where nothing of the wait outlives the process. Asking is no activity either: the
+      // question is derived from this run and this step, and filing it reuses the decision already filed, so a
+      // replay asks the same question again rather than reading a stored one.
+      const asked = yield* askPerson(dir, flow, s, run, actor, given, about);
+      let answered: Answered | null = yield* answerOf(dir, asked.decision);
+      if (!answered) {
+        waiting = asked;
+        log(`${s.id}: waiting on a person, who answers ${asked.decision}`);
+        // Suspends the run here. naive workflow resume completes this wait point from their answer.
+        answered = yield* DurableDeferred.await(point(s.id));
+      }
+      waiting = null;
+      const said: Answered = answered;
+      return yield* Effect.promise(() => step(`step/${s.id}`, async () => runSync(settlePerson(dir, s, run, asked, said, began))));
+    });
+    // The steps in the order they run: a parallel group's steps at once, every other step on its own
+    // (packages/naive/src/engine/workflow-group.ts). A group's steps all take the call the block started with, and
+    // their results are read back in the order the group was written, so the run log and the proof keep step order.
+    for (const block of blocksOf(flow.steps ?? [])) {
+      const entry = prior;
+      const outcomes: StepOutcome[] = block.steps.length > 1
+        ? [...yield* Effect.forEach(block.steps, (s) => one(s, entry), { concurrency: "unbounded" })]
+        : [yield* one(block.steps[0] as Step, entry)];
+      for (const [i, r] of outcomes.entries()) {
+        const s = block.steps[i] as Step;
+        const { failed: why, handoff, ...result } = r;
+        // A call holds until the step that takes it has run; a screen's none holds to the end of the run.
+        prior = handoff ?? (prior && (prior.rest || prior.to !== s.id) ? prior : null);
+        const by = result.engine && result.engine.by !== "agent" ? ` [${result.engine.by}]` : result.engine?.why ? ` [agent: ${result.engine.why}]` : "";
+        log(`${s.id}: ${result.status}${by}${result.evidence ? `, ${result.evidence.length} line${result.evidence.length === 1 ? "" : "s"} of evidence` : ""}${result.why ? ` (${result.why})` : ""}`);
+        results.push(result);
+        if (why && failed === null) failed = why;
+      }
+      if (failed !== null) break;
     }
     const recorded = yield* Effect.promise(() => step("record", async () => runSync(recordRun(dir, { workflow: key, ...(given ? { for: given } : {}), at: now().toISOString(), outcome: failed ? "failed" : "done", by: actor, run, started, results, observed: true }))));
     return JSON.stringify(recorded);

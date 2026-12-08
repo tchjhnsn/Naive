@@ -40,12 +40,9 @@
       "activity": "1.1.1.1",
       "writes": [
         "purpose/competitor/[id]"
-      ]
-    },
-    {
-      "id": "check-sources",
-      "do": "Check that every competitor resting on public sources cites at least one source and that no source is dated after today, and stop the review when one does not.",
-      "engine": "code"
+      ],
+      "engine": "generate",
+      "group": "who-else-serves-them"
     },
     {
       "id": "identify-alternatives",
@@ -55,7 +52,14 @@
       "activity": "1.1.1.3",
       "writes": [
         "purpose/competitor/[id]"
-      ]
+      ],
+      "engine": "generate",
+      "group": "who-else-serves-them"
+    },
+    {
+      "id": "check-sources",
+      "do": "Check that every competitor resting on public sources cites at least one source and that no source is dated after today, and stop the review when one does not.",
+      "engine": "code"
     },
     {
       "id": "evaluate",

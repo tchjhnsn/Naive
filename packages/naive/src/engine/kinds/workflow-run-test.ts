@@ -1,6 +1,7 @@
 // Tests the workflow run kind (EE-227, EE-300, workflow-run.ts): the table breaks none of the machine's rules, the
 // three end states absorb, only a person answers or abandons, a run with a person's step unanswered never finishes,
-// and a run line with its verdicts folds to the state the design names.
+// the step after a parallel group starts only when every step of the group has settled, and a run line with its
+// verdicts folds to the state the design names.
 //
 //   node packages/naive/src/engine/kinds/workflow-run-test.ts
 
@@ -22,6 +23,7 @@ const fire = (st: NodeState<RunState, RunData>, event: EventOf<RunEvents>, actor
 
 const SAMPLE: readonly EventOf<RunEvents>[] = [
   { kind: "start", payload: { prerequisites: true } },
+  { kind: "step-start", payload: { step: "a", after: [] } },
   { kind: "step-done", payload: { step: "a" } },
   { kind: "await-person", payload: { step: "ask" } },
   { kind: "step-fail", payload: { step: "a", why: "unproven" } },
@@ -67,8 +69,19 @@ expect("a run the runner stopped fails on its last result", s4.s === "failed" &&
 const s5 = runStateOf({ outcome: "skipped", steps: [], why: "not this week", at });
 expect("an occurrence a person skipped is abandoned with the reason", s5.s === "abandoned" && s5.data.reason === "not this week", s5);
 expect("a skipped occurrence with no reason gets one, because abandoning needs a reason", runStateOf({ outcome: "skipped", steps: [], at }).s === "abandoned");
-expect("runEvents starts every run and stops at the first failed step", (() => { const ev = runEvents({ outcome: "done", steps: [{ step: "a", verdict: "missing", person: false }, { step: "b", verdict: "proven", person: false }] }); return ev[0]!.event.kind === "start" && ev.length === 2 && ev[1]!.event.kind === "step-fail"; })());
+expect("runEvents starts every run and stops at the first failed step", (() => { const ev = runEvents({ outcome: "done", steps: [{ step: "a", verdict: "missing", person: false }, { step: "b", verdict: "proven", person: false }] }); return ev.map((e) => e.event.kind).join() === "start,step-start,step-fail"; })());
 expect("RUN_STATES lists the kind's states", RUN_STATES.every((s) => s in workflowRun.states) && Object.keys(workflowRun.states).length === RUN_STATES.length);
+
+// ---- Parallel step groups: the join (JoinHolds in docs/design/models/workflows-as-effect/RunPlus.tla).
+const joining: EventOf<RunEvents> = { kind: "step-start", payload: { step: "c", after: ["p", "q"] } };
+const halfDone = fire(state("running", { settled: ["p"] }), joining, RUNNER);
+expect("the step after a group does not start while a step of the group has not settled",
+  halfDone.refused?.rule === "guard" && /q has not/.test(halfDone.refused?.why ?? ""), halfDone.refused);
+expect("it starts once every step of the group has settled", fire(state("running", { settled: ["p", "q"] }), joining, RUNNER).moved);
+expect("a step after no group names no join and starts whatever has settled", fire(state("running"), { kind: "step-start", payload: { step: "a", after: [] } }, RUNNER).moved);
+expect("a group's step considered or reasoned counts as settled, because settled is run proof's own verdict",
+  runStateOf({ outcome: "done", steps: [{ step: "p", verdict: "considered", person: false }, { step: "q", verdict: "reasoned", person: false }, { step: "c", verdict: "proven", person: false, after: ["p", "q"] }], at }).s === "finished");
+expect("starting a step is the runner's: an agent firing it is refused as the wrong party", fire(state("running", { settled: ["p", "q"] }), joining, AGENT).refused !== null);
 
 console.log(failed ? `\n${failed} failed` : "\nworkflow run kind: all passed");
 process.exit(failed ? 1 : 0);

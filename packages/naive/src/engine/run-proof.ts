@@ -68,6 +68,7 @@ import { chainText, checkRunChain } from "../platform/run-chain.ts";
 import type { FunctionWorkflow } from "../records/types/records.d.ts";
 import type { Instant } from "../platform/graph/machine.ts";
 import { runStateOf, type RunSeen, type RunState } from "./kinds/workflow-run.ts";
+import { joinsOf } from "./workflow-group.ts";
 
 export type Step = FunctionWorkflow["steps"][number];
 export type StepStatus = "done" | "not-needed" | "nothing-to-record" | "skipped";
@@ -222,7 +223,10 @@ export function runSeen(run: WorkflowRun, steps: readonly StepCheck[]): RunSeen 
 /** The verdict on one run against its workflow. Pure. */
 export function verifyRun(run: WorkflowRun, workflow: DueWorkflow | undefined, facts: ProofFacts): RunCheck {
   const check = verifyRunChecks(run, workflow, facts);
-  const st = runStateOf(runSeen(run, check.steps));
+  // A step after a parallel group names the group's steps, which the kind's `group-joined` guard holds it to.
+  const joins = joinsOf(workflow?.steps ?? []);
+  const seen = runSeen(run, check.steps);
+  const st = runStateOf({ ...seen, steps: seen.steps.map((s) => ({ ...s, after: joins.get(s.step) ?? [] })) });
   return { ...check, state: { s: st.s, waiting: st.data.waiting, failed: st.data.failed } };
 }
 

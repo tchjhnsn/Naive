@@ -14,7 +14,7 @@ import { readJson } from "../../../core/effect/fs.ts";
 import { ventureFile } from "../../../core/venture-paths.ts";
 import { now } from "../../../platform/clock.ts";
 import { lastFinished, recordsUnder } from "../../../engine/workflow-facts.ts";
-import { code, consider, generate, judge, person, workflow, type StepContext } from "../../../engine/workflow-module.ts";
+import { code, consider, generate, group, judge, person, workflow, type StepContext } from "../../../engine/workflow-module.ts";
 import type { Competitor, DecisionRecord, Opportunity } from "../../../records/types/records.d.ts";
 
 /** The record types an open decision may settle for this review to serve it. */
@@ -95,9 +95,14 @@ export default workflow({
   reads: ["decisions/*", "foundation/icp", "foundation/problem", "product", "purpose/competitor", "purpose/competitor-signals", "sales/opportunities", "validation/*"],
   steps: [
     code("name-the-decision", { do: "Name the open decisions this review serves, those that settle a competitor, a product, a customer profile, the problem, a bet or the value proposition, with the date each is due, and when there is none say so and keep the review to bringing the records up to date." }, nameTheDecision),
-    generate("identify-competitors", { do: "List who serves the same customer with an offering that can replace the venture's, from public sources only, and write or update one competitor record each, naming every source and the date it was read.", skill: "competitor-research", activity: "1.1.1.1", writes: ["purpose/competitor/[id]"] }),
+    // Who else serves this customer, read from two sources that do not wait on each other: the public web and the
+    // venture's own interviews. They are one parallel group, and check-sources is the join, so the source rule is
+    // checked once over the competitors and the alternatives together.
+    group("who-else-serves-them", [
+      generate("identify-competitors", { do: "List who serves the same customer with an offering that can replace the venture's, from public sources only, and write or update one competitor record each, naming every source and the date it was read.", skill: "competitor-research", activity: "1.1.1.1", writes: ["purpose/competitor/[id]"] }),
+      generate("identify-alternatives", { do: "List what the customer does today in place of the venture's offering, doing nothing included, from the interview records, and mark each one a guess where no interview says it.", skill: "competitor-research", activity: "1.1.1.3", writes: ["purpose/competitor/[id]"] }),
+    ]),
     code("check-sources", { do: "Check that every competitor resting on public sources cites at least one source and that no source is dated after today, and stop the review when one does not." }, checkSources),
-    generate("identify-alternatives", { do: "List what the customer does today in place of the venture's offering, doing nothing included, from the interview records, and mark each one a guess where no interview says it.", skill: "competitor-research", activity: "1.1.1.3", writes: ["purpose/competitor/[id]"] }),
     generate("evaluate", { do: "For each competitor that bears on the decision, write what it does and does not do next to the venture's product as the records describe it, and say which claims rest on the competitor's own words.", skill: "competitor-research", activity: "1.1.1.2", writes: ["purpose/competitor/[id]"] }),
     consider(
       generate("predict-next-move", { do: "For each competitor that bears on the decision, write what it is likely to do next from its goals, its assumptions, its present strategy and its capabilities, and what would show the prediction wrong.", skill: "competitor-research", activity: "1.1.1.2" }),
