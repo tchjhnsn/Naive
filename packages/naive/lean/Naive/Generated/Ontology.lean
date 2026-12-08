@@ -291,7 +291,7 @@ def «kit» : Concept Placement := ⟨[
 def «sphere» : Concept Placement := ⟨[
   ("level venture", fun f => Decidable.decide (f.level = Level.«venture»))]⟩
 
-/-- [D] stage (retired). Old formation stage (hobby, venture, company). Standard: none. Fields: broader ["characteristic"]; handoff_type false; replaced_by "phase, legal form and ambition"; retired_pattern "\"stage\"\\s*:". -/
+/-- [D] stage (retired). Old formation stage (hobby, venture, company). Standard: none. Fields: broader ["characteristic"]; handoff_type false; replaced_by "phase, legal form and ambition"; retired_pattern "\"stage\"\\s*:\\s*\"(hobby|venture|company)\"". -/
 def «stage» : Concept Placement := ⟨[
   ("level venture", fun f => Decidable.decide (f.level = Level.«venture»))]⟩
 
