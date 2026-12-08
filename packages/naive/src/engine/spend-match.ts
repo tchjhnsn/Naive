@@ -20,8 +20,8 @@
 // The seams run (packages/naive/src/router/orchestration/seams.ts) passes the links to the tools-against-spend
 // sensor (packages/naive/src/checks/check-seams.ts), which then reports an unlinked spend line instead of an unpaid
 // connection. It is also the runtime of the monthly spend review's find-unused step and the quarterly access review's
-// match-spend step, whose judge steps name the question file; the observed runner builds no state for them yet (not
-// built), so their agent runs this command. It writes nothing: a person links a line, cancels or keeps it. With no
+// match-spend step, whose judge steps name the question file: the observed runner asks them through the judge seam with
+// the spend-match site in packages/naive/src/engine/judge-sites.ts. It writes nothing: a person links a line, cancels or keeps it. With no
 // judge or no consent nothing is matched, the short list is still printed, and the output says the judge was not asked.
 
 import { Effect } from "effect";
@@ -57,7 +57,7 @@ export type SpendMatch = {
   asked: string[];
 };
 
-const active = (s: SpendFacts) => s.status === "active";
+export const active = (s: SpendFacts) => s.status === "active";
 const lineText = (s: SpendFacts) => `${s.vendor} ${s.purpose}`;
 const toolText = (c: ConnectionFacts) => `${c.id.replace(/-/g, " ")} ${c.title ?? ""} ${c.system ?? ""}`;
 const linkKey = (p: Pair<SpendFacts, ConnectionFacts>) => `pays:${p.a.id}:${p.b.id}`;
@@ -120,9 +120,15 @@ const listJson = Effect.fnUntraced(function*<T>(dir: string, rel: string) {
   return out;
 });
 
+/** A venture's connections and spend lines, read through VentureFs. */
+export const spendInputs = Effect.fn("spendInputs")(function* (dir: string) {
+  const [connections, spend] = yield* Effect.all([listJson<ConnectionFacts>(dir, "it/connections"), listJson<SpendFacts>(dir, "finance/spend")]);
+  return { connections, spend };
+});
+
 /** Matches a venture's spend lines through the judge seam. It writes nothing; withheld says why nothing was asked. */
 export async function matchSpend(dir: string, { cmd, send }: { cmd?: string | string[]; send?: boolean } = {}): Promise<SpendMatch & { model: string | null; withheld?: string }> {
-  const [connections, spend] = await runPromise(Effect.all([listJson<ConnectionFacts>(dir, "it/connections"), listJson<SpendFacts>(dir, "finance/spend")]));
+  const { connections, spend } = await runPromise(spendInputs(dir));
   const links = linkPairs(connections, spend), pairs = dupPairs(spend);
   if (!links.length && !pairs.length) return { ...decideSpend([], [], {}), model: null };
   try {

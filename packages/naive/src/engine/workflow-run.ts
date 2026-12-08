@@ -67,7 +67,7 @@ import { agentBrief } from "./agents/brief.ts";
 import { agentPrompt } from "./agents/run.ts";
 import { recordRun, workflowsOf, type DueWorkflow, type WorkflowRun } from "./due.ts";
 import { prerequisitesOf } from "./prerequisites.ts";
-import { judgeStep, type Handoff } from "./step-judge.ts";
+import { judgeStepEffect, type Handoff } from "./step-judge.ts";
 import { subjectKey, subjectLine, subjectRefusal, subjectsOf } from "./workflow-subject.ts";
 import { moduleOf, ruledStep, type WorkflowModule } from "./workflow-module.ts";
 import { evidenceFor, runText, sessionOf, verifyRunById, type RunCheck, type Step, type StepResult } from "./run-proof.ts";
@@ -215,25 +215,27 @@ export const waitsForPerson = (step: Step, prior: Handoff | null, wait: boolean)
  * module holds a rule for is settled by it (`ruledStep`): a test that does not hold makes it not needed, and a code
  * body makes it nothing to record or fails it, with no agent and no judge.
  */
-export async function runEngineStep(dir: string, flow: DueWorkflow, step: Step, run: string, role: string, harness: string, prior: Handoff | null, about?: string | null, subject?: string, began?: string, rules?: WorkflowModule | null): Promise<StepOutcome> {
+export const runEngineStep = Effect.fn("runEngineStep")(function* (dir: string, flow: DueWorkflow, step: Step, run: string, role: string, harness: string, prior: Handoff | null, about?: string | null, subject?: string, began?: string, rules?: WorkflowModule | null): Effect.fn.Return<StepOutcome, Effect.Error<ReturnType<typeof ruledStep>>, Effect.Services<ReturnType<typeof ruledStep>> | "naive/VentureFs" | "naive/Judge"> {
   const session = sessionOf(run, step.id);
   const engine = step.engine ?? "generate";
   const takes = takenBy(prior, step.id);
   const cite = takes?.line ? `, answer line ${takes.line.slice(0, 12)}` : "";
   if (takes?.call === "none") return { step: step.id, status: "nothing-to-record", why: `${takes.why} (judge step ${takes.from}${cite}), so there is nothing to ${takes.rest ? "do" : "attach"} and no agent was started`, session, engine: { declared: engine, by: "rule" }, ...(takes.line ? { judged: { site: takes.site, line: takes.line, call: "none" } } : {}) };
   if (rules && (rules.tests.has(step.id) || rules.bodies.has(step.id))) {
-    const ruled = await runPromise(ruledStep(rules, { dir, workflow: `${flow.function}/${flow.id}`, run, step: step.id }, session));
+    const ruled = yield* ruledStep(rules, { dir, workflow: `${flow.function}/${flow.id}`, run, step: step.id }, session);
     if (ruled) return ruled;
   }
   if (engine === "person") return { step: step.id, status: "skipped", why: `a person's step (engine person): no agent runs it, so it waits for a person on naive skipped${takes ? `. ${takes.task || takes.why} (judge step ${takes.from}${cite})` : ""}`, session, engine: { declared: "person", by: "person" } };
   if (engine === "judge") {
-    const o = await judgeStep(dir, step, run, session, flow);
+    const o = yield* judgeStepEffect(dir, step, run, session, flow);
     if (o.kind === "judged") return { ...o.result, handoff: o.handoff };
+    // The judge's call needs the step's own writes, so its agent runs it with the task and the result cites the answer line.
+    if (o.kind === "act") return { ...runStep(dir, flow, step, run, role, harness, o.task || undefined, about, subject, began), engine: { declared: "judge", by: "agent", why: `the agent ran this judge step to act on the judge's call: ${o.why}` }, ...(o.judged ? { judged: o.judged } : {}) };
     return { ...runStep(dir, flow, step, run, role, harness, undefined, about, subject, began), engine: { declared: "judge", by: "agent", why: `the agent ran this judge step because ${o.why}` } };
   }
   if (engine === "code") return { ...runStep(dir, flow, step, run, role, harness, undefined, about, subject, began), engine: { declared: "code", by: "agent", why: "the workflow's module holds no body for this code step, so the agent ran it" } };
   return { ...runStep(dir, flow, step, run, role, harness, takes?.task || undefined, about, subject, began), engine: { declared: engine, by: "agent" } };
-}
+});
 
 /** Runs one workflow of the venture step by step through the harness, records the run with its package, and checks it. */
 export async function runWorkflow(dir: string, key: string, { role, harness = envCommand("NAIVE_AGENT_CMD"), engine, log = console.log, for: given, wait = false, onWait }: WorkflowRunOptions = {}): Promise<WorkflowRunResult> {
@@ -297,7 +299,7 @@ export async function runWorkflow(dir: string, key: string, { role, harness = en
         const said: Answered = answered;
         r = yield* Effect.promise(() => step(`step/${s.id}`, async () => runSync(settlePerson(dir, s, run, asked, said, began))));
       } else {
-        r = yield* Effect.promise(() => step(`step/${s.id}`, async () => runEngineStep(dir, flow, s, run, actor, harness, prior, about, given, began, rules)));
+        r = yield* Effect.promise(() => step(`step/${s.id}`, async () => runPromise(runEngineStep(dir, flow, s, run, actor, harness, prior, about, given, began, rules))));
       }
       const { failed: why, handoff, ...result } = r;
       // A call holds until the step that takes it has run; a screen's none holds to the end of the run.

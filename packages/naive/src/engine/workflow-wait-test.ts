@@ -77,8 +77,7 @@ const ws = mkdtempSync(join(tmpdir(), "workflow-wait-"));
 const harness = join(ws, "harness.ts");
 /** Where the stand-in agent counts its runs, outside the venture it runs in. */
 const count = (dir: string) => join(ws, `${dir.split("/").at(-1)}-count.json`);
-// The stand-in agent: it writes a record for the step that reads what exists, says nothing to record for the judge
-// step the runner builds no state for, and fails loudly on a person's step, which it must never be handed.
+// The stand-in agent: it writes a record for the step that reads what exists, and fails loudly on a person's step, which it must never be handed.
 writeFileSync(harness, `
 import { readFileSync, writeFileSync, existsSync } from "node:fs";
 import { call } from ${JSON.stringify(join(repo, "packages/naive/src/router/router.ts"))};
@@ -95,7 +94,6 @@ if (step === "read-what-exists") {
   if (!r.ok) { console.error(r.error); process.exit(3); }
   say({ status: "done" });
 } else if (step === "summarize") say({ status: "done" });
-else if (step === "summarize-check-citations") say({ status: "nothing-to-record", why: "every record the summary cites holds its sentence" });
 else { console.error("the runner handed " + step + " to the agent"); process.exit(3); }
 `);
 const cmd = `${process.execPath} ${harness}`;
@@ -197,7 +195,9 @@ try {
   expect("every person's step is settled by the person, and the step to consider by their not-needed",
     PERSON.every((id) => results.get(id)?.engine?.by === "person") && results.get("ask-limits")?.status === "not-needed" && PERSON.filter((id) => id !== "ask-limits").every((id) => results.get(id)?.status === "done"),
     PERSON.map((id) => results.get(id)));
-  expect("each step the agent runs ran once over every pass of this run", ["read-what-exists", "summarize", "summarize-check-citations"].every((id) => ran(dir)[id] === 1), ran(dir));
+  expect("each step the agent runs ran once over every pass of this run", ["read-what-exists", "summarize"].every((id) => ran(dir)[id] === 1), ran(dir));
+  expect("the citation check is settled by code, with no agent and no judge, because nothing the run wrote cites a record",
+    !ran(dir)["summarize-check-citations"] && results.get("summarize-check-citations")?.engine?.by === "rule" && results.get("summarize-check-citations")?.status === "nothing-to-record", results.get("summarize-check-citations"));
   expect("the open run is closed once it is recorded, so the next run starts afresh", runSync(openRuns(dir, "workflows")).length === 0 && !existsSync(join(dir, ".naive", "durable-runs", "workflows-strategy_intake.json")));
   const byStep = new Map(run.check?.steps.map((s) => [s.step, s]) ?? []);
   expect("a person's step they wrote records for under its session is proven, and one they only answered is not",
@@ -233,7 +233,7 @@ try {
   expect("every person's step of the resumed run is settled by their answer, and none was waited on again",
     PERSON.every((id) => after.get(id)?.engine?.by === "person") && !/waiting on a person/.test(two.stdout), PERSON.map((id) => after.get(id)));
   expect("the steps the first process finished are not run again: one agent run per step over both processes",
-    ran(restart)["read-what-exists"] === 1 && ran(restart)["summarize"] === 1 && ran(restart)["summarize-check-citations"] === 1, ran(restart));
+    ran(restart)["read-what-exists"] === 1 && ran(restart)["summarize"] === 1 && !ran(restart)["summarize-check-citations"], ran(restart));
 
   // ---- On the sqlite engine, where the wait point itself outlives the process.
   const durable = venture("d", { durable: { engine: "sqlite" } });

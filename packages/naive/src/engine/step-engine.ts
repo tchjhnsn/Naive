@@ -21,6 +21,13 @@ export type Engine = typeof ENGINES[number];
 const ARITHMETIC = /\b(sum|sums|total|totals|count|counts|average|median|percent|percentage|days|date|dates|deadline|overdue)\b|\d\s*%|\b(before|after)\s+(the\s+)?(\d|due|deadline|date|expiry|renewal)/i;
 export const arithmeticIn = (text: string): string | null => ARITHMETIC.exec(text)?.[0] ?? null;
 
+/** Words that ask whether two texts are the same, word for word, which code compares exactly. Pure. */
+const EQUALITY = /\b(word for word|verbatim|identical to|exactly the same)\b/i;
+export const equalityIn = (text: string): string | null => EQUALITY.exec(text)?.[0] ?? null;
+
+/** The words that make a criterion one code settles rather than a judgment: arithmetic, a date, or string equality. Pure. */
+export const codeCheckIn = (text: string): string | null => arithmeticIn(text) ?? equalityIn(text);
+
 /** Words that say a step writes words citing records, which a judge step must check after it. Pure. */
 const CITES = /\b(cite|cites|cited|citing|citation|citations|quote|quotes|quoted|quoting)\b/i;
 export const citesRecords = (text: string): boolean => CITES.test(text);

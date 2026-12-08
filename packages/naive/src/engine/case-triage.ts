@@ -82,7 +82,7 @@ export type CaseTriage = {
   left: string[];
 };
 
-const isOpenCase = (c: Pick<SupportCase, "status">): boolean => c.status === "new" || c.status === "open" || c.status === "waiting-on-customer";
+export const isOpenCase = (c: Pick<SupportCase, "status">): boolean => c.status === "new" || c.status === "open" || c.status === "waiting-on-customer";
 const OPEN_BUG = new Set<Bug["status"]>(["open", "in-progress"]);
 const words = (id: string): string => id.replace(/-/g, " ");
 
@@ -171,12 +171,9 @@ const listJson = Effect.fnUntraced(function*<T>(dir: string, rel: string) {
   return out;
 });
 
-/** The case and what it is judged against, read through VentureFs. A missing case fails with NotFound. */
-export const caseContext = Effect.fn("caseContext")(function* (dir: string, id: string) {
+/** What every case is judged against, read through VentureFs: the reasons, capabilities, open bugs, every case and the escalation rules. */
+export const triageContext = Effect.fn("triageContext")(function* (dir: string) {
   const fs = yield* VentureFs;
-  const file = ventureFile(dir, `support/cases/${id}.json`);
-  if (!(yield* fs.exists(file))) return yield* Effect.fail(new NotFound({ what: `support case ${id}`, path: file }));
-  const c = (yield* readJson(file)) as SupportCase;
   const policyFile = ventureFile(dir, "support/policy.json");
   const policy = (yield* fs.exists(policyFile)) ? ((yield* readJson(policyFile).pipe(Effect.orElseSucceed(() => null))) as SupportPolicy | null) : null;
   const own = policy?.reasons?.length ? Object.fromEntries(policy.reasons.map((r) => [r, words(r)])) : null;
@@ -185,10 +182,23 @@ export const caseContext = Effect.fn("caseContext")(function* (dir: string, id: 
     reasons_from: own ? "policy" : "default",
     capabilities: (yield* listJson<ProductCapability>(dir, "product/capabilities")).filter((x) => x.status !== "retired").map((x) => ({ id: x.id, name: x.name, summary: x.summary })),
     bugs: (yield* listJson<Bug>(dir, "product/bugs")).filter((b) => OPEN_BUG.has(b.status)).map((b) => ({ id: b.id, title: b.title, capability: b.capability })),
-    cases: (yield* listJson<SupportCase>(dir, "support/cases")).filter((x) => x.id !== id).map((x) => ({ id: x.id, summary: x.summary, customer: x.customer, status: x.status })),
+    cases: (yield* listJson<SupportCase>(dir, "support/cases")).map((x) => ({ id: x.id, summary: x.summary, customer: x.customer, status: x.status })),
     escalate_when: policy?.escalate_when ?? [],
   };
-  return { case: c, context: ctx };
+  return ctx;
+});
+
+/** Every support case record, read through VentureFs, by file name. */
+export const supportCases = (dir: string) => listJson<SupportCase>(dir, "support/cases");
+
+/** The case and what it is judged against, read through VentureFs. A missing case fails with NotFound. */
+export const caseContext = Effect.fn("caseContext")(function* (dir: string, id: string) {
+  const fs = yield* VentureFs;
+  const file = ventureFile(dir, `support/cases/${id}.json`);
+  if (!(yield* fs.exists(file))) return yield* Effect.fail(new NotFound({ what: `support case ${id}`, path: file }));
+  const c = (yield* readJson(file)) as SupportCase;
+  const ctx = yield* triageContext(dir);
+  return { case: c, context: { ...ctx, cases: ctx.cases.filter((x) => x.id !== id) } };
 });
 
 /**
