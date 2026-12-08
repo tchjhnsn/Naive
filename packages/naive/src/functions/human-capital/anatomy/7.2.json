@@ -1,0 +1,66 @@
+{
+  "element": "7.2",
+  "function": "human-capital",
+  "name": "Recruit, source, and select employees",
+  "purpose": "Fill a role the team plan holds by judging every candidate against criteria written before anyone was seen.",
+  "outcome": "Each role being filled has a requisition the founder approved, every candidate is scored against the same recorded criteria, and the founder has decided who is selected.",
+  "practices": [
+    {
+      "name": "Recruiting",
+      "ref": "packages/naive/src/functions/human-capital/skills/recruiting/SKILL.md",
+      "note": "A brief says what the role is for and why a person, an agent helps find and screen, and contact and the decision stay with a person."
+    },
+    {
+      "name": "Recruiting brief",
+      "ref": "packages/naive/src/functions/human-capital/templates/recruiting-brief.md",
+      "note": "The template the brief is written in before any search starts."
+    },
+    {
+      "name": "Screen and select candidates",
+      "ref": "packages/naive/src/functions/human-capital/workflows/7-2-3-screen-and-select-candidates.json",
+      "note": "Candidates are scored on evidence of the work itself against criteria recorded first."
+    }
+  ],
+  "service_offered": "Selected people with a written offer the founder sent, for the role the plan said was needed.",
+  "external_links": [
+    {
+      "framework": "onet",
+      "code": "11-3121.00",
+      "name": "Human Resources Managers"
+    }
+  ],
+  "skills": [
+    {
+      "id": "recruit-source-and-select-employees",
+      "fact": "The SKILL.md names process_group 7.2, which is the membership. This record holds that the skill covers the whole group and not one process."
+    }
+  ],
+  "controls": [
+    {
+      "id": "router",
+      "engine": "code",
+      "state": "built",
+      "fact": "The router enforces this element's reach, gate, decision classes, one-writer rule and prerequisite lock. No other record says that for this element."
+    },
+    {
+      "id": "harness",
+      "engine": "code",
+      "state": "not-built",
+      "fact": "naive sandbox can print settings that deny direct writes. Installing them is not built."
+    },
+    {
+      "id": "os-sandbox",
+      "engine": "code",
+      "state": "not-built",
+      "fact": "An operating system sandbox policy generated from the element is designed and not built."
+    }
+  ],
+  "provenance": {
+    "drafted_by": {
+      "kind": "agent",
+      "id": "claude"
+    },
+    "decision": "EE-302",
+    "drafted_at": "2026-12-08"
+  }
+}
