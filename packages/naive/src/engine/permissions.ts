@@ -7,6 +7,7 @@
 //   readPermission(dir, role)           // one role's permission record, read fresh
 //   readPermissions(dir)                // every permission record a business keeps, and every file that did not read
 //   rightsOf(dir, role)                 // { source, from, rights }: what the role may decide, and where it says so
+//   toolingOf(dir, role)               // { source, from, connections }: which connections the role may use
 //   rightOf(dir, role, class)           // the right in force over one class, or null
 //   rightErrors(right, ceiling)         // the sentences one decision right is wrong about, for both callers
 //
@@ -40,8 +41,14 @@
 // recommend-approve right names its approver, and that approver holds a live grant of the class reaching the root.
 // The rights readers are Effect programs over VentureFs like the others, and `rightErrors` is pure.
 //
-// Not built: a command that drafts, activates or widens a record, so a person's write through the router does it; the
-// tooling the record carries, which K7 of the plugin setup build plan owns; and the venture-wide class register
+// The tooling is configuration too (EE-311). Which of a business's connections a role may use is `tooling.connections`
+// on its active record, and `toolingOf` is the one place every caller asks for it: a worker's sandbox policy names
+// those connections and no others, and the agent brief reports which of the role's declared tools they fill. The
+// ceiling is the role's own declaration (`toolsOf` in role-tools.ts), measured here beside the write ceiling and the
+// delegation, so a business narrows what a role reaches and never hands it a tool the role never said it needed.
+//
+// Not built: a command that drafts, activates or widens a record, so a person's write through the router does it; and
+// the venture-wide class register
 // (governance/decision-rights.json), which stays where it is, because it defines the classes and their venture-wide
 // level and the gate reads it, while a permission record says what one role may do with them.
 
@@ -52,6 +59,7 @@ import { readJson, VentureFs } from "../core/effect/fs.ts";
 import { FUNCTIONS, grantBacked, liveGrant, scopeWithin, ventureFile } from "../core/venture-paths.ts";
 import { narrowWrites } from "../platform/access.ts";
 import { statusOf, type ReachCheck } from "./kinds/permission.ts";
+import { capErrors, readConnections, toolsOf, type ConnectionFacts, type RoleTools } from "./role-tools.ts";
 import type { Delegation, Permission } from "../records/types/records.d.ts";
 
 const naiveRoot = new URL("../../../..", import.meta.url).pathname;
@@ -75,9 +83,15 @@ export interface Ceiling {
   readonly reachOf: ReachOf;
   readonly delegation: Delegation | null;
   readonly today: string;
+  /**
+   * The tooling half (EE-311): the sentences a record's connection ids are wrong about, measured against the role's
+   * declared tools and the business's connections, which the caller reads (`readToolFacts` below) and hands over as
+   * `toolCapFrom(...)`. Passed in, as `reachOf` is, so the measurements stay pure.
+   */
+  readonly toolCap: (role: string, asks: readonly string[]) => readonly string[];
 }
-/** What a record at rest is measured against: the delegation half of the ceiling. */
-export type DelegationCeiling = Pick<Ceiling, "delegation" | "today">;
+/** What a record at rest is measured against: the delegation half of the ceiling, and the tooling half. */
+export type DelegationCeiling = Pick<Ceiling, "delegation" | "today" | "toolCap">;
 
 /** The globs a record asks for, read from untrusted bytes. */
 const globs = (record: unknown): string[] => {
@@ -239,6 +253,30 @@ export const rightsOf = Effect.fnUntraced(function* (dir: string | null | undefi
 export const rightOf = (dir: string | null | undefined, role: string, cls: string, opts: { root?: string } = {}) =>
   Effect.map(rightsOf(dir, role, opts), (r) => r.rights.find((x) => x.class === cls) ?? null);
 
+// ---- Tooling (EE-311): which of a business's connections a role may use.
+
+/** Where the tooling in force came from: the role's active permission record, or nowhere, which narrows nothing. */
+export type ToolingSource = "permission" | "none";
+/** The connections a role may use, with the record that says so. */
+export interface Tooling {
+  readonly source: ToolingSource;
+  readonly from: string | null;
+  /** The connection ids the role may use, or null when no active record names any, which narrows nothing. */
+  readonly connections: readonly string[] | null;
+}
+
+/**
+ * Which of a business's connections a role may use: its active permission record's `tooling.connections` when it
+ * names them, else null. Null is not an empty list: a business that configures nothing leaves the role reaching
+ * every connected connection its function owns, as it did before this field, while an empty list is a role
+ * configured to reach no tool. The same shape `rightsOf` has, for the same reason.
+ */
+export const toolingOf = Effect.fnUntraced(function* (dir: string | null | undefined, role: string): Effect.fn.Return<Tooling, IoError | ParseError, "naive/VentureFs"> {
+  const rec = yield* readPermission(dir, role);
+  const named = rec?.status === "active" && Array.isArray(rec.tooling?.connections) ? rec.tooling.connections : null;
+  return named ? { source: "permission", from: `${PERMISSIONS}/${role}`, connections: named } : { source: "none", from: null, connections: null };
+});
+
 /**
  * What a decision right is measured against. `classes` are the class ids that exist, `personOnly` the one-way doors
  * and never-redelegated classes, `where` the delegation's path as the reader should see it, `scopes` the folders the
@@ -286,6 +324,41 @@ export function rightErrors(right: Right, c: RightCeiling): string[] {
   return out;
 }
 
+/** The connection ids a record's bytes ask to reach, read from untrusted bytes. */
+export const toolingAsks = (record: unknown): string[] => {
+  const t = record !== null && typeof record === "object" ? (record as Record<string, unknown>)["tooling"] : null;
+  const c = t !== null && typeof t === "object" ? (t as Record<string, unknown>)["connections"] : null;
+  return Array.isArray(c) ? c.filter((x): x is string => typeof x === "string") : [];
+};
+
+/** What the tooling half of a ceiling is measured with (EE-311): the role's declared tools and the business's connections. */
+export interface ToolFacts {
+  readonly tools: RoleTools;
+  readonly connections: readonly ConnectionFacts[];
+}
+
+/**
+ * The facts one role's tooling is measured with, read from the business: the role's declared tools through `toolsOf`,
+ * which falls back to the role's function module, and the business's connections. A caller reads them at its own
+ * edge (the router through the reader workers.ts registers, check-delegation.ts in its run), so the measurements
+ * stay pure.
+ */
+export const readToolFacts = Effect.fnUntraced(function* (dir: string | null | undefined, role: string): Effect.fn.Return<ToolFacts, IoError | ParseError, "naive/VentureFs"> {
+  return { tools: yield* toolsOf(role, dir), connections: yield* readConnections(dir) };
+});
+
+/**
+ * A ceiling's `toolCap` over facts already read: a connection the business does not have, and one whose cluster the
+ * role's own declared tools do not name. `factsOf` gives the facts read for a role, or null when nothing was read for
+ * it, which fails closed: a record that names a connection nobody could measure is refused, never passed. Pure.
+ */
+export const toolCapFrom = (factsOf: (role: string) => ToolFacts | null) => (role: string, asks: readonly string[]): string[] => {
+  if (!asks.length) return [];
+  const facts = factsOf(role);
+  if (!facts) return [`tooling names ${asks.join(", ")}, and ${role}'s tools and this business's connections were not read, so nothing measures it`];
+  return capErrors(role, asks, facts.tools, facts.connections);
+};
+
 /**
  * What one write of a permission record asks for that its ceiling does not cover. `wider` is the globs outside the
  * reach the ceiling's `reachOf` gives the role, `beyond` is one sentence per grant the delegation does not back,
@@ -304,8 +377,12 @@ export function reachCheck(stored: unknown, input: unknown, ceiling: Ceiling): R
   const grants = (input !== null && typeof input === "object" && Array.isArray((input as Record<string, unknown>)["grants"])
     ? (input as { grants: NonNullable<Permission["grants"]> }).grants : []);
   const classes = grants.map((g) => grantError(ceiling.delegation, role, g, ceiling.today)).filter((e): e is string => e !== null);
+  // The tooling's own ceiling (EE-311): the role's declared tools. It rides in its own field, because the door
+  // refuses it in every status and not only on an activate or an allow: a business narrows what a role reaches and
+  // never hands it a tool the role never said it needed, so no person's answer makes one admissible.
+  const tools = ceiling.toolCap(role, toolingAsks(input));
   const added = stored === null || stored === undefined ? [] : narrowWrites(asks, globs(stored)).wider;
-  return { wider, beyond: classes, added, unknown: false, why: null };
+  return { wider, beyond: classes, tooling: tools, added, unknown: false, why: null };
 }
 
 /**
@@ -324,6 +401,9 @@ export function reachCheck(stored: unknown, input: unknown, ceiling: Ceiling): R
  * business has, which check-delegation.ts reads from the template and the business's own register; with none that
  * one rule is off. A role's own level needs no grant of its own, as a function matrix's does not: `grants` above is
  * where a record claims a class, and the rights are the RACI view over it.
+ *
+ * The tooling it names is held to the role's declared tools (EE-311), the same cap the door measures, so a record
+ * that reaches a tool its role never said it needed is reported at rest as well as refused at an activate.
  */
 export function ceilingErrors(record: Permission, ceiling: DelegationCeiling, { classes }: { classes?: ReadonlySet<string> } = {}): string[] {
   const out: string[] = [];
@@ -343,6 +423,7 @@ export function ceilingErrors(record: Permission, ceiling: DelegationCeiling, { 
     seen.add(r.class);
     for (const why of rightErrors({ class: r.class, level: r.level, approver: r.approver ?? null }, rc)) out.push(`${at}: ${why}`);
   }
+  for (const why of ceiling.toolCap(record.role, toolingAsks(record))) out.push(`${at}: ${why}`);
   if (record.status === "widening" && !record.widening) out.push(`${at}: is widening and names no security-loosening decision`);
   return out;
 }

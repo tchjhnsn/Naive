@@ -3,7 +3,8 @@
 // in the role boundary, a worker that is not active or that writes outside its role is refused,
 // and two runs print the same bytes. When openshell-prover is on PATH it checks the pair.
 // The policy's tools are the connections the worker's function owns and that are connected (EE-310):
-// a declared, failing or revoked connection, and one another function owns, is named nowhere.
+// a declared, failing or revoked connection, and one another function owns, is named nowhere; and
+// only the ones the role's permission record names in tooling.connections, where it names any (EE-311).
 //
 //   node packages/naive/src/engine/runtime-policy-test.ts
 
@@ -173,6 +174,34 @@ expect("no function names no tool, and a connection that takes the API's own nam
       && !taken.ok && taken.error.includes("naive-api") && taken.error.includes("rename");
   })());
 
+// The role's own permission (EE-311): the connection ids its permission record names narrow the tools again.
+const twoBanks: ProfileConnection[] = [bank(), bank({ id: "card", endpoints: [{ host: "api.card.test", port: 443, protocol: "https" }] })];
+const configured = policyFor({ ...input, connections: twoBanks, functionId: "finance", tooling: ["bank"] });
+expect("the policy names only the connections the role's permission record names",
+  configured.ok
+  && Object.keys(configured.policy.network_policies).join() === "naive-api,bank"
+  && configured.tools.map((t) => t.connection).join() === "bank"
+  && !JSON.stringify(configured.policy).includes("api.card.test")
+  && !JSON.stringify(configured.boundary).includes("api.card.test"),
+  configured.ok && Object.keys(configured.policy.network_policies));
+
+expect("an empty list is a role configured to reach no tool, and null or no tooling narrows nothing",
+  (() => {
+    const no = policyFor({ ...input, connections: twoBanks, functionId: "finance", tooling: [] });
+    const open = policyFor({ ...input, connections: twoBanks, functionId: "finance", tooling: null });
+    const left = policyFor({ ...input, connections: twoBanks, functionId: "finance" });
+    return no.ok && no.tools.length === 0 && Object.keys(no.policy.network_policies).join() === "naive-api"
+      && open.ok && open.tools.map((t) => t.connection).join() === "bank,card"
+      && left.ok && left.tools.map((t) => t.connection).join() === "bank,card";
+  })());
+
+expect("a connection the role names but that is not connected is still named nowhere",
+  (() => {
+    const down = policyFor({ ...input, connections, functionId: "finance", tooling: ["bank", "ledger", "mailer"] });
+    return down.ok && down.tools.map((t) => t.connection).join() === "bank"
+      && !JSON.stringify(down.policy).includes("api.ledger.test") && !JSON.stringify(down.policy).includes("api.mailer.test");
+  })());
+
 const again = policyFor({ ...input, connections, functionId: "finance" });
 const toolYaml = tooled.ok ? policyYaml(tooled.policy) : "";
 expect("the tool is YAML under its own name, after naive-api, with no gap note of its own, over two runs",
@@ -255,6 +284,36 @@ try {
     && !tools.stdout.includes("api.mailer.test") && !tools.stdout.includes("api.ledger.test")
     && !tools.stdout.includes("accounts:read"),
     tools.stderr || tools.stdout.slice(0, 400));
+
+  // The role's own permission record (EE-311) narrows those tools again, and the command reads it.
+  const card = bank({ id: "card", endpoints: [{ host: "api.card.test", port: 443, protocol: "https" }] });
+  writeFileSync(ventureFile(dir, "it/connections/card.json"), JSON.stringify(card, null, 2));
+  const open = run(["openshell", "--worker", "finance-worker-books", "--api", "api.naive.test:443", "--json"]);
+  const bothTools = open.status === 0 ? JSON.parse(open.stdout) as { tools: { connection: string }[] } : null;
+  expect("with no permission record the command names every connected connection the function owns",
+    !!bothTools && bothTools.tools.map((t) => t.connection).join() === "bank,card", open.stderr || open.stdout.slice(0, 300));
+  mkdirSync(ventureFile(dir, "it/permissions"), { recursive: true });
+  const permission = ventureFile(dir, "it/permissions/finance-agent.json");
+  const configuredRecord = {
+    id: "finance-agent", role: "finance-agent", status: "active", activated_by: "Maya", activated_at: "2026-12-07",
+    writes: ["decisions/*"], tooling: { connections: ["bank"] },
+  };
+  writeFileSync(permission, JSON.stringify(configuredRecord, null, 2));
+  const narrowed = run(["openshell", "--worker", "finance-worker-books", "--api", "api.naive.test:443", "--json"]);
+  const onlyBank = narrowed.status === 0 ? JSON.parse(narrowed.stdout) as { tools: { connection: string }[]; policy: Policy } : null;
+  expect("the command names only the connections the role's permission record names",
+    !!onlyBank
+    && onlyBank.tools.map((t) => t.connection).join() === "bank"
+    && Object.keys(onlyBank.policy.network_policies).join() === "naive-api,bank"
+    && !narrowed.stdout.includes("api.card.test"),
+    narrowed.stderr || narrowed.stdout.slice(0, 400));
+  writeFileSync(permission, JSON.stringify({ ...configuredRecord, tooling: { connections: [] } }, null, 2));
+  const noTools = run(["openshell", "--worker", "finance-worker-books", "--api", "api.naive.test:443", "--json"]);
+  const reachesNone = noTools.status === 0 ? JSON.parse(noTools.stdout) as { tools: { connection: string }[] } : null;
+  expect("a role configured to reach no tool reaches none, even where the business has connected one",
+    !!reachesNone && reachesNone.tools.length === 0 && !noTools.stdout.includes("api.bank.test"),
+    noTools.stderr || noTools.stdout.slice(0, 300));
+  rmSync(permission);
 
   writeFileSync(workerPath, JSON.stringify({ id: "finance-worker-books", role: "finance-agent", status: "proposed", writes: ["decisions/*"] }));
   const proposed = run(["openshell", "--worker", "finance-worker-books", "--api", "api.naive.test:443"]);

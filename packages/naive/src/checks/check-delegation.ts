@@ -36,7 +36,8 @@ import { grantBacked, liveGrant, readDelegation } from "../core/venture-paths.ts
 import { loadRoles, type Role } from "../roles/roles.ts";
 import { independent } from "./verify.ts";
 import { readSchema } from "../records/index.ts";
-import { ceilingErrors, readPermissions } from "../engine/permissions.ts";
+import { Effect } from "effect";
+import { ceilingErrors, readPermissions, readToolFacts, toolCapFrom, toolingAsks, type ToolFacts } from "../engine/permissions.ts";
 import { runMain } from "../core/effect/run.ts";
 import type { Delegation, DecisionRights, DepartmentCatalog } from "../records/types/records.d.ts";
 import { now } from "../platform/clock.ts";
@@ -131,11 +132,19 @@ d.grants.forEach((g, i) => {
 // Permission configurations (EE-308): the delegation is the ceiling, so a business's records are held to it here,
 // measured against `d`, the delegation this check already read. A record is checked as it stands, drafted ones
 // included: one nobody could activate is a defect, not a draft. A file that does not read is reported, not skipped.
-const read = venture ? await runMain(readPermissions(venture)) : { records: [], unreadable: [] };
+// The tooling a record names is measured with its role's declared tools and the business's connections (EE-311),
+// read in the same run for each role that names a connection.
+const read = venture ? await runMain(Effect.gen(function* () {
+  const got = yield* readPermissions(venture);
+  const facts = new Map<string, ToolFacts>();
+  for (const p of got.records) if (toolingAsks(p).length && !facts.has(p.role)) facts.set(p.role, yield* readToolFacts(venture, p.role));
+  return { ...got, facts };
+})) : { records: [], unreadable: [], facts: new Map<string, ToolFacts>() };
 if (!read) process.exit(2);
 const permissions = read.records;
 errors.push(...read.unreadable.map((u) => `${u}; nothing is measured against the ceiling until it reads`));
-for (const p of permissions) errors.push(...ceilingErrors(p, { delegation: d, today }, { classes }));
+const toolCap = toolCapFrom((role) => read.facts.get(role) ?? null);
+for (const p of permissions) errors.push(...ceilingErrors(p, { delegation: d, today, toolCap }, { classes }));
 
 const where = file.startsWith(root) ? file.slice(root.length) : file;
 if (errors.length) { console.log(errors.map((e) => `FAIL  ${e}`).join("\n")); console.log(`${where}: ${errors.length} error(s)`); process.exit(1); }
