@@ -424,7 +424,10 @@ export const steps: Step[] = [
   ["each function workflow's JSON matches the TypeScript module it is generated from (regenerate with node scripts/workflow-json.ts)", "node", ["scripts/workflow-json.ts", "--check"]],
   ["workflows as TypeScript modules: the builders, finding a module, and code bodies and tests settling steps by rule on an in-memory business", "node", ["packages/naive/src/engine/workflow-module-test.ts"]],
   ["every workflow converts to a module: each builder call the converter writes, all 400 shipped workflows round tripped through the module they convert to, and a workflow that already has a module left alone", "node", ["scripts/workflow-module-test.ts"]],
+<<<<<<< HEAD
   ["every function workflow has a TypeScript module beside its JSON (write the missing ones with node scripts/workflow-module.ts)", "node", ["scripts/workflow-module.ts", "--check"]],
+=======
+>>>>>>> 6ed965c7 (feat(workflows): a converter that writes the TypeScript module of a workflow that is JSON alone)
   ["competitor review as a module: its JSON is the module's to the byte, and its code bodies and tests settle steps by rule on an in-memory business", "node", ["packages/naive/src/functions/strategy/workflows/competitor-review-test.ts"]],
   ["customer service as modules: each shipped JSON is its module's to the byte, and the function's code bodies and step tests settle steps by rule on an in-memory business", "node", ["packages/naive/src/functions/customer-service/workflows/customer-service-code-test.ts"]],
   ["IT as modules: each shipped JSON is its module's to the byte, and the function's step tests settle steps by rule on an in-memory business", "node", ["packages/naive/src/functions/it/workflows/it-code-test.ts"]],
