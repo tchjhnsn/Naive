@@ -19,12 +19,13 @@
   "$defs": {
     "stateName": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$", "description": "A state's name, which for a record's own states is one of its status enum's words. `absent` is reserved: the generator gives every kind the absent state it starts in" },
     "eventName": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$" },
+    "stage": { "enum": ["proposed", "open", "done", "gone"], "description": "Where the node is in its own life, the four words every surface reads (Stage in machine.ts, less `absent`, which is the generator's and is never written here). It is named once here, and a state refers to it, because this schema defines a machine and holds no state of its own" },
     "state": {
       "type": "object",
       "required": ["stage"],
       "additionalProperties": false,
       "properties": {
-        "stage": { "enum": ["proposed", "open", "done", "gone"], "description": "Where the node is in its own life, the five words every surface reads (Stage in machine.ts). `absent` is the generator's and is never written here" },
+        "stage": { "$ref": "#/$defs/stage" },
         "absorbing": { "const": true, "description": "Nothing leaves this state: no row may come from it, and no overridable event may reach it" },
         "says": { "type": "string", "minLength": 1 }
       }

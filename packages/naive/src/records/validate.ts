@@ -31,7 +31,7 @@ export type Failure = { path: string; message: string };
 export type CheckResult = { status: number; stdout: string; stderr: string };
 
 /** Keywords that only annotate: they never fail. */
-const ANNOTATIONS = new Set(["$schema", "$id", "$comment", "$defs", "definitions", "title", "description", "default", "examples", "deprecated", "readOnly", "writeOnly", "x-note", "note", "mappings"]);
+const ANNOTATIONS = new Set(["$schema", "$id", "$comment", "$defs", "definitions", "title", "description", "default", "examples", "deprecated", "readOnly", "writeOnly", "x-note", "note", "mappings", "transitions"]);
 /** Keywords this validator applies. "then" and "else" are applied through "if". */
 const APPLIED = new Set(["$ref", "type", "enum", "const", "properties", "additionalProperties", "required", "propertyNames", "dependentRequired", "minProperties", "maxProperties",
   "items", "minItems", "maxItems", "uniqueItems", "contains", "minimum", "maximum", "exclusiveMinimum", "exclusiveMaximum", "minLength", "maxLength",

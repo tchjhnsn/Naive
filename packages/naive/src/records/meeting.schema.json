@@ -6,6 +6,160 @@
   "type": "object",
   "required": ["id", "title", "goal", "outcome_expected", "called_by", "attendees", "status", "agenda"],
   "additionalProperties": false,
+  "transitions": [
+    {
+      "field": "status",
+      "says": "A meeting is called, opened, and ends closed with its outcome or abandoned without one. Only a person ends one",
+      "states": {
+        "planned": {
+          "stage": "proposed",
+          "says": "Called, not started"
+        },
+        "open": {
+          "stage": "open",
+          "says": "The agenda is being worked"
+        },
+        "closed": {
+          "stage": "done",
+          "absorbing": true,
+          "says": "Ended with an outcome; a further meeting is a new record"
+        },
+        "abandoned": {
+          "stage": "gone",
+          "absorbing": true,
+          "says": "Ended without an outcome"
+        }
+      },
+      "events": {
+        "call": {
+          "by": "anyone",
+          "why": "anyone calls a meeting with its goal and agenda"
+        },
+        "start": {
+          "by": "anyone",
+          "why": "anyone opens a called meeting and the agenda is worked"
+        },
+        "close": {
+          "by": "person",
+          "agent": "hold",
+          "why": "only a person ends a meeting with its outcome"
+        },
+        "abandon": {
+          "by": "person",
+          "agent": "hold",
+          "why": "only a person ends a meeting without an outcome"
+        }
+      },
+      "moves": [
+        {
+          "from": "absent",
+          "on": "call",
+          "to": "planned"
+        },
+        {
+          "from": "planned",
+          "on": "start",
+          "to": "open"
+        },
+        {
+          "from": "open",
+          "on": "close",
+          "to": "closed"
+        },
+        {
+          "from": "open",
+          "on": "abandon",
+          "to": "abandoned"
+        }
+      ]
+    },
+    {
+      "field": "agenda[].status",
+      "kind": "meeting-agenda-item",
+      "says": "One agenda item is worked in order: done, skipped to loop back to, or handed off to someone to recommend",
+      "states": {
+        "pending": {
+          "stage": "open",
+          "says": "Not yet worked"
+        },
+        "done": {
+          "stage": "done",
+          "absorbing": true,
+          "says": "Worked"
+        },
+        "skipped": {
+          "stage": "open",
+          "says": "Passed over for now, to loop back to"
+        },
+        "handed-off": {
+          "stage": "open",
+          "says": "Given to an agent or a person to recommend or finish, named in handed_to"
+        }
+      },
+      "events": {
+        "add": {
+          "by": "anyone",
+          "why": "the agenda is written when the meeting is called, and an item may be added while it is open"
+        },
+        "do": {
+          "by": "anyone",
+          "why": "whoever works the item records what was said and decided"
+        },
+        "skip": {
+          "by": "anyone",
+          "why": "the item is passed over for now"
+        },
+        "hand-off": {
+          "by": "anyone",
+          "why": "the item is given to someone to recommend or finish"
+        },
+        "revisit": {
+          "by": "anyone",
+          "why": "the meeting loops back to an item it passed over or handed off"
+        }
+      },
+      "moves": [
+        {
+          "from": "absent",
+          "on": "add",
+          "to": "pending"
+        },
+        {
+          "from": [
+            "pending",
+            "skipped",
+            "handed-off"
+          ],
+          "on": "do",
+          "to": "done"
+        },
+        {
+          "from": [
+            "pending",
+            "handed-off"
+          ],
+          "on": "skip",
+          "to": "skipped"
+        },
+        {
+          "from": [
+            "pending",
+            "skipped"
+          ],
+          "on": "hand-off",
+          "to": "handed-off"
+        },
+        {
+          "from": [
+            "skipped",
+            "handed-off"
+          ],
+          "on": "revisit",
+          "to": "pending"
+        }
+      ]
+    }
+  ],
   "allOf": [
     {
       "if": { "properties": { "status": { "const": "closed" } }, "required": ["status"] },
