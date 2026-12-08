@@ -103,6 +103,11 @@
 //                                                   what a closed meeting should be remembered for (EE-263): the judge
 //                                                   reads each minute for a lasting fact, a decision made and a
 //                                                   commitment, and each is filed as an open decision a person decides
+//   naive memory search "<query>" [--worker <id>] [--meeting <id>] [--json]
+//                                                   the memory the business holds: every worker's own entries (EE-277)
+//                                                   and every closed meeting's takeaways (EE-263), matched on plain
+//                                                   terms and ranked, each hit citing its record and entry. A person
+//                                                   sees all of it; an agent sees only its own, as its brief does
 //   naive problems [tree|rank] [--json]             the customer problem tree: each problem a narrower case (parent)
 //                                                   or a cause (cause_of) of another, the one target and each
 //                                                   profile's core problem; rank orders them by what the interviews
@@ -831,11 +836,18 @@ else if (cmd === "build" || cmd === "start") {
   // (packages/naive/src/interfaces/api/openapi.ts). It needs no venture and prints the document, writing nothing.
   process.exit(run("packages/naive/src/interfaces/api/openapi.ts", rest));
 } else if (cmd === "memory") {
-  // Simple memory for meetings, and for an agent's transcript outside one (packages/naive/src/engine/meeting-memory.ts, EE-263).
-  // --send, --json and --transcript pass through.
+  // Simple memory for meetings, and for an agent's transcript outside one (packages/naive/src/engine/meeting-memory.ts,
+  // EE-263), and searching the memory the business holds (packages/naive/src/engine/memory-search.ts). --send, --json,
+  // --transcript, --worker and --meeting pass through. The search answers as whoever this process says is acting
+  // (MENTURA_ACTOR_ID), so a worker sees only its own.
   const args = rest.filter((a, i) => a !== "--venture" && rest[i - 1] !== "--venture");
   const transcript = args.includes("--transcript");
-  if (args[0] !== "propose" || (!transcript && (!args[1] || args[1].startsWith("--")))) { console.error("usage: naive memory propose (<meeting> | --transcript <path>) [--send] [--json] [--venture <dir>]"); process.exit(2); }
+  const usage = 'usage: naive memory propose (<meeting> | --transcript <path>) [--send] [--json] [--venture <dir>]\n       naive memory search "<query>" [--worker <id>] [--meeting <id>] [--json] [--venture <dir>]';
+  if (args[0] === "search") {
+    if (!args[1] || args[1].startsWith("--")) { console.error(usage); process.exit(2); }
+    process.exit(run("packages/naive/src/engine/memory-search.ts", [here(), ...args.slice(1)]));
+  }
+  if (args[0] !== "propose" || (!transcript && (!args[1] || args[1].startsWith("--")))) { console.error(usage); process.exit(2); }
   process.exit(run("packages/naive/src/engine/meeting-memory.ts", [here(), ...args.slice(1)]));
 } else if (cmd === "skipped") {
   // The work left behind, and handing one item to its function agent (packages/naive/src/engine/skipped.ts, EE-213).
