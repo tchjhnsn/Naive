@@ -191,7 +191,7 @@ export const readGroups = () => Effect.map(read(TOOLS), (tools) => {
 });
 
 /** What the catalog's rules find for the functions a venture lists, by the venture's lines where it set them. Fails on lines the catalog cannot hold. */
-export const findFor = (dir: string) => Effect.gen(function* () {
+export const findFor = Effect.fn("findFor")(function* (dir: string) {
   const catalog = yield* readCatalog();
   const lines = rawConfig(dir).activity_proposals?.rules ?? {};
   const wrong = ventureLineProblems(catalog, lines);

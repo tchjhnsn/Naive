@@ -237,7 +237,7 @@ export function chainBreak(lines: readonly Entry[]): string | null {
 export const evidenceFor = (lines: readonly Entry[], session: string): string[] => lines.filter((l) => l.agent?.session === session && WORK.has(l.activity) && l.hash).map((l) => l.hash as string);
 
 /** What verification reads of a venture: its provenance lines by hash, its blob store and where the chain breaks. */
-export const proofFacts = (dir: string): Effect.Effect<ProofFacts, NaiveError, "naive/VentureFs"> => Effect.gen(function* () {
+export const proofFacts = Effect.fn("proofFacts")(function* (dir: string): Effect.fn.Return<ProofFacts, NaiveError, "naive/VentureFs"> {
   const lines = yield* entriesEffect(dir);
   const shas = [...new Set(lines.map((l) => l.sha256).filter((s): s is string => typeof s === "string"))];
   const held = new Set<string>();
@@ -249,14 +249,14 @@ export const proofFacts = (dir: string): Effect.Effect<ProofFacts, NaiveError, "
 });
 
 /** Every run in the venture's log, checked, oldest first; with `workflow`, that workflow's only. */
-export const verifyRuns = (dir: string, workflow?: string): Effect.Effect<RunCheck[], NaiveError, "naive/VentureFs"> => Effect.gen(function* () {
+export const verifyRuns = Effect.fnUntraced(function* (dir: string, workflow?: string): Effect.fn.Return<RunCheck[], NaiveError, "naive/VentureFs"> {
   const flows = new Map((yield* workflowsOf(dir)).map((w) => [`${w.function}/${w.id}`, w]));
   const facts = yield* proofFacts(dir);
   return (yield* readRuns(dir)).filter((r) => workflow === undefined || r.workflow === workflow).map((r) => verifyRun(r, flows.get(r.workflow), facts));
 });
 
 /** One run, checked, by its id. */
-export const verifyRunById = (dir: string, id: string): Effect.Effect<RunCheck, NaiveError, "naive/VentureFs"> => Effect.gen(function* () {
+export const verifyRunById = Effect.fnUntraced(function* (dir: string, id: string): Effect.fn.Return<RunCheck, NaiveError, "naive/VentureFs"> {
   const hit = (yield* verifyRuns(dir)).filter((r) => r.run === id);
   if (!hit.length) return yield* new Refused({ rule: "known-run", message: `the venture's run log has no run ${id}`, hint: "naive runs lists them" });
   return hit[hit.length - 1];

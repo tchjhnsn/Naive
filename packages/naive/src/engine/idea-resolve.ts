@@ -46,7 +46,7 @@ const ID = /^[a-z0-9-]+$/;
 const inside = (rel: string): boolean => rel !== "" && !rel.startsWith("..") && !isAbsolute(rel);
 
 /** The idea's path relative to the workspace: the path given, or the one file named <id>.json in an owner's ideas/. */
-export const findIdea = (root: string, idea: string): Effect.Effect<string, NotFound | Refused | NaiveError, "naive/VentureFs"> => Effect.gen(function* () {
+export const findIdea = Effect.fn("findIdea")(function* (root: string, idea: string): Effect.fn.Return<string, NotFound | Refused | NaiveError, "naive/VentureFs"> {
   const fs = yield* VentureFs;
   if (idea.includes("/")) {
     const rel = relative(root, resolve(root, idea));
@@ -68,7 +68,7 @@ export const findIdea = (root: string, idea: string): Effect.Effect<string, NotF
 });
 
 /** Marks the idea resolved into the business. A person's act; an idea already resolved needs --override with a reason. */
-export const resolveIdeaEffect = (root: string, o: ResolveInput): Effect.Effect<Resolved, NaiveError, "naive/VentureFs"> => Effect.gen(function* () {
+export const resolveIdeaEffect = Effect.fn("resolveIdeaEffect")(function* (root: string, o: ResolveInput): Effect.fn.Return<Resolved, NaiveError, "naive/VentureFs"> {
   const fs = yield* VentureFs;
   const ws = resolve(root);
   if (!o.by) return yield* new Refused({ rule: "person-only", message: "resolving an idea into a business needs the person's name (--by)" });

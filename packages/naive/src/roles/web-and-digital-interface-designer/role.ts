@@ -23,7 +23,7 @@ const isObject = (v: unknown): v is Record<string, unknown> => typeof v === "obj
 const catalog = readJson(here("./containers.json")).pipe(Effect.map((c) => c as ContainerCatalog));
 
 /** The venture's pages and messages placed into containers, or null when it plans no page. */
-const placement = (ctx: RoleContext, venture: string) => Effect.gen(function* () {
+const placement = Effect.fnUntraced(function* (ctx: RoleContext, venture: string) {
   const maps = yield* ctx.recordsOf(venture, "marketing-sitemap");
   const map = maps.find((m) => isObject(m.body) && Array.isArray(m.body.pages));
   if (!map || !isObject(map.body)) return null;
@@ -44,7 +44,7 @@ const RULES: Record<ProblemCode, { check: "words" | "filled"; family: RoleFindin
   "leads-nowhere": { check: "filled", family: "design", severity: "warn" },
 };
 
-const placed = (check: "words" | "filled") => (ctx: RoleContext) => Effect.gen(function* () {
+const placed = (check: "words" | "filled") => Effect.fnUntraced(function* (ctx: RoleContext) {
   if (!ctx.venture) return [];
   const p = yield* placement(ctx, ctx.venture);
   return (p?.problems ?? []).filter((x) => RULES[x.code].check === check).map((x) => finding(x.code, RULES[x.code].family, RULES[x.code].severity, x.message));
@@ -56,7 +56,7 @@ const program: RoleProgram = {
     {
       id: "catalog-holds",
       description: "The container catalog holds against the marketing matrix: every component and chrome item has a kind, slots are never ambiguous, one slot is the h1",
-      run: () => Effect.gen(function* () {
+      run: Effect.fnUntraced(function* () {
         const matrix = (yield* readJson(here("../../functions/marketing-and-sales/marketing/site/matrix.json"))) as Matrix;
         const schema = yield* readJson(schemaFile("marketing-message"));
         const kinds = isObject(schema) && isObject(schema.$defs) && isObject(schema.$defs.kind) && Array.isArray(schema.$defs.kind.enum) ? schema.$defs.kind.enum.map(String) : [];

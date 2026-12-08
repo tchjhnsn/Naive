@@ -94,7 +94,7 @@ export type WatchReport = {
 };
 
 /** Reads every record of the business and returns the ones no provenance line explains. */
-export const scan = (dir: string): Effect.Effect<{ checked: number; found: Unattributed[] }, NaiveError, "naive/VentureFs"> => Effect.gen(function* () {
+export const scan = Effect.fn("scan")(function* (dir: string): Effect.fn.Return<{ checked: number; found: Unattributed[] }, NaiveError, "naive/VentureFs"> {
   const fs = yield* VentureFs;
   if (!(yield* fs.exists(ventureFile(dir, "venture.json")))) return yield* new CannotRun({ message: `${dir} has no venture.json` });
   const lines = yield* entriesEffect(dir);
@@ -110,7 +110,7 @@ const parse = (b: Buffer | string | null): Record<string, unknown> | null => {
 };
 
 /** Scans, and unless list is set files one decision per unattributed JSON record not filed before. */
-export const watchOnce = (dir: string, { list = false, via = "cli" }: { list?: boolean; via?: string } = {}): Effect.Effect<WatchReport, NaiveError, "naive/VentureFs"> => Effect.gen(function* () {
+export const watchOnce = Effect.fn("watchOnce")(function* (dir: string, { list = false, via = "cli" }: { list?: boolean; via?: string } = {}): Effect.fn.Return<WatchReport, NaiveError, "naive/VentureFs"> {
   const fs = yield* VentureFs;
   const { checked, found } = yield* scan(dir);
   const out: WatchReport["unattributed"][number][] = [];

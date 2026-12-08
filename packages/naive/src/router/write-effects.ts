@@ -13,7 +13,7 @@ import type { Item, ReadStore, Store } from "./router.ts";
  * Checks a record against a schema file through the RecordValidator in scope: null when it passes, else the text a
  * router answer shows (the validator's lines for a failed check, the reason for a checker that could not run).
  */
-export const schemaFailureEffect = (schema: string, value: unknown): Effect.Effect<string | null> => Effect.gen(function* () {
+export const schemaFailureEffect = Effect.fnUntraced(function* (schema: string, value: unknown): Effect.fn.Return<string | null> {
   const v = yield* RecordValidator;
   return yield* v.validate(schema, value).pipe(
     Effect.as(null),
