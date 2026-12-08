@@ -13,36 +13,16 @@ import { VentureFs } from "../../../core/effect/fs.ts";
 import { readJson } from "../../../core/effect/fs.ts";
 import { ventureFile } from "../../../core/venture-paths.ts";
 import { now } from "../../../platform/clock.ts";
-import { readRuns } from "../../../engine/due.ts";
+import { lastFinished, recordsUnder } from "../../../engine/workflow-facts.ts";
 import { code, consider, generate, judge, person, workflow, type StepContext } from "../../../engine/workflow-module.ts";
 import type { Competitor, DecisionRecord, Opportunity } from "../../../records/types/records.d.ts";
 
 /** The record types an open decision may settle for this review to serve it. */
 const BEARS_ON = new Set(["competitor", "competitor-signals", "product", "icp", "problem", "bet", "value-proposition"]);
 
-/** Every JSON record in one logical folder of the business, each with its file name. Unreadable files are left out. */
-const recordsIn = Effect.fnUntraced(function* <T>(dir: string, folder: string, suffix = ".json") {
-  const fs = yield* VentureFs;
-  const at = ventureFile(dir, folder);
-  if (!(yield* fs.exists(at))) return [] as { name: string; record: T }[];
-  const out: { name: string; record: T }[] = [];
-  for (const name of (yield* fs.list(at)).toSorted()) {
-    if (!name.endsWith(suffix)) continue;
-    const record = yield* readJson(`${at}/${name}`).pipe(Effect.orElseSucceed((): unknown => null));
-    if (record !== null && typeof record === "object") out.push({ name, record: record as T });
-  }
-  return out;
-});
-
-/** When this workflow last finished a run, or null. */
-const lastFinished = Effect.fnUntraced(function* (ctx: StepContext) {
-  const runs = (yield* readRuns(ctx.dir)).filter((r) => r.workflow === ctx.workflow && r.outcome === "done" && r.run !== ctx.run);
-  return runs.length ? runs.map((r) => r.at).toSorted().at(-1) ?? null : null;
-});
-
 /** The open decisions the review serves: those whose record is one a competitor bears on. */
 export const nameTheDecision = Effect.fn("nameTheDecision")(function* (ctx: StepContext) {
-  const open = (yield* recordsIn<DecisionRecord>(ctx.dir, "decisions", ".decision.json"))
+  const open = (yield* recordsUnder<DecisionRecord>(ctx.dir, "decisions", ".decision.json"))
     .map((d) => d.record)
     .filter((d) => d.status === "open" && BEARS_ON.has(d.decides?.record ?? ""));
   if (!open.length) return { ok: true, why: "no open decision settles a competitor, product, customer profile, problem, bet or value proposition, so this review only brings the competitor records up to date" };
@@ -53,7 +33,7 @@ export const nameTheDecision = Effect.fn("nameTheDecision")(function* (ctx: Step
 /** Every competitor on public sources cites at least one source, and no source was read after today. */
 export const checkSources = Effect.fn("checkSources")(function* (ctx: StepContext) {
   const today = now().toISOString().slice(0, 10);
-  const all = yield* recordsIn<Competitor>(ctx.dir, "competitors");
+  const all = yield* recordsUnder<Competitor>(ctx.dir, "competitors");
   const bad: string[] = [];
   for (const { record: c } of all) {
     if ((c.kind ?? "competitor") === "competitor" && c.basis === "public-source" && !(c.sources ?? []).length) bad.push(`${c.id} rests on public sources and cites none`);
@@ -83,7 +63,7 @@ export const newSignals = Effect.fn("newSignals")(function* (ctx: StepContext) {
 });
 
 const closed = Effect.fnUntraced(function* (ctx: StepContext) {
-  return (yield* recordsIn<Opportunity>(ctx.dir, "sales/opportunities")).map((o) => o.record).filter((o) => (o.pipeline_stage === "won" || o.pipeline_stage === "lost") && o.outcome);
+  return (yield* recordsUnder<Opportunity>(ctx.dir, "sales/opportunities")).map((o) => o.record).filter((o) => (o.pipeline_stage === "won" || o.pipeline_stage === "lost") && o.outcome);
 });
 
 /** At least one won or lost sale records its reason. */
