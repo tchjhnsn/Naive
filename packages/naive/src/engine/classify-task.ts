@@ -32,7 +32,7 @@ import { classifyOf, judgeAnswersOf, NotADecision, probabilityOf } from "../core
 import { question, questionsBeside } from "../core/judge-questions.ts";
 import type { ChoiceAnswer, JudgeAnswer } from "../core/judge-protocol.ts";
 import type { JudgeWithheld } from "./caching.ts";
-import { withheldOf, withJudge } from "./judge-model.ts";
+import { type JudgeServices, withheldOf, withJudge } from "./judge-model.ts";
 import { redact } from "../platform/redact.ts";
 import { departments } from "./agents/function-spec.ts";
 import { answerFor, routeContext, type RouteAnswer } from "./agents/lead-spec.ts";
@@ -153,7 +153,7 @@ export function routeClassified(c: Classified, dir: string | null): RoutedText {
  * under it, so the edge that asked only runs it. It fails with JudgeWithheld when no judge answers or nobody consented,
  * so the caller keeps its offline rule, and with the model's AiError or a NotADecision otherwise.
  */
-export const routeTextEffect = (text: string, dir: string | null, o: AskOptions = {}): Effect.Effect<RoutedText, JudgeWithheld | AiError.AiError | NotADecision> =>
+export const routeTextEffect = (text: string, dir: string | null, o: AskOptions = {}): Effect.Effect<RoutedText, JudgeWithheld | AiError.AiError | NotADecision, JudgeServices> =>
   withJudge({ dir, site: SITE, ...(o.send !== undefined ? { send: o.send } : undefined), ...(o.cmd ? { cmd: o.cmd } : undefined) })(
     classifyText(text, routeContext(dir), o.measure ?? null).pipe(
       Effect.map((c) => routeClassified(c, dir)),
