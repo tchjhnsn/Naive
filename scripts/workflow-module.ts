@@ -15,6 +15,7 @@
 // already held, so the JSON `node scripts/workflow-json.ts` writes afterwards differs from the JSON read here only
 // by the order of the keys in those steps. Run that command after this one, and `--check` proves they agree.
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { Effect } from "effect";
 import { CannotRun } from "../packages/naive/src/core/effect/errors.ts";
 import { readJson, VentureFs } from "../packages/naive/src/core/effect/fs.ts";
@@ -102,20 +103,20 @@ export const workflowAt = Effect.fn("workflowAt")(function* (json: string) {
 /** Writes a module for every workflow that has none, or with check names them and writes nothing. */
 export const convert = Effect.fn("convert")(function* (root: string, check: boolean) {
   const fs = yield* VentureFs;
-  const written: string[] = [];
+  const missing: string[] = [];
   for (const p of yield* pending(root)) {
     const text = moduleText(yield* workflowAt(p.json));
     if (!check) yield* fs.writeText(p.module, text);
-    written.push(p.module);
+    missing.push(p.module);
   }
-  return written;
+  return missing;
 });
 
 if (import.meta.url === `file://${process.argv[1]}`) {
   const check = process.argv.includes("--check");
-  const written = await runPromise(convert(FUNCTIONS, check));
-  const root = `${new URL("..", import.meta.url).pathname}`;
-  if (process.argv.includes("--json")) console.log(JSON.stringify({ check, count: written.length, modules: written.map((m) => m.replace(root, "")) }, null, 2));
-  else console.log(`${check ? "found" : "wrote"}  ${written.length} workflow${written.length === 1 ? "" : "s"} with no module${written.length && !check ? "; now run node scripts/workflow-json.ts" : ""}`);
-  if (check && written.length) process.exit(1);
+  const missing = await runPromise(convert(FUNCTIONS, check));
+  const root = fileURLToPath(new URL("..", import.meta.url));
+  if (process.argv.includes("--json")) console.log(JSON.stringify({ check, count: missing.length, modules: missing.map((m) => m.replace(root, "")) }, null, 2));
+  else console.log(`${check ? "found" : "wrote"}  ${missing.length} workflow${missing.length === 1 ? "" : "s"} with no module${missing.length && !check ? "; now run node scripts/workflow-json.ts" : ""}`);
+  if (check && missing.length) process.exit(1);
 }
