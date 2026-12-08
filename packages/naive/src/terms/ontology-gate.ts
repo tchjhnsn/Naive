@@ -1,22 +1,4 @@
-// The membership gate (the first gate of the handoff pipeline). Deterministic: a package's
-// ontology either belongs to the receiving function, or it does not, and then the verdict names
-// the function it does belong to. One verdict per package. No model call.
-//
-//   node packages/naive/src/checks/check-nouns.ts --package <file> --function <id> [--record]
-//
-// G1 the handoff schema. G2 every term is a live noun. G3 the type noun's function is the
-// receiver, otherwise refer to its owner. G4 some term is owned by the receiver, and every term
-// owned by another function names that function in touches. G5 where the type lists properties,
-// packages/naive/src/terms/engine.ts runs over facts (EE-095). A fact value is either the boolean true or a
-// record. Anything else fails that property. Two records that give one field different values
-// are a reject, not a merge. A throw while reading a record fails every property of that type.
-// The verdict is written to <id>.provenance.jsonl, not onto the handoff. Only a real
-// schema-validation failure (the checker exits 1) is recorded as a reject. Any other failure
-// of the checker is a tool error: no verdict, and nothing is recorded. A rejection's
-// disposition is read from the operating-rules module. The default is one retry by the lead,
-// then the founder. An operating-rules module that cannot be read is the same kind of tool error.
 
-import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { recordGate } from "../core/provenance.ts";
@@ -25,6 +7,9 @@ import { dispositionOf, operatingRulesFor, OperatingRulesError } from "./operati
 import { run, type Base, type Term } from "./engine.ts";
 import { TERMS } from "./terms.ts";
 import type { Handoff, OperatingRules, ProvenanceEntry } from "../records/types/records.d.ts";
+import { Effect } from "effect";
+import { VentureFs } from "../core/effect/fs.ts";
+import { IoError, NotFound, CannotRun } from "../core/effect/errors.ts";
 
 export type Judgment = NonNullable<ProvenanceEntry["judgment"]>;
 type Block = NonNullable<Handoff["ontology"]>;
@@ -55,19 +40,20 @@ export class GateToolError extends Error {
 
 const isRecord = (x: unknown): x is Record<string, unknown> => !!x && typeof x === "object" && !Array.isArray(x);
 
-function rulesFor(root: string, file: string): OperatingRules {
+const rulesFor = Effect.fnUntraced(function* (root: string, file: string): Effect.fn.Return<OperatingRules, IoError | NotFound, "naive/VentureFs"> {
   try {
-    return operatingRulesFor(root, file);
+    return yield* operatingRulesFor(root, file);
   } catch (e) {
     if (e instanceof OperatingRulesError) throw new GateToolError(e.message);
     throw e;
   }
-}
+});
 const strings = (x: unknown): string[] | undefined => Array.isArray(x) ? x.filter((v): v is string => typeof v === "string") : undefined;
 
-function loadNouns(root: string): Noun[] {
-  const raw = JSON.parse(readFileSync(join(root, "packages/naive/src/terms/ontology.json"), "utf8")) as unknown;
-  if (!isRecord(raw) || !Array.isArray(raw.nouns)) throw new Error("packages/naive/src/terms/ontology.json has no nouns");
+const loadNouns = Effect.fnUntraced(function* (root: string): Effect.fn.Return<Noun[], CannotRun | IoError | NotFound, "naive/VentureFs"> {
+  const fs = yield* VentureFs;
+  const raw = JSON.parse(yield* fs.readText(join(root, "packages/naive/src/terms/ontology.json"))) as unknown;
+  if (!isRecord(raw) || !Array.isArray(raw.nouns)) return yield* new CannotRun({ message: "packages/naive/src/terms/ontology.json has no nouns" });
   return raw.nouns.filter(isRecord).map((n) => ({
     noun: typeof n.noun === "string" ? n.noun : "",
     level: typeof n.level === "string" ? n.level : "",
@@ -83,21 +69,23 @@ function loadNouns(root: string): Noun[] {
     hasFunction: Object.prototype.hasOwnProperty.call(n, "function"),
     hasHandoffType: Object.prototype.hasOwnProperty.call(n, "handoff_type"),
   }));
-}
+});
 
-function departmentIds(root: string): Set<string> {
-  const raw = JSON.parse(readFileSync(join(root, "packages/naive/src/functions/departments.json"), "utf8")) as unknown;
+const departmentIds = Effect.fnUntraced(function* (root: string): Effect.fn.Return<Set<string>, IoError | NotFound, "naive/VentureFs"> {
+  const fs = yield* VentureFs;
+  const raw = JSON.parse(yield* fs.readText(join(root, "packages/naive/src/functions/departments.json"))) as unknown;
   if (!isRecord(raw) || !Array.isArray(raw.departments)) return new Set();
   return new Set(raw.departments.filter(isRecord).map((d) => d.id).filter((id): id is string => typeof id === "string"));
-}
+});
 
-function termById(id: string): Term<Base> | null {
-  const raw = JSON.parse(readFileSync(fileURLToPath(new URL("./admitted.json", import.meta.url)), "utf8")) as { terms?: { id?: string; valid?: boolean }[] };
+const termById = Effect.fnUntraced(function* (id: string): Effect.fn.Return<Term<Base> | null, IoError | NotFound, "naive/VentureFs"> {
+  const fs = yield* VentureFs;
+  const raw = JSON.parse(yield* fs.readText(fileURLToPath(new URL("./admitted.json", import.meta.url)))) as { terms?: { id?: string; valid?: boolean }[] };
   const row = raw.terms?.find((t) => t.id === id);
   if (!row?.valid) return null;
   const term = TERMS.find((t) => t.id === id);
   return term ? term as unknown as Term<Base> : null;
-}
+});
 
 function assertionTerm(term: Term<Base>): Term<Base> {
   return {
@@ -130,10 +118,10 @@ function stable(value: unknown): string {
 }
 
 /** Property ids that do not hold. Empty when the type defines none, or when every one holds. */
-export function failedProperties(noun: Noun, facts: Block["facts"]): string[] {
+export const failedProperties = Effect.fnUntraced(function* (noun: Noun, facts: Block["facts"]): Effect.fn.Return<string[], IoError | NotFound, "naive/VentureFs"> {
   const properties = noun.properties ?? [];
   if (!properties.length) return [];
-  const term = noun.term ? termById(noun.term) : null;
+  const term = noun.term ? (yield* termById(noun.term)) : null;
   if (!term) return [...properties];
   const record: Record<string, unknown> = {};
   let sawObject = false;
@@ -171,13 +159,13 @@ export function failedProperties(noun: Noun, facts: Block["facts"]): string[] {
     if (fact && value !== true && !plainRecord(value) && !failed.includes(id)) failed.push(id);
   }
   return failed;
-}
+});
 
 /** Ontology rules that are not about one package: standards, function ids, capabilities. */
-export function checkOntology(root: string): string[] {
+export const checkOntology = Effect.fnUntraced(function* (root: string): Effect.fn.Return<string[], CannotRun | IoError | NotFound, "naive/VentureFs"> {
   const errors: string[] = [];
-  const nouns = loadNouns(root);
-  const departments = departmentIds(root);
+  const nouns = yield* loadNouns(root);
+  const departments = yield* departmentIds(root);
   const byName = new Map<string, Noun>();
   for (const noun of nouns) {
     if (byName.has(noun.noun)) errors.push(`packages/naive/src/terms/ontology.json: duplicate noun ${noun.noun}`);
@@ -187,7 +175,7 @@ export function checkOntology(root: string): string[] {
     else if (noun.function !== null && (typeof noun.function !== "string" || !departments.has(noun.function))) errors.push(`packages/naive/src/terms/ontology.json: ${noun.noun}: function ${String(noun.function)} is not a department id`);
     if (!noun.hasHandoffType) errors.push(`packages/naive/src/terms/ontology.json: ${noun.noun}: handoff_type is missing`);
     if (noun.handoff_type === true && (noun.function === null || noun.function === undefined)) errors.push(`packages/naive/src/terms/ontology.json: ${noun.noun}: handoff type needs one function`);
-    if (noun.properties?.length) checkProperties(noun, errors);
+    if (noun.properties?.length) yield* checkProperties(noun, errors);
     for (const touch of noun.required_touches ?? []) {
       if (!departments.has(touch)) errors.push(`packages/naive/src/terms/ontology.json: ${noun.noun}: required touch ${touch} is not a department id`);
       if (touch === noun.function) errors.push(`packages/naive/src/terms/ontology.json: ${noun.noun}: required touch ${touch} is its own function`);
@@ -202,7 +190,7 @@ export function checkOntology(root: string): string[] {
   }
   checkScopes(nouns, departments, errors);
   return errors;
-}
+});
 
 /** A scoped sense is `name@function`. The suffix is a function id and is the noun's owner. A bare name does not sit beside one. */
 function checkScopes(nouns: Noun[], departments: Set<string>, errors: string[]): void {
@@ -223,15 +211,15 @@ function checkScopes(nouns: Noun[], departments: Set<string>, errors: string[]):
   }
 }
 
-function checkProperties(noun: Noun, errors: string[]): void {
+const checkProperties = Effect.fnUntraced(function* (noun: Noun, errors: string[]): Effect.fn.Return<void, IoError | NotFound, "naive/VentureFs"> {
   if (!noun.term) { errors.push(`packages/naive/src/terms/ontology.json: ${noun.noun}: properties need a term`); return; }
-  const term = termById(noun.term);
+  const term = yield* termById(noun.term);
   if (!term) { errors.push(`packages/naive/src/terms/ontology.json: ${noun.noun}: term ${noun.term} is not admitted`); return; }
   const listed = noun.properties ?? [];
   const known = new Set(term.props.map((p) => p.id));
   for (const id of listed) if (!known.has(id)) errors.push(`packages/naive/src/terms/ontology.json: ${noun.noun}: property ${id} is not on term ${noun.term}`);
   for (const prop of term.props) if (!prop.permission && !listed.includes(prop.id)) errors.push(`packages/naive/src/terms/ontology.json: ${noun.noun}: property ${prop.id} is not listed`);
-}
+});
 
 function checkCapability(owner: string, cap: string, byName: Map<string, Noun>, errors: string[]): void {
   const noun = byName.get(cap);
@@ -275,12 +263,13 @@ function blockOf(raw: Record<string, unknown>): Block | null {
 }
 
 /** One verdict. The first failing check wins, so a package is never both rejected and referred. */
-export function decidePackage(file: string, functionId: string, options: { root: string; record?: boolean }): Judgment {
+export const decidePackage = Effect.fnUntraced(function* (file: string, functionId: string, options: { root: string; record?: boolean }): Effect.fn.Return<Judgment, CannotRun | IoError | NotFound, "naive/VentureFs"> {
+  const fs = yield* VentureFs;
   if (!file.endsWith(".json")) throw new GateToolError("a handoff package is a .json file");
-  const rules = rulesFor(options.root, file);
+  const rules = yield* rulesFor(options.root, file);
   const problems = schemaProblems(file);
   let parsed: unknown = null;
-  try { parsed = JSON.parse(readFileSync(file, "utf8")) as unknown; } catch { parsed = null; }
+  try { parsed = JSON.parse(yield* fs.readText(file)) as unknown; } catch { parsed = null; }
   const id = isRecord(parsed) && typeof parsed.id === "string" ? parsed.id : "package";
   const finish = (judgment: Judgment): Judgment => {
     if (options.record && isRecord(parsed)) recordGate(file, judgment);
@@ -289,13 +278,13 @@ export function decidePackage(file: string, functionId: string, options: { root:
   if (problems.length || !isRecord(parsed)) return finish(reject({ code: "schema", function: functionId, witness: id, detail: problems[0] ?? "the package is not a valid handoff" }, rules));
   const ontology = blockOf(parsed);
   if (!ontology) return finish(reject({ code: "schema", function: functionId, witness: id, detail: "the package has no ontology block" }, rules));
-  return finish(judge(ontology, functionId, options.root, rules));
-}
+  return finish(yield* judge(ontology, functionId, options.root, rules));
+});
 
-function judge(ontology: Block, functionId: string, root: string, rules: OperatingRules): Judgment {
-  const nouns = loadNouns(root);
+const judge = Effect.fnUntraced(function* (ontology: Block, functionId: string, root: string, rules: OperatingRules): Effect.fn.Return<Judgment, CannotRun | IoError | NotFound, "naive/VentureFs"> {
+  const nouns = yield* loadNouns(root);
   const byName = new Map(nouns.map((n) => [n.noun, n]));
-  const departments = departmentIds(root);
+  const departments = yield* departmentIds(root);
   const active = new Set(nouns.filter((n) => n.level === "function" && n.status !== "retired").map((n) => n.noun));
   if (!active.has(functionId)) return reject({ code: "unknown", function: functionId, witness: functionId, detail: `${functionId} is not a function` }, rules);
 
@@ -331,10 +320,10 @@ function judge(ontology: Block, functionId: string, root: string, rules: Operati
   }
   for (const touch of ontology.touches) if (touch !== functionId && !used.has(touch)) return reject({ code: "incomplete", function: functionId, witness: touch, detail: `${touch} is in touches but the package does not use it` }, rules);
 
-  const failed = failedProperties(typeNoun, ontology.facts);
+  const failed = yield* failedProperties(typeNoun, ontology.facts);
   if (failed.length) return reject({ code: "properties", function: functionId, witness: typeNoun.noun, failed, detail: `failed: ${failed.join(", ")}` }, rules);
   return { verdict: "admit", code: "admit", function: functionId, witness: owned[0] ?? typeNoun.noun, detail: `${owned[0]} belongs to ${functionId}` };
-}
+});
 
 function retired(functionId: string, noun: Noun, rules: OperatingRules): Judgment {
   const instead = noun.replaced_by ?? "the noun that replaced it";
