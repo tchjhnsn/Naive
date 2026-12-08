@@ -10,6 +10,14 @@
 //   PLANS (engine/access)                  the team-plan files, so no derived reach ever includes the team plan
 //   functions/<fn>/                        the function's module: agent.md (its instructions), function.json (purpose and
 //                                          intake), workflows/*.json, decisions.json, and every skills/ folder under it
+//   roles/<fn>-agent/role.json             the role itself (EE-229): a function agent
+//                                          is a role of the library, so the element graph's role node covers it. The
+//                                          spec takes the role's id from it and nothing else, so the brief is the same
+//                                          as it was before the role records existed; the role's verifier, tier,
+//                                          grantable classes, PCF links and artifacts are the library's to read
+//
+// A function id with no role in the library is an error, not a derived agent: loadRoles() and departments.json must
+// agree about the 13, so neither can quietly grow a function agent the other denies.
 //
 // Moved from everything-ecosystem platform/agents/ into Naive (EE decision, 2026-11-21), so every harness gets the
 // same agents from the installed package; Mentura builds its deepagents from these specs.
@@ -39,6 +47,7 @@ import { PACKAGE_FUNCTION } from "../../core/venture-paths.ts";
 import { readDataModel, venturePaths } from "../../records/index.ts";
 import { PLANS, routeGlob } from "../../platform/access.ts";
 import { routes } from "../../records/routes/routes.ts";
+import { LIBRARY, loadRoles, type Role } from "../../roles/roles.ts";
 import { functionWrites } from "./reach.ts";
 // Paths inside this copy of Naive, as everything-ecosystem's naivePath gave them for the installed package.
 const naiveRoot = new URL("../../../../../", import.meta.url).pathname;
@@ -69,7 +78,7 @@ export interface FunctionAgentSpec {
   readonly [derived]: true,
   readonly function: FunctionId,
   readonly label: string,
-  /** The team-plan role the agent acts in. One rule for every function, so a venture staffs it by adding this id. */
+  /** The team-plan role the agent acts in, read from the library role `<function>-agent`. One rule for every function, so a venture staffs it by adding this id. */
   readonly role: string,
   readonly charter: Charter,
   /** Record packages the function owns (PACKAGE_FUNCTION). Empty for a function that owns none yet. */
@@ -127,6 +136,21 @@ export function reachesTeamPlan(globs: readonly string[]): boolean {
 const cache = new Map<string, FunctionAgentSpec>();
 
 /**
+ * The role record of one function's agent, read from the role library (EE-229), which is the one place a role is
+ * written. Throws an Error naming the file when the library has no `<id>-agent`, when its kind is not an agent's or
+ * when its function is another: the role library and departments.json say the same thing about a function agent, so
+ * neither derives a role the other denies.
+ */
+function functionAgentRole(id: string): Role {
+  const at = `${LIBRARY}/${id}-agent/role.json`;
+  const r = loadRoles().get(`${id}-agent`);
+  if (!r) throw new Error(`no role ${id}-agent in the role library: write ${at}`);
+  if (r.kind === "person") throw new Error(`${at}: ${r.id} is a person role, and a function agent is an agent's`);
+  if (r.function !== id) throw new Error(`${at}: ${r.id} serves ${r.function ?? "no function"}, not ${id}`);
+  return r;
+}
+
+/**
  * The function agent for one function id. Throws an Error naming the valid ids when departments.json does not list
  * id, and an Error naming the files when Naive's data breaks an invariant above. The installed Naive does not change
  * while a process runs, so each spec is derived once.
@@ -137,6 +161,7 @@ export function functionAgent(id: string): FunctionAgentSpec {
   const all = departments();
   const dept = all.find((d) => d.id === id);
   if (!dept) throw new Error(`no function ${id}: departments.json lists ${all.map((d) => d.id).join(", ")}`);
+  const role = functionAgentRole(id);
   const packages = Object.entries(PACKAGE_FUNCTION as Record<string, string>).filter(([, f]) => f === id).map(([p]) => p).sort();
   const module = naivePath(`${MODULES}/${id}`);
   const skills = skillsUnder(module);
@@ -147,7 +172,7 @@ export function functionAgent(id: string): FunctionAgentSpec {
   const workflows = existsSync(wdir) ? readdirSync(wdir).filter((f) => f.endsWith(".json")).map((f) => f.slice(0, -5)).sort() : [];
   if (reachesTeamPlan(writes)) throw new Error(`${id}'s derived write routes reach the team plan: ${writes.join(", ")}`);
   const fields: Omit<FunctionAgentSpec, typeof derived> = {
-    function: id as FunctionId, label: dept.label, role: `${id}-agent`,
+    function: id as FunctionId, label: dept.label, role: role.id,
     charter: { apqc: `${dept.apqc.id} ${dept.apqc.name}`, governance: dept.governance, operations: dept.operations },
     packages, module, skills, writes,
     instructions: file("agent.md"), purpose: manifest.purpose ?? null, intake: manifest.intake ?? null, workflows, decisions: file("decisions.json"),
@@ -155,6 +180,16 @@ export function functionAgent(id: string): FunctionAgentSpec {
   const spec = fields as FunctionAgentSpec;
   cache.set(id, spec);
   return spec;
+}
+
+/**
+ * The function agent for one function id, or null when the installed Naive has no such function: the lookup a caller
+ * reads as an answer instead of catching, so nobody writes `try { functionAgent(id) } catch { null }`. A function
+ * departments.json does list whose library role breaks an invariant above still throws, because that is Naive's own
+ * data and not a question about this id.
+ */
+export function findFunctionAgent(id: string): FunctionAgentSpec | null {
+  return cache.has(id) || departments().some((d) => d.id === id) ? functionAgent(id) : null;
 }
 
 /**

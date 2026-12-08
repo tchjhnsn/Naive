@@ -1,0 +1,3 @@
+export const title = "Record (for example a version scope)";
+export const state = (v) => ({ none: "Not written", held: "Held draft, waits for a person", live: "Live", stale: "Stale", superseded: "Superseded" })[v.st];
+export const step = (a) => ({ AgentWriteHeld: "an agent writes and the gate holds it", AgentWritePasses: "an agent writes and the gate passes it", PersonWrites: "a person writes it", PersonAccepts: "a person accepts the draft", PersonRejects: "a person rejects the draft", GoesStale: "its freshness lapses or a source changes", Revalidated: "it is revalidated", Superseded: "a newer record replaces it" })[a] ?? null;

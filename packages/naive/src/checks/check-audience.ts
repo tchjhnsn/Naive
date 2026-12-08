@@ -192,7 +192,7 @@ const referenceIds = Effect.gen(function* () {
 });
 
 /** The schema of each record type a document section reads, from the path the data model gives it. A missing file is skipped. */
-const sectionSchemas = (docs: DocumentCatalog, model: DataModel) => Effect.gen(function* () {
+const sectionSchemas = Effect.fnUntraced(function* (docs: DocumentCatalog, model: DataModel) {
   const fs = yield* VentureFs;
   const types = recordPaths(model.records ?? []);
   const out = new Map<string, unknown>();
@@ -206,7 +206,7 @@ const sectionSchemas = (docs: DocumentCatalog, model: DataModel) => Effect.gen(f
   return { types, schemas: out };
 });
 
-const artifactsIn = (dir: string) => Effect.gen(function* () {
+const artifactsIn = Effect.fnUntraced(function* (dir: string) {
   const fs = yield* VentureFs;
   const folder = ventureFile(dir, "artifacts");
   if (!(yield* fs.exists(folder))) return [] as { file: string; body: unknown }[];
@@ -219,7 +219,7 @@ const artifactsIn = (dir: string) => Effect.gen(function* () {
 });
 
 /** Reads the catalog and the files it is held to, then each venture's artifacts. */
-export const checkAudience = (ventures: string[] = []) => Effect.gen(function* () {
+export const checkAudience = Effect.fn("checkAudience")(function* (ventures: string[] = []) {
   const raw = yield* read(CATALOG);
   const schema = schemaErrors(raw);
   if (schema.cannotRun) return yield* Effect.fail(new CannotRun({ message: schema.cannotRun }));

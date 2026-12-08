@@ -156,7 +156,7 @@ export function whatIfs(g: ElementGraph, reports: readonly ElementReport[], elem
 }
 
 /** Reads a venture's evidence at now. */
-export const evidenceOf = (dir: string, now: string): Effect.Effect<VentureEvidence, NaiveError, "naive/VentureFs"> => Effect.gen(function* () {
+export const evidenceOf = Effect.fn("evidenceOf")(function* (dir: string, now: string): Effect.fn.Return<VentureEvidence, NaiveError, "naive/VentureFs"> {
   yield* readJson(join(dir, "venture.json"));
   const writes = (yield* entriesEffect(dir)).flatMap((e) => {
     if (!e.route || !e.at || !LIVE.has(e.activity)) return [];

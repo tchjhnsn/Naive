@@ -4577,6 +4577,10 @@
       "reason": "The files outside the router that still write to disk without the shared record writer, each with its reason, read by packages/naive/src/platform/check-direct-writes.ts; repository tooling, not a record"
     },
     {
+      "path": "packages/naive/src/checks/effect-foundation.json",
+      "reason": "The counts of code outside Effect per source file, a baseline that may only shrink, read by packages/naive/src/checks/check-effect-foundation.ts (EE-125); repository tooling, not a record"
+    },
+    {
       "path": "packages/naive/src/checks/graph-coverage.json",
       "reason": "Which stateful things the venture graph's kinds cover and the rest with the classed reason each is not yet a kind, a list that may only shrink, read by packages/naive/src/checks/check-graph-coverage.ts (EE-305); repository tooling, not a record"
     },

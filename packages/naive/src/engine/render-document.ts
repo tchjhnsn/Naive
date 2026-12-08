@@ -38,7 +38,7 @@ export type Rendered = { kind: string; rung: string; format: string; output?: st
 const sha = (text: string) => createHash("sha256").update(text).digest("hex");
 
 /** Party names for an artifact's readers, and the paths to write back. Missing parties keep the id. */
-const readerNames = (venture: string, artifact: string) => Effect.gen(function* () {
+const readerNames = Effect.fnUntraced(function* (venture: string, artifact: string) {
   const fs = yield* VentureFs;
   const file = ventureFile(venture, artifact);
   if (!(yield* fs.exists(file))) return null;
@@ -69,7 +69,7 @@ const styleLine = (style: DocumentCatalog["kinds"][number]["style"]): string => 
 
 /** Every record a section's `from` reads: one for a plain path, all of them for a path with *, which folder the
  *  resolver (document-sources.ts) decides for each name the folder holds. */
-const readSection = (venture: string, from: string) => Effect.gen(function* () {
+const readSection = Effect.fnUntraced(function* (venture: string, from: string) {
   const fs = yield* VentureFs;
   if (!from.includes("*")) {
     const file = ventureFile(venture, from);
@@ -88,7 +88,7 @@ const readSection = (venture: string, from: string) => Effect.gen(function* () {
  * The requirements of a rung that this venture does not meet yet, each as one line. `below` is the artifact record of
  * the rung below, which must exist and carry a person's approved_by; every other required record need only be there.
  */
-const unmet = (venture: string, kindId: string, below: string | null, needs: Requires) => Effect.gen(function* () {
+const unmet = Effect.fnUntraced(function* (venture: string, kindId: string, below: string | null, needs: Requires) {
   const fs = yield* VentureFs;
   const out: string[] = [];
   for (const path of needs.records) {
@@ -123,67 +123,66 @@ const unmet = (venture: string, kindId: string, below: string | null, needs: Req
 });
 
 /** Renders one document kind in one format, or refuses with what stands in the way. */
-export const render = (venture: string, kindId: string, want: string, { now = nowIso() }: { now?: string } = {}) =>
-  Effect.gen(function* () {
-    const fs = yield* VentureFs;
-    const c: DocumentCatalog = catalog();
-    const k = kind(c, kindId);
-    if (!k) return yield* Effect.fail(new Refused({ rule: "unknown-document-kind", message: `no document kind ${kindId}`, hint: `the catalog has ${c.kinds.map((x) => x.id).join(", ")}; a new kind is a pull request against packages/naive/src/functions/documents.json` }));
-    if (!k.formats.includes(want as Artifact["format"] & string)) return yield* Effect.fail(new Refused({ rule: "format-not-for-kind", message: `${k.title} is not made as ${want}`, hint: `It is made as ${k.formats.join(", ")} only, because ${k.why_format.charAt(0).toLowerCase()}${k.why_format.slice(1)}` }));
-    const f = formatOf(c, want);
-    const r = f ? rung(c, f.rung) : null;
-    if (!f || !r) return yield* Effect.fail(new Refused({ rule: "unknown-format", message: `the catalog has no format ${want}`, hint: `formats are ${c.formats.map((x) => x.id).join(", ")}` }));
-    if (!climbTo(c, k.highest_rung).some((x) => x.id === r.id))
-      return yield* Effect.fail(new Refused({ rule: "rung-above-kind", message: `${k.title} does not climb to ${r.id}`, hint: `${k.id} stops at ${k.highest_rung}` }));
+export const render = Effect.fn("render")(function* (venture: string, kindId: string, want: string, { now = nowIso() }: { now?: string } = {}) {
+  const fs = yield* VentureFs;
+  const c: DocumentCatalog = catalog();
+  const k = kind(c, kindId);
+  if (!k) return yield* Effect.fail(new Refused({ rule: "unknown-document-kind", message: `no document kind ${kindId}`, hint: `the catalog has ${c.kinds.map((x) => x.id).join(", ")}; a new kind is a pull request against packages/naive/src/functions/documents.json` }));
+  if (!k.formats.includes(want as Artifact["format"] & string)) return yield* Effect.fail(new Refused({ rule: "format-not-for-kind", message: `${k.title} is not made as ${want}`, hint: `It is made as ${k.formats.join(", ")} only, because ${k.why_format.charAt(0).toLowerCase()}${k.why_format.slice(1)}` }));
+  const f = formatOf(c, want);
+  const r = f ? rung(c, f.rung) : null;
+  if (!f || !r) return yield* Effect.fail(new Refused({ rule: "unknown-format", message: `the catalog has no format ${want}`, hint: `formats are ${c.formats.map((x) => x.id).join(", ")}` }));
+  if (!climbTo(c, k.highest_rung).some((x) => x.id === r.id))
+    return yield* Effect.fail(new Refused({ rule: "rung-above-kind", message: `${k.title} does not climb to ${r.id}`, hint: `${k.id} stops at ${k.highest_rung}` }));
 
-    const below = climbTo(c, r.id).at(-2);
-    const blocked = yield* unmet(venture, k.id, below ? artifactPath(k.id, below.id) : null, prerequisites(c, k.id, r.id));
-    if (blocked.length) return yield* Effect.fail(new Refused({ rule: "ladder-order", message: `${k.title} cannot be built as ${want} yet: ${blocked.join("; ")}`, hint: `${c.ladder.note} Render the rung below first with naive render ${k.id}.` }));
+  const below = climbTo(c, r.id).at(-2);
+  const blocked = yield* unmet(venture, k.id, below ? artifactPath(k.id, below.id) : null, prerequisites(c, k.id, r.id));
+  if (blocked.length) return yield* Effect.fail(new Refused({ rule: "ladder-order", message: `${k.title} cannot be built as ${want} yet: ${blocked.join("; ")}`, hint: `${c.ladder.note} Render the rung below first with naive render ${k.id}.` }));
 
-    // Only the reading copy is rendered here. Every other format is the harness's, so this prints its instructions.
-    if (f.renderer !== "naive")
-      return { kind: k.id, rung: r.id, format: want, instructions: [
-        `${k.title} as ${f.name} is the harness's to render, not Naive's: ${f.why}`,
-        `Read the approved reading copy at ${outputPath(k.id, climbTo(c, r.id).at(-2)?.id ?? "reading-copy", "md")} and build the ${want} from it, changing no fact.`,
-        f.renderer === "site-build" ? "Publishing is naive publish, under the gate a person approves (EE-025)." : "Your harness adapter names the skill for this format in its artifacts list; use it and nothing heavier.",
-        `Style it from the venture's own brand, using only these fields: ${styleLine(k.style)}. A field the venture has not written is a hole to raise, never a style to invent.`,
-        `Then give it to a person. Only a person approves a rung (${r.approved_by}).`,
-      ] } satisfies Rendered;
-
-    // Read every section's records once, then render from what was read, so the document cites exactly those bytes.
-    const found = new Map<string, { path: string; body: unknown }[]>();
-    for (const s of k.sections) if (s.from !== undefined && !found.has(s.from)) found.set(s.from, yield* readSection(venture, s.from));
-    // The document's own passages (EE-282): the written sections and the holes a person filled, read when any section is one.
-    if (k.sections.some((s) => s.write !== undefined || s.hole !== undefined)) found.set(passagePath(k.id), yield* readSection(venture, passagePath(k.id)));
-    const profile = (yield* fs.exists(ventureFile(venture, "venture.json"))) ? (yield* readJson(ventureFile(venture, "venture.json"))) as { name?: unknown } : {};
-    const prior = yield* readerNames(venture, artifactPath(k.id, r.id));
-    const md = renderMarkdown(c, k.id, (from) => found.get(from) ?? [], { at: now, ...(typeof profile.name === "string" ? { business: profile.name } : {}), ...(prior ? { readers: prior.names } : {}) });
-    const cited = new Map([...found.values()].flat().map((s) => [s.path, s.body] as const));
-
-    const out = outputPath(k.id, r.id, "md");
-    const agent = programWriter("naive-render");
-    yield* writeRecordEffect(venture, out, md, { agent, note: `naive render ${k.id}: the ${r.id}` });
-    const record: Artifact = {
-      id: `${k.id}-${r.id}`,
-      kind: k.artifact_kind,
-      title: k.title,
-      audience: k.audience,
-      ...(prior ? { readers: prior.paths } : {}),
-      document_kind: k.id,
-      format: "md",
-      built_at: now,
-      built_from: cited.size
-        ? [...cited].map(([path, body]) => ({ record: path, sha256: sha(typeof body === "string" ? body : JSON.stringify(body)) }))
-        : [{ record: "venture.json" }],
-      output: { path: out, sha256: sha(md) },
-    };
-    const file = artifactPath(k.id, r.id);
-    yield* writeRecordEffect(venture, file, record, { agent, derived_from: [...cited.keys()], note: `naive render ${k.id}: the artifact record of the ${r.id}` });
-    return { kind: k.id, rung: r.id, format: want, output: out, record: file, instructions: [
-      `Wrote ${out}, the reading copy, and ${file}, the artifact record naming every record it cites.`,
-      "Read it end to end, then approve it as a person. No rung above it is built until you have.",
+  // Only the reading copy is rendered here. Every other format is the harness's, so this prints its instructions.
+  if (f.renderer !== "naive")
+    return { kind: k.id, rung: r.id, format: want, instructions: [
+      `${k.title} as ${f.name} is the harness's to render, not Naive's: ${f.why}`,
+      `Read the approved reading copy at ${outputPath(k.id, climbTo(c, r.id).at(-2)?.id ?? "reading-copy", "md")} and build the ${want} from it, changing no fact.`,
+      f.renderer === "site-build" ? "Publishing is naive publish, under the gate a person approves (EE-025)." : "Your harness adapter names the skill for this format in its artifacts list; use it and nothing heavier.",
+      `Style it from the venture's own brand, using only these fields: ${styleLine(k.style)}. A field the venture has not written is a hole to raise, never a style to invent.`,
+      `Then give it to a person. Only a person approves a rung (${r.approved_by}).`,
     ] } satisfies Rendered;
-  });
+
+  // Read every section's records once, then render from what was read, so the document cites exactly those bytes.
+  const found = new Map<string, { path: string; body: unknown }[]>();
+  for (const s of k.sections) if (s.from !== undefined && !found.has(s.from)) found.set(s.from, yield* readSection(venture, s.from));
+  // The document's own passages (EE-282): the written sections and the holes a person filled, read when any section is one.
+  if (k.sections.some((s) => s.write !== undefined || s.hole !== undefined)) found.set(passagePath(k.id), yield* readSection(venture, passagePath(k.id)));
+  const profile = (yield* fs.exists(ventureFile(venture, "venture.json"))) ? (yield* readJson(ventureFile(venture, "venture.json"))) as { name?: unknown } : {};
+  const prior = yield* readerNames(venture, artifactPath(k.id, r.id));
+  const md = renderMarkdown(c, k.id, (from) => found.get(from) ?? [], { at: now, ...(typeof profile.name === "string" ? { business: profile.name } : {}), ...(prior ? { readers: prior.names } : {}) });
+  const cited = new Map([...found.values()].flat().map((s) => [s.path, s.body] as const));
+
+  const out = outputPath(k.id, r.id, "md");
+  const agent = programWriter("naive-render");
+  yield* writeRecordEffect(venture, out, md, { agent, note: `naive render ${k.id}: the ${r.id}` });
+  const record: Artifact = {
+    id: `${k.id}-${r.id}`,
+    kind: k.artifact_kind,
+    title: k.title,
+    audience: k.audience,
+    ...(prior ? { readers: prior.paths } : {}),
+    document_kind: k.id,
+    format: "md",
+    built_at: now,
+    built_from: cited.size
+      ? [...cited].map(([path, body]) => ({ record: path, sha256: sha(typeof body === "string" ? body : JSON.stringify(body)) }))
+      : [{ record: "venture.json" }],
+    output: { path: out, sha256: sha(md) },
+  };
+  const file = artifactPath(k.id, r.id);
+  yield* writeRecordEffect(venture, file, record, { agent, derived_from: [...cited.keys()], note: `naive render ${k.id}: the artifact record of the ${r.id}` });
+  return { kind: k.id, rung: r.id, format: want, output: out, record: file, instructions: [
+    `Wrote ${out}, the reading copy, and ${file}, the artifact record naming every record it cites.`,
+    "Read it end to end, then approve it as a person. No rung above it is built until you have.",
+  ] } satisfies Rendered;
+});
 
 /** The catalog as a person reads it: every kind, what it is for, its formats and the rung it climbs to. */
 export const list = (): string[] => {

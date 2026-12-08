@@ -16,6 +16,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { publicValue } from "naive-framework/src/engine/visibility.mjs";
 import { gate, report } from "naive-framework/src/functions/marketing-and-sales/marketing/copy.mjs";
+import { runSync } from "naive-framework/src/core/effect/run.mjs";
 import { placeMessages } from "naive-framework/src/roles/web-and-digital-interface-designer/layout.mjs";
 import { naivePhases } from "./naive.ts";
 
@@ -45,11 +46,11 @@ if (process.env.NAIVE_VENTURE) {
   // The site's words (EE-216): every marketing-message record, once the copy gate says a person stands behind each
   // element the sitemap plans. A gate that refuses stops the freeze, so the snapshot only ever holds approved words.
   // A cite outside the business (an absolute path to a research file) stays in the record and out of the site.
-  const g = gate(root);
+  const g = runSync(gate(root));
   if (!g.ok && freeze) throw new Error(`the copy gate refuses, so nothing is frozen:\n${g.errors.join("\n")}`);
   if (g.ok) {
     facts.messages = {};
-    for (const e of report(root).elements) {
+    for (const e of runSync(report(root)).elements) {
       if (e.state !== "live") continue;
       const m = json(join(root, e.file));
       facts.messages[e.element] = { text: m.text, kind: m.kind, ...(m.destination ? { destination: m.destination } : {}), source: e.file, cites: m.cites.filter((c) => !c.record.startsWith("/")).map((c) => c.record + (c.field ? `#${c.field}` : "")) };

@@ -22,6 +22,7 @@
     "packages/naive/src/checks/check-boundary.ts": "repository tooling",
     "packages/naive/src/checks/check-canary.ts": "repository tooling",
     "packages/naive/src/checks/check-docs-claims.ts": "repository tooling",
+    "packages/naive/src/checks/check-effect-foundation.ts": "repository tooling, run on this repository's own source tree",
     "packages/naive/src/checks/check-evals.ts": "repository tooling",
     "packages/naive/src/checks/check-nextjs-status.ts": "repository tooling",
     "packages/naive/src/checks/check-types.ts": "repository tooling"
@@ -39,6 +40,7 @@
 
     "packages/naive/src/core": "A",
     "packages/naive/src/core/code-over-docs.ts": "C",
+    "packages/naive/src/core/judge-decision.ts": "B",
     "packages/naive/src/core/judge-protocol.ts": "B",
     "packages/naive/src/core/judge-questions.ts": "B",
     "packages/naive/src/core/signal-id.ts": "B",
@@ -59,6 +61,7 @@
     "packages/naive/src/engine/agents/openshell-bridge.ts": "D",
     "packages/naive/src/engine/agents/openshell-proposals.ts": "B",
     "packages/naive/src/engine/kinds": "B",
+    "packages/naive/src/engine/kinds/sync-copy.ts": "A",
     "packages/naive/src/engine/agents/teams.ts": "B",
     "packages/naive/src/engine/retrieval-export.ts": "B",
     "packages/naive/src/engine/caching.ts": "A",

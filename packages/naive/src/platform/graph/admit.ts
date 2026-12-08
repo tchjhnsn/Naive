@@ -7,8 +7,9 @@
 //   admitWrite(record, …)   the router's entry: who is acting, then admitRecord
 //
 // The four refuse rules are door-elsewhere, person-originates, grants-reach and wrong-party. A kind names one
-// on every event it refuses. The role's retire and drop are the shipped person-originates rows; the goal, the
-// bet and the pre-registration are not built.
+// on every event it refuses. The role's retire and drop are the shipped person-originates rows. The document
+// rung's publish declares it too (engine/kinds/document.ts), but this door does not admit an artifact write
+// yet, and the goal, the bet and the pre-registration are not built.
 //
 // Field rules and the worker's own-name rule are judged here too. They are not events of the table yet:
 // stored.intents, which would decode a write into events, is a later row and is not built. The kind says which
@@ -17,6 +18,8 @@
 
 import type { Actor, Authority, EdgeKind, Effective, Instant, KindId, NodeId, NodeState, RefuseRule, RegisteredKind, StepCtx } from "./machine.ts";
 import { parseNodeId } from "./machine.ts";
+import type { Effect } from "effect";
+import type { IoError, ParseError } from "../../core/effect/errors.ts";
 
 export type { Actor, Authority, Instant };
 
@@ -148,11 +151,42 @@ export function admit(input: AdmitInput, all: ReadonlyMap<KindId, RegisteredKind
 }
 
 /**
- * How one record type becomes the intents the door admits. A kind registers its own. `where` names the business
- * folder the write lands in, for a decoder whose rule is measured against that business's own records; a decoder
- * that needs none ignores it, and a caller that has none leaves it null.
+ * What a decoder measures a write against, read by the caller so this door does no I/O. `dir` names the business
+ * folder the write lands in and `delegation` is that business's governance/delegation.json as the caller read it,
+ * null when it keeps none. A decoder that needs neither ignores them, and a caller that has neither passes null.
+ * The door never looks inside `delegation`, so it stays unknown here and the decoder that owns the rule reads it.
+ * `facts` is what the record type's registered reader returned (`registerReader`), null when it has none: the door
+ * never looks inside it either.
  */
-export type RecordDecoder = (before: unknown, after: unknown, actor: Actor, where: { readonly dir: string | null }) => Admission;
+export interface Where {
+  readonly dir: string | null;
+  readonly delegation: unknown;
+  readonly facts?: unknown;
+}
+
+/**
+ * What a decoder needs read from the business before it can measure a write, as an Effect program over VentureFs
+ * that the write path runs before it asks the door (EE-125). A kind registers its own, beside its decoder, so the
+ * write path reads what the rule needs without knowing the rule, and the door itself still does no I/O. A reader
+ * that fails refuses the write: nothing unreadable is read as nothing.
+ */
+export type RecordReader = (dir: string, before: unknown, after: unknown) => Effect.Effect<unknown, IoError | ParseError, "naive/VentureFs">;
+const READERS = new Map<string, RecordReader>();
+
+/** Registers the reader for one record type. Registering twice replaces. */
+export function registerReader(record: string, read: RecordReader): void {
+  READERS.set(record, read);
+}
+
+/** The reader one record type registered, or undefined when it needs nothing read. */
+export function readerFor(record: string): RecordReader | undefined {
+  return READERS.get(record);
+}
+/**
+ * How one record type becomes the intents the door admits. A kind registers its own. `where` is what the caller
+ * read for a decoder whose rule is measured against that business's own records.
+ */
+export type RecordDecoder = (before: unknown, after: unknown, actor: Actor, where: Where) => Admission;
 const DECODERS = new Map<string, RecordDecoder>();
 
 /** Registers the decoder for one record type. The kind's module does this when it loads. Registering twice replaces. */
@@ -164,16 +198,16 @@ export function registerDecoder(record: string, decode: RecordDecoder): void {
  * Admits one record write, or null when no kind has registered that record type. The router treats null on a
  * record it asked about as a refusal, so a kind that failed to load never becomes a pass.
  */
-export function admitRecord(record: string, before: unknown, after: unknown, actor: Actor, where: { readonly dir: string | null } = { dir: null }): Admission | null {
+export function admitRecord(record: string, before: unknown, after: unknown, actor: Actor, where: Where = { dir: null, delegation: null }): Admission | null {
   return DECODERS.get(record)?.(before, after, actor, where) ?? null;
 }
 
 /**
  * The router's entry. The write path still reads the stored file, because a worker and a target are read
  * differently and the target names the version it read. This call is the judgment: who is acting, then `admitRecord`.
- * `dir` is the business folder the write lands in, which a decoder reads when its rule is measured against that
- * business's own records, as the permission configuration's ceiling is.
+ * `dir` is the business folder the write lands in and `delegation` is that business's delegation as the write path
+ * read it, which a decoder measures its rule against, as the permission configuration's ceiling is.
  */
-export function admitWrite(record: string, before: unknown, after: unknown, call: { readonly actor: string; readonly acting: boolean; readonly id: string | null; readonly dir?: string | null }): Admission | null {
-  return admitRecord(record, before, after, actorFromCall(call.actor, call.acting, call.id), { dir: call.dir ?? null });
+export function admitWrite(record: string, before: unknown, after: unknown, call: { readonly actor: string; readonly acting: boolean; readonly id: string | null; readonly dir?: string | null; readonly delegation?: unknown; readonly facts?: unknown }): Admission | null {
+  return admitRecord(record, before, after, actorFromCall(call.actor, call.acting, call.id), { dir: call.dir ?? null, delegation: call.delegation ?? null, facts: call.facts ?? null });
 }

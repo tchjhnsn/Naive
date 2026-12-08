@@ -6,7 +6,7 @@
 //   node packages/naive/src/engine/run-proof-test.ts
 
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { runSync } from "../core/effect/run.ts";
@@ -14,7 +14,7 @@ import { entriesEffect, type Entry } from "../core/provenance.ts";
 import type { DueWorkflow, WorkflowRun } from "./due.ts";
 import { chainBreak, sessionOf, verifyRun, verifyRuns, verifyStep, type ProofFacts, type Step } from "./run-proof.ts";
 import { skippedFor } from "./skipped.ts";
-import { runWorkflow } from "./workflow-run.ts";
+import { finished, runWorkflow } from "./workflow-run.ts";
 
 const repo = new URL("../../../../", import.meta.url).pathname;
 /** How many steps the shipped strategy intake has, so a run records one result per step. */
@@ -71,6 +71,12 @@ const one = verifyRun({ ...base, results: [done(["h1"])] }, flow, facts([line({}
 expect("a run missing one step's result does not verify, and names it", one.verdict === "unverified" && one.problems.some((p) => /^t: missing/.test(p)), one);
 const older = verifyRun({ workflow: "strategy/w", at: run.at, outcome: "done", by: "strategy-agent", steps: ["s", "t"] }, flow, facts([]));
 expect("a run that only names the steps it finished proves nothing", older.verdict === "unverified" && /gives no result or evidence/.test(older.problems[0]), older);
+expect("a verified run is finished on the graph machine, and a run missing a step fails at it",
+  verifyRun({ ...base, results: [done(["h1"]), { step: "t", status: "nothing-to-record", why: "nothing was left to decide" }] }, flow, facts([line({})])).state.s === "finished"
+  && one.state.s === "failed" && one.state.failed === "t", one.state);
+const asked = verifyRun({ ...base, results: [done(["h1"]), { step: "t", status: "skipped", why: "waits for a person", engine: { declared: "person", by: "person" } }] }, flow, facts([line({})]));
+expect("a person's step skipped for a person leaves the run waiting on it, not finished", asked.verdict === "unverified" && asked.state.s === "waiting" && asked.state.waiting.join() === "t", asked.state);
+expect("a skipped occurrence is abandoned", verifyRun({ ...base, outcome: "skipped" }, flow, facts([])).state.s === "abandoned");
 expect("a failed run claims no step", verifyRun({ ...base, outcome: "failed" }, flow, facts([])).verdict === "not-finished");
 expect("an intact chain has no break, and an edited line breaks it", chainBreak([]) === null && chainBreak([line({ prev: "x" })]) !== null);
 
@@ -88,6 +94,7 @@ const step = process.env.NAIVE_STEP;
 const seen = existsSync(${JSON.stringify(count)}) ? JSON.parse(readFileSync(${JSON.stringify(count)}, "utf8")) : {};
 seen[step] = (seen[step] ?? 0) + 1;
 writeFileSync(${JSON.stringify(count)}, JSON.stringify(seen));
+writeFileSync(${JSON.stringify(join(ws, "prompt-"))} + step + ".txt", readFileSync(0, "utf8"));
 const say = (r) => writeFileSync(process.env.NAIVE_STEP_RESULT, JSON.stringify(r));
 const write = (route, input) => call({ workspace: ${JSON.stringify(ws)}, venture: "v", route, action: "write", actor: "agent", actor_id: process.env.MENTURA_ACTOR_ID, input });
 if (step === "read-what-exists") {
@@ -108,7 +115,7 @@ try {
   mkdirSync(dir, { recursive: true });
   writeFileSync(join(dir, "venture.json"), JSON.stringify({ id: "v", name: "V", type: "software-startup", parent: null, owner: "self", status: "active", layers: {}, phase: "discovery", departments: ["strategy"] }));
   const lines: string[] = [];
-  const r = await runWorkflow(dir, "strategy/intake", { harness: `${process.execPath} ${harness}`, log: (l) => lines.push(l) });
+  const r = finished(await runWorkflow(dir, "strategy/intake", { harness: `${process.execPath} ${harness}`, log: (l) => lines.push(l) }));
   const v = new Map(r.check.steps.map((s) => [s.step, s]));
   const ran = existsSync(count) ? JSON.parse(readFileSync(count, "utf8")) as Record<string, number> : {};
   const byResult = new Map((r.run.results ?? []).map((x) => [x.step, x]));
@@ -148,10 +155,11 @@ try {
   const seen = existsSync(count) ? JSON.parse(readFileSync(count, "utf8")) as Record<string, number> : {};
   expect("a run killed after a step resumes and finishes, recording every result once",
     killed.status !== 0 && existsSync(marker) && resumed.status === 0 && JSON.parse(resumed.stdout.trim().split("\n").at(-1) ?? "{}").results === INTAKE_STEPS, { killed: killed.stderr.slice(-300), resumed: resumed.stdout + resumed.stderr });
-  expect("steps finished before the crash ran once; the interrupted step ran again", seen["read-what-exists"] === 1 && seen["summarize"] === 2 && seen["summarize-check-citations"] === 1, seen);
-  // The TLC path of docs/design/models/workflow-run/WorkflowRun.tla: the agent writes the step's record, the process
-  // dies before the step's result is stored, and the resumed run runs the step again under the same session. The
-  // step keeps the start it had before the crash, so the first attempt's line is inside its window and it is proven.
+  expect("steps finished before the crash ran once; the step whose agent finished before the crash is not run again", seen["read-what-exists"] === 1 && seen["summarize"] === 1 && seen["summarize-check-citations"] === 1, seen);
+  // The TLC path of docs/design/models/workflow-run/WorkflowRun.tla: the agent writes the step's record and its result
+  // file, the process dies before the step's result is stored, and the resumed run settles the step from that file
+  // and the log (evidence first) without starting the agent again. The step keeps the start it had before the crash,
+  // so the first attempt's line is inside its window and it is proven.
   rmSync(count, { force: true });
   const marker2 = join(ws, "killed-after-write");
   const killed2 = spawnSync(process.execPath, [script], { encoding: "utf8", env: { ...process.env, NAIVE_DURABLE_KILL: `step/read-what-exists:${marker2}` } });
@@ -160,8 +168,23 @@ try {
   const rerun = JSON.parse(resumed2.stdout.trim().split("\n").at(-1) ?? "{}") as { run?: string };
   const rerunCheck = rerun.run ? runSync(verifyRuns(dir)).filter((x) => x.run === rerun.run).at(-1) : undefined;
   const rwe = rerunCheck?.steps.find((s) => s.step === "read-what-exists");
-  expect("a step killed after its agent wrote, before its result was stored, runs again and is proven from both attempts' lines",
-    killed2.status !== 0 && existsSync(marker2) && resumed2.status === 0 && seen2["read-what-exists"] === 2 && rwe?.verdict === "proven", { killed: killed2.stderr.slice(-300), seen2, rwe });
+  expect("a step killed after its agent wrote, before its result was stored, is not run again and is proven from the first attempt's lines",
+    killed2.status !== 0 && existsSync(marker2) && resumed2.status === 0 && seen2["read-what-exists"] === 1 && rwe?.verdict === "proven", { killed: killed2.stderr.slice(-300), seen2, rwe });
+  // An attempt that died midway: lines under the session and no result file. The agent runs again, told what it
+  // already wrote under this session, and the step is proven.
+  rmSync(count, { force: true });
+  const marker3 = join(ws, "killed-midway");
+  const killed3 = spawnSync(process.execPath, [script], { encoding: "utf8", env: { ...process.env, NAIVE_DURABLE_KILL: `step/read-what-exists:${marker3}` } });
+  const runsDir = join(dir, ".naive", "runs");
+  const open3 = readdirSync(runsDir).map((r) => join(runsDir, r, "read-what-exists.json")).filter(existsSync).sort((a, b) => statSync(b).mtimeMs - statSync(a).mtimeMs)[0];
+  if (open3) rmSync(open3);
+  const resumed3 = spawnSync(process.execPath, [script], { encoding: "utf8" });
+  const seen3 = existsSync(count) ? JSON.parse(readFileSync(count, "utf8")) as Record<string, number> : {};
+  const prompt3 = readFileSync(join(ws, "prompt-read-what-exists.txt"), "utf8");
+  const rerun3 = JSON.parse(resumed3.stdout.trim().split("\n").at(-1) ?? "{}") as { run?: string };
+  const rwe3 = rerun3.run ? runSync(verifyRuns(dir)).filter((x) => x.run === rerun3.run).at(-1)?.steps.find((s) => s.step === "read-what-exists") : undefined;
+  expect("a step whose agent wrote but left no result runs again, told what it already wrote, and is proven",
+    killed3.status !== 0 && Boolean(open3) && resumed3.status === 0 && seen3["read-what-exists"] === 2 && /started before and stopped before it finished/.test(prompt3) && /foundation\/pre-registration/.test(prompt3) && rwe3?.verdict === "proven", { seen3, rwe3, tail: prompt3.slice(-400) });
   const evidenceLines = runSync(entriesEffect(dir)).filter((l) => l.agent?.session === sessionOf("x", "y"));
   expect("no line names a session the runner did not set", evidenceLines.length === 0);
 } finally {

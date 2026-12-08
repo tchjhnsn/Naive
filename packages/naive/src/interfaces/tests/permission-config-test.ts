@@ -15,6 +15,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { call } from "../../router/router.ts";
 import { derivedReach, permissionWrites, reachRefusal, roleReach } from "../../engine/agents/reach.ts";
+import { runSync } from "../../core/effect/run.ts";
 import { rightOf, rightsOf, toolingOf } from "../../engine/permissions.ts";
 import { agentBrief } from "../../engine/agents/brief.ts";
 import type { Permission } from "../../records/types/records.d.ts";
@@ -94,13 +95,13 @@ try {
   const withRights: Permission = { ...tight, decision_rights: [{ class: "spend-register-upkeep", level: "escalate" }] };
   const gaveRights = await ask({ route, action: "write", input: withRights, actor: "person" });
   expect("a person writes the decision rights, and they are the ones in force", gaveRights.ok
-    && rightsOf(dir, "finance-agent").source === "permission" && rightOf(dir, "finance-agent", "spend-money") === null, JSON.stringify(gaveRights));
+    && runSync(rightsOf(dir, "finance-agent")).source === "permission" && runSync(rightOf(dir, "finance-agent", "spend-money")) === null, JSON.stringify(gaveRights));
   const louder = await ask({ route, action: "write", input: { ...withRights, decision_rights: [{ class: "spend-register-upkeep", level: "decide" }] }, actor: "agent", actor_id: "it-agent" });
   expect("an agent raising a role's level in place is refused, naming the way on", !louder.ok
     && louder.gate_rule === "permission-lifecycle" && !!louder.error?.includes("spend-register-upkeep at decide"), JSON.stringify(louder));
   const quieter = await ask({ route, action: "write", input: { ...withRights, decision_rights: [] }, actor: "agent", actor_id: "it-agent" });
   expect("taking a right away is a plain write, and the role then decides nothing",
-    quieter.ok && rightsOf(dir, "finance-agent").rights.length === 0, JSON.stringify(quieter));
+    quieter.ok && runSync(rightsOf(dir, "finance-agent")).rights.length === 0, JSON.stringify(quieter));
 
   // The tooling in force (EE-311), under the role's own tools, and the same widening door over it. The connections
   // are written as files because only their id, cluster and status are read here; the whole record is
@@ -111,7 +112,7 @@ try {
   }
   const noTooling: Permission = { ...tight, decision_rights: [] };
   expect("with no tooling named the record narrows nothing, so the connection kind's own filter stands",
-    toolingOf(dir, "finance-agent").connections === null, JSON.stringify(toolingOf(dir, "finance-agent")));
+    runSync(toolingOf(dir, "finance-agent")).connections === null, JSON.stringify(runSync(toolingOf(dir, "finance-agent"))));
   const beyondTools = await ask({ route, action: "write", input: { ...noTooling, tooling: { connections: ["inbox"] } }, actor: "person" });
   expect("a connection whose cluster finance-agent's tools do not name is refused for a person too",
     !beyondTools.ok && beyondTools.gate_rule === "permission-lifecycle" && !!beyondTools.error?.includes("messaging-delivery"), JSON.stringify(beyondTools));
@@ -121,7 +122,7 @@ try {
   const withTooling: Permission = { ...noTooling, tooling: { connections: ["ledger"] } };
   const gaveTooling = await ask({ route, action: "write", input: withTooling, actor: "person" });
   expect("a connection inside the role's tools is written, and it is the tooling in force",
-    gaveTooling.ok && (toolingOf(dir, "finance-agent").connections ?? []).join() === "ledger", JSON.stringify(gaveTooling));
+    gaveTooling.ok && (runSync(toolingOf(dir, "finance-agent")).connections ?? []).join() === "ledger", JSON.stringify(gaveTooling));
   const brief = agentBrief("finance-agent", dir);
   expect("the brief says the role may reach that connection and nothing else",
     !(brief instanceof Error) && (brief.tools?.entries ?? []).flatMap((e) => e.usable).join() === "ledger"
@@ -133,16 +134,16 @@ try {
   const askingTools: Permission = { ...withTooling, status: "widening", widening: { decision: "widen-finance-agent-tooling", tooling: ["signing"], why: "the dunning runs need the signature tool" } };
   const askedTools = await ask({ route, action: "write", input: askingTools, actor: "agent", actor_id: "it-agent" });
   expect("an agent asks to widen the tooling, and the record grants nothing while it asks",
-    askedTools.ok && JSON.parse(readFileSync(file, "utf8")).status === "widening" && toolingOf(dir, "finance-agent").connections === null, JSON.stringify(askedTools));
+    askedTools.ok && JSON.parse(readFileSync(file, "utf8")).status === "widening" && runSync(toolingOf(dir, "finance-agent")).connections === null, JSON.stringify(askedTools));
   const widerTools: Permission = { ...askingTools, status: "active", tooling: { connections: ["ledger", "signing"] } };
   const agentAllowsTools = await ask({ route, action: "write", input: widerTools, actor: "agent", actor_id: "it-agent" });
   expect("an agent allowing its own tooling widening is refused", !agentAllowsTools.ok && agentAllowsTools.gate_rule === "permission-lifecycle", JSON.stringify(agentAllowsTools));
   const allowedTools = await ask({ route, action: "write", input: widerTools, actor: "person" });
   expect("a person allows it and the wider tooling takes effect",
-    allowedTools.ok && (toolingOf(dir, "finance-agent").connections ?? []).join() === "ledger,signing", JSON.stringify(allowedTools));
+    allowedTools.ok && (runSync(toolingOf(dir, "finance-agent")).connections ?? []).join() === "ledger,signing", JSON.stringify(allowedTools));
   const fewerTools = await ask({ route, action: "write", input: { ...widerTools, tooling: { connections: [] } }, actor: "agent", actor_id: "it-agent" });
   expect("taking a tool away is a plain write, and the role then reaches none",
-    fewerTools.ok && (toolingOf(dir, "finance-agent").connections ?? null)?.length === 0, JSON.stringify(fewerTools));
+    fewerTools.ok && (runSync(toolingOf(dir, "finance-agent")).connections ?? null)?.length === 0, JSON.stringify(fewerTools));
 
   // The it function owns the record, so no other agent writes one.
   const lead = await ask({ route, action: "write", input: { ...narrow, writes: ["finance/budget/*"] }, actor: "agent", actor_id: "finance-lead" });

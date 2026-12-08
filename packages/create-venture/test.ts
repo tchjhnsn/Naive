@@ -138,6 +138,13 @@ t("a legal form venture.json does not accept is refused before anything is writt
   ok(r.status === 1 && /unknown legal form corporation/.test(r.stderr) && !existsSync(join(base, "badform")), r.stderr);
 });
 
+t("a failure after the venture is written and before the install removes the folder, so a rerun succeeds", () => {
+  // A directory passed as the idea dump exists, so it passes the check, and copying it throws once init-venture has run.
+  const r = create(["halfway", "--yes", "--dump", home, "--skip-install", "--no-git"]);
+  ok(r.status !== 0 && !existsSync(join(base, "halfway")), r.stderr);
+  ok(create(["halfway", "--yes", "--skip-install", "--no-git"]).status === 0 && existsSync(join(base, "halfway/venture.json")));
+});
+
 t("a directory that is not empty is refused", () => {
   const r = create(["kettle", "--yes"]);
   ok(r.status === 1 && /not empty/.test(r.stderr));
@@ -163,6 +170,35 @@ t("structured layout: the org chart in venture.json names each function's owner,
   ok(top === "AGENTS.md README.md k-base meta package.json src venture.json", top);
   const r = spawnSync("node", [join(repo, "packages/naive/src/checks/check-people.ts"), join(base, "duo")], { encoding: "utf8" });
   ok(r.status === 0, r.stdout);
+});
+
+// The business folder (docs/design/PLUGIN_SETUP_AND_BUSINESS_FOLDER_2026-12-06.md section 4): at the top only what a
+// person reads. Torian named `src/` and the config files as machinery a person should not have to see, so the
+// generator writes neither there, nor the editor settings whose only use is hand-editing a record the same setup
+// denies. The manifest stays, because npm and npx read a project's manifest and its installed bins only at the root.
+t("hidden layout: the top of the folder holds the function folders, the rules for agents and no starter machinery", () => {
+  const b = join(base, "steadfast");
+  ok(create(["steadfast", "--yes", "--layout", "hidden", "--skip-install", "--no-git"]).status === 0);
+  // Everything at the top is a function folder in plain words, or one of these: the rules a harness reads, the
+  // hidden store, the dotfile git reads only here, and the npm manifest.
+  const top = readdirSync(b).sort();
+  const machinery = top.filter((e) => !/^[A-Z]/.test(e) || e === "AGENTS.md").join(" ");
+  ok(machinery === ".claude .cursor .gitignore .mcp.json .naive AGENTS.md package.json", machinery);
+  ok(top.filter((e) => /^[A-Z]/.test(e) && e !== "AGENTS.md").includes("Strategy"), top.join(" "));
+  ok(!existsSync(join(b, "src")) && !existsSync(join(b, ".vscode")) && !existsSync(join(b, "venture.json")) && !existsSync(join(b, "decisions")),
+    "no src/, no .vscode/, no venture.json and no top-level decisions/");
+  ok(load(join(b, ".naive/business.json")).layout === "hidden" && load(join(b, "package.json")).scripts.dev === "naive dev",
+    "the business record is in the store and the manifest still names the four scripts");
+  // The store is the business on this layout, so .gitignore must leave it in git: git never descends into an
+  // excluded directory, so .naive/.gitignore could not re-include one record of it.
+  const ignore = readFileSync(join(b, ".gitignore"), "utf8").split("\n");
+  ok(!ignore.includes(".naive/") && ignore.includes("node_modules/"), readFileSync(join(b, ".gitignore"), "utf8"));
+  ok(readFileSync(join(b, ".naive/.gitignore"), "utf8").includes("!/records/"), "the store keeps its own internals out instead");
+  // What a person reads: each function folder holds the rules its agents follow, and no record; the pages come
+  // later, from naive render folders.
+  const functions = top.filter((e) => /^[A-Z]/.test(e) && e !== "AGENTS.md");
+  ok(functions.every((f) => readdirSync(join(b, f)).join() === "AGENTS.md"),
+    functions.map((f) => `${f}: ${readdirSync(join(b, f)).join()}`).join(" / "));
 });
 
 t("the team answer decides the founding-team question as the founder's own: solo, or cofounders on a team", () => {

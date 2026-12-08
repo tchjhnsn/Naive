@@ -6,9 +6,15 @@
 // live in the framework. --root <dir> reads the three files from another copy.
 //
 //   node packages/naive/src/checks/check-citations.ts [--root <dir>]
+//
+// The three files are read through VentureFs (EE-125) and a file it cannot read fails with CannotRun, so the CLI
+// runs one Effect at the edge.
 
-import { readFileSync } from "node:fs";
+import { Effect } from "effect";
 import { join } from "node:path";
+import { CannotRun } from "../core/effect/errors.ts";
+import { readJson } from "../core/effect/fs.ts";
+import { describe, runMain } from "../core/effect/run.ts";
 import { run } from "../terms/engine.ts";
 import type { CitationFacts } from "../terms/levels.ts";
 import { pcfCitation } from "../terms/terms.ts";
@@ -65,25 +71,25 @@ export function failures(citations: Cited[], pcf: Pcf): string[] {
   return out;
 }
 
-function load(root: string): { pcf: Pcf; citations: Cited[] } {
-  const read = (rel: string): unknown => JSON.parse(readFileSync(join(root, rel), "utf8"));
-  const pcf = read("packages/naive/src/functions/pcf.json") as Pcf;
-  const departments = read("packages/naive/src/functions/departments.json") as DepartmentFile;
-  const ontology = read("packages/naive/src/terms/ontology.json") as Ontology;
+/** The PCF and every citation of it, read from one copy of the repository. */
+export const load = Effect.fn("loadCitations")(function* (root: string): Effect.fn.Return<{ pcf: Pcf; citations: Cited[] }, CannotRun, "naive/VentureFs"> {
+  const read = (rel: string) => readJson(join(root, rel)).pipe(Effect.mapError((e) => new CannotRun({ message: describe(e), cause: e })));
+  const pcf = (yield* read("packages/naive/src/functions/pcf.json")) as Pcf;
+  const departments = (yield* read("packages/naive/src/functions/departments.json")) as DepartmentFile;
+  const ontology = (yield* read("packages/naive/src/terms/ontology.json")) as Ontology;
   const citations = [
     ...fromDepartments(departments, pcf.version),
     ...ontology.nouns.flatMap((n) => fromStandard(n.noun, n.standard)),
   ];
   return { pcf, citations };
-}
+});
 
 if (import.meta.url === `file://${process.argv[1]}`) {
   const at = process.argv.indexOf("--root");
-  const root = at >= 0 ? process.argv[at + 1] : repoOf;
-  let loaded: { pcf: Pcf; citations: Cited[] };
-  try { loaded = load(root ?? repoOf); }
-  catch (e) { console.error(e instanceof Error ? e.message : String(e)); process.exit(2); }
-  const bad = failures(loaded.citations, loaded.pcf);
-  if (bad.length) { for (const line of bad) console.log(line); console.log(`${bad.length} failing`); process.exit(1); }
-  console.log(`${loaded.citations.length} citations pass`);
+  const root = (at >= 0 ? process.argv[at + 1] : repoOf) ?? repoOf;
+  await runMain(Effect.map(load(root), (loaded) => {
+    const bad = failures(loaded.citations, loaded.pcf);
+    if (bad.length) { for (const line of bad) console.log(line); console.log(`${bad.length} failing`); process.exitCode = 1; return; }
+    console.log(`${loaded.citations.length} citations pass`);
+  }).pipe(Effect.catchTag("CannotRun", (e) => Effect.sync(() => { console.error(e.message); process.exitCode = 2; }))));
 }

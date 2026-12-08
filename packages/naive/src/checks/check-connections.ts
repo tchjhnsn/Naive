@@ -109,7 +109,7 @@ let cached: Known | undefined;
 const knownFacts = (): Known => (cached ??= runSync(readCatalog).known);
 
 /** The decision classes a venture defines: its own governance/decision-rights.json, else Naive's template. */
-const classesOf = (v: string) => Effect.gen(function* () {
+const classesOf = Effect.fnUntraced(function* (v: string) {
   const fs = yield* VentureFs;
   const own = ventureFile(v, "governance/decision-rights.json");
   const f = (yield* fs.exists(own)) ? own : join(root, "packages/naive/template/governance/decision-rights.json");
@@ -177,14 +177,14 @@ export function connectionErrors(c: Connection, map: unknown, classes: Set<strin
 export type ToolGap = { venture: string; role: string; why: string };
 
 /** The names of the JSON files in a folder, or none when it is not there. */
-const jsonFiles = (folder: string) => Effect.gen(function* () {
+const jsonFiles = Effect.fnUntraced(function* (folder: string) {
   const fs = yield* VentureFs;
   if (!(yield* fs.exists(folder))) return [] as string[];
   return (yield* fs.list(folder)).filter((f) => f.endsWith(".json"));
 });
 
 /** The roles acting in one business, in a fixed order: its functions' agents, then the roles it configures, then its workers' roles. */
-const rolesActingIn = (v: string, departments: readonly string[]) => Effect.gen(function* () {
+const rolesActingIn = Effect.fnUntraced(function* (v: string, departments: readonly string[]) {
   const out: string[] = [];
   const add = (role: string | null): void => { if (role && !out.includes(role)) out.push(role); };
   for (const f of departments) add(`${f}-agent`);
@@ -205,19 +205,19 @@ const departmentsOf = (v: unknown): string[] => {
 };
 
 /** Every tool the roles acting in one business require that nothing they may reach answers. Reports, never fails. */
-export const toolGapsIn = (v: string, id: string) => Effect.gen(function* () {
+export const toolGapsIn = Effect.fnUntraced(function* (v: string, id: string) {
   const departments = departmentsOf(yield* readJson(join(v, "venture.json")).pipe(Effect.orElseSucceed((): unknown => null)));
-  const connections = readConnections(v);
+  const connections = yield* readConnections(v);
   const out: ToolGap[] = [];
   for (const role of yield* rolesActingIn(v, departments)) {
-    const reach = toolReach(toolFills(toolsOf(role, v), connections), toolingOf(v, role).connections);
+    const reach = toolReach(toolFills(yield* toolsOf(role, v), connections), (yield* toolingOf(v, role)).connections);
     for (const why of toolGaps(role, reach)) out.push({ venture: id, role, why });
   }
   return out;
 });
 
 /** Every venture folder at or under d (a folder with a venture.json), skipping node_modules and dot folders. */
-const walk = (d: string): Effect.Effect<string[], never, "naive/VentureFs"> => Effect.gen(function* () {
+const walk = Effect.fnUntraced(function* (d: string): Effect.fn.Return<string[], never, "naive/VentureFs"> {
   const fs = yield* VentureFs;
   const out: string[] = (yield* fs.exists(join(d, "venture.json"))) ? [d] : [];
   const names = yield* fs.list(d).pipe(Effect.orElseSucceed((): string[] => []));
@@ -229,7 +229,7 @@ const walk = (d: string): Effect.Effect<string[], never, "naive/VentureFs"> => E
 });
 
 /** Checks the catalog and, when dir is given, every connection in every venture under it. */
-export const checkConnections = (dir: string | undefined) => Effect.gen(function* () {
+export const checkConnections = Effect.fn("checkConnections")(function* (dir: string | undefined) {
   const fs = yield* VentureFs;
   const { errors, known } = yield* readCatalog;
   let ventures = 0, connections = 0, connected = 0;

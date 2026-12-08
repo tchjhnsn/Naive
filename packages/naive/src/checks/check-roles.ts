@@ -11,7 +11,7 @@
 //     researcher) and never the role itself;
 //   - ids and aliases are unique: no alias is another role's id or alias, in the library or once a venture's roles
 //     overlay it (a venture role with a library role's id replaces that role, which is the overlay); an alias may be
-//     the id of a role that extends the alias's role (Naive's product-manager extends product-design-lead);
+//     the id of a role that extends the alias's role (Naive's product-manager extends products-agent);
 //   - a person role grants no agent tier: its default_tier, when it has one, is person;
 //   - each role a merged role names in merged_from is a known role, not itself and not a person role, and a temporary
 //     role names who proposed it and when (the schema, EE-235);
@@ -56,7 +56,7 @@ import { runPromise } from "../core/effect/run.ts";
 import { ventureFile } from "../core/venture-paths.ts";
 import { extendRole, LIBRARY, loadRoles, NAIVE_ROLES, naiveRoles, roleFiles, VENTURE_ROLES, type Role, type RoleFile } from "../roles/roles.ts";
 import { artifactKind, type ArtifactTypes } from "../engine/artifact-kind.ts";
-import { CLUSTER_IDS, NEEDS, TOOL_KINDS, clusterOf, kindOf } from "../engine/role-tools.ts";
+import { CLUSTERS_FILE, NEEDS, RUBRIC_FILE, clusterOf, kindOf, vocabFrom, type ToolVocab } from "../engine/role-tools.ts";
 import { functionsOf } from "../engine/research-programs.ts";
 import { elementTexts, occupationIndex, suggestOccupations, type Suggestion } from "../engine/onet-match.ts";
 import { validateValue } from "../records/validate.ts";
@@ -66,7 +66,7 @@ import { importProgram, programFile } from "./role-program.ts";
 /** One scope's role files: the library's, Naive's own or a venture's. */
 export interface Scope { readonly name: "library" | "naive" | "venture", readonly files: readonly RoleFile[] }
 /** What the PCF and O*NET rules read: the framework, its categories by function, the O*NET reference and, for the artifact rules, the record types and document kinds. */
-export interface Links { readonly pcf: Pcf, readonly functions: readonly { id: string, category: string }[], readonly onet: Onet | null, readonly types?: ArtifactTypes, readonly references?: ReadonlySet<string> }
+export interface Links { readonly tools?: ToolVocab, readonly pcf: Pcf, readonly functions: readonly { id: string, category: string }[], readonly onet: Onet | null, readonly types?: ArtifactTypes, readonly references?: ReadonlySet<string> }
 /** One element a business runs with no responsible or accountable role, and the occupations suggested for it. */
 export interface Gap { readonly id: string, readonly name: string, readonly level: number, readonly function: string, readonly suggestions: readonly Suggestion[] }
 
@@ -74,8 +74,6 @@ export const PCF_FILE = "packages/naive/src/functions/pcf.json";
 export const ONET_FILE = "packages/naive/src/functions/onet.json";
 const DEPARTMENTS = "packages/naive/src/functions/departments.json";
 const DATA_MODEL = "packages/naive/src/records/data-model.json";
-const CLUSTERS_FILE = "packages/naive/src/functions/it/capability-clusters.json";
-const RUBRIC_FILE = "packages/naive/src/functions/it/visibility-rubric.json";
 const DOCUMENTS = "packages/naive/src/functions/documents.json";
 const PREFIX = { library: LIBRARY, naive: NAIVE_ROLES, venture: VENTURE_ROLES } as const;
 const LAYERS = "packages/naive/src/records/layers";
@@ -170,8 +168,8 @@ function linkProblems(roles: Map<string, { role: Role, at: string }>, links: Lin
  */
 export function toolProblems(
   roles: Map<string, { role: Role, at: string }>,
-  clusters: ReadonlySet<string> = CLUSTER_IDS,
-  kinds: ReadonlySet<string> = TOOL_KINDS,
+  clusters: ReadonlySet<string>,
+  kinds: ReadonlySet<string>,
 ): string[] {
   const errors: string[] = [];
   for (const { role, at } of roles.values()) {
@@ -214,7 +212,8 @@ export function roleProblems(scopes: readonly Scope[], functions: readonly strin
     }
     if (role.kind === "person" && role.default_tier !== undefined && role.default_tier !== "person") errors.push(`${at}: a person role grants no agent tier, but its default_tier is ${role.default_tier}`);
   }
-  errors.push(...toolProblems(roles));
+  // The vocabularies are read by the caller (vocabFrom in ../engine/role-tools.ts); with none no tool entry is judged.
+  if (links?.tools) errors.push(...toolProblems(roles, links.tools.clusters, links.tools.kinds));
   if (links) errors.push(...linkProblems(roles, links));
   if (links?.types) errors.push(...artifactProblems(roles, links.types));
   return errors;
@@ -285,7 +284,10 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const documents = data<DocumentCatalog>(DOCUMENTS);
   const types = model && documents ? { model, catalog: documents } : undefined;
   const references = referenceIds(existsSync(join(root, LAYERS)) ? root : REPO);
-  const links: Links = { pcf, onet, types, references, functions: catalog.departments.map((d) => ({ id: d.id, category: d.apqc.id })) };
+  const clusterCatalog = data<unknown>(CLUSTERS_FILE);
+  const rubric = data<unknown>(RUBRIC_FILE);
+  if (!clusterCatalog || !rubric) { console.error(`cannot read ${CLUSTERS_FILE} or ${RUBRIC_FILE}`); process.exit(2); }
+  const links: Links = { tools: vocabFrom(clusterCatalog, rubric), pcf, onet, types, references, functions: catalog.departments.map((d) => ({ id: d.id, category: d.apqc.id })) };
   // A venture is its own business, so its overlay is checked with the library alone; with none, Naive's own roles are.
   const scopes: Scope[] = [{ name: "library", files: roleFiles(join(root, LIBRARY)) }, venture ? { name: "venture", files: roleFiles(ventureFile(venture, VENTURE_ROLES)) } : { name: "naive", files: roleFiles(join(root, NAIVE_ROLES)) }];
   const errors = [...roleProblems(scopes, links.functions.map((f) => f.id), links), ...await programFileProblems(root, venture)];

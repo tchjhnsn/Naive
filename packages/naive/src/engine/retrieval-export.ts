@@ -2,8 +2,10 @@
 import { existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { pathToFileURL } from "node:url";
+import { Effect } from "effect";
 import { runSync } from "../core/effect/run.ts";
 import { entriesEffect, type Entry } from "../core/provenance.ts";
+import type { Json } from "../platform/merge.ts";
 import { readDataModel } from "../records/index.ts";
 import { recordFiles } from "./freshness.ts";
 import { readRecord, syncable, syncablePaths } from "./sync.ts";
@@ -120,25 +122,35 @@ function citationsOf(lines: readonly Entry[]): Map<string, { sha256: string; at:
   return out;
 }
 
-function ventureId(dir: string): string {
-  const body = readRecord(dir, "venture.json");
+function ventureId(dir: string, body: unknown): string {
   if (isObj(body) && typeof body.id === "string" && body.id.length > 0) return body.id;
   return dir.split(sep).at(-1) ?? dir;
 }
 
+/** What the export reads from the venture, in one Effect: the venture record, the syncable records with their bodies, and the provenance log. */
+const gather = Effect.fnUntraced(function* (dir: string, paths: readonly string[]) {
+  const venture = yield* readRecord(dir, "venture.json");
+  const allowed = new Set((yield* syncablePaths(dir)).map(norm));
+  const lines = yield* entriesEffect(dir);
+  const bodies = new Map<string, Json | undefined>();
+  for (const path of paths) if (allowed.has(path) && !bodies.has(path)) bodies.set(path, yield* readRecord(dir, path));
+  return { venture, bodies, lines };
+});
+
 /** The documents, and how many of those records had no provenance citation. */
 export function documentsIn(dir: string): { documents: RetrievalDocument[]; omitted: number } {
-  const allowed = new Set(syncablePaths(dir).map(norm));
-  const cites = citationsOf(runSync(entriesEffect(dir)));
+  const files = recordFiles(dir);
+  const { venture, bodies, lines } = runSync(gather(dir, files.map((file) => norm(file.path))));
+  const cites = citationsOf(lines);
   const owners = new Map(readDataModel().records.map((row) => [row.id, row.function]));
-  const id = ventureId(dir);
+  const id = ventureId(dir, venture);
   const documents: RetrievalDocument[] = [];
   let omitted = 0;
   const seen = new Set<string>();
-  for (const file of recordFiles(dir)) {
+  for (const file of files) {
     const path = norm(file.path);
-    if (!allowed.has(path) || seen.has(path)) continue;
-    const body = readRecord(dir, path);
+    if (!bodies.has(path) || seen.has(path)) continue;
+    const body = bodies.get(path);
     if (body === undefined || !syncable(path, body)) continue;
     seen.add(path);
     const citation = cites.get(path);

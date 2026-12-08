@@ -10,7 +10,7 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { basename, dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { memo } from "../../core/action-scope.ts";
-import { ventureFile } from "../../core/venture-paths.ts";
+import { isVentureDir, ventureFile } from "../../core/venture-paths.ts";
 import {
   BRAND_ROUTES, brandCommands, cacheRoutes, customersLintCommands, financeCommands, foundationLintCommands,
   investorsLintCommands, legalCommands, moneyCommands, peopleLintCommands, productCommands, validationCommands,
@@ -92,7 +92,7 @@ export const PHASES: Phase[] = (existsSync(phasesDir) ? readdirSync(phasesDir) :
 export const glob = (g: string): RegExp => new RegExp("^" + g.replace(/[.+^${}()|[\]\\]/g, "\\$&").replace(/\*\*\//g, "\0").replace(/\*\*/g, "\u0001").replace(/\*/g, "[^/]*").replace(/\0/g, "(?:[^/]+/)*").replace(/\u0001/g, ".*") + "$");
 // A venture's files, stopping at a nested venture (which has its own records) and skipping dot and private folders.
 export const files = (d: string, base: string = d): string[] => existsSync(d) ? readdirSync(d, { withFileTypes: true }).flatMap((e) =>
-  e.name.startsWith(".") ? [] : e.isDirectory() ? (existsSync(join(d, e.name, "venture.json")) || (d === base && e.name.startsWith("_")) ? [] : files(join(d, e.name), base)) : [join(d, e.name).slice(base.length + 1)]) : [];
+  e.name.startsWith(".") ? [] : e.isDirectory() ? (isVentureDir(join(d, e.name)) || (d === base && e.name.startsWith("_")) ? [] : files(join(d, e.name), base)) : [join(d, e.name).slice(base.length + 1)]) : [];
 
 export const skillsOf = (k: Pick<KitManifest, "skills" | "skill">): ManifestSkill[] => (k.skills?.length ? k.skills : k.skill ? [k.skill] : []);
 
@@ -336,8 +336,13 @@ export function resolve(route: string): Resolved {
   return { r: null, params: {}, alias };
 }
 
-const walkVentures = (d: string): string[] => readdirSync(d, { withFileTypes: true }).flatMap((e) => e.name === "node_modules" || e.name.startsWith(".") || e.name.startsWith("_") ? []
-  : e.isDirectory() ? walkVentures(join(d, e.name)) : e.name === "venture.json" ? [d] : []);
+const walkVentures = (d: string): string[] => [
+  // A folder is a venture when it holds a venture record: venture.json at its top, or .naive/business.json in the
+  // hidden layout. A venture that holds ventures is listed with them, so the walk goes on either way.
+  ...(isVentureDir(d) ? [d] : []),
+  ...readdirSync(d, { withFileTypes: true }).flatMap((e) => e.isDirectory() && e.name !== "node_modules" && !e.name.startsWith(".") && !e.name.startsWith("_")
+    ? walkVentures(join(d, e.name)) : []),
+];
 
 /**
  * Finds a venture folder ([...venture]): by id, or by its folder path under the workspace or its
@@ -348,19 +353,19 @@ export function ventureDir(id: string | null | undefined, workspace: string = de
   if (id.includes("/")) {
     for (const base of [workspace, join(workspace, "ventures")]) {
       const d = join(base, id);
-      if (!relative(workspace, d).startsWith("..") && existsSync(join(d, "venture.json"))) return d;
+      if (!relative(workspace, d).startsWith("..") && isVentureDir(d)) return d;
     }
     return null;
   }
   // A broken venture.json is found by its folder name, so its global error can answer (E-8, packages/naive/src/router/boundaries.ts).
-  for (const d of walkVentures(workspace)) { let vid; try { vid = load<Venture>(join(d, "venture.json")).id; } catch { vid = basename(d); } if (vid === id) return d; }
+  for (const d of walkVentures(workspace)) { let vid; try { vid = load<Venture>(ventureFile(d, "venture.json")).id; } catch { vid = basename(d); } if (vid === id) return d; }
   return null;
 }
 
 /** The ventures under a workspace: id, name, phase, path (the [...venture] segment) and folder. */
 export function ventures(workspace: string = defaultWorkspace()): VentureEntry[] {
   const root = existsSync(join(workspace, "ventures")) ? join(workspace, "ventures") : workspace;
-  return walkVentures(workspace).map((d): VentureEntry => { let v; try { v = load<Venture>(join(d, "venture.json")); } catch { return { id: basename(d), name: null, phase: null, path: relative(root, d), dir: d, broken: true }; } return { id: v.id, name: v.name, phase: v.phase, path: relative(root, d), dir: d }; });
+  return walkVentures(workspace).map((d): VentureEntry => { let v; try { v = load<Venture>(ventureFile(d, "venture.json")); } catch { return { id: basename(d), name: null, phase: null, path: relative(root, d), dir: d, broken: true }; } return { id: v.id, name: v.name, phase: v.phase, path: relative(root, d), dir: d }; });
 }
 
 // The venture's decision rights: the template, tightened by the venture's own file.

@@ -43,8 +43,8 @@ import { createHash } from "node:crypto";
 import { Effect } from "effect";
 import { VentureFs, readJson } from "../core/effect/fs.ts";
 import { recordProvenance } from "../core/effect/provenance.ts";
-import { runPromise } from "../core/effect/run.ts";
-import type { NaiveError } from "../core/effect/errors.ts";
+import { runIn, runPromise } from "../core/effect/run.ts";
+import { isNaiveError, type NaiveError } from "../core/effect/errors.ts";
 import type { VentureServices } from "../core/effect/runtime.ts";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { basename, dirname, join, relative } from "node:path";
@@ -61,7 +61,7 @@ import { versionScopeCommits } from "../engine/version-scopes.ts";
 // Loading the workers module registers the worker and the target part with the door (EE-300). The
 // router already imported it, so the kinds load with no new edge from this file into the kinds.
 import "../engine/agents/workers.ts";
-import { admitWrite } from "../platform/graph/admit.ts";
+import { admitWrite, readerFor } from "../platform/graph/admit.ts";
 import { timeBoxSpan } from "../engine/time-box-span.ts";
 import { configOf, hold } from "../engine/gate.ts";
 // Freshness (Revalidating, V-1 to V-8): stale flags on reads, and the freshness and revalidate commands.
@@ -71,12 +71,12 @@ import { readFlag as freshnessFlag } from "../engine/freshness.ts";
 import { PROJECTOR, actingCall, isProjector, itemId, mayReadItem, mayReadSome } from "./acting.ts";
 import { asOfStore, cutFor, inEval, observedBy, refusal as asOfRefusal } from "./reads-as-of.ts";
 import { writeCheckEffect } from "./write-check.ts";
-import { checkPlan, gateWriteEffect, heldDraft, ledgerHook, ownerOfWrite, prerequisiteOfWrite, reachOfWrite } from "./gate-hooks.ts";
+import { checkPlan, gateWriteEffect, heldDraft, ledgerHook, ownerOfWrite, prerequisiteOfWriteEffect, reachOfWrite } from "./gate-hooks.ts";
 // Appends (packages/naive/src/router/appends.ts): one hash-chained line added to a log route, such as the detection ledger.
 import "../platform/graph/timeline.ts";
-import { appendLine } from "./appends.ts";
-import { commitRawSource } from "./raw-source.ts";
-import { claimHandoff, handoffWriteRuleEffect } from "./handoff-claim.ts";
+import { appendLineEffect } from "./appends.ts";
+import { commitRawSourceEffect } from "./raw-source.ts";
+import { claimHandoffEffect, handoffWriteRuleEffect } from "./handoff-claim.ts";
 import { preRegistrationWriteRuleEffect } from "./pre-registration.ts";
 import { betWriteRuleEffect } from "./bets.ts";
 import { briefPath, splitBrief } from "./handoff-brief.ts";
@@ -100,6 +100,7 @@ import { brandLayout } from "../engine/brand.ts";
 // Upgrades hook (V-9): a read says when what the record reads changed in its system of record.
 import { staleOf } from "../engine/stale.ts";
 import { frontmatter } from "../engine/check-public.ts";
+import { readVentureDelegation } from "../core/delegation.ts";
 import { ventureFile } from "../core/venture-paths.ts";
 import { isFunction, templateOf } from "../engine/research-programs.ts";
 import { coreOf, statementsIn, withCore } from "../engine/venture-core.ts";
@@ -276,12 +277,37 @@ export function layout(r: RouteEntry, dir: string | null) {
 const fix = (r: RouteEntry) => ({ skills: r.kit_path ? skillsOf(kits().find((k) => k.path === r.kit_path) ?? {}).map((s: { path: string }) => s.path) : [], template: r.template ?? null, schema: r.schema ?? null });
 
 /**
+ * How the call pipeline runs the Effects inside it (the write path, an append, a claim). callEffect binds it to the
+ * calling Effect's own services, span and interruption; call binds it to the process runtime, which is the edge.
+ */
+export type RunEffect = <A>(_effect: Effect.Effect<A, NaiveError, VentureServices>) => Promise<A>;
+
+/**
  * Runs one action on one route for one venture. Returns { ok, result } or { ok: false, error }.
  * input: the record to write (write), or { value } for payouts; actor: "person" or "agent" (default
  * agent); actor_id: the role acting (default MENTURA_ACTOR_ID), checked against the team plan's
  * routes; via: the interface (cli, mcp, api; default router); provenance: { derived_from,
  * decision, note, agent } for the log.
+ *
+ * This is the edge adapter: it runs the router's Effects on the process runtime, for the CLI, the MCP server, the
+ * HTTP API and every caller that is not Effect yet. A caller that is already an Effect yields callEffect instead.
  */
+export const call = (args: CallArgs): Promise<Answer> => callThrough(args, runPromise);
+
+/**
+ * The router's call as an Effect, for a caller that is already one: it yields into the router, so the write path, an
+ * append and a claim run in the caller's services and under the caller's span and interruption, instead of starting
+ * a second runtime in the middle of the program (EE-125). The pipeline's own wrappers (the action scope, vitals, who
+ * is acting, the write answers) are still Promise code and are not interruptible in themselves.
+ */
+export const callEffect = Effect.fnUntraced(function* (args: CallArgs): Effect.fn.Return<Answer, NaiveError, VentureServices> {
+  const services = yield* Effect.context<VentureServices>();
+  const ran = yield* Effect.promise((signal) =>
+    callThrough(args, runIn(services, signal)).then((answer) => ({ answer }), (error: unknown) => ({ error })));
+  if ("answer" in ran) return ran.answer;
+  return yield* (isNaiveError(ran.error) ? Effect.fail(ran.error) : Effect.die(ran.error));
+});
+
 // Caching hook (F-2): one top-level call is one action; the calls it makes join it and share its memo.
 // Context hook: every call is timed and measured for agent vitals (packages/naive/src/core/instrumentation.ts).
 // Gate group hook (M-18): who is acting is checked on every call and carried on the answer.
@@ -289,17 +315,20 @@ const fix = (r: RouteEntry) => ({ skills: r.kit_path ? skillsOf(kits().find((k) 
 // The projector hook (packages/naive/src/router/acting.ts): whether the call carries the projector's symbol is read here and passed on.
 // As-of hook (packages/naive/src/router/reads-as-of.ts): a researcher reads only as of its cut (reads_as_of, by default
 // MENTURA_READS_AS_OF), and an as-of call is refused every action that reads the venture live, before anything runs.
-export const call = (args: CallArgs): Promise<Answer> => actionScope(() => instrumented(args, (a: CallArgs) => actingCall(a, (b) => {
-  const c = { ...b, reads_as_of: b.reads_as_of ?? process.env.MENTURA_READS_AS_OF, actor_id: b.actor_id ?? process.env.MENTURA_ACTOR_ID };
-  const no = asOfRefusal(c);
-  if (no) return no;
-  const cut = cutFor(c);
-  let table = null;
-  try { table = resolve(c.route).r; } catch {}
-  if (cut.ok && cut.cut !== null && !table) return { ok: false, error: `${c.route} is a package, group or venture route, which reads the venture live, so a call that reads as of a cut may not take it` };
-  return around((d: CallArgs) => callInAction(d, isProjector(d)), c);
-}, ventureDir), ventureDir));
-async function callInAction({ venture, route, action, input, actor = "agent", actor_id = process.env.MENTURA_ACTOR_ID, workspace, via = "router", reads_as_of = null, provenance = {}, scope }: CallArgs, projector = false): Promise<Answer> {
+/** The pipeline both entry points share. run says how the Effects in it are run; nothing else differs. */
+function callThrough(args: CallArgs, run: RunEffect): Promise<Answer> {
+  return actionScope(() => instrumented(args, (a: CallArgs) => actingCall(a, (b) => {
+    const c = { ...b, reads_as_of: b.reads_as_of ?? process.env.MENTURA_READS_AS_OF, actor_id: b.actor_id ?? process.env.MENTURA_ACTOR_ID };
+    const no = asOfRefusal(c);
+    if (no) return no;
+    const cut = cutFor(c);
+    let table = null;
+    try { table = resolve(c.route).r; } catch {}
+    if (cut.ok && cut.cut !== null && !table) return { ok: false, error: `${c.route} is a package, group or venture route, which reads the venture live, so a call that reads as of a cut may not take it` };
+    return around((d: CallArgs) => callInAction(d, run, isProjector(d)), c);
+  }, ventureDir), ventureDir));
+}
+async function callInAction({ venture, route, action, input, actor = "agent", actor_id = process.env.MENTURA_ACTOR_ID, workspace, via = "router", reads_as_of = null, provenance = {}, scope }: CallArgs, run: RunEffect, projector = false): Promise<Answer> {
   if (actor === "public" && action !== "read") return { ok: false, error: `the public reader only reads; ${action} needs a person or an agent` };
   const requested = route;
   const inp = isObj(input) ? input : undefined;
@@ -351,15 +380,15 @@ async function callInAction({ venture, route, action, input, actor = "agent", ac
   if (r.recipe) return { ...(await (await import("./recipes.ts")).recipeAction({ dir, r, route, pattern: params.pattern, action, input, actor, actor_id, via, provenance })), ...deprecated };
 
   if (action === "view") {
-    const inner = await call({ venture, route, action: r.kind === "command" ? "run" : "read", input, actor, actor_id, workspace, via, provenance, reads_as_of });
+    const inner = await callThrough({ venture, route, action: r.kind === "command" ? "run" : "read", input, actor, actor_id, workspace, via, provenance, reads_as_of }, run);
     return inner.ok ? { ok: true, result: render(route, inner), ...deprecated } : inner;
   }
 
   if (r.kind === "command") {
-    if (r.internal === "overview") return { ok: true, result: await overview(venture, workspace), ...deprecated };
+    if (r.internal === "overview") return { ok: true, result: await overview(venture, workspace, run), ...deprecated };
     if (r.internal === "robots") return { ok: true, result: robots(dir), ...deprecated };
     // Caching hook: system/cache, system/judge and system/answer are handled in packages/naive/src/engine/caching.ts.
-    if (r.internal === "cache" || r.internal === "judge" || r.internal === "answer") return { ...(await cacheInternal(r.internal, { dir, venture: venture ?? "", workspace, input: inp as InternalInput | undefined, actor, actor_id, via, provenance }, { call: (req) => call({ ...req, provenance: req.provenance as CallProvenance | undefined }), resolve, draftOf })), ...deprecated };
+    if (r.internal === "cache" || r.internal === "judge" || r.internal === "answer") return { ...(await cacheInternal(r.internal, { dir, venture: venture ?? "", workspace, input: inp as InternalInput | undefined, actor, actor_id, via, provenance }, { call: (req) => callThrough({ ...req, provenance: req.provenance as CallProvenance | undefined }, run), resolve, draftOf })), ...deprecated };
     const lacking = (r.needs ?? []).filter((f: string) => !existsSync(ventureFile(dir, f)));
     if (lacking.length) return { ok: false, error: `${route} needs ${lacking.join(", ")} in ${venture}`, fix: { missing: lacking } };
     if (r.value_flag && !inp?.value) return { ok: false, error: `${route} needs a value (${r.note})` };
@@ -508,7 +537,7 @@ async function callInAction({ venture, route, action, input, actor = "agent", ac
     const owned = ownerOfWrite({ dir, r, route, file, projector, remote, actor, acting: !!actingAgent(provenance.agent?.id), role: actor_id });
     if (owned) return { ...owned, ...deprecated };
     const agent = agentFromEnv(actor === "person" ? "person" : "agent", via, { ...(actor_id && actor !== "person" ? { id: actor_id } : {}), ...provenance.agent });
-    return { ...(await appendLine({ dir, r, id: params.id, route, requested, file, input, actor, actor_id, provenance, store, src, agent, remote })), ...deprecated };
+    return { ...(await run(appendLineEffect({ dir, r, id: params.id, route, requested, file, input, actor, actor_id, provenance, store, src, agent, remote }))), ...deprecated };
   }
 
   if (action === "claim") {
@@ -519,19 +548,19 @@ async function callInAction({ venture, route, action, input, actor = "agent", ac
     const owned = ownerOfWrite({ dir, r, route, file, projector, remote, actor, acting: !!actingAgent(provenance.agent?.id) });
     if (owned) return { ...owned, ...deprecated };
     const agent = agentFromEnv(actor === "person" ? "person" : "agent", via, { ...(actor_id && actor !== "person" ? { id: actor_id } : {}), ...provenance.agent });
-    return { ...(await claimHandoff({ dir, r, id: params.id, route, requested, file, actor, actor_id, provenance, store, src, agent, remote })), ...deprecated };
+    return { ...(await run(claimHandoffEffect({ dir, r, id: params.id, route, requested, file, actor, actor_id, provenance, store, src, agent, remote }))), ...deprecated };
   }
 
   if (action === "write") {
     forget(dir); // Caching hook (H-3): a write never uses the cache, and what this action memoized for the venture is read again after it.
     if (!src || !writable(store)) return { ok: false, error: `${route} has no source to write` }; // a record route always has one by here
-    return runPromise(writeRecord({ dir, r, route, requested, params, input, actor, actor_id, via, provenance, venture, workspace, store, src, attrs, remote: !!remote, projector, deprecated }));
+    return run(writeRecordEffect({ dir, r, route, requested, params, input, actor, actor_id, via, provenance, venture, workspace, store, src, attrs, remote: !!remote, projector, deprecated }));
   }
   return { ok: false, error: `unhandled action ${action}` };
 }
 
 /** What the write path is given: the call, resolved to its route, venture and source by callInAction. */
-type WriteContext = {
+export type WriteContext = {
   dir: string; r: RecordRoute; route: string; requested: string; params: { id?: string }; input: unknown; actor: string; actor_id?: string; via: string;
   provenance: CallProvenance; venture?: string; workspace?: string; store: Store; src: Source; attrs: Attr[]; remote: boolean; projector: boolean; deprecated: { deprecated?: string };
 };
@@ -542,8 +571,11 @@ type WriteContext = {
  * with its blob. It reaches the venture's files through VentureFs, a source through its connector (writeItem), the
  * schema through RecordValidator, the gate through Gate and the log through Provenance. Each refusal is an answer, as
  * before; a failure it cannot answer (a file it cannot read, a connector that throws) fails with Naive's tagged errors.
+ *
+ * It is exported as an Effect, so a caller already in Effect writes one record without a second runtime; callInAction
+ * yields it through the runner callEffect or call gave the pipeline.
  */
-const writeRecord = Effect.fnUntraced(function* ({ dir, r, route, requested, params, input, actor, actor_id, via, provenance, venture, workspace, store, src, attrs, remote, projector, deprecated }: WriteContext): Effect.fn.Return<Answer, NaiveError, VentureServices> {
+export const writeRecordEffect = Effect.fnUntraced(function* ({ dir, r, route, requested, params, input, actor, actor_id, via, provenance, venture, workspace, store, src, attrs, remote, projector, deprecated }: WriteContext): Effect.fn.Return<Answer, NaiveError, VentureServices> {
   const fs = yield* VentureFs;
   const inp = isObj(input) ? input : undefined;
   // Prose and Markdown (a research program, a public variant) are written whole as text, not as a JSON record.
@@ -619,7 +651,16 @@ const writeRecord = Effect.fnUntraced(function* ({ dir, r, route, requested, par
   // decision only a person answers. Refused before the schema, as a worker's write is.
   if (r.record === "permission" && inp && !remote) {
     const storedPermission = (yield* fs.exists(ventureFile(dir, file))) ? yield* readJson(ventureFile(dir, file)) : null;
-    const admission = admitWrite("permission", storedPermission, inp, { actor, acting: !!actingAgent(provenance.agent?.id), id: actor_id ?? provenance.agent?.id ?? null, dir });
+    // The ceiling is read here, not at the door: the delegation is what backs every class the record claims, and a
+    // delegation that does not bind refuses the write rather than reading as no delegation (rule delegation-unreadable).
+    const ceiling = yield* Effect.result(readVentureDelegation(dir));
+    if (ceiling._tag === "Failure") return { ok: false, error: ceiling.failure.message, gate_rule: "permission-lifecycle", refused_by: "permission configuration", ...deprecated };
+    // What else the rule is measured against (the role's declared tools and the business's connections, EE-311) is
+    // read by the reader the kind registered, here, so the door does no I/O; one that does not read refuses.
+    const reader = readerFor("permission");
+    const facts = reader ? yield* Effect.result(reader(dir, storedPermission, inp)) : null;
+    if (facts?._tag === "Failure") return { ok: false, error: facts.failure.message, gate_rule: "permission-lifecycle", refused_by: "permission configuration", ...deprecated };
+    const admission = admitWrite("permission", storedPermission, inp, { actor, acting: !!actingAgent(provenance.agent?.id), id: actor_id ?? provenance.agent?.id ?? null, dir, delegation: ceiling.success, facts: facts?.success ?? null });
     if (!admission) return { ok: false, error: "the permission kind is not loaded, so a permission write is refused", gate_rule: "permission-lifecycle", refused_by: "permission configuration", ...deprecated };
     if (admission.then !== "pass") return { ok: false, error: admission.why, gate_rule: "permission-lifecycle", refused_by: "permission configuration", ...deprecated };
   }
@@ -629,10 +670,10 @@ const writeRecord = Effect.fnUntraced(function* ({ dir, r, route, requested, par
     const why = looseningRefusal(dir, inp as NaiveConfig);
     if (why) return { ok: false, error: why, refused_by: "workspace rule", ...deprecated };
   }
-  // Prerequisites hook (prerequisiteOfWrite in packages/naive/src/router/gate-hooks.ts, EE-217): a route that only
+  // Prerequisites hook (prerequisiteOfWriteEffect in packages/naive/src/router/gate-hooks.ts, EE-217): a route that only
   // blocked function workflows write is refused, for an agent and for a person alike, until the records and meetings
   // those workflows wait on exist. A person's --override lets one write through and is kept on its provenance line.
-  const locked = remote ? null : prerequisiteOfWrite({ dir, r, route, actor, acting: !!actingAgent(provenance.agent?.id), projector, override: provenance.override });
+  const locked = remote ? null : yield* prerequisiteOfWriteEffect({ dir, r, route, actor, acting: !!actingAgent(provenance.agent?.id), projector, override: provenance.override });
   if (locked?.refusal) return { ...locked.refusal, ...deprecated };
   if (prose) return { ...(yield* writeProseEffect({ dir, r, route, requested, file, input, actor, actor_id, via, provenance, store, remote, src, params, projector })), ...deprecated };
   // A raw source is written with its text in one step (EE-192). Create-only, duplicate text and the allowed-source term are decided before either file is written.
@@ -642,7 +683,7 @@ const writeRecord = Effect.fnUntraced(function* ({ dir, r, route, requested, par
       if (configured?.then === "refuse") return { ok: false, error: configured.why, gate_rule: configured.rule, refused_by: configured.source, ...deprecated };
     }
     const agent = agentFromEnv(actor === "person" ? "person" : "agent", via, { ...(actor_id && actor !== "person" ? { id: actor_id } : {}), ...provenance.agent });
-    return { ...(yield* Effect.promise(() => commitRawSource({ dir, id: String(params.id), route, input, store, sourceFile: file, agent, note: provenance.note, schemaName: schemaNameOf(String(r.schema)), person: actor === "person" && !actingAgent(provenance.agent?.id) }))), ...deprecated };
+    return { ...(yield* commitRawSourceEffect({ dir, id: String(params.id), route, input, store, sourceFile: file, agent, note: provenance.note, schemaName: schemaNameOf(String(r.schema)), person: actor === "person" && !actingAgent(provenance.agent?.id) })), ...deprecated };
   }
   // Not prose, so the input is the record, an object (checked above).
   let rec: Obj = handoffInput ?? {};
@@ -925,21 +966,22 @@ type Assessed = { supports: unknown; next: unknown; assumptions: { assumption: s
 /** What the overview reads of system/time-to-ready (packages/naive/src/engine/time-to-ready.ts). */
 type Ready = { running: { on?: string; missing: string[] }; layers: { layer: string; ready_on?: string; missing: string[] }[] };
 // The overview's slots (@slot): each is computed on its own, so one failing does not stop the rest.
-async function overview(venture: string | undefined, workspace: string | undefined) {
+// runEffect is the pipeline's runner, passed on so every slot's call runs its Effects the way the outer call does.
+async function overview(venture: string | undefined, workspace: string | undefined, runEffect: RunEffect) {
   const dir = ventureDir(venture, workspace);
   // callInAction answered "no venture" before reaching here, so dir is found.
   if (!dir) throw new Error(`no venture ${venture}`);
   const v = load<Venture>(join(dir, "venture.json"));
   const slot = async (name: string, f: () => unknown): Promise<Slot> => { try { return { slot: name, data: await f() }; } catch (e) { return { slot: name, error: messageOf(e).split("\n")[0] }; } };
   // Each slot names the shape of the command or record it reads (a parse boundary); a slot whose answer lacks a field fails alone, as before.
-  const run = async <T>(route: string): Promise<T> => { const r = await call({ venture, route, action: "run", workspace }); if (!r.ok) throw new Error(r.error); return r.result as T; };
-  const read = async <T>(route: string): Promise<T | string> => { const r = await call({ venture, route, action: "read", workspace }); if (!r.ok) throw new Error(r.error); return (r.result ?? (r as Answer & { not_found?: { note?: string } }).not_found?.note) as T | string; };
+  const run = async <T>(route: string): Promise<T> => { const r = await callThrough({ venture, route, action: "run", workspace }, runEffect); if (!r.ok) throw new Error(r.error); return r.result as T; };
+  const read = async <T>(route: string): Promise<T | string> => { const r = await callThrough({ venture, route, action: "read", workspace }, runEffect); if (!r.ok) throw new Error(r.error); return (r.result ?? (r as Answer & { not_found?: { note?: string } }).not_found?.note) as T | string; };
   return {
     venture: v.id,
     slots: await Promise.all([
       slot("@venture", () => ({ name: v.name, phase: v.phase, ambition: scale(dir, v), status: v.status, promise: v.core?.promise ?? null })),
       slot("@telos", async () => { const t = await read<{ end?: string; statement?: string; phases?: { phase: string }[] }>("purpose/telos"); return typeof t === "string" ? t : { end: t.end ?? t.statement ?? null, phases: (t.phases ?? []).map((p: { phase: string }) => p.phase) }; }),
-      slot("@validation", async () => { const r = await call({ venture, route: "purpose/validation/assess", action: "run", input: { as_is: true }, workspace }); if (!r.ok) throw new Error(r.error); const a = r.result as Assessed; return { supports: a.supports, next: a.next, assumptions: a.assumptions.map((x: { assumption: string; label: string }) => `${x.assumption}: ${x.label}`).join(", "), missing: a.missing.length }; }),
+      slot("@validation", async () => { const r = await callThrough({ venture, route: "purpose/validation/assess", action: "run", input: { as_is: true }, workspace }, runEffect); if (!r.ok) throw new Error(r.error); const a = r.result as Assessed; return { supports: a.supports, next: a.next, assumptions: a.assumptions.map((x: { assumption: string; label: string }) => `${x.assumption}: ${x.label}`).join(", "), missing: a.missing.length }; }),
       slot("@need-now", async () => (await run<{ rows: { status: string; type: string; now: string; why: string }[] }>("system/need-now")).rows.filter((x: { status: string }) => x.status === "suggest now").map((x: { type: string; now: string; why: string }) => ({ record: x.type, now: x.now, why: x.why }))),
       slot("@ready", async () => { const t = await run<Ready>("system/time-to-ready"); return { running: t.running.on ?? `not yet: ${t.running.missing.join(", ")}`, layers: t.layers.map((l: { layer: string; ready_on?: string; missing: string[] }) => ({ layer: l.layer, ready: l.ready_on ?? `missing ${l.missing.join(", ")}` })) }; }),
       slot("@team", async () => { const p = await read<TeamPlan>("people/team-plan"); if (typeof p === "string") return p; return p.roles.map((x: TeamPlan["roles"][number]) => ({ role: x.id, occupant: x.occupant, status: x.status, needed_by: x.needed_by })); }),

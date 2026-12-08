@@ -10,7 +10,9 @@
 //                      line of this venture's log, written under the step's session by the role that ran the run (or a
 //                      digital worker of its function), inside the step's time window, through the router, to a route the
 //                      step may write (its `writes`, else its function's write reach), with its bytes in the blob
-//                      store. A done step with no evidence, or with one line that fails, is unproven.
+//                      store. A done step with no evidence, or with one line that fails, is unproven. On a step whose
+//                      engine is person a person's own line counts too (ownStep), because that step is theirs to do,
+//                      so a person who writes their records under its session proves it (EE-227).
 //   not-needed         only for a step with `consider` (EE-181): the run judged it not right for this business now,
 //                      and says why. Reported as considered.
 //   nothing-to-record  only for a step whose declared writes are all decisions/*: no decision was needed, and the run
@@ -62,6 +64,8 @@ import { functionOfAgent, functionWrites, within, workerOfAgent } from "./agents
 import { readRuns, routeMatches, workflowsOf, type DueWorkflow, type WorkflowRun } from "./due.ts";
 import { chainText, checkRunChain } from "../platform/run-chain.ts";
 import type { FunctionWorkflow } from "../records/types/records.d.ts";
+import type { Instant } from "../platform/graph/machine.ts";
+import { runStateOf, type RunState } from "./kinds/workflow-run.ts";
 
 export type Step = FunctionWorkflow["steps"][number];
 export type StepStatus = "done" | "not-needed" | "nothing-to-record" | "skipped";
@@ -103,6 +107,11 @@ export type RunCheck = {
   counts: Record<StepVerdict, number>;
   /** Steps the judge's review doubts (EE-261), beside the verdict, which they never change. Present once reviewed. */
   flags?: string[];
+  /**
+   * The run's own state on the graph machine (EE-300, engine/kinds/workflow-run.ts): the events the run line and these
+   * verdicts imply, admitted one by one. finished is the same claim as verified with nothing waiting on a person.
+   */
+  state: { s: RunState; waiting: readonly string[]; failed: string | null };
 };
 /** What verification reads of the venture, gathered once. */
 export type ProofFacts = {
@@ -133,6 +142,8 @@ export function allowedRoutes(step: Step, runner: string): string[] {
   const fn = functionOfAgent(runner) ?? workerOfAgent(runner)?.function ?? null;
   return fn ? functionWrites(fn) : ["decisions/*", "operations/handoff/*"];
 }
+/** Whether this line is the person's own work on their own step: a person's step is nobody's to do but theirs. */
+export const ownStep = (step: Step, line: Entry): boolean => step.engine === "person" && line.agent?.kind === "person";
 const fits = (route: string, patterns: readonly string[]) => patterns.some((p) => routeMatches(p, route) || within(route, p));
 const decisionStep = (s: Step) => !!s.writes?.length && s.writes.every((w) => w === "decisions/*" || w === "decisions");
 
@@ -170,7 +181,7 @@ export function verifyStep(step: Step, result: StepResult | undefined, run: { ru
     const where = `${line.entity} (${h.slice(0, 12)})`;
     if (!WORK.has(line.activity)) problems.push(`${where} is a ${line.activity}, which puts no work down`);
     if (line.agent?.session !== session) problems.push(`${where} was written under session ${line.agent?.session ?? "none"}, not ${session}`);
-    if (!actsFor(run.by, line)) problems.push(`${where} was written by ${line.agent?.id ?? line.agent?.kind ?? "nobody named"}, not ${run.by} or a worker of its function`);
+    if (!actsFor(run.by, line) && !ownStep(step, line)) problems.push(`${where} was written by ${line.agent?.id ?? line.agent?.kind ?? "nobody named"}, not ${run.by}${step.engine === "person" ? ", a person" : ""} or a worker of its function`);
     if (from && Date.parse(line.at) < Date.parse(from)) problems.push(`${where} was written at ${line.at}, before the step started at ${from}`);
     if (to && Date.parse(line.at) > Date.parse(to)) problems.push(`${where} was written at ${line.at}, after the step ended at ${to}`);
     if (!line.route) problems.push(`${where} did not go through the router`);
@@ -183,6 +194,14 @@ export function verifyStep(step: Step, result: StepResult | undefined, run: { ru
 
 /** The verdict on one run against its workflow. Pure. */
 export function verifyRun(run: WorkflowRun, workflow: DueWorkflow | undefined, facts: ProofFacts): RunCheck {
+  const check = verifyRunChecks(run, workflow, facts);
+  const person = new Set((run.results ?? []).filter((r) => r.engine?.by === "person").map((r) => r.step));
+  const outcome = run.outcome === "done" && (!workflow || !run.results) ? "failed" : run.outcome;
+  const st = runStateOf({ outcome, steps: check.steps.map((s) => ({ step: s.step, verdict: s.verdict, person: s.verdict === "skipped" && person.has(s.step) })), at: run.at as Instant });
+  return { ...check, state: { s: st.s, waiting: st.data.waiting, failed: st.data.failed } };
+}
+
+function verifyRunChecks(run: WorkflowRun, workflow: DueWorkflow | undefined, facts: ProofFacts): Omit<RunCheck, "state"> {
   const id = run.run ?? `${run.workflow}${run.for ? `#${run.for}` : ""}@${run.at}`;
   const base = { run: id, workflow: run.workflow, ...(run.for ? { for: run.for } : {}), at: run.at, by: run.by, observed: run.observed === true };
   if (run.outcome !== "done") return { ...base, verdict: "not-finished", steps: [], problems: [`the run ${run.outcome === "failed" ? "failed" : "was skipped by a person"}, so it claims no step`], counts: zero() };
@@ -218,7 +237,7 @@ export function chainBreak(lines: readonly Entry[]): string | null {
 export const evidenceFor = (lines: readonly Entry[], session: string): string[] => lines.filter((l) => l.agent?.session === session && WORK.has(l.activity) && l.hash).map((l) => l.hash as string);
 
 /** What verification reads of a venture: its provenance lines by hash, its blob store and where the chain breaks. */
-export const proofFacts = (dir: string): Effect.Effect<ProofFacts, NaiveError, "naive/VentureFs"> => Effect.gen(function* () {
+export const proofFacts = Effect.fn("proofFacts")(function* (dir: string): Effect.fn.Return<ProofFacts, NaiveError, "naive/VentureFs"> {
   const lines = yield* entriesEffect(dir);
   const shas = [...new Set(lines.map((l) => l.sha256).filter((s): s is string => typeof s === "string"))];
   const held = new Set<string>();
@@ -230,14 +249,14 @@ export const proofFacts = (dir: string): Effect.Effect<ProofFacts, NaiveError, "
 });
 
 /** Every run in the venture's log, checked, oldest first; with `workflow`, that workflow's only. */
-export const verifyRuns = (dir: string, workflow?: string): Effect.Effect<RunCheck[], NaiveError, "naive/VentureFs"> => Effect.gen(function* () {
+export const verifyRuns = Effect.fnUntraced(function* (dir: string, workflow?: string): Effect.fn.Return<RunCheck[], NaiveError, "naive/VentureFs"> {
   const flows = new Map((yield* workflowsOf(dir)).map((w) => [`${w.function}/${w.id}`, w]));
   const facts = yield* proofFacts(dir);
   return (yield* readRuns(dir)).filter((r) => workflow === undefined || r.workflow === workflow).map((r) => verifyRun(r, flows.get(r.workflow), facts));
 });
 
 /** One run, checked, by its id. */
-export const verifyRunById = (dir: string, id: string): Effect.Effect<RunCheck, NaiveError, "naive/VentureFs"> => Effect.gen(function* () {
+export const verifyRunById = Effect.fnUntraced(function* (dir: string, id: string): Effect.fn.Return<RunCheck, NaiveError, "naive/VentureFs"> {
   const hit = (yield* verifyRuns(dir)).filter((r) => r.run === id);
   if (!hit.length) return yield* new Refused({ rule: "known-run", message: `the venture's run log has no run ${id}`, hint: "naive runs lists them" });
   return hit[hit.length - 1];
@@ -311,7 +330,7 @@ const reviewText = (r: Review | undefined): string => !r ? "" : r.answer === "no
 
 const mark = (v: StepVerdict) => (OK.has(v) ? "✓" : v === "skipped" || v === "missing" ? "○" : "✗");
 export const runText = (r: RunCheck): string => [
-  `${r.verdict === "verified" ? "verified" : r.verdict === "not-finished" ? "not finished" : "NOT VERIFIED"}  ${r.workflow}${r.for ? ` for ${r.for}` : ""}  run ${r.run}  ${r.at.slice(0, 16)}  by ${r.by}${r.observed ? " (observed)" : " (reported)"}`,
+  `${r.verdict === "verified" ? "verified" : r.verdict === "not-finished" ? "not finished" : "NOT VERIFIED"}  ${r.workflow}${r.for ? ` for ${r.for}` : ""}  run ${r.run}  ${r.at.slice(0, 16)}  by ${r.by}${r.observed ? " (observed)" : " (reported)"}  state ${r.state.s}${r.state.waiting.length ? ` on ${r.state.waiting.join(", ")}` : ""}${r.state.failed ? ` at ${r.state.failed}` : ""}`,
   ...r.steps.map((s) => `  ${mark(s.verdict)} ${s.step}: ${s.verdict}${s.evidence.length ? `, ${s.evidence.length} line${s.evidence.length === 1 ? "" : "s"}${s.evidence.some((e) => e.held) ? " (held for a person)" : ""}` : ""}${s.problems.length ? `\n      ${s.problems.join("\n      ")}` : s.why && s.verdict !== "proven" ? `\n      ${s.why}` : ""}${reviewText(s.review)}`),
   ...(r.steps.length ? [] : r.problems.map((p) => `  ${p}`)),
   ...(r.flags?.length ? ["  flags from the judge's review (the verdict above stands):", ...r.flags.map((f) => `    ${f}`)] : []),

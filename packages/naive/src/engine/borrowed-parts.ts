@@ -181,7 +181,7 @@ export const whyFor = (pick: { block: string; p: number }, r: Extract<Ranking, {
 // ---- Reading and asking ----
 
 /** The decision filed for a slot, its status, or null. */
-const filedStatus = (dir: string, id: string): Effect.Effect<string | null, NaiveError, "naive/VentureFs"> => Effect.gen(function* () {
+const filedStatus = Effect.fnUntraced(function* (dir: string, id: string): Effect.fn.Return<string | null, NaiveError, "naive/VentureFs"> {
   const file = decisionFile(dir, id);
   if (!file) return null;
   const rec = yield* readJson(ventureFile(dir, file));
@@ -203,7 +203,7 @@ const rankSlot = (dir: string, list: SlotList, originals: readonly Original[], o
  * The recommendations for the business target's empty slots, and with propose one open decision per slot that has
  * one. A rerun leaves a decision already filed as it is.
  */
-export const recommend = (dir: string, opts: { propose?: boolean; send?: boolean; cmd?: string | string[]; via?: string } = {}): Effect.Effect<Report, NaiveError, "naive/VentureFs"> => Effect.gen(function* () {
+export const recommend = Effect.fn("recommend")(function* (dir: string, opts: { propose?: boolean; send?: boolean; cmd?: string | string[]; via?: string } = {}): Effect.fn.Return<Report, NaiveError, "naive/VentureFs"> {
   const w = where({});
   const stored = yield* readTarget(dir, {});
   const parts = [...partsById(stored).values()];

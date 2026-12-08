@@ -32,18 +32,20 @@
 // The policy names the business's connected connections this worker's function owns as its tools (EE-310).
 // The bridge that creates a sandbox is agents/openshell-bridge.ts. Proposals and MCP rules are not built.
 
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { Effect } from "effect";
+import { existsSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { runSync } from "../core/effect/run.ts";
 import { logicalFiles, physical, ventureFile } from "../core/venture-paths.ts";
 import { pathKind } from "../records/index.ts";
 import { routes } from "../records/routes/routes.ts";
-import { functionOfAgent, roleReach, WORKERS } from "./agents/reach.ts";
+import { functionOfAgent, readWorker, roleReach, WORKERS } from "./agents/reach.ts";
 import { toolingOf } from "./permissions.ts";
 import { policyFor, policyYaml } from "./runtime-policy.ts";
 import type { Policy, Provider } from "./runtime-policy.ts";
 import type { ProfileConnection, ProviderProfile } from "./runtime-providers.ts";
 import { elementWork, shippedGraph } from "./element-graph.ts";
+import { profileConnections } from "./agents/openshell-bridge.ts";
 
 export const HARNESSES = ["claude-code", "codex"] as const;
 export type Harness = (typeof HARNESSES)[number];
@@ -203,27 +205,13 @@ function parseApi(raw: string): { ok: true; error?: undefined; usage?: undefined
   return { ok: true, api: { host, port } };
 }
 
-/** The business's connections as providerProfiles reads them. A file that does not parse is left out, as the
- *  bridge leaves one out: check-connections.ts is where a broken connection is reported. */
-export function connectionsOf(dir: string): ProfileConnection[] {
-  const folder = ventureFile(dir, "it/connections");
-  if (!existsSync(folder)) return [];
-  const out: ProfileConnection[] = [];
-  for (const name of readdirSync(folder).sort()) {
-    if (!name.endsWith(".json")) continue;
-    let parsed: unknown;
-    try { parsed = JSON.parse(readFileSync(join(folder, name), "utf8")); } catch { continue; }
-    if (parsed && typeof parsed === "object") out.push(parsed as ProfileConnection);
-  }
-  return out;
-}
-
-/** The OpenShell policy for one worker of this business. Reads the worker, its role's write reach and the
- *  business's connections, then policyFor. The tools in the policy are the connections the worker's function
- *  owns, that are connected, and that the role's permission record names (EE-311); a worker whose role is not a
- *  function agent reaches none, and a role the business has configured no tooling for is narrowed by nothing.
- *  Prints nothing. */
-export function openshellFor(dir: string, { worker, api, element }: { worker?: string; api?: string; element?: string }): { ok: true; error?: undefined; usage?: undefined; policy: Policy; boundary: Policy; providers: Provider[]; tools: ProviderProfile[]; policyYaml: string; boundaryYaml: string } | { ok: false; error: string; usage?: boolean } {
+/** The OpenShell policy for one worker of this business. Reads the worker and its role's write reach, then
+ *  policyFor over the connections and the tooling it is given, which the command line reads through
+ *  profileConnections in agents/openshell-bridge.ts and toolingOf in permissions.ts. The tools in the policy are the
+ *  connections the worker's function owns, that are connected, and that the role's permission record names (EE-311);
+ *  a worker whose role is not a function agent reaches none, and a role the business has configured no tooling for
+ *  (tooling null) is narrowed by nothing. Prints nothing. */
+export function openshellFor(dir: string, { worker, api, element, connections = [], tooling = null }: { worker?: string; api?: string; element?: string; connections?: readonly ProfileConnection[]; tooling?: readonly string[] | null }): { ok: true; error?: undefined; usage?: undefined; policy: Policy; boundary: Policy; providers: Provider[]; tools: ProviderProfile[]; policyYaml: string; boundaryYaml: string } | { ok: false; error: string; usage?: boolean } {
   if (element) return { ok: false, error: "--element and openshell do not compose: the policy is the worker's writes, and --element limits harness places" };
   if (!worker || !api) return { ok: false, usage: true, error: USAGE };
   if (!existsSync(ventureFile(dir, "venture.json"))) return { ok: false, error: `${dir} has no venture.json` };
@@ -245,9 +233,9 @@ export function openshellFor(dir: string, { worker, api, element }: { worker?: s
     roleWrites,
     venture: venture.id,
     api: parsed.api,
-    connections: functionId ? connectionsOf(dir) : [],
+    connections: functionId ? [...connections] : [],
     functionId,
-    tooling: toolingOf(dir, w.role).connections,
+    tooling,
   });
   if (!mapped.ok) return { ok: false, error: mapped.error };
   return { ok: true, policy: mapped.policy, boundary: mapped.boundary, providers: mapped.providers, tools: mapped.tools, policyYaml: policyYaml(mapped.policy), boundaryYaml: policyYaml(mapped.boundary) };
@@ -262,7 +250,10 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const element = flag("--element");
   if (argv.includes("--element") && (!element || element.startsWith("--"))) { console.error(USAGE); process.exit(2); }
   if (harness === "openshell") {
-    const out = openshellFor(dir, { worker: flag("--worker"), api: flag("--api"), element });
+    // The edge: the business's connections and the worker's role's tooling (EE-311), read in one run.
+    const role = readWorker(dir, flag("--worker") ?? "")?.role;
+    const read = runSync(Effect.all({ connections: profileConnections(dir), tooling: role ? toolingOf(dir, role) : Effect.succeed(null) }));
+    const out = openshellFor(dir, { worker: flag("--worker"), api: flag("--api"), element, connections: read.connections, tooling: read.tooling?.connections ?? null });
     if (!out.ok) { console.error(out.error); process.exit(out.usage ? 2 : 1); }
     if (argv.includes("--json")) { console.log(JSON.stringify({ policy: out.policy, boundary: out.boundary, providers: out.providers, tools: out.tools }, null, 2)); process.exit(0); }
     console.log(argv.includes("--boundary") ? out.boundaryYaml : out.policyYaml);

@@ -6,10 +6,12 @@
 // shipped function modules, and the three rows it is checked on are the ones the derivation is named for: a role
 // with its own tools, a function agent with none, and a lead with none.
 
+import { Effect } from "effect";
 import {
-  CLUSTER_IDS, NO_TOOLS, TOOL_KINDS, capErrors, clusterOf, clusterTools, entryText, functionClusters, kindOf,
-  toolCeiling, toolFills, toolsOf, unfilled, type ConnectionFacts, type RoleTools,
+  NO_TOOLS, capErrors, clusterOf, clusterTools as splitBy, entryText, functionClusters, kindOf, readToolVocab,
+  toolCeiling, toolFills, toolsOf, unfilled, type ConnectionFacts, type DeclaredTools, type RoleTools,
 } from "./role-tools.ts";
+import { runSync } from "../core/effect/run.ts";
 import type { RoleTool } from "../records/types/records.d.ts";
 
 let failed = 0;
@@ -18,8 +20,23 @@ const same = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.str
 
 // ---- The vocabularies come from the catalogs, not from this file.
 
-t("the clusters are the catalog's six", CLUSTER_IDS.size === 6 && CLUSTER_IDS.has("messaging-delivery"), [...CLUSTER_IDS]);
-t("the tool kinds are the rubric's", TOOL_KINDS.size > 0 && TOOL_KINDS.has("tool-with-a-read-api"), TOOL_KINDS.size);
+// Every shipped read is one Effect, run here at the test's one edge.
+const read = runSync(Effect.all({
+  vocab: readToolVocab(),
+  purchasing: toolsOf("purchasing-agent"),
+  marketing: toolsOf("marketing-and-sales-agent"),
+  marketingClusters: functionClusters("marketing-and-sales"),
+  strategy: toolsOf("strategy-agent"),
+  lead: toolsOf("growth-lead"),
+  founder: toolsOf("founder"),
+  noFunction: functionClusters("not-a-function"),
+  escape: functionClusters("../etc"),
+}));
+const { vocab } = read;
+const clusterTools = (clusters: readonly string[]): RoleTools => splitBy(clusters, vocab);
+
+t("the clusters are the catalog's six", vocab.clusters.size === 6 && vocab.clusters.has("messaging-delivery"), [...vocab.clusters]);
+t("the tool kinds are the rubric's", vocab.kinds.size > 0 && vocab.kinds.has("tool-with-a-read-api"), vocab.kinds.size);
 
 // ---- An entry names a cluster or a tool kind, never both.
 
@@ -50,24 +67,24 @@ t("no tools is an empty ceiling", toolCeiling(NO_TOOLS).size === 0);
 
 // ---- toolsOf: the role's own file, else its function module, else its portfolio, else none.
 
-const purchasing = toolsOf("purchasing-agent");
+const purchasing: DeclaredTools = read.purchasing;
 t("a role that declares its own tools is read from its file", purchasing.source === "role" && same(purchasing.preferred.map(clusterOf), ["private-contact-records"]), purchasing);
 t("a role's own declaration wins over its function module", purchasing.required.length === 0, purchasing);
 
-const marketing = toolsOf("marketing-and-sales-agent");
+const marketing = read.marketing;
 t("a function agent with no role file takes its module's clusters", marketing.source === "function"
   && same(marketing.required.map(clusterOf), ["messaging-delivery"])
   && same(marketing.preferred.map(clusterOf), ["private-contact-records"]), marketing);
 t("the module's clusters are the ones check-connections already holds",
-  same(functionClusters("marketing-and-sales"), ["messaging-delivery", "private-contact-records"]), functionClusters("marketing-and-sales"));
-t("a function module with no clusters declares no tool", toolsOf("strategy-agent").required.length === 0 && toolsOf("strategy-agent").preferred.length === 0);
+  same(read.marketingClusters, ["messaging-delivery", "private-contact-records"]), read.marketingClusters);
+t("a function module with no clusters declares no tool", read.strategy.required.length === 0 && read.strategy.preferred.length === 0);
 
-const lead = toolsOf("growth-lead");
+const lead = read.lead;
 t("a lead takes its portfolio's clusters, all preferred, because it sends nothing itself",
   lead.source === "portfolio" && lead.required.length === 0
   && same(lead.preferred.map(clusterOf).toSorted(), ["messaging-delivery", "private-contact-records"]), lead);
-t("a role that is neither a function agent nor a lead reaches no tool", toolsOf("founder").source === "none");
-t("a function that does not exist names no cluster", same(functionClusters("not-a-function"), []) && same(functionClusters("../etc"), []));
+t("a role that is neither a function agent nor a lead reaches no tool", read.founder.source === "none");
+t("a function that does not exist names no cluster", same(read.noFunction, []) && same(read.escape, []));
 
 // ---- toolFills: which of a business's connections fill each entry.
 

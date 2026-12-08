@@ -303,7 +303,7 @@ const hasId = (v: unknown): v is { id: string } => typeof v === "object" && v !=
 const sha = (b: Buffer): string => createHash("sha256").update(b).digest("hex");
 
 /** Every JSON record in one folder, by file name. A folder that is not there holds none. Records are trusted to match their schema (validate.ts). */
-const folder = <T>(dir: string, rel: string): Effect.Effect<Located<T>[], NaiveError, "naive/VentureFs"> => Effect.gen(function* () {
+const folder = Effect.fnUntraced(function*<T>(dir: string, rel: string): Effect.fn.Return<Located<T>[], NaiveError, "naive/VentureFs"> {
   const fs = yield* VentureFs;
   const d = ventureFile(dir, rel);
   if (!(yield* fs.isDirectory(d))) return [];
@@ -315,7 +315,7 @@ const folder = <T>(dir: string, rel: string): Effect.Effect<Located<T>[], NaiveE
   return out;
 });
 
-const versionsOf = (dir: string, file: string, lines: readonly Entry[]): Effect.Effect<Version[], NaiveError, "naive/VentureFs"> => Effect.gen(function* () {
+const versionsOf = Effect.fnUntraced(function* (dir: string, file: string, lines: readonly Entry[]): Effect.fn.Return<Version[], NaiveError, "naive/VentureFs"> {
   const out: Version[] = [];
   for (const e of lines.filter((x) => x.entity === file || x.entity.endsWith(`://${file}`))) {
     const bytes = e.sha256 ? yield* Effect.catchTags(readBlobEffect(dir, e.sha256), { NotFound: () => Effect.succeed(null), ParseError: () => Effect.succeed(null) }) : null;
@@ -327,7 +327,7 @@ const versionsOf = (dir: string, file: string, lines: readonly Entry[]): Effect.
 });
 
 /** The telemetry log, each line checked against the telemetry schema at the boundary. null when there is none. */
-const telemetryOf = (dir: string): Effect.Effect<Facts["telemetry"], NaiveError, "naive/VentureFs"> => Effect.gen(function* () {
+const telemetryOf = Effect.fnUntraced(function* (dir: string): Effect.fn.Return<Facts["telemetry"], NaiveError, "naive/VentureFs"> {
   const fs = yield* VentureFs;
   const file = ventureFile(dir, TELEMETRY);
   if (!(yield* fs.exists(file))) return null;
@@ -343,7 +343,7 @@ const telemetryOf = (dir: string): Effect.Effect<Facts["telemetry"], NaiveError,
 });
 
 /** Everything the reports read, for one venture. */
-export const gatherFacts = (dir: string): Effect.Effect<Facts, NaiveError, "naive/VentureFs"> => Effect.gen(function* () {
+export const gatherFacts = Effect.fn("gatherFacts")(function* (dir: string): Effect.fn.Return<Facts, NaiveError, "naive/VentureFs"> {
   const fs = yield* VentureFs;
   const v = yield* readJson(ventureFile(dir, "venture.json")).pipe(Effect.mapError(cannot("venture.json")));
   const lines = yield* entriesEffect(dir).pipe(Effect.mapError(cannot("provenance.jsonl")));

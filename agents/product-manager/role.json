@@ -1,7 +1,7 @@
 {
   "id": "product-manager",
   "name": "Product manager (Naive)",
-  "extends": "product-design-lead",
+  "extends": "products-agent",
   "kind": "agent",
   "description": "Owns what Naive is and for whom: Naive's portfolio of capabilities and each capability's life cycle, from proposal to retirement, read from Naive's own records.",
   "verified_by": "founder",

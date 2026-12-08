@@ -311,7 +311,7 @@ export function filesOfType(dir: string, type: string): string[] {
 }
 
 /** Everything the tree is read from, for one venture. */
-export const problemInputs = (dir: string) => Effect.gen(function* () {
+export const problemInputs = Effect.fn("problemInputs")(function* (dir: string) {
   const fs = yield* VentureFs;
   const definition = (yield* readJson(join(repo, DEFINITION)).pipe(Effect.mapError(cannot(DEFINITION)))) as ProblemPriority;
   const venture = yield* readJson(ventureFile(dir, "venture.json")).pipe(Effect.map((v) => (isObject(v) && typeof v.id === "string" ? v.id : null)), Effect.orElseSucceed(() => null));

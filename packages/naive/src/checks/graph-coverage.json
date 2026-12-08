@@ -1,6 +1,7 @@
 {
   "says": "What is on the venture graph and what is not yet, read by checks/check-graph-coverage.ts (EE-305). covered maps a stateful thing to the node kind that drives it. exceptions maps each thing that is not a node kind yet to the reason, whose first word is its class. The exceptions only shrink: a change that builds a kind moves its keys to covered in the same change, and a new status field or element graph node kind lands as a kind, not as a new exception, unless it is an event, a payload, a reference, a grade or a classification. The audit ranks are in the stateful graph audit of 2026-12-06.",
   "covered": {
+    "graph:document": "document",
     "graph:role": "role",
     "graph:route": "route",
     "graph:worker": "worker",
@@ -13,14 +14,13 @@
   "exceptions": {
     "graph:control": "not-built: a definition Naive ships; the definition kind and its ledger are not built (audit rank 12)",
     "graph:decision-class": "not-built: a definition Naive ships; the definition kind and its ledger are not built (audit rank 12)",
-    "graph:document": "not-built: a document rung is a catalog kind with approved_by on an artifact; the rung kind is decided next (audit rank 6)",
     "graph:element": "not-built: its statechart is engine/element-state.ts, an interpreter of its own beside the machine (audit rank 3)",
     "graph:measure": "not-built: a definition Naive ships; the definition kind and its ledger are not built (audit rank 12)",
     "graph:practice": "not-built: a definition Naive ships; the definition kind and its ledger are not built (audit rank 12)",
     "graph:record": "not-built: live and held live in the gate (engine/gate.ts); a record with no status of its own needs the generic record kind (audit rank 11)",
     "graph:skill": "not-built: a definition Naive ships; the definition kind and its ledger are not built (audit rank 12)",
     "graph:tool": "not-built: a definition Naive ships; the definition kind and its ledger are not built (audit rank 12)",
-    "graph:workflow": "not-built: due and blocked are worked out per call in engine/due.ts and engine/prerequisites.ts, and runs are log lines (audit rank 8)",
+    "graph:workflow": "not-built: due and blocked are worked out per call in engine/due.ts and engine/prerequisites.ts; a run of a workflow is the workflow-run kind (engine/kinds/workflow-run.ts), but the workflow itself has no state of its own on the machine yet (audit rank 8)",
     "schema:account.schema.json#status": "not-built: a record status any write may set to any value; it needs a transitions block and a generated kind (audit rank 11)",
     "schema:agent-capability.schema.json#capabilities[].status": "classification: a label on a role or a fact, with no life of its own",
     "schema:bet.schema.json#resolution.outcome": "payload: what a person's act on another node carries, not a state of its own",

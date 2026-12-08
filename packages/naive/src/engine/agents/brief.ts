@@ -25,11 +25,12 @@ import { assignedSteps, assignmentsFor } from "./assignments.ts";
 import type { Phase, TeamPlanRole } from "./function-spec.ts";
 import { functionAgent, functionIds, naivePath, teamPlanEntry } from "./function-spec.ts";
 import { leadAgent, leadIds, leadTeamPlanEntry } from "./lead-spec.ts";
+import { Effect } from "effect";
 import { runSync } from "../../core/effect/run.ts";
 import { elementWork, shippedGraph } from "../element-graph.ts";
 import { WORKERS, functionOfAgent, memoryRoute, readWorker, workerOfAgent, workerReach } from "./reach.ts";
 import { rightsOf, toolingOf, type Rights } from "../permissions.ts";
-import { readConnections, toolFills, toolGaps, toolReach, toolsOf, type Need, type ToolsSource } from "../role-tools.ts";
+import { readConnections, toolFills, toolGaps, toolReach, toolsOf, type ConnectionFacts, type DeclaredTools, type Need, type ToolsSource } from "../role-tools.ts";
 import { readTeam } from "./teams.ts";
 import { loadRoles } from "../../roles/roles.ts";
 import { nowIso } from "../../platform/clock.ts";
@@ -139,13 +140,13 @@ export function briefScope(dir: string | null): BriefScope {
  * actually reach: the connected connections of that cluster the record admits, or every connected one where the
  * business has configured nothing. A tool kind names no connection, so it is never answered: it says what sort of
  * tool the role wants. `toolReach` and `toolGaps` beside them are the rules, so the brief and
- * check-connections.ts say the same thing about the same facts; with no business folder there are no connections
- * to read, so there are no gaps either, and `business` says which case it is.
+ * check-connections.ts say the same thing about the same facts. The declared tools, the connections and `configured`
+ * are read by the caller (`toolsOf`, `readConnections` and `toolingOf` in ../permissions.ts) at its own Effect edge; with no business folder there are no connections to read, so there
+ * are no gaps either, and `business` says which case it is.
  */
-export function briefTools(role: string, dir: string | null): BriefTools {
-  const declared = toolsOf(role, dir);
-  const configured = toolingOf(dir, role).connections;
-  const reach = toolReach(toolFills(declared, readConnections(dir)), configured);
+export function briefTools(role: string, dir: string | null, read: { readonly declared: DeclaredTools, readonly connections: readonly ConnectionFacts[], readonly configured: readonly string[] | null }): BriefTools {
+  const { declared, configured } = read;
+  const reach = toolReach(toolFills(declared, read.connections), configured);
   const entries: BriefTool[] = reach.map((e) => ({
     need: e.need, cluster: e.cluster, tool_kind: e.tool_kind, why: e.entry.why ?? null,
     connections: e.connections, connected: e.connected, usable: e.usable, filled: e.filled,
@@ -198,16 +199,30 @@ export function agentBrief(role: string, dir: string | null): AgentBrief | Error
   const scope = briefScope(dir);
   const staffing = (r: string): { staffed?: boolean } => (dir ? { staffed: (roleOf(dir, r) as { occupant?: string } | null)?.occupant === "agent" } : {});
   const fn = /^(.+)-agent$/.exec(role)?.[1];
-  if (fn && (functionIds() as string[]).includes(fn)) {
+  const isFunctionAgent = !!fn && (functionIds() as string[]).includes(fn);
+  // The one edge where this synchronous brief runs Effect programs: the decision rights in force (EE-309) for a function
+  // agent or a worker's role, the tooling configured for the role (EE-311), and for a worker deployed for an element
+  // the shipped graph it reads its work from.
+  const worker = !isFunctionAgent && workerOfAgent(role) ? readWorker(dir, role) : null;
+  const rightsRole = isFunctionAgent ? role : worker?.role ?? null;
+  const read = runSync(Effect.all({
+    rights: rightsRole ? rightsOf(dir, rightsRole) : Effect.succeed(null),
+    tooling: toolingOf(dir, worker?.role ?? role),
+    declared: toolsOf(worker?.role ?? role, dir),
+    connections: readConnections(dir),
+    graph: worker?.element ? shippedGraph() : Effect.succeed(null),
+  }));
+  const toolRead = { declared: read.declared, connections: read.connections, configured: read.tooling.connections };
+  if (fn && isFunctionAgent) {
     const s = functionAgent(fn);
     const assigned = dir ? assignmentsFor(dir, fn) : null;
-    const tools = briefTools(s.role, dir);
+    const tools = briefTools(s.role, dir, toolRead);
     const workflows = s.workflows.map((w) => json(join(s.module, "workflows", `${w}.json`), w)).filter((w): w is BriefJson => !!w)
       .map((w) => (assigned ? { ...w, content: assignedSteps(w.content, assigned.record, assigned.activities) } : w));
     return {
       kind: "function-agent", role: s.role, scope,
       spec: { ...s, module: rel(s.module), instructions: s.instructions ? rel(s.instructions) : null, decisions: s.decisions ? rel(s.decisions) : null },
-      instructions: text(s.instructions), workflows, decisions: json(s.decisions, "decisions"), rights: rightsOf(dir, s.role), tools,
+      instructions: text(s.instructions), workflows, decisions: json(s.decisions, "decisions"), rights: read.rights, tools,
       ...(assigned ? { assignments: assigned.activities } : {}),
       env: { MENTURA_ACTOR_ID: s.role }, team_plan_entry: teamPlanEntry(s, phase), ...staffing(s.role),
       how: `Act as ${s.role}: follow instructions, read foundation/telos and foundation/goals first and name which goal the run serves, run a workflow's steps in order (a step with consider is optional: run it only when its when condition holds or a person asks, and otherwise say you considered it and why you did not run it), reach the workflow's goal and stop only when its done_criteria pass, raise a question in decisions/* when your decision rights say escalate and bring a recommendation to the approver when they say recommend-approve (rights, which are this business's permission configuration for you when it keeps one and the framework's default otherwise), and write only the routes in spec.writes. Ask the person what only they can know; when no one answers, record the gap as an assumption on the record and never write a guess as a fact. Cite the record behind every claim. Skill paths under /function/ are relative to spec.module.${assigned?.activities.length ? " Some of your activities have a rule, from the venture's own assignments or by default from the activity's kind: follow the rule of each entry in assignments, and of a step's assignment." : ""}${toolText(s.role, tools)}`,
@@ -216,14 +231,14 @@ export function agentBrief(role: string, dir: string | null): AgentBrief | Error
   // A digital worker (EE-235): its spec is its deployment record, its instructions its role's, and its reach what the
   // router will still give it now. It is only a deployment in a venture, so without a venture folder there is no brief.
   if (workerOfAgent(role)) {
-    const rec = readWorker(dir, role);
+    const rec = worker;
     if (!rec) return new Error(`no worker ${role}${dir ? ` in this venture: its record would be ${WORKERS}/${role}.json` : ": name the venture it was deployed in with --venture"}`);
     const r = loadRoles(dir ?? undefined).get(rec.role);
     const wfn = functionOfAgent(rec.role) ?? (r?.function && (functionIds() as string[]).includes(r.function) ? r.function : null);
     const p = wfn ? functionAgent(wfn) : null;
     const { writes, gone } = workerReach(rec, dir, nowIso());
     // The element's skills and decision classes are the graph's step facts (EE-302). Skill and decision-class nodes are not built.
-    const facts = rec.element ? elementWork(runSync(shippedGraph()), rec.element) : null;
+    const facts = rec.element && read.graph ? elementWork(read.graph, rec.element) : null;
     const element = rec.element ? { id: rec.element, skills: facts?.skills ?? [], classes: facts?.classes ?? [] } : null;
     const named = new Set(element ? element.skills : (rec.skills ?? []));
     const skills = p ? p.skills.filter((s) => named.has(s.name)).map((s) => text(join(p.module, `${s.path.replace("/function/", "")}SKILL.md`))).filter((f): f is BriefFile => !!f) : [];
@@ -238,19 +253,19 @@ export function agentBrief(role: string, dir: string | null): AgentBrief | Error
     const memory = memFile && existsSync(memFile)
       ? { route: memoryRoute(rec.id), path: `${WORKERS}/${rec.id}/memory.json`, entries: (JSON.parse(readFileSync(memFile, "utf8")) as { entries?: { at: string, by: string, text: string, source: string }[] }).entries ?? [] } : null;
     const onTeam = t ? ` You are on the ${t.name} team (${t.id}), a ${t.topology} team: ${/[.!?]$/.test(t.mission) ? t.mission : `${t.mission}.`} Work on what the team owns (${owned.join(", ") || "nothing named yet"}) and hand anything outside it to the team or role that owns it.` : "";
-    const workerTools = briefTools(rec.role, dir);
+    const workerTools = briefTools(rec.role, dir, toolRead);
     const onElement = element ? ` You are element ${element.id}. You raise only the decision classes its steps raise (${element.classes.length ? element.classes.join(", ") : "none"}).${facts ? "" : " The graph has no such element, so it gives you no route."}` : "";
     return {
       kind: "worker", role: rec.id, scope,
       spec: { ...rec, writes, ...(p ? { label: p.label, charter: p.charter, module: rel(p.module) } : {}), ...(gone ? { reach_gone: gone } : {}) },
-      instructions, skills, ...(element ? { element } : {}), rights: rightsOf(dir, rec.role), tools: workerTools, team, memory, env: { MENTURA_ACTOR_ID: rec.id }, ...staffing(rec.id),
+      instructions, skills, ...(element ? { element } : {}), rights: read.rights, tools: workerTools, team, memory, env: { MENTURA_ACTOR_ID: rec.id }, ...staffing(rec.id),
       how: `Act as ${rec.id}, a digital worker deployed as ${rec.role} by ${rec.deployed_by}, sponsored by ${rec.sponsor}${task ? `, for one task: ${/[.!?]$/.test(task) ? task : `${task}.`} Do that task and nothing else` : ". Do the role's work"}, hand anything beyond it back to ${rec.deployed_by}, and write only the routes in spec.writes and your own memory.${onElement}${onTeam} Read your memory first (${memoryRoute(rec.id)}${memory ? `, ${memory.entries.length} entr${memory.entries.length === 1 ? "y" : "ies"}` : ", empty so far"}); when you learn something your work will need again, add a dated entry there citing its source. It is yours alone: no other worker reads or writes it. ${gone ? `Your reach is gone because ${gone}, so every write is refused: tell ${rec.deployed_by}.` : rec.expires ? `Your reach ends at ${rec.expires}, after which every write is refused.` : "Your reach lasts until a person suspends or ends you."} It is never wider than ${rec.role}'s reach or ${rec.deployed_by}'s${element ? `, or than the routes element ${element.id}'s steps write` : ""}.${toolText(rec.role, workerTools)}`,
     };
   }
   if ((leadIds() as string[]).includes(role)) {
     const l = leadAgent(role);
     const skillFile = l.skill ? join(l.skill, "SKILL.md") : null;
-    const leadTools = briefTools(l.role, dir);
+    const leadTools = briefTools(l.role, dir, toolRead);
     return {
       kind: "lead", role: l.role, scope, spec: { ...l, skill: l.skill ? rel(l.skill) : null },
       skill: text(skillFile), tools: leadTools, env: { MENTURA_ACTOR_ID: l.role }, team_plan_entry: leadTeamPlanEntry(l, phase), ...staffing(l.role),

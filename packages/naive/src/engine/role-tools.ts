@@ -1,6 +1,7 @@
 // The tools a role needs, and which of a business's connections fill them (EE-311). Naive ships agents, and an
 // agent declares its skills and its tooling the way a Claude Code plugin listing declares its connectors.
 //
+//   readToolVocab()                        // the cluster catalog and the tool kinds, read once by the caller
 //   toolsOf("marketing-and-sales-agent")   // { source, from, required, preferred }: the ceiling
 //   toolCeiling(tools)                     // the cluster ids the declaration names, required and preferred alike
 //   toolFills(tools, connections)          // one entry at a time: which connections fill it, and whether any is connected
@@ -30,16 +31,20 @@
 // tool the role wants and is read by the brief and the plugin listing alone. A role whose entries are all tool kinds
 // has an empty ceiling, so its permission record may name no connection, which is the fail-closed half.
 //
-// Pure but for the two readers. The catalog is read once at load by path, as runtime-providers.ts reads it, so the
-// engine takes no import edge to the functions, which import the engine.
+// Pure but for the readers, which are Effect programs over VentureFs (EE-125): `readToolVocab`, `functionClusters`,
+// `toolsOf` and `readConnections`, so a caller runs them at its own edge and a test provides MemoryFs. The catalogs
+// are read by path, as anatomy/business.ts reads them, so the engine takes no import edge to the functions, which
+// import the engine. A file that does not read fails with its tagged error and is never read as no tools.
 //
 // Not built: the actions an entry uses, so an entry names a cluster or a kind and no action, and nothing holds an
 // action to an approval class (spec section 3.2 item 2); explicit `tools` on the 13 <function>-agent role files,
 // because twelve of them have no role.json until K2 of the plugin setup build plan lands, so the derivation above
 // is what gives the 13 their tools today; and the generated plugin listing (spec section 3.2 item 4).
 
-import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { Effect } from "effect";
 import { join } from "node:path";
+import { IoError, ParseError } from "../core/effect/errors.ts";
+import { readJson, VentureFs } from "../core/effect/fs.ts";
 import { ventureFile } from "../core/venture-paths.ts";
 import { isConnected } from "./kinds/connection.ts";
 import { loadRoles } from "../roles/roles.ts";
@@ -47,23 +52,48 @@ import type { Role, RoleTool } from "../records/types/records.d.ts";
 
 const naiveRoot = new URL("../../../..", import.meta.url).pathname;
 
-// Read by path, as runtime-providers.ts reads it, so engine takes no import edge to functions.
-const CLUSTERS = new URL("../functions/it/capability-clusters.json", import.meta.url);
-const catalog = JSON.parse(readFileSync(CLUSTERS, "utf8")) as {
-  gap_kinds: { id: string; weakest?: boolean }[];
-  clusters: { id: string; title?: string; gaps: string[] }[];
-};
-const WEAKEST = new Set(catalog.gap_kinds.filter((g) => g.weakest === true).map((g) => g.id));
-/** The gap kinds each capability cluster names. A cluster the catalog lacks names none. */
-const GAPS = new Map(catalog.clusters.map((c) => [c.id, c.gaps] as const));
-/** Every cluster id the catalog has, which is what a declared entry is held to. */
-export const CLUSTER_IDS: ReadonlySet<string> = new Set(catalog.clusters.map((c) => c.id));
+// Read by path, as anatomy/business.ts reads them, so engine takes no import edge to functions (which imports engine).
+/** The capability cluster catalog, from the Naive root. */
+export const CLUSTERS_FILE = "packages/naive/src/functions/it/capability-clusters.json";
+/** The visibility rubric, whose tool kinds an entry may name (EE-222), from the Naive root. */
+export const RUBRIC_FILE = "packages/naive/src/functions/it/visibility-rubric.json";
 
-// The tool kinds, read the same way, for check-roles.ts and for an entry that names one.
-const RUBRIC = new URL("../functions/it/visibility-rubric.json", import.meta.url);
-const rubric = JSON.parse(readFileSync(RUBRIC, "utf8")) as { tool_kinds: { id: string }[] };
-/** Every tool kind id the visibility rubric has (EE-222). */
-export const TOOL_KINDS: ReadonlySet<string> = new Set(rubric.tool_kinds.map((t) => t.id));
+/** The two vocabularies a declaration is read with: the clusters and their gap kinds, and the tool kinds. */
+export interface ToolVocab {
+  /** Every cluster id the catalog has, which is what a declared entry is held to. */
+  readonly clusters: ReadonlySet<string>;
+  /** Every tool kind id the visibility rubric has (EE-222). */
+  readonly kinds: ReadonlySet<string>;
+  /** The gap kinds each capability cluster names. A cluster the catalog lacks names none. */
+  readonly gaps: ReadonlyMap<string, readonly string[]>;
+  /** The gap kinds the catalog marks as the weakest reason for a connection. */
+  readonly weakest: ReadonlySet<string>;
+}
+
+const records = (v: unknown, key: string): Record<string, unknown>[] => {
+  const list = v !== null && typeof v === "object" ? (v as Record<string, unknown>)[key] : null;
+  return Array.isArray(list) ? list.filter((x): x is Record<string, unknown> => x !== null && typeof x === "object") : [];
+};
+const text = (v: unknown): v is string => typeof v === "string";
+
+/** The vocabularies from the two files as parsed, for a caller that has already read them. Pure. */
+export function vocabFrom(catalog: unknown, rubric: unknown): ToolVocab {
+  const clusters = records(catalog, "clusters").filter((c) => text(c["id"]));
+  return {
+    clusters: new Set(clusters.map((c) => c["id"] as string)),
+    kinds: new Set(records(rubric, "tool_kinds").map((k) => k["id"]).filter(text)),
+    gaps: new Map(clusters.map((c) => [c["id"] as string, Array.isArray(c["gaps"]) ? (c["gaps"] as unknown[]).filter(text) : []] as const)),
+    weakest: new Set(records(catalog, "gap_kinds").filter((g) => g["weakest"] === true).map((g) => g["id"]).filter(text)),
+  };
+}
+
+/** The vocabularies, read from a copy of the repository (`root`, this one by default). */
+export const readToolVocab = Effect.fnUntraced(function* (root: string = naiveRoot): Effect.fn.Return<ToolVocab, IoError | ParseError, "naive/VentureFs"> {
+  // A shipped catalog that is missing is a broken copy of Naive, not an empty vocabulary, so it fails as I/O.
+  const shipped = (file: string) => readJson(join(root, file)).pipe(Effect.catchTag("NotFound", (e) =>
+    Effect.fail(new IoError({ path: file, op: "read", cause: e }))));
+  return vocabFrom(yield* shipped(CLUSTERS_FILE), yield* shipped(RUBRIC_FILE));
+});
 
 /** How much a role needs a tool: it cannot work without a required one, and works better with a preferred one. */
 export const NEEDS = ["required", "preferred"] as const;
@@ -106,10 +136,10 @@ export function toolCeiling(tools: RoleTools): Set<string> {
  * A list of clusters split into required and preferred by the catalog's own gap kinds: preferred when one of the
  * gaps the cluster names is the weakest reason, required otherwise. Pure, and the one place the split is decided.
  */
-export function clusterTools(clusters: readonly string[]): RoleTools {
+export function clusterTools(clusters: readonly string[], vocab: ToolVocab): RoleTools {
   const required: RoleTool[] = [], preferred: RoleTool[] = [];
   for (const id of [...new Set(clusters)]) {
-    const weak = (GAPS.get(id) ?? []).some((g) => WEAKEST.has(g));
+    const weak = (vocab.gaps.get(id) ?? []).some((g) => vocab.weakest.has(g));
     (weak ? preferred : required).push({ cluster: id });
   }
   return { required, preferred };
@@ -123,43 +153,51 @@ const declared = (r: Role | undefined): RoleTools | null => {
   return required.length || preferred.length ? { required, preferred } : null;
 };
 
-/** The clusters one function module relies on, from its manifest. An unreadable manifest names none. */
-export function functionClusters(fn: string, root: string = naiveRoot): string[] {
+/** The clusters one function module relies on, from its manifest. A module with no manifest names none; a manifest that does not parse fails with ParseError. */
+export const functionClusters = Effect.fnUntraced(function* (fn: string, root: string = naiveRoot): Effect.fn.Return<string[], IoError | ParseError, "naive/VentureFs"> {
   if (!/^[a-z][a-z-]*$/.test(fn)) return [];
-  const file = join(root, "packages/naive/src/functions", fn, "function.json");
-  if (!existsSync(file)) return [];
-  try {
-    const c = (JSON.parse(readFileSync(file, "utf8")) as { clusters?: unknown }).clusters;
-    return Array.isArray(c) ? c.filter((x): x is string => typeof x === "string") : [];
-  } catch { return []; }
-}
+  const read = yield* Effect.result(readJson(join(root, "packages/naive/src/functions", fn, "function.json")));
+  if (read._tag === "Failure") {
+    if (read.failure._tag === "NotFound") return [];
+    return yield* read.failure;
+  }
+  const c = read.success !== null && typeof read.success === "object" ? (read.success as { clusters?: unknown }).clusters : undefined;
+  return Array.isArray(c) ? c.filter(text) : [];
+});
 
 /** The function a role is the agent of, by its id alone: `<function>-agent` with a module on disk. */
-const agentFunction = (role: string, root: string): string | null => {
+const agentFunction = Effect.fnUntraced(function* (role: string, root: string): Effect.fn.Return<string | null, IoError, "naive/VentureFs"> {
   const fn = /^(.+)-agent$/.exec(role)?.[1] ?? null;
-  return fn && existsSync(join(root, "packages/naive/src/functions", fn, "function.json")) ? fn : null;
-};
+  if (!fn || !/^[a-z][a-z-]*$/.test(fn)) return null;
+  const fs = yield* VentureFs;
+  return (yield* fs.exists(join(root, "packages/naive/src/functions", fn, "function.json"))) ? fn : null;
+});
 
 /**
  * The tools in force over a role: its own `tools` when it declares any, else its function module's clusters for a
  * `<function>-agent`, else every cluster its portfolio's functions rely on as preferred for a lead, else none.
  * `dir` reads a business's own role overlay beside the library. `root` names another copy of the repository.
  */
-export function toolsOf(role: string, dir?: string | null, { root = naiveRoot }: { root?: string } = {}): DeclaredTools {
+export const toolsOf = Effect.fnUntraced(function* (role: string, dir?: string | null, { root = naiveRoot }: { root?: string } = {}): Effect.fn.Return<DeclaredTools, IoError | ParseError, "naive/VentureFs"> {
   const r = loadRoles(dir ?? undefined).get(role);
   const own = declared(r);
   if (own) return { source: "role", from: `packages/naive/src/roles/${role}/role.json`, ...own };
-  const fn = agentFunction(role, root);
-  if (fn) return { source: "function", from: `packages/naive/src/functions/${fn}/function.json`, ...clusterTools(functionClusters(fn, root)) };
+  const fn = yield* agentFunction(role, root);
+  if (fn) {
+    const vocab = yield* readToolVocab(root);
+    return { source: "function", from: `packages/naive/src/functions/${fn}/function.json`, ...clusterTools(yield* functionClusters(fn, root), vocab) };
+  }
   const portfolio = r?.portfolio ?? [];
   if (portfolio.length) {
-    const clusters = portfolio.flatMap((f) => functionClusters(f, root));
-    const { required, preferred } = clusterTools(clusters);
+    const vocab = yield* readToolVocab(root);
+    const clusters: string[] = [];
+    for (const f of portfolio) clusters.push(...(yield* functionClusters(f, root)));
+    const { required, preferred } = clusterTools(clusters, vocab);
     // A lead sends, pays and signs nothing itself, so every cluster its portfolio relies on is preferred for it.
     return { source: "portfolio", from: `packages/naive/src/roles/${role}/role.json`, required: [], preferred: [...required, ...preferred] };
   }
   return { source: "none", from: null, required: [], preferred: [] };
-}
+});
 
 /** What the cap and the fill read of one connection: its id, the cluster it fills and where it stands. */
 export interface ConnectionFacts {
@@ -168,25 +206,25 @@ export interface ConnectionFacts {
   readonly status?: string | undefined;
 }
 
-/** A business's connections as the cap and the fill read them. A file that does not parse is left out, as the
- *  sandbox readers leave one out: check-connections.ts is where a broken connection is reported. */
-export function readConnections(dir: string | null | undefined): ConnectionFacts[] {
+/** A business's connections as the cap and the fill read them. A file that does not read is left out, as the
+ *  sandbox readers leave one out: check-connections.ts is where a broken connection is reported, and a cap that
+ *  names one still fails closed, because a connection the business has no readable record for is reported. */
+export const readConnections = Effect.fnUntraced(function* (dir: string | null | undefined): Effect.fn.Return<ConnectionFacts[], IoError, "naive/VentureFs"> {
   if (!dir) return [];
+  const fs = yield* VentureFs;
   const folder = ventureFile(dir, "it/connections");
-  if (!existsSync(folder)) return [];
+  if (!(yield* fs.exists(folder))) return [];
   const out: ConnectionFacts[] = [];
-  for (const name of readdirSync(folder).sort()) {
-    if (!name.endsWith(".json")) continue;
-    let parsed: unknown;
-    try { parsed = JSON.parse(readFileSync(join(folder, name), "utf8")); } catch { continue; }
-    if (parsed === null || typeof parsed !== "object") continue;
-    const c = parsed as Record<string, unknown>;
+  for (const name of (yield* fs.list(folder)).filter((n) => n.endsWith(".json")).sort()) {
+    const read = yield* Effect.result(readJson(join(folder, name)));
+    if (read._tag === "Failure" || read.success === null || typeof read.success !== "object") continue;
+    const c = read.success as Record<string, unknown>;
     if (typeof c["id"] === "string" && typeof c["cluster"] === "string") {
       out.push({ id: c["id"], cluster: c["cluster"], status: typeof c["status"] === "string" ? c["status"] : undefined });
     }
   }
   return out;
-}
+});
 
 /** One declared entry against a business's connections. */
 export interface ToolFill {

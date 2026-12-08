@@ -68,7 +68,7 @@ export function judgePhase(phase: string, records: readonly RecordProof[][], wor
 }
 
 /** Gathers and judges the proof of a venture's phase (its current phase unless named). */
-export const phaseProof = (dir: string, phaseId?: string): Effect.Effect<PhaseProof, NaiveError, "naive/VentureFs"> => Effect.gen(function* () {
+export const phaseProof = Effect.fn("phaseProof")(function* (dir: string, phaseId?: string): Effect.fn.Return<PhaseProof, NaiveError, "naive/VentureFs"> {
   const fs = yield* VentureFs;
   const venture = (yield* readJson(ventureFile(dir, "venture.json"))) as { phase?: string };
   const phase = phaseId ?? venture.phase ?? "discovery";

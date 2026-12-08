@@ -39,8 +39,10 @@ import type { DataModel, DocumentCatalog, SavedView } from "../../records/types/
 import { catalog as documentCatalog, renderMarkdown, type Read } from "../../engine/documents.ts";
 import { readsOf } from "../../engine/document-sources.ts";
 
-type Json = null | boolean | number | string | Json[] | { [k: string]: Json };
-type Obj = { [k: string]: Json };
+/** Any value a record holds, as JSON. */
+export type Json = null | boolean | number | string | Json[] | { [k: string]: Json };
+/** One record's fields. */
+export type Obj = { [k: string]: Json };
 
 /** One record of the business: its path from the business folder, its record type, its id and its fields. */
 export interface MirrorRecord { path: string; type: string; id: string; body: Obj }
@@ -165,7 +167,8 @@ export function typeFolders(types: Iterable<string>, model: Pick<DataModel, "rec
   return out;
 }
 
-const cleanName = (s: string): string => s.replace(/[\\/:*?"<>|#^[\]]/g, "").replace(/\s+/g, " ").trim().replace(/\.+$/, "");
+/** A name a file can carry: the characters a vault or a file system refuses taken out, and no trailing dot. */
+export const cleanName = (s: string): string => s.replace(/[\\/:*?"<>|#^[\]]/g, "").replace(/\s+/g, " ").trim().replace(/\.+$/, "");
 
 /** The name a note is shown by: the record's name or title when short, else its id in words. */
 export function displayName(record: MirrorRecord): string {
@@ -241,7 +244,7 @@ export function noteFor(record: MirrorRecord, links: ReadonlyMap<string, string>
 
 const inline = (v: string | number | boolean): string => String(v).replace(/\s*\n\s*/g, " ");
 const cell = (v: Json | undefined): string => (v === null || v === undefined ? "" : inline(v as string | number | boolean).replace(/\|/g, "\\|"));
-const LABEL_KEYS = ["name", "title", "statement", "summary", "question", "id"];
+const LABEL_KEYS = ["name", "title", "label", "statement", "summary", "question", "id"];
 const labelKey = (o: Obj): string | null => LABEL_KEYS.find((k) => isScalar(o[k])) ?? null;
 
 /** A list of flat objects that share their keys, as a Markdown table, or null when it would not read as one. */
@@ -574,16 +577,22 @@ if (import.meta.url === `file://${process.argv[1]}` && process.argv.includes("--
     process.exit(2);
   }
   const { readBack } = await import("./obsidian-read.ts");
-  const results = await readBack(resolve(dir), resolve(args[from + 1]), { dryRun: args.includes("--dry-run") });
-  if (args.includes("--json")) console.log(JSON.stringify(results, null, 2));
-  else if (!results.length) console.log("naive obsidian --read: no document was edited.");
-  else for (const r of results) {
-    console.log(`${r.document}:`);
-    for (const w of r.written) console.log(`  ${args.includes("--dry-run") ? "would write" : w.draft ? "held as a draft" : "wrote"} ${w.route} (${w.fields.join(", ")})`);
-    for (const x of r.refused) console.log(`  not read back, ${x.section}: ${x.why}`);
-    for (const f of r.failed) console.log(`  refused, ${f.route}: ${f.error}`);
+  const { runVenture } = await import("../../core/effect/run.ts");
+  // The read-back is an Effect, so the command is where it runs, on the runtime of the business it names. A refusal,
+  // a mirror that is no mirror of this business included, prints as one line there and sets the exit code, and
+  // nothing below reads it as no edit.
+  const results = await runVenture(resolve(dir), readBack(resolve(dir), resolve(args[from + 1]), { dryRun: args.includes("--dry-run") }));
+  if (results !== undefined) {
+    if (args.includes("--json")) console.log(JSON.stringify(results, null, 2));
+    else if (!results.length) console.log("naive obsidian --read: no document was edited.");
+    else for (const r of results) {
+      console.log(`${r.document}:`);
+      for (const w of r.written) console.log(`  ${args.includes("--dry-run") ? "would write" : w.draft ? "held as a draft" : "wrote"} ${w.route} (${w.fields.join(", ")})`);
+      for (const x of r.refused) console.log(`  not read back, ${x.section}: ${x.why}`);
+      for (const f of r.failed) console.log(`  refused, ${f.route}: ${f.error}`);
+    }
+    process.exitCode = results.some((r) => r.failed.length) ? 1 : 0;
   }
-  process.exitCode = results.some((r) => r.failed.length) ? 1 : 0;
 } else if (import.meta.url === `file://${process.argv[1]}`) {
   const args = process.argv.slice(2);
   const at = args.indexOf("--out");

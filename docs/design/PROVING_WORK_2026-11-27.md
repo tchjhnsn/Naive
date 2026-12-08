@@ -72,7 +72,7 @@ Everything here runs on the laptop: the runner is one Node process, each step it
 
 ### State model checked first
 
-`docs/design/models/workflow-run/WorkflowRun.tla` models the runner and the verifier for one workflow and one subject. A process opens the run (`openRun` in `packages/naive/src/core/effect/durable.ts` keeps the run id in `.naive/durable-runs/` until the run is recorded). For each step it notes the step's start, starts an honest agent that writes one provenance line under the step's session `run:<run>/<step>`, notes the end, gathers every line under that session as the step's evidence (`evidenceFor`) and judges it by `verifyStep`'s window rule: proven when there is evidence and every line sits inside the step's start and end. The result is then stored as a durable activity, so a resumed run answers it from storage. A process may die after its agent started and before the step's result is stored, which is where `crashSeam` kills it in the tests. TLC checked two rules: an honest agent that wrote every step's record under its session gets a run that verifies (`HonestRunVerifies`), and a stored step never runs again (`NoRerunOfStored`).
+`docs/design/models/workflow-run/WorkflowRun.tla` models the runner and the verifier for one workflow and one subject. A process opens the run (`openRun` in `packages/naive/src/core/effect/durable.ts` keeps the run id in `.naive/durable-runs/` until the run is recorded). For each step it notes the step's start, starts an honest agent that writes one provenance line under the step's session `run:<run>/<step>`, notes the end, gathers every line under that session as the step's evidence (`evidenceFor`) and judges it by `verifyStep`'s window rule: proven when there is evidence and every line sits inside the step's start and end. The result is then stored as a durable activity, so a resumed run answers it from storage. A process may die after its agent started and before the step's result is stored, which is where `crashSeam` kills it in the tests. TLC checked two rules: an honest agent that wrote every step's record under its session gets a run that verifies (`HonestRunVerifies`), and a stored step never runs again (`NoRerunOfStored`). The model allows the agent to run again when the process dies between the agent's write and the stored result. The runner closes that gap with evidence first: a step whose result file the agent already wrote under this run is settled from it on resume without starting the agent, and a step with lines under its session and no result file starts the agent again with those lines named in its task.
 
 On the code as it was (`WorkflowRun.cfg`, one process, a durable engine, one crash) TLC broke `HonestRunVerifies`. Its shortest path (13 states):
 
@@ -87,7 +87,7 @@ On the code as it was (`WorkflowRun.cfg`, one process, a durable engine, one cra
 
 The fix: the runner stores each step's start as an activity of its own, `began/<step>`, before the step's activity (`runWorkflow` in `packages/naive/src/engine/workflow-run.ts`), and `runStep` uses that start. A step run again after a crash keeps its first start, so the first attempt's line is inside its window and both attempts' lines count. With it TLC finds no broken rule (`WorkflowRunFixed.cfg`, 41 distinct states), and the test passes. A step whose result was stored is answered from storage and never runs again in either config.
 
-`Concurrent.cfg` checks two processes that start the same workflow and subject at once, as a person's `naive workflow run` and a `naive loop tick` can, on the memory engine. TLC breaks `HonestRunVerifies` in 9 states: the first process opens run 1 and its agent writes at time 2; the second process starts, `openRun` reads the same file and returns run 1, and its step begins at time 3; it gathers the first process's line, which is before its own start, so its step is unproven and it records run 1 unverified. Both processes record a line for run 1, so two processes share one run. This is not fixed here: a lock that keeps two runs of one workflow and subject apart is not built, and neither is a lock between the loop and a run started by hand.
+`Concurrent.cfg` checks two processes that start the same workflow and subject at once, as a person's `naive workflow run` and a `naive loop tick` can, on the memory engine. TLC breaks `HonestRunVerifies` in 9 states: the first process opens run 1 and its agent writes at time 2; the second process starts, `openRun` reads the same file and returns run 1, and its step begins at time 3; it gathers the first process's line, which is before its own start, so its step is unproven and it records run 1 unverified. Both processes record a line for run 1, so two processes share one run. This is not fixed here: a lock that keeps two runs of one workflow and subject apart is not built, and neither is a lock between the loop and a run started by hand. The window half of that path no longer holds, because a step's start is kept beside the open run (`stepBegan` in `packages/naive/src/core/effect/durable.ts`), so the second process reads the first one's start and the line sits inside the step's window; two processes sharing one run is still not fixed.
 
 ### 1. A run with a judge step and a generate step
 
@@ -110,6 +110,8 @@ Trigger: a step's agent says done but wrote nothing under its session, wrote und
 Steps: the runner gathers no line (or only lines that fail a check) for the step; `verifyStep` gives it unproven with each problem; the run is recorded `done` but verifies as unverified; `naive runs verify <run>` exits 1 and names the step; the skipped ledger keeps the step as owed; `check-runs.ts` fails while this is the workflow's latest finished run.
 
 Authority: the agent cannot make a step proven by its word. A person's step (engine person) is never handed to an agent: it is skipped for a person and stays on the ledger. Ends: a later run of the workflow whose steps are proven, or a person doing the step.
+
+Added since (EE-227, `packages/naive/src/engine/workflow-wait.ts`): `naive workflow run --wait` makes the run wait for the person instead of stepping over them, on one decision and one `DurableDeferred` per run and step, and `naive workflow resume <run>` carries it on from their answer. A person's own provenance line counts as the evidence of their own step (`ownStep` in `run-proof.ts`), so a person who writes their records under the step's session proves it, and a step they answered `done` with nothing written is still unproven and stays on the ledger. Waiting is opt-in, because a waiting run records no run line and the workflow stays due. The states, the two rules and the crash points are modelled in `docs/design/models/workflow-run/WorkflowWait.tla` and set out in `packages/naive/src/engine/README.md`.
 
 ### 3. A run killed and resumed
 
@@ -141,7 +143,7 @@ sequenceDiagram
     else judge step
       R->>R: judge seam, answer line, hand the call on
     else person step
-      R-->>R: skipped for a person
+      R-->>R: skipped for a person, or with --wait the run waits on their decision
     else generate or code step
       R->>A: one step, session run:R/step
       A->>G: writes as the function agent
@@ -157,7 +159,8 @@ sequenceDiagram
 
 ### What the model does not cover
 
-- The `began/<step>` fix helps only the durable engines (sqlite, postgres). On the memory engine a crashed run is reopened under the same id with every step rerun, and its earlier lines leave those steps unproven (flow 3 above, not fixed).
+- A run's own state is now a node kind (`packages/naive/src/engine/kinds/workflow-run.ts`, EE-300): running, waiting, finished, failed or abandoned, folded from the run line and `verifyRun`'s verdicts. A run waiting under `--wait` records no run line, so the kind does not see it (not built); it reaches waiting only from a person's step the runner skipped for a person.
+- The `began/<step>` fix helped only the durable engines (sqlite, postgres). On the memory engine a crashed run was reopened under the same id with every step rerun, and its earlier lines left those steps unproven (flow 3 above). Since EE-227's waiting work the start is no longer an activity at all: `stepBegan` in `packages/naive/src/core/effect/durable.ts` keeps each step's first start beside the open run, which every engine reads, so a step rerun in a new process keeps the window its first attempt wrote in. Rerunning every step on the memory engine is still how a crashed run is picked up; what is fixed is that the rerun no longer loses the first attempt's evidence.
 - Two runs of one workflow and subject at once share a run id and its sessions (`Concurrent.cfg` above). A lock that keeps them apart is not built.
 - A judge step killed after its answer line was logged and before its result was stored asks the judge again; the model has no judge step.
 - A crash inside the agent's own writes, between the record and its provenance line, is the router's concern and is not modelled here.

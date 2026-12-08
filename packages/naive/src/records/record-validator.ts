@@ -52,12 +52,11 @@ export const RecordValidatorOver = (v: Validator): Layer.Layer<never> =>
   Layer.succeed(RecordValidator, { validate: (schema, value) => Effect.suspend(() => fromCheck(schema, checkWith(v, schema, value))) });
 
 /** Checks `value` against `schema` through the RecordValidator in scope and gives it back typed as T. */
-export const decodeRecord = <T>(schema: string, value: unknown): Effect.Effect<T, SchemaInvalid | CannotRun> =>
-  Effect.gen(function* () {
-    yield* (yield* RecordValidator).validate(schema, value);
-    // The validator has just checked value against the JSON Schema that T is generated from.
-    return value as T;
-  });
+export const decodeRecord = Effect.fnUntraced(function*<T>(schema: string, value: unknown): Effect.fn.Return<T, SchemaInvalid | CannotRun> {
+  yield* (yield* RecordValidator).validate(schema, value);
+  // The validator has just checked value against the JSON Schema that T is generated from.
+  return value as T;
+});
 
 /**
  * An Effect Schema for one record type: decoding checks the value with Naive's validator (validateValue, so
