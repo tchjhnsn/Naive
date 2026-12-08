@@ -9,7 +9,7 @@
 \* on a graph with cycles (terminates)? Does it ever claim harm or a cap the graph does not carry (sound)?
 EXTENDS Naturals, FiniteSets
 
-CONSTANT Shape   \* which graph: 0 a cycle through every node, 1 a diamond, 2 a two-cycle feeding a third
+CONSTANT Shape   \* 0 a cycle through every node, 1 a diamond, 2 a two-cycle feeding a third, 3 a chain
 
 VARIABLES causes, level
 vars == <<causes, level>>
@@ -20,15 +20,20 @@ Nodes == {"a", "b", "c"}
 Deps == CASE Shape = 0 -> [a |-> {"c"}, b |-> {"a"}, c |-> {"b"}]
           [] Shape = 1 -> [a |-> {}, b |-> {"a"}, c |-> {"a", "b"}]
           [] Shape = 2 -> [a |-> {"b"}, b |-> {"a"}, c |-> {"b"}]
-\* The nodes whose own state is down: absent, gone or impaired by their own events.
+          [] Shape = 3 -> [a |-> {}, b |-> {"a"}, c |-> {"b"}]
+\* The nodes whose own state is down: absent, gone or impaired by their own events. Such a node is a root of the
+\* harm it hands on, and it hands on the roots that reached it as well, which is `rootsOf` in propagate.ts.
 Down == CASE Shape = 0 -> {"a", "c"}
           [] Shape = 1 -> {"a"}
           [] Shape = 2 -> {"b"}
+          [] Shape = 3 -> {"a"}
 \* Each node's own capability level, before what feeds it caps it. They are chosen so that more than one node
 \* can move at the start, because a graph where only one node is ever enabled tests no order at all.
 OwnLevel == CASE Shape = 0 -> [a |-> 3, b |-> 2, c |-> 4]
               [] Shape = 1 -> [a |-> 1, b |-> 5, c |-> 5]
               [] Shape = 2 -> [a |-> 4, b |-> 2, c |-> 5]
+              \* A chain, so a cap and a root must travel two hops to be right.
+              [] Shape = 3 -> [a |-> 0, b |-> 5, c |-> 5]
 Slack == 1
 
 Min(S) == CHOOSE x \in S : \A y \in S : x =< y
