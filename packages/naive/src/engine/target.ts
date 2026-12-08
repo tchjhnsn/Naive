@@ -126,11 +126,33 @@ export function partErrors(p: Part, level: "business" | "product", known: Known,
   return out;
 }
 
+/** The route a linked part names for the telos. */
+export const TELOS_ROUTE = "foundation/telos";
+
+/**
+ * Where a venture holds its telos: an unmigrated foundation/telos.json, which keeps no status (status null), else the
+ * goal of kind venture that the telos framework renders the foundation/telos route from (frameworks/telos/adapter.ts),
+ * the first by file name as the adapter reads it, whose status a person sets (EE-210; a goal with none is proposed).
+ * null when the venture holds neither.
+ */
+export const telosRecord = Effect.fnUntraced(function* (dir: string): Effect.fn.Return<{ file: string; status: string | null } | null, never, "naive/VentureFs"> {
+  const fs = yield* VentureFs;
+  if (yield* fs.exists(ventureFile(dir, `${TELOS_ROUTE}.json`))) return { file: `${TELOS_ROUTE}.json`, status: null };
+  const names = (yield* Effect.orElseSucceed(fs.list(ventureFile(dir, "foundation/goals")), (): string[] => [])).filter((f) => f.endsWith(".json")).sort();
+  for (const name of names) {
+    const file = `foundation/goals/${name}`;
+    const goal = yield* Effect.orElseSucceed(readJson(ventureFile(dir, file)), (): unknown => null);
+    if (isObject(goal) && goal.kind === "venture") return { file, status: typeof goal.status === "string" ? goal.status : "proposed" };
+  }
+  return null;
+});
+
 /** Why a linked part's record is missing, or null: the telos, goal, requirement or bet its route names. */
 export const linkError = Effect.fnUntraced(function* (dir: string, p: Part): Effect.fn.Return<string | null, never, "naive/VentureFs"> {
   if (!("record" in p.slot)) return null;
   const fs = yield* VentureFs;
   const route = p.slot.record;
+  if (route === TELOS_ROUTE) return (yield* telosRecord(dir)) ? null : `part ${p.id} links ${route}, which the venture does not hold (no ${route}.json and no goal of kind venture): write the telos first, since a target links a record and never copies it`;
   return (yield* fs.exists(ventureFile(dir, `${route}.json`))) ? null : `part ${p.id} links ${route}, which the venture does not hold (${route}.json): write it first, since a target links a record and never copies it`;
 });
 

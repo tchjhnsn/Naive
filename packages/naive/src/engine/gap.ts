@@ -19,8 +19,11 @@
 //     estimate, not evidence.
 //   - a part that names no cell is unknown: a whole sub-matrix holds no single value to compare.
 //   - a linked part reads its record's own status: a goal met matches and missed differs, a bet supported matches and
-//     refuted differs, and any other status is unknown. A requirement keeps no status of its own (verified_by names
-//     how it is verified, and no record says it was), and neither does the telos, so both are unknown (not built).
+//     refuted differs, and any other status is unknown. The telos is the goal of kind venture the telos framework
+//     renders it from (telosRecord in packages/naive/src/engine/target.ts), so it reads that goal's status the same way;
+//     an unmigrated foundation/telos.json keeps no status and is unknown. A requirement's status says only whether it
+//     is in force (active or deleted), and verified_by names how it is verified while no record says it was, so a
+//     requirement is unknown (not built).
 // What counts as a match: the target's value and an evidenced baseline value are equal once both are normalized
 // (normalize in packages/naive/src/engine/gap-state.ts: trimmed, white space made one space, a final period dropped,
 // lower-cased, and numbers compared as numbers). With several records (two markets) one evidenced value equal to the
@@ -67,7 +70,7 @@ import { gapStateOf, holds, type GapState } from "./kinds/gap.ts";
 import { CANVAS } from "./lean-canvas.ts";
 import { filesFor } from "./phase-gate.ts";
 import { SETTLES } from "./phase-proof.ts";
-import { productTargets, readTarget, where, type Level } from "./target.ts";
+import { productTargets, readTarget, TELOS_ROUTE, telosRecord, where, type Level } from "./target.ts";
 import { isAccepted, partsById, slotText, unaccepted, type Part } from "./target-parts.ts";
 import { cellNamesOf, definitionEffect, recordsOf } from "./venture-anatomy.ts";
 import type { DecisionRecord, VentureAnatomy } from "../records/types/records.d.ts";
@@ -110,7 +113,7 @@ export type GapReport = {
 
 /** The linked record's kind from its route. */
 export const linkedKind = (route: string): Linked["kind"] =>
-  route === "foundation/telos" ? "telos" : route.startsWith("foundation/goals/") ? "goal" : route.startsWith("foundation/requirements/") ? "requirement" : "bet";
+  route === TELOS_ROUTE ? "telos" : route.startsWith("foundation/goals/") ? "goal" : route.startsWith("foundation/requirements/") ? "requirement" : "bet";
 
 /** The record types a part's slot reads: the sub-matrix's (a Lean Canvas cell reads its box's record), the Product Anatomy answers, or the linked record's type. Pure. */
 export function readsOf(slot: Part["slot"], def: VentureAnatomy): string[] {
@@ -135,9 +138,12 @@ export function linkedBaseline(l: Linked): { target: string | null; baseline: st
       return { target: "supported", baseline: s, reading: s === "supported" ? "matches" : s === "refuted" ? "differs" : "unknown", why: `the bet is ${s}${s === "supported" || s === "refuted" ? ", a person's verdict on the evidence" : ": no verdict yet"}` };
     }
     case "requirement":
-      return { target: "verified", baseline: null, reading: "unknown", why: "a requirement keeps no status of its own: verified_by names how it is verified, and no record says it was (not built)" };
-    case "telos":
-      return { target: null, baseline: null, reading: "unknown", why: "the telos keeps no status of its own: link the goals that measure it" };
+      return { target: "verified", baseline: null, reading: "unknown", why: "a requirement's status says only whether it is in force, and verified_by names how it is verified while no record says it was (not built)" };
+    case "telos": {
+      if (l.status === null) return { target: "met", baseline: null, reading: "unknown", why: "an unmigrated telos.json keeps no status: naive upgrade folds it into the goal of kind venture, which a person settles" };
+      const s = l.status;
+      return { target: "met", baseline: s, reading: s === "met" ? "matches" : s === "missed" ? "differs" : "unknown", why: `the telos is the goal of kind venture, which is ${s}${s === "met" || s === "missed" ? ", as a person settled it" : ": not settled yet"}` };
+    }
     default: { const _exhaustive: never = l.kind; return _exhaustive; }
   }
 }
@@ -223,6 +229,10 @@ const cellLook = Effect.fnUntraced(function* (ctx: Ctx, types: readonly string[]
 /** One part's baseline, reading and evidence. */
 const baselineOf = Effect.fnUntraced(function* (ctx: Ctx, p: Part, level: Level) {
   const s = p.slot;
+  if ("record" in s && s.record === TELOS_ROUTE) {
+    const telos = yield* telosRecord(ctx.dir);
+    return { ...linkedBaseline({ route: s.record, kind: "telos", status: telos?.status ?? null, exists: telos !== null }), evidence: telos ? [telos.file] : [] };
+  }
   if ("record" in s) {
     const fs = yield* VentureFs;
     const file = `${s.record}.json`;

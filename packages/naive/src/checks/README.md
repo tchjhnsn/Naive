@@ -208,7 +208,7 @@ flowchart RL
   B["bet<br/>premises"] --> B
   P["pre-registration<br/>tests"] -.-> B
   E["exit-criteria<br/>criteria.serves"] -.-> G
-  T["telos (frameworks/telos)<br/>no link: not built"] -.-> G
+  T["telos (frameworks/telos)<br/>a view of the venture goal"] -.-> G
 ```
 
 The artifact lint (EE-231) reads one venture and appends to the log every lint shares:
