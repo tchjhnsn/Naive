@@ -21,7 +21,7 @@ An agent holds this role. Act only within the decision classes delegation grants
 8. A link renders only a message that leads somewhere (a call to action or the contact line with a destination), and it looks like a button.
 9. Every page works at phone width with no sideways scroll.
 
-These rules move to Virtu, the design library, once it is stable (not built). Until then they live here.
+These rules move to Virtu, the design library, once it is stable (EE-280); the move is not built. Until then they live here.
 
 ## How you work
 

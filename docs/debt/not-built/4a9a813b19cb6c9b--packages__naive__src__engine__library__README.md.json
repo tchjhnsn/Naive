@@ -1,0 +1,6 @@
+{
+  "file": "packages/naive/src/engine/library/README.md",
+  "anchor": "4a9a813b19cb6c9b",
+  "owner": "F-library",
+  "text": "- No venture record is written per company, and that is by design: `venture.json` needs a phase and, past discovery, a core promise, a full-records folder codes neither, and the import does not invent them."
+}

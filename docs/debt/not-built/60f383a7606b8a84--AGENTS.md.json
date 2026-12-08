@@ -1,0 +1,6 @@
+{
+  "file": "AGENTS.md",
+  "anchor": "60f383a7606b8a84",
+  "owner": "F-library",
+  "text": "Every caller reaches the index through one port, `LibraryStore` (`packages/naive/src/engine/library/store.ts`), an Effect service whose one implementation is the SQLite layer `SqliteLibrary`; a Postgres store is not built, because it needs a driver, a new dependency, and a database."
+}

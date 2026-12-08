@@ -1,0 +1,6 @@
+{
+  "file": "packages/naive/src/engine/library/README.md",
+  "anchor": "ce2ddda3473d480f",
+  "owner": "F-library",
+  "text": "- Screens over the library: they belong to an app over the `/library` endpoints (Mentura, now part of Reflect), and this repository builds none."
+}

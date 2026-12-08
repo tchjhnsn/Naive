@@ -1,0 +1,6 @@
+{
+  "file": "AGENTS.md",
+  "anchor": "1e36be2010740a83",
+  "owner": "F-library",
+  "text": "The import writes no venture record per company, by design, because a full-records folder codes no phase and no core promise and the import does not invent them; reading a record pack, whose format the dataset's repository defines, is not built (`node packages/naive/src/interfaces/tests/library-test.ts`)."
+}

@@ -1,6 +1,0 @@
-{
-  "file": "packages/naive/src/engine/library/README.md",
-  "anchor": "393f399c46911f10",
-  "owner": "F-phases-gates",
-  "text": "- An observed venture record per company: `venture.json` needs a phase and, past discovery, a core promise, and the dataset codes neither, so the import writes none rather than invent them."
-}

@@ -46,6 +46,7 @@ import { call, groups, resolve, routes, ventureDir, ventures } from "../../route
 import { readDataModel, readSchema } from "../../records/index.ts";
 import { componentName, openapiDocument } from "./openapi.ts";
 import { libraryRoute } from "./library.ts";
+import { runPromise } from "../../core/effect/run.ts";
 import { columnsOf, parseRowQuery, queryRows, type RowQuery } from "../../records/tables.ts";
 import { validateValue } from "../../records/validate.ts";
 import { listRouteOf, rowFields, SAVED_VIEW, viewProblems } from "../../records/views.ts";
@@ -177,7 +178,7 @@ export async function route(method: string | undefined, url: string | undefined,
   const path = decodeURIComponent(parsed.pathname).replace(/\/+$/, "");
   if (method === "GET" && path === "/openapi.json") return [200, openapiDocument()];
   if (method === "GET" && path === "/routes") return [200, routes()];
-  const library = method === "GET" ? libraryRoute(path, parsed.searchParams) : null;
+  const library = method === "GET" ? await runPromise(libraryRoute(path, parsed.searchParams)) : null;
   if (library) return library;
   if (method === "GET" && path === "/ventures") return [200, ventures().map(({ id, name, phase }) => ({ id, name, phase }))];
   let m = path.match(/^\/templates\/(.+)$/);

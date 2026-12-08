@@ -142,6 +142,9 @@
 //                                                   each accepted part met, open (differs) or open (unknown) against
 //                                                   its baseline read from cited evidence, and whether it blocks the
 //                                                   phase gate; --propose files one gap decision per blocking gap
+//   naive target patterns [<catalog> | <catalog>/<block>] [--json]
+//                                                   the pattern library (EE-268): every catalog and block, one catalog,
+//                                                   or one block with the blocks that require it; needs no venture
 //   naive target recommend [--json] [--propose]    building blocks for each empty slot of the business target that
 //                                                   fit its accepted original parts: code short-lists, the judge
 //                                                   ranks; --propose files one open decision per slot,
@@ -849,9 +852,12 @@ else if (cmd === "build" || cmd === "start") {
   // on the target's open decision; accept is a person's. gap compares each accepted part with its baseline
   // (EE-267, EE-269, packages/naive/src/engine/gap.ts), and its --propose files the gap decisions. recommend ranks
   // building blocks for the empty slots (EE-268, packages/naive/src/engine/borrowed-parts.ts) and adopts nothing.
+  // patterns prints the pattern library itself (packages/naive/src/engine/patterns.ts).
   const args = rest.filter((a, i) => a !== "--venture" && rest[i - 1] !== "--venture");
   const [said] = args.filter((a, i) => !a.startsWith("--") && !["--part", "--product", "--by"].includes(args[i - 1]));
-  if (said !== undefined && !["show", "propose", "accept", "gap", "recommend"].includes(said)) { console.error("usage: naive target [show] [--product <id>] | propose --part <file.json> [--product <id>] [--by <person>] | accept <part> --by <person> [--product <id>] | gap [--product <id>] [--propose] [--venture <dir>] [--json] | recommend [--propose] [--venture <dir>] [--json]"); process.exit(2); }
+  if (said !== undefined && !["show", "propose", "accept", "gap", "recommend", "patterns"].includes(said)) { console.error("usage: naive target [show] [--product <id>] | propose --part <file.json> [--product <id>] [--by <person>] | accept <part> --by <person> [--product <id>] | gap [--product <id>] [--propose] [--venture <dir>] [--json] | recommend [--propose] [--venture <dir>] [--json] | patterns [<catalog> | <catalog>/<block>] [--json]"); process.exit(2); }
+  // The pattern library is the framework's, so it needs no venture: the script takes the working directory and ignores it.
+  if (said === "patterns") process.exit(run("packages/naive/src/engine/patterns.ts", [process.cwd(), ...args.filter((_, i) => i !== args.indexOf("patterns"))]));
   if (said === "gap") process.exit(run("packages/naive/src/engine/gap.ts", [here(), ...args.filter((_, i) => i !== args.indexOf("gap"))]));
   if (said === "recommend") process.exit(run("packages/naive/src/engine/borrowed-parts.ts", [here(), ...args.filter((_, i) => i !== args.indexOf("recommend"))]));
   process.exit(run("packages/naive/src/engine/target.ts", [here(), ...(said === undefined ? ["show"] : []), ...args]));

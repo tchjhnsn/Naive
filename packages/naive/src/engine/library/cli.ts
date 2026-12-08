@@ -11,76 +11,84 @@
 //
 // The library folder is `--to`, else NAIVE_LIBRARY_DIR. It is never inside the repository.
 
-import { resolve } from "node:path";
-import { rmSync, existsSync } from "node:fs";
+import { join, resolve } from "node:path";
+import { Effect } from "effect";
+import { CannotRun, NotFound } from "../../core/effect/errors.ts";
+import { VentureFs } from "../../core/effect/fs.ts";
+import { runMain } from "../../core/effect/run.ts";
 import { importBusiness } from "./import.ts";
-import { INDEX_FILE, companies, hasIndex, loadCompany, openIndex, people, search, sources } from "./index-db.ts";
+import { INDEX_FILE, SqliteLibrary } from "./index-db.ts";
+import { LibraryStore } from "./store.ts";
 import { dataRoom, renderDocument } from "./data-room.ts";
 
-const argv = process.argv.slice(2);
-const flag = (name: string) => argv.includes(`--${name}`);
-const opt = (name: string) => { const i = argv.indexOf(`--${name}`); return i >= 0 ? argv[i + 1] : undefined; };
-const VALUED = new Set(["--to", "--kind", "--company", "--limit"]);
-const positional = argv.filter((a, i) => !a.startsWith("--") && !VALUED.has(argv[i - 1] ?? ""));
-const [sub, ...args] = positional;
-const json = flag("json");
-const dirArg = opt("to") ?? process.env.NAIVE_LIBRARY_DIR;
+if (import.meta.url === `file://${process.argv[1]}`) {
+  const argv = process.argv.slice(2);
+  const flag = (name: string) => argv.includes(`--${name}`);
+  const opt = (name: string) => { const i = argv.indexOf(`--${name}`); return i >= 0 ? argv[i + 1] : undefined; };
+  const VALUED = new Set(["--to", "--kind", "--company", "--limit"]);
+  const positional = argv.filter((a, i) => !a.startsWith("--") && !VALUED.has(argv[i - 1] ?? ""));
+  const [sub, ...args] = positional;
+  const json = flag("json");
+  const dirArg = opt("to") ?? process.env.NAIVE_LIBRARY_DIR;
+  const usage = (message: string) => new CannotRun({ message });
+  const out = (value: unknown, text: () => string) => Effect.sync(() => console.log(json ? JSON.stringify(value, null, 2) : text()));
 
-function libraryDir(): string {
-  if (!dirArg) { console.error("naive library: name the library folder with --to <dir> or NAIVE_LIBRARY_DIR"); process.exit(2); }
-  return resolve(dirArg);
-}
-
-function readDb() {
-  const dir = libraryDir();
-  if (!hasIndex(dir)) { console.error(`naive library: no ${INDEX_FILE} in ${dir}; run naive library import first`); process.exit(1); }
-  return openIndex(dir, { readOnly: true });
-}
-
-const out = (value: unknown, text: () => string) => console.log(json ? JSON.stringify(value, null, 2) : text());
-
-if (sub === "import") {
-  const to = libraryDir();
-  if (!args.length) { console.error("naive library import: name at least one business folder"); process.exit(2); }
-  const results = args.map((dir) => importBusiness(to, resolve(dir), { texts: flag("texts") }));
-  out(results, () => results.map((r) => `${r.id}  ${r.name}  ${Object.entries(r.counts).map(([k, v]) => `${v} ${k}`).join(", ")}, ${r.parties} parties`).join("\n"));
-} else if (sub === "index") {
-  const to = libraryDir();
-  if (!hasIndex(to)) { console.error(`naive library index: no ${INDEX_FILE} in ${to}`); process.exit(1); }
-  const db = openIndex(to, { readOnly: true });
-  const list = sources(db);
-  db.close();
-  const missing = list.filter((s) => !s.source || !existsSync(s.source));
-  if (missing.length) { console.error(`naive library index: source folder missing for ${missing.map((m) => m.id).join(", ")}`); process.exit(1); }
-  rmSync(resolve(to, INDEX_FILE));
-  const results = list.map((s) => importBusiness(to, s.source, { texts: s.texts }));
-  out(results, () => `rebuilt ${INDEX_FILE}: ${results.map((r) => r.id).join(", ")}`);
-} else if (sub === "companies") {
-  const rows = companies(readDb());
-  out(rows, () => rows.map((c) => `${c.id.padEnd(12)} ${c.name.padEnd(28)} ${c.tickers.padEnd(6)} ${c.naics} ${c.naicsTitle}  ${c.filings} filings, ${c.measures} measures, ${c.people} people`).join("\n"));
-} else if (sub === "search") {
-  const q = args.join(" ");
-  const hits = search(readDb(), q, { kind: opt("kind"), company: opt("company"), limit: Number(opt("limit") ?? 20) });
-  out(hits, () => hits.length ? hits.map((h) => `${h.kind.padEnd(9)} ${h.companyName.padEnd(24)} ${h.title}\n          ${h.snippet.replace(/\s+/g, " ")}`).join("\n") : `no match for "${q}"`);
-} else if (sub === "room") {
-  const src = loadCompany(readDb(), args[0] ?? "");
-  if (!src) { console.error(`naive library room: no company ${args[0] ?? ""}`); process.exit(1); }
-  const room = dataRoom(src);
-  out(room, () => [
-    `${room.business.name}`,
-    ...room.overview.card.map((c) => `  ${c.label}: ${c.value}`),
-    ...room.functions.filter((f) => f.documents.length).map((f) => `\n${f.label}\n${f.documents.map((d) => `  [${d.kind}] ${d.title}${d.gap ? "  (gap)" : `  ${d.count}`}`).join("\n")}`),
-    `\nGaps: ${room.gaps.length}`,
-  ].join("\n"));
-} else if (sub === "doc") {
-  const src = loadCompany(readDb(), args[0] ?? "");
-  const doc = src ? renderDocument(src, args[1] ?? "") : null;
-  if (!doc) { console.error(`naive library doc: no document ${args[1] ?? ""} for ${args[0] ?? ""}`); process.exit(1); }
-  out(doc, () => `${doc.title} [${doc.kind}]\n${doc.lede}\n\n${JSON.stringify(doc.blocks, null, 1).slice(0, 4000)}`);
-} else if (sub === "people") {
-  const rows = people(readDb(), args[0]);
-  out(rows, () => rows.length ? rows.map((p) => `${p.name}: ${p.roles.map((r) => `${r.role}, ${r.companyName}`).join("; ")}`).join("\n") : "no people indexed yet");
-} else {
-  console.error("naive library import | index | companies | search | room | doc | people (see the header of engine/library/cli.ts)");
-  process.exit(sub ? 2 : 0);
+  const program = Effect.gen(function* () {
+    if (!sub) return yield* out(null, () => "naive library import | index | companies | search | room | doc | people (see the header of engine/library/cli.ts)");
+    if (!dirArg) return yield* usage("naive library: name the library folder with --to <dir> or NAIVE_LIBRARY_DIR");
+    const dir = resolve(dirArg);
+    // Every query reads the index the import wrote; a folder with none fails NotFound before anything runs.
+    const reading = <A, E>(effect: Effect.Effect<A, E, "naive/LibraryStore" | "naive/VentureFs">) => effect.pipe(Effect.provide(SqliteLibrary(dir, { readOnly: true })));
+    const writing = <A, E>(effect: Effect.Effect<A, E, "naive/LibraryStore" | "naive/VentureFs">) => effect.pipe(Effect.provide(SqliteLibrary(dir)));
+    if (sub === "import") {
+      if (!args.length) return yield* usage("naive library import: name at least one business folder");
+      const results = yield* writing(Effect.forEach(args, (b) => importBusiness(dir, resolve(b), { texts: flag("texts") })));
+      return yield* out(results, () => results.map((r) => `${r.id}  ${r.name}  ${Object.entries(r.counts).map(([k, v]) => `${v} ${k}`).join(", ")}, ${r.parties} parties`).join("\n"));
+    }
+    if (sub === "index") {
+      const list = yield* reading(Effect.gen(function* () { return yield* (yield* LibraryStore).sources(); }));
+      const fs = yield* VentureFs;
+      const missing: string[] = [];
+      for (const s of list) if (!s.source || !(yield* fs.exists(s.source))) missing.push(s.id);
+      if (missing.length) return yield* new NotFound({ what: `source folder for ${missing.join(", ")}` });
+      yield* fs.remove(join(dir, INDEX_FILE));
+      const results = yield* writing(Effect.forEach(list, (s) => importBusiness(dir, s.source, { texts: s.texts })));
+      return yield* out(results, () => `rebuilt ${INDEX_FILE}: ${results.map((r) => r.id).join(", ")}`);
+    }
+    return yield* reading(Effect.gen(function* () {
+      const store = yield* LibraryStore;
+      if (sub === "companies") {
+        const rows = yield* store.companies();
+        return yield* out(rows, () => rows.map((c) => `${c.id.padEnd(12)} ${c.name.padEnd(28)} ${c.tickers.padEnd(6)} ${c.naics} ${c.naicsTitle}  ${c.filings} filings, ${c.measures} measures, ${c.people} people`).join("\n"));
+      }
+      if (sub === "search") {
+        const q = args.join(" ");
+        const hits = yield* store.search(q, { kind: opt("kind"), company: opt("company"), limit: Number(opt("limit") ?? 20) });
+        return yield* out(hits, () => hits.length ? hits.map((h) => `${h.kind.padEnd(9)} ${h.companyName.padEnd(24)} ${h.title}\n          ${h.snippet.replace(/\s+/g, " ")}`).join("\n") : `no match for "${q}"`);
+      }
+      if (sub === "room") {
+        const src = yield* store.loadCompany(args[0] ?? "");
+        if (!src) return yield* new NotFound({ what: "company", path: args[0] ?? "" });
+        const room = dataRoom(src);
+        return yield* out(room, () => [
+          `${room.business.name}`,
+          ...room.overview.card.map((c) => `  ${c.label}: ${c.value}`),
+          ...room.functions.filter((f) => f.documents.length).map((f) => `\n${f.label}\n${f.documents.map((d) => `  [${d.kind}] ${d.title}${d.gap ? "  (gap)" : `  ${d.count}`}`).join("\n")}`),
+          `\nGaps: ${room.gaps.length}`,
+        ].join("\n"));
+      }
+      if (sub === "doc") {
+        const src = yield* store.loadCompany(args[0] ?? "");
+        const doc = src ? renderDocument(src, args[1] ?? "") : null;
+        if (!doc) return yield* new NotFound({ what: "data room document", path: `${args[0] ?? ""}/${args[1] ?? ""}` });
+        return yield* out(doc, () => `${doc.title} [${doc.kind}]\n${doc.lede}\n\n${JSON.stringify(doc.blocks, null, 1).slice(0, 4000)}`);
+      }
+      if (sub === "people") {
+        const rows = yield* store.people(args[0]);
+        return yield* out(rows, () => rows.length ? rows.map((p) => `${p.name}: ${p.roles.map((r) => `${r.role}, ${r.companyName}`).join("; ")}`).join("\n") : "no people indexed yet");
+      }
+      return yield* usage("naive library import | index | companies | search | room | doc | people (see the header of engine/library/cli.ts)");
+    }));
+  });
+  void runMain(program);
 }
