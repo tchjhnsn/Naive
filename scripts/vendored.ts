@@ -9,7 +9,11 @@ import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 
 /** Each vendored repository: its folder, the package.json inside it that carries the version, and the dependency it mirrors. */
-export const VENDORED = [{ dir: "repos/effect", manifest: "packages/effect/package.json", dependency: "effect" }];
+export const VENDORED = [
+  { dir: "repos/effect", manifest: "packages/effect/package.json", dependency: "effect" },
+  // The Node child-process spawner, the one platform package Naive installs: the same monorepo at the same tag.
+  { dir: "repos/effect", manifest: "packages/platform/node-shared/package.json", dependency: "@effect/platform-node-shared" },
+];
 
 type Manifest = { version?: unknown; dependencies?: Record<string, unknown>; devDependencies?: Record<string, unknown>; peerDependencies?: Record<string, unknown> };
 
@@ -33,5 +37,5 @@ if (process.argv[1] && relative(process.argv[1], fileURLToPath(import.meta.url))
   const errors = check(fileURLToPath(new URL("..", import.meta.url)));
   for (const e of errors) console.error(`FAIL  ${e}`);
   if (errors.length) process.exit(1);
-  console.log(`pass  vendored repositories match their pins: ${VENDORED.map((v) => v.dir).join(", ")}`);
+  console.log(`pass  vendored repositories match their pins: ${VENDORED.map((v) => `${v.dependency} in ${v.dir}`).join(", ")}`);
 }
