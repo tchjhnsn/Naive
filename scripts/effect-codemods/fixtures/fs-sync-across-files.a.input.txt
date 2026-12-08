@@ -1,0 +1,8 @@
+import { join } from "node:path";
+import { readFileSync } from "node:fs";
+
+/** The catalog's scopes. */
+export function scopes(root: string): string[] {
+  const catalog = JSON.parse(readFileSync(join(root, "catalog.json"), "utf8")) as { scopes: string[] };
+  return catalog.scopes;
+}

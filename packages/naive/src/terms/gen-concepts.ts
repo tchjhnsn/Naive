@@ -1,33 +1,9 @@
-// Writes one Lean `Concept` per noun in packages/naive/src/terms/ontology.json to packages/naive/lean/Naive/Generated/Ontology.lean.
-//
-//   node packages/naive/src/terms/gen-concepts.ts                write the Lean file
-//   node packages/naive/src/terms/gen-concepts.ts --check        exit 1 when the committed file differs from a fresh run
-//   node packages/naive/src/terms/gen-concepts.ts --root <dir>   read and write under another copy of the repository
-//
-// What a generated concept contains. The ontology records a noun's meaning as prose, so there is no decidable
-// test of what it means to copy. What it does record as data is where the noun sits: its level, and the function
-// that owns it (null when the word is shared). Each concept is that placement as necessary properties over
-// `Placement` facts: "level <level>" always, and "function <id>" when the noun names a function. The facts carry
-// no label, so no check reads the noun's name (R2). Two nouns with the same placement pass the same facts; telling
-// them apart takes an admitted term (EE-095). The noun, its meaning, standard and status go in the docstring, and
-// so does every other field the noun carries (handoff_type, references, replaced_by and the rest), so editing any
-// field of a noun makes --check fail. An ontology with no nouns stops the run with exit 2.
-//
-// These are ontology nouns (EE-014), not glossary terms (EE-095). packages/naive/src/terms/lean-agreement-test.ts exempts this
-// one file from its rule that every Lean concept has an admitted term, because this file is pinned to
-// packages/naive/src/terms/ontology.json by --check rather than written by hand.
-//
-// The identifier rule. Split the noun at "@" into a word and an optional scope. Each part becomes lower camel case
-// from its ASCII letter and digit runs ("need-now score" is needNowScore, "repository (repo)" is repositoryRepo).
-// A scope is joined with "_", which the camel case never produces ("customer@finance" is customer_finance). Any two
-// nouns that end up with one name, or a noun with no letters or digits, stop the run with exit 2. Every name, the
-// Level and Department constructors included, is written in Lean's «» quotes, so a name that is a Lean keyword
-// (sorry, syntax, at) or starts with a digit still parses, and no keyword list is needed. The checks inside the
-// concepts call Decidable.decide and Option.some by their full names, so a noun named decide or some cannot shadow
-// them.
 
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
+import { Effect } from "effect";
+import { VentureFs } from "../core/effect/fs.ts";
+import { runMain } from "../core/effect/run.ts";
+import { CannotRun } from "../core/effect/errors.ts";
 
 export const OUTPUT = "packages/naive/lean/Naive/Generated/Ontology.lean";
 const ONTOLOGY = "packages/naive/src/terms/ontology.json";
@@ -53,19 +29,19 @@ export function identifier(noun: string): string {
   const at = noun.indexOf("@");
   const parts = at < 0 ? [noun] : [noun.slice(0, at), noun.slice(at + 1)];
   const camels = parts.map(camel);
-  if (camels.some((c) => c === "")) throw new Error(`noun "${noun}" has no letters or digits to name it in Lean`);
+  if (camels.some((c) => c === "")) throw new CannotRun({ message: `noun "${noun}" has no letters or digits to name it in Lean` });
   return camels.join("_");
 }
 
 export function parseNouns(record: unknown): Noun[] {
   const nouns = typeof record === "object" && record !== null && "nouns" in record ? record.nouns : undefined;
-  if (!Array.isArray(nouns)) throw new Error(`${ONTOLOGY} has no nouns list`);
-  if (nouns.length === 0) throw new Error(`${ONTOLOGY} lists no nouns, so there is no Level to generate`);
+  if (!Array.isArray(nouns)) throw new CannotRun({ message: `${ONTOLOGY} has no nouns list` });
+  if (nouns.length === 0) throw new CannotRun({ message: `${ONTOLOGY} lists no nouns, so there is no Level to generate` });
   return nouns.map((n: unknown, i) => {
     const o = typeof n === "object" && n !== null ? n as Record<string, unknown> : {};
     const text = (key: string): string => {
       const v = o[key];
-      if (typeof v !== "string") throw new Error(`${ONTOLOGY} noun ${i}: ${key} is not a string`);
+      if (typeof v !== "string") throw new CannotRun({ message: `${ONTOLOGY} noun ${i}: ${key} is not a string` });
       return v;
     };
     const fn = o.function === null ? null : text("function");
@@ -84,7 +60,7 @@ function constructors(values: string[]): Map<string, string> {
   const seen = new Map<string, string>();
   for (const [v, c] of names) {
     const other = seen.get(c);
-    if (other !== undefined) throw new Error(`"${other}" and "${v}" both become constructor ${c}`);
+    if (other !== undefined) throw new CannotRun({ message: `"${other}" and "${v}" both become constructor ${c}` });
     seen.set(c, v);
   }
   return new Map([...names].map(([v, c]) => [v, quote(c)]));
@@ -97,7 +73,7 @@ export function render(nouns: Noun[]): string {
   const concepts = nouns.map((n) => {
     const name = identifier(n.noun);
     const other = named.get(name);
-    if (other !== undefined) throw new Error(`nouns "${other}" and "${n.noun}" both become ${name}`);
+    if (other !== undefined) throw new CannotRun({ message: `nouns "${other}" and "${n.noun}" both become ${name}` });
     named.set(name, n.noun);
     const props = [`(${str(`level ${n.level}`)}, fun f => Decidable.decide (f.level = Level.${levels.get(n.level)}))`];
     if (n.function !== null) props.push(`(${str(`function ${n.function}`)}, fun f => Decidable.decide (f.department = Option.some Department.${departments.get(n.function)}))`);
@@ -143,27 +119,30 @@ export function render(nouns: Noun[]): string {
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
-  const at = process.argv.indexOf("--root");
-  const root = at > 0 ? process.argv[at + 1] : join(new URL(".", import.meta.url).pathname, "../../../..");
-  const out = join(root, OUTPUT);
-  let text: string;
-  try {
-    text = render(parseNouns(JSON.parse(readFileSync(join(root, ONTOLOGY), "utf8"))));
-  } catch (e) {
-    console.error(e instanceof Error ? e.message : String(e));
-    process.exit(2);
-  }
-  if (process.argv.includes("--check")) {
-    let committed = "";
-    try { committed = readFileSync(out, "utf8"); } catch { committed = ""; }
-    if (committed !== text) {
-      console.error(`${OUTPUT} differs from ${ONTOLOGY}: regenerate with node packages/naive/src/terms/gen-concepts.ts`);
-      process.exit(1);
+  await runMain(Effect.gen(function* () {
+    const fs = yield* VentureFs;
+    const at = process.argv.indexOf("--root");
+    const root = at > 0 ? process.argv[at + 1] : join(new URL(".", import.meta.url).pathname, "../../../..");
+    const out = join(root, OUTPUT);
+    let text: string;
+    try {
+      text = render(parseNouns(JSON.parse(yield* fs.readText(join(root, ONTOLOGY)))));
+    } catch (e) {
+      console.error(e instanceof Error ? e.message : String(e));
+      process.exit(2);
     }
-    console.log(`${OUTPUT} matches ${ONTOLOGY}`);
-  } else {
-    mkdirSync(dirname(out), { recursive: true });
-    writeFileSync(out, text);
-    console.log(`wrote ${OUTPUT}`);
-  }
+    if (process.argv.includes("--check")) {
+      let committed = "";
+      try { committed = yield* fs.readText(out); } catch { committed = ""; }
+      if (committed !== text) {
+        console.error(`${OUTPUT} differs from ${ONTOLOGY}: regenerate with node packages/naive/src/terms/gen-concepts.ts`);
+        process.exit(1);
+      }
+      console.log(`${OUTPUT} matches ${ONTOLOGY}`);
+    } else {
+      yield* fs.makeDirectory(dirname(out));
+      yield* fs.writeText(out, text);
+      console.log(`wrote ${OUTPUT}`);
+    }
+  }));
 }

@@ -11,6 +11,7 @@ import { freeze, relation, rng, run, validTest, type Term } from "./engine.ts";
 import { arrangementCases, detectorCases, encounterCases, evalPlanCases, experimentCases, membershipCases, receptionCases, relationshipCases, settlementCases, trialCases, type Arrangement, type Detector, type EvalPlan, type Experiment, type Reception, type Relationship, type Settlement, type Trial } from "./levels.ts";
 import { area, capShare, coach, correctRejection, detector, discardedExperiment, evalPlan, experiment, falseAlarm, friend, hit, keptExperiment, labelProblems, layer, listener, miss, noise, reception, salientReception, settledRecord, signal, TERMS, trial, type Labels } from "./terms.ts";
 import { admitAll } from "./admit.ts";
+import { runSync } from "../core/effect/run.ts";
 
 let failed = 0;
 const expect = (name: string, ok: boolean, detail = ""): void => { console.log(`${ok ? "pass" : "FAIL"}  ${name}${ok ? "" : `  ${detail}`}`); if (!ok) failed++; };
@@ -126,7 +127,7 @@ expect("one proper name on two terms with the same referent passes", labelProble
 expect("symbol is reserved", labelProblems([term("s", { ...plain("adapted"), designation: "symbol" })], new Set()).some((p) => /symbol is reserved/.test(p)));
 const scoped: Labels = { designation: "term", scope: "naive@finance", origin: { kind: "adapted" }, grade: "standard" };
 expect("a scope must be in the catalog", labelProblems([term("f", scoped)], new Set()).some((p) => /naive@finance is not shared and not in/.test(p)) && labelProblems([term("f", scoped)], new Set(["naive@finance"])).length === 0);
-const { record, problems } = admitAll();
+const { record, problems } = runSync(admitAll());
 expect("every admitted term passes admission", problems.length === 0, problems.join("; "));
 {
   const terms = (record as { terms: { id: string; predictions: { other: string; expected: string; found: string; confirmed: boolean }[] }[] }).terms;

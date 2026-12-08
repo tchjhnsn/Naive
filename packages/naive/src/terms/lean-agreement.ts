@@ -1,29 +1,9 @@
-// Where the term engine and the Lean proofs disagree about which terms and theorems exist. An app imports
-// disagreements(root) and readLean(root) from here; packages/naive/src/terms/lean-agreement-test.ts runs them as a test.
-//
-// Two rules, read from packages/naive/src/terms/admitted.json and every .lean file under packages/naive/lean/Naive, subfolders included.
-//
-//   1. Every theorem an admitted term cites in its `lean` list is declared in packages/naive/lean/Naive. Declared means a line
-//      that starts with `theorem <name>` once Lean comments are removed, so a name in a docstring, a `--` line
-//      or a `/- -/` block does not count.
-//   2. Every Lean concept has an admitted term. A Lean concept is a top-level `def` or `abbrev` whose declared
-//      type is the engine's `Concept <facts>` (Naive/Concept.lean): a term written as its list of named,
-//      decidable properties, which is how a glossary term is encoded in Lean. Its admitted id is its name in
-//      kebab case, so `coFounder` is `co-founder` and `phaseGate` is `phase-gate`. Everything else is a helper
-//      and is told apart by its type, not by a list: fact structures (`FounderFacts`), witnesses (`jobs`),
-//      property pairs (`confirmedProp`), relations (`PointsDown`) and functions (`relationOf`) are not of type
-//      `Concept`.
-//      One file is exempt: packages/naive/lean/Naive/Generated/Ontology.lean, which packages/naive/src/terms/gen-concepts.ts writes with one
-//      concept per noun in packages/naive/src/terms/ontology.json. Those are ontology nouns (EE-014), not glossary terms (EE-095): each
-//      checks only the noun's recorded placement, and the file is pinned to the ontology by `gen-concepts.ts
-//      --check`, not written by hand. Any other file, in Generated/ or elsewhere, is held to the rule.
-//
-// What this does not prove: that a theorem proves what the term means, or that the Lean properties match the
-// TypeScript ones. The lean workflow builds the proofs; this only ties the names together.
 
-import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { OUTPUT as GENERATED } from "./gen-concepts.ts";
+import { Effect } from "effect";
+import { VentureFs } from "../core/effect/fs.ts";
+import { IoError, NotFound } from "../core/effect/errors.ts";
 
 export { GENERATED };
 
@@ -80,13 +60,14 @@ function declaredType(header: string): string {
 
 const kebab = (name: string): string => name.replace(/([a-z0-9])([A-Z])/g, "$1-$2").toLowerCase();
 
-export function readLean(root: string): Lean {
+export const readLean = Effect.fnUntraced(function* (root: string): Effect.fn.Return<Lean, IoError | NotFound, "naive/VentureFs"> {
+  const fs = yield* VentureFs;
   const dir = join(root, LEAN_DIR);
   const theorems = new Set<string>();
   const concepts: LeanConcept[] = [];
-  if (!existsSync(dir)) return { theorems, concepts };
-  for (const file of readdirSync(dir, { recursive: true, encoding: "utf8" }).filter((f) => f.endsWith(".lean")).sort()) {
-    const src = stripLeanComments(readFileSync(join(dir, file), "utf8"));
+  if (!(yield* fs.exists(dir))) return { theorems, concepts };
+  for (const file of (yield* fs.listTree(dir)).filter((f) => f.endsWith(".lean")).sort()) {
+    const src = stripLeanComments(yield* fs.readText(join(dir, file)));
     for (const m of src.matchAll(THEOREM)) theorems.add(unquote(m[1]));
     for (const m of src.matchAll(DEFINITION)) {
       const start = (m.index ?? 0) + m[0].length;
@@ -97,10 +78,11 @@ export function readLean(root: string): Lean {
     }
   }
   return { theorems, concepts };
-}
+});
 
-export function readAdmitted(root: string): { ids: Set<string>; cited: Cited[] } {
-  const record: unknown = JSON.parse(readFileSync(join(root, ADMITTED), "utf8"));
+export const readAdmitted = Effect.fnUntraced(function* (root: string): Effect.fn.Return<{ ids: Set<string>; cited: Cited[] }, IoError | NotFound, "naive/VentureFs"> {
+  const fs = yield* VentureFs;
+  const record: unknown = JSON.parse(yield* fs.readText(join(root, ADMITTED)));
   const terms = typeof record === "object" && record !== null && "terms" in record && Array.isArray(record.terms) ? record.terms : [];
   const ids = new Set<string>();
   const cited: Cited[] = [];
@@ -111,15 +93,15 @@ export function readAdmitted(root: string): { ids: Set<string>; cited: Cited[] }
     for (const theorem of lean) if (typeof theorem === "string") cited.push({ term: t.id, theorem });
   }
   return { ids, cited };
-}
+});
 
-export function disagreements(root: string): string[] {
-  const lean = readLean(root);
-  const admitted = readAdmitted(root);
+export const disagreements = Effect.fnUntraced(function* (root: string): Effect.fn.Return<string[], IoError | NotFound, "naive/VentureFs"> {
+  const lean = yield* readLean(root);
+  const admitted = yield* readAdmitted(root);
   return [
     ...admitted.cited.filter((c) => !lean.theorems.has(c.theorem))
       .map((c) => `${c.term} cites Lean theorem ${c.theorem}, which no .lean file under ${LEAN_DIR} declares`),
     ...lean.concepts.filter((c) => c.file !== GENERATED && !admitted.ids.has(c.term))
       .map((c) => `Lean concept ${c.name} (${c.file}) has no admitted term ${c.term} in ${ADMITTED}`),
   ];
-}
+});

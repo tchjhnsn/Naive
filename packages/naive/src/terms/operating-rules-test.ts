@@ -10,6 +10,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { applyOverlay, OperatingRulesError, operatingRulesFor, readOperatingRules } from "./operating-rules.ts";
+import { runSync } from "../core/effect/run.ts";
 
 const root = fileURLToPath(new URL("../../../..", import.meta.url));
 const tmp = mkdtempSync(join(tmpdir(), "operating-rules-"));
@@ -46,12 +47,12 @@ const throws = (fn: () => unknown) => {
 /** The loader reports the validate.ts line that names this field. */
 const agrees = (file: string, field: string) => {
   const ran = python(file);
-  const message = throws(() => readOperatingRules(file));
+  const message = throws(() => runSync(readOperatingRules(file)));
   const line = (ran.stdout ?? "").split("\n").map((l) => l.trim()).find((l) => l.includes(field));
   return ran.status !== 0 && !!line && message.includes(line);
 };
 
-const rules = readOperatingRules(modulePath);
+const rules = runSync(readOperatingRules(modulePath));
 const schema = python(modulePath);
 expect("the default module validates", schema.status === 0 && rules.id === "default", schema.stdout);
 expect("the default retry is one by the lead, then the founder", rules.rejection.retry.retries === 1 && rules.rejection.retry.retry_by === "lead" && rules.rejection.retry.escalate_to === "founder" && rules.rejection.retry.on_reject === "retry" && rules.rejection.retry.then === "escalate");
@@ -83,7 +84,7 @@ expect("Lean is required before one_way_door math is used", rules.questions.lean
 }
 {
   const file = copyModule((m) => { (m.jev as { yes: number }).yes = 0.2; });
-  const message = throws(() => readOperatingRules(file));
+  const message = throws(() => runSync(readOperatingRules(file)));
   expect("a yes threshold that is not above no is invalid", python(file).status === 0 && /jev.yes must be above jev.no/.test(message));
 }
 {
@@ -100,7 +101,7 @@ expect("Lean is required before one_way_door math is used", rules.questions.lean
 }
 {
   const file = copyModule((m) => { (m.questions as { standing: { costly: number } }).standing.costly = 0.5; });
-  const message = throws(() => readOperatingRules(file));
+  const message = throws(() => runSync(readOperatingRules(file)));
   expect("a costly threshold below the low one is invalid", python(file).status === 0 && /costly must be at least/.test(message));
 }
 {
@@ -117,7 +118,7 @@ expect("Lean is required before one_way_door math is used", rules.questions.lean
 }
 {
   const file = copyModule((m) => { (m.questions as { loss: { alpha: number; beta: number } }).loss.alpha = 0.6; (m.questions as { loss: { beta: number } }).loss.beta = 0.6; });
-  const message = throws(() => readOperatingRules(file));
+  const message = throws(() => runSync(readOperatingRules(file)));
   expect("SPRT alpha + beta must be below 1", python(file).status === 0 && /alpha \+ questions.loss.beta must be below 1/.test(message));
 }
 {
@@ -126,7 +127,7 @@ expect("Lean is required before one_way_door math is used", rules.questions.lean
 }
 {
   const file = copyModule((m) => { (m.questions as { loss: { p0: number; p1: number } }).loss.p0 = 0.4; (m.questions as { loss: { p1: number } }).loss.p1 = 0.2; });
-  const message = throws(() => readOperatingRules(file));
+  const message = throws(() => runSync(readOperatingRules(file)));
   expect("SPRT p0 must be below p1", python(file).status === 0 && /p0 must be below/.test(message));
 }
 {
@@ -161,24 +162,24 @@ writeFileSync(join(venture, "operating-rules.json"), JSON.stringify({
     routing: { rules: [{ id: "price-home", verb: "amend", kind: "revise", noun: "pricing decision", asking_function: "finance", to: "founder" }] },
   },
 }));
-const resolved = operatingRulesFor(root, join(venture, "package.json"));
+const resolved = runSync(operatingRulesFor(root, join(venture, "package.json")));
 expect("a venture overlay changes the retry and leaves the rest", resolved.rejection.retry.retries === 4 && resolved.rejection.retry.escalate_to === "architect" && resolved.rejection.retry.retry_by === "lead" && resolved.self_fix.requires_founder_approval === true && resolved.jev.mode === "record-only");
 expect("a venture overlay changes a provisional threshold without dropping the decided rules", resolved.questions.standing.low === 0.5 && resolved.questions.standing.one_way_door === "never" && resolved.questions.standing.delete === "never" && resolved.questions.loss.alpha === 0.2 && resolved.questions.loss.method === "sprt" && resolved.questions.loss.p0 === rules.questions.loss.p0 && resolved.questions.routing.rules.length === 1 && resolved.questions.routing.tie === "founder");
 {
   let caught: unknown;
-  try { applyOverlay(rules, { rejection: { retry: { retries: -1 } } }, "overlay"); }
+  try { runSync(applyOverlay(rules, { rejection: { retry: { retries: -1 } } }, "overlay")); }
   catch (e) { caught = e; }
   expect("an overlay that drives the retry count negative is refused", caught instanceof OperatingRulesError && /retries/.test(caught.message));
 }
 {
-  const message = throws(() => applyOverlay(rules, { questions: { loss: { p0: 0 } } }, "overlay"));
+  const message = throws(() => runSync(applyOverlay(rules, { questions: { loss: { p0: 0 } } }, "overlay")));
   expect("an overlay cannot set SPRT p0 to 0", /p0/.test(message));
 }
 {
-  const message = throws(() => applyOverlay(rules, { questions: { routing: { rules: [
+  const message = throws(() => runSync(applyOverlay(rules, { questions: { routing: { rules: [
     { id: "same", noun: "pricing decision", to: "founder" },
     { id: "same", verb: "create", kind: "originate", to: "founder" },
-  ] } } }, "overlay"));
+  ] } } }, "overlay")));
   expect("two routing rules cannot share an id", /duplicate id same/.test(message));
 }
 
@@ -187,7 +188,7 @@ mkdirSync(join(structured, "meta"), { recursive: true });
 writeFileSync(join(structured, "venture.json"), JSON.stringify({ id: "structured", name: "Structured", layout: "structured" }));
 writeFileSync(join(structured, "operating-rules.json"), JSON.stringify({ questions: { loss: { p0: 0.2 } } }));
 writeFileSync(join(structured, "meta/operating-rules.json"), JSON.stringify({ rejection: { retry: { retries: 2 } } }));
-const fromMeta = operatingRulesFor(root, join(structured, "package.json"));
+const fromMeta = runSync(operatingRulesFor(root, join(structured, "package.json")));
 expect("a structured venture reads meta/operating-rules.json", fromMeta.rejection.retry.retries === 2 && fromMeta.questions.loss.p0 === rules.questions.loss.p0 && fromMeta.questions.loss.p0 !== 0.2);
 
 const packageFile = join(venture, "unknown-term.json");

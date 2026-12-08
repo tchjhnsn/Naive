@@ -9,6 +9,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { ADMITTED, disagreements, GENERATED, LEAN_DIR, readAdmitted, readLean } from "./lean-agreement.ts";
+import { runSync } from "../core/effect/run.ts";
 
 let failed = 0;
 const expect = (name: string, ok: boolean, detail = ""): void => { console.log(`${ok ? "pass" : "FAIL"}  ${name}${ok ? "" : `  ${detail}`}`); if (!ok) failed++; };
@@ -47,7 +48,7 @@ function fixtureCases(): void {
   try {
     put(`${LEAN_DIR}/Concept.lean`, ENGINE_LEAN);
     put(`${LEAN_DIR}/Fixture.lean`, FIXTURE_LEAN);
-    const lean = readLean(root);
+    const lean = runSync(readLean(root));
     expect("fixture: a theorem at a line start is declared", lean.theorems.has("fixture_holds"));
     expect("fixture: a theorem inside a comment is not declared", !lean.theorems.has("only_in_a_block") && !lean.theorems.has("only_in_a_line"));
     expect("fixture: exactly the defs of type Concept are concepts", JSON.stringify(lean.concepts.map((c) => c.term)) === '["fixture-term","gated-term"]', lean.concepts.map((c) => c.name).join(", "));
@@ -71,7 +72,7 @@ function fixtureCases(): void {
     admit([{ id: "fixture-term", lean: ["fixture_holds"] }, { id: "gated-term", lean: [] }]);
     put(GENERATED, "import Naive.Concept\n\nnamespace Ontology\n\ndef «someNoun» : Concept Facts := ⟨[]⟩\n\nend Ontology\n");
     const nouns = run();
-    expect("fixture: a concept in the generated ontology file needs no admitted term", nouns.status === 0 && readLean(root).concepts.some((c) => c.name === "someNoun"), nouns.out);
+    expect("fixture: a concept in the generated ontology file needs no admitted term", nouns.status === 0 && runSync(readLean(root)).concepts.some((c) => c.name === "someNoun"), nouns.out);
 
     put(`${LEAN_DIR}/Generated/Hand.lean`, "import Naive.Concept\n\ndef handTerm : Concept Facts := ⟨[]⟩\n\ndef «quotedTerm» : Concept Facts := ⟨[]⟩\n");
     const nested = run();
@@ -83,11 +84,11 @@ function fixtureCases(): void {
 }
 
 function report(root: string): void {
-  const found = disagreements(root);
+  const found = runSync(disagreements(root));
   for (const d of found) console.log(`FAIL  ${d}`);
-  const lean = readLean(root);
+  const lean = runSync(readLean(root));
   const nouns = lean.concepts.filter((c) => c.file === GENERATED).length;
-  expect(`admitted terms and ${LEAN_DIR} agree (${lean.concepts.length - nouns} concepts, ${nouns} generated ontology nouns exempt, ${readAdmitted(root).cited.length} cited theorems)`, found.length === 0);
+  expect(`admitted terms and ${LEAN_DIR} agree (${lean.concepts.length - nouns} concepts, ${nouns} generated ontology nouns exempt, ${runSync(readAdmitted(root)).cited.length} cited theorems)`, found.length === 0);
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
