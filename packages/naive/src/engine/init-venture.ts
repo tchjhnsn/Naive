@@ -28,8 +28,7 @@ import { CODE_OVER_DOCS } from "../core/code-over-docs.ts";
 import { BUSINESS, HIDDEN, KBASE, storeIgnore, ventureFile } from "../core/venture-paths.ts";
 import { primaryAnatomy } from "./generators/anatomy-cells.ts";
 import { writeRecord, programWriter } from "../store/record-write.ts";
-import { claimFolder, observe, release, undo } from "./start-claim.ts";
-import { transition } from "./kinds/start.ts";
+import { checkFolder, claimFolder, release, undo } from "./start-claim.ts";
 import { runSync } from "../core/effect/run.ts";
 import type { Venture, VentureLayer, VentureTypes } from "../records/types/records.d.ts";
 
@@ -72,17 +71,19 @@ const [dir, id] = args;
 if (!dir || !id) { console.error("usage: node packages/naive/src/engine/init-venture.ts <dir> <id> [--phase discovery] [--parent <id>] [--legal-form llc] [--layout flat|structured|src|hidden] [--mode observed|run] [--observed]"); process.exit(2); }
 if (!layers[phase]) { console.error(`unknown phase ${phase}: one of ${Object.keys(layers).join(", ")}`); process.exit(2); }
 // The check (docs/design/models/start/Start.tla): what the folder shows now, asked of the start kind (kinds/start.ts).
-// A folder another run holds, or one that holds anything, is refused before anything is written.
+// A folder another run holds, or one that holds anything, is refused before anything is written. A folder whose lock
+// names a run that is gone, and that holds nothing else, goes on to the claim, which takes it over.
 const refuse = (why: string | null): never => { console.error(`${dir} ${why}`); process.exit(1); };
-const seen = runSync(observe(dir));
-if (seen !== "unclaimed") refuse(transition(seen, "claim", { owner: true, entries: [] }).refused);
+const checked = runSync(checkFolder(dir));
+if (checked.refused) refuse(checked.refused);
 
 const ALL = ["purpose", "knowledge", "operations", "evidence", "governance", "interface"];
 const on = only !== null ? only.split(",").filter(Boolean) : [...new Set([...(layers[phase] ?? []), ...(vtype?.layers ?? []), ...(legalForm && legalForm !== "none" ? formalized : [])])];
 const unknown = on.filter((l) => !ALL.includes(l));
 if (unknown.length) { console.error(`unknown layers: ${unknown.join(", ")}; one of ${ALL.join(", ")}`); process.exit(2); }
-// The claim: the lock, then the folder read again, then the kind's guard. A refused run removes nothing.
-const claimed = runSync(claimFolder(dir, seen));
+// The claim: the lock, then the folder read again, then the kind's guard. A refused run removes nothing. The lock names
+// the run that holds the claim to the end: this process, or with --hold the parent (create-venture) it hands it to.
+const claimed = runSync(claimFolder(dir, checked.from, hold ? process.ppid : process.pid));
 if (!claimed.claim) refuse(claimed.why);
 const claim = claimed.claim;
 // Any exit before the run finishes (process.exit with a nonzero code, or a thrown error) is the claimant's fail, and

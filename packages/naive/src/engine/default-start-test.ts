@@ -6,13 +6,15 @@
 //
 // It also replays the start model's bug paths (docs/design/models/start/Start.tla): a run that fails after it began
 // writing leaves no half-made business, so a rerun succeeds, and a run that finds another run's claim on the folder is
-// refused and writes nothing.
+// refused and writes nothing. And StartStuck.cfg's: a run killed by a signal leaves its lock; a later run takes over
+// the folder when it holds nothing but that lock, and is refused, removing nothing, when it holds what the dead run
+// wrote, while a live run's lock is never taken.
 //
 //   node packages/naive/src/engine/default-start-test.ts
 
 import { spawn, spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { hostname, tmpdir } from "node:os";
 import { join } from "node:path";
 import { needNow } from "./need-now.ts";
 import { LOCK, claimFolder } from "./start-claim.ts";
@@ -74,6 +76,42 @@ try {
   const second = run(claimed);
   expect("a run that finds another run's claim is refused", second.status === 1 && /another run is starting a business/.test(second.stderr), second.stderr);
   expect("and writes nothing, leaving the claim to its owner", JSON.stringify(readdirSync(claimed)) === JSON.stringify([LOCK]) && readFileSync(join(claimed, LOCK, "owner"), "utf8") === "other run\n", readdirSync(claimed));
+
+  // StartStuck.cfg's bug path: a run claims the folder and is killed by SIGKILL, so no exit handler removes its lock.
+  // Before the stale claim every later run was refused until a person removed the lock.
+  const killedRun = (dir: string, write: boolean) => spawnSync(process.execPath, ["--input-type=module", "-e", `
+    import { writeFileSync } from "node:fs";
+    import { claimFolder } from ${JSON.stringify(join(here, "start-claim.ts"))};
+    import { runSync } from ${JSON.stringify(join(here, "../core/effect/run.ts"))};
+    const dir = ${JSON.stringify(dir)};
+    if (!runSync(claimFolder(dir)).claim) process.exit(3);
+    if (${write}) writeFileSync(dir + "/profile.md", "half\\n");
+    process.kill(process.pid, "SIGKILL");`], { encoding: "utf8" });
+  const stale = join(tmp, "stale");
+  const k1 = killedRun(stale, false);
+  expect("a run killed by a signal after its claim leaves its lock, naming its pid", k1.signal === "SIGKILL" && JSON.stringify(readdirSync(stale)) === JSON.stringify([LOCK])
+    && readFileSync(join(stale, LOCK), "utf8") === `${k1.pid}\n${hostname()}\n`, { signal: k1.signal, stderr: k1.stderr });
+  const takeover = run(stale);
+  expect("a later run takes over a folder that holds nothing but the dead run's lock, and finishes", takeover.status === 0 && existsSync(join(stale, "venture.json")) && !existsSync(join(stale, LOCK)), takeover.stderr);
+  const stalePartial = join(tmp, "stale-partial");
+  const k2 = killedRun(stalePartial, true);
+  const lockBytes = readFileSync(join(stalePartial, LOCK), "utf8");
+  const refusedStale = run(stalePartial);
+  expect("a run on a folder that holds what a dead run wrote is refused, naming the dead pid", refusedStale.status === 1 && refusedStale.stderr.includes(`run that is gone (pid ${k2.pid}`), refusedStale.stderr);
+  expect("and removes nothing, the dead run's lock included", JSON.stringify(readdirSync(stalePartial)) === JSON.stringify([LOCK, "profile.md"]) && readFileSync(join(stalePartial, LOCK), "utf8") === lockBytes, readdirSync(stalePartial));
+  const live = join(tmp, "live");
+  mkdirSync(live);
+  writeFileSync(join(live, LOCK), `${process.pid}\n${hostname()}\n`);
+  const liveRun = run(live);
+  expect("a lock whose pid is alive is never taken: the run is refused as claimed and writes nothing", liveRun.status === 1 && /another run is starting a business/.test(liveRun.stderr)
+    && JSON.stringify(readdirSync(live)) === JSON.stringify([LOCK]) && readFileSync(join(live, LOCK), "utf8") === `${process.pid}\n${hostname()}\n`, liveRun.stderr);
+
+  // --hold hands the claim to the parent that runs init (create-venture), so the lock names the parent's pid, which
+  // outlives init: the business it goes on writing is never judged stale while that parent runs.
+  const handed = join(tmp, "handed");
+  const holdRun = run(handed, "--hold");
+  expect("init --hold leaves the lock naming its parent, which still holds the claim", holdRun.status === 0 && readFileSync(join(handed, LOCK), "utf8") === `${process.pid}\n${hostname()}\n`
+    && /another run is starting a business/.test(run(handed).stderr), holdRun.stderr);
 
   // The split race: a run passes the empty check, another run finishes a business there and drops its lock, then the
   // first takes the lock. The claim reads the folder again and refuses, removing only its own lock.

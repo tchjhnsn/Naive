@@ -318,16 +318,20 @@ def start : Table := {
     { name := "writing", stage := .«open», absorbing := false },
     { name := "done", stage := .done, absorbing := true },
     { name := "undone", stage := .gone, absorbing := false },
-    { name := "filled", stage := .done, absorbing := true }
+    { name := "filled", stage := .done, absorbing := true },
+    { name := "stale", stage := .«open», absorbing := false }
   ],
   events := [
     { kind := "claim", cls := .act, fire := .anyone, agent := .hold, overridable := false },
     { kind := "finish", cls := .act, fire := .party, agent := .refuse, overridable := false },
-    { kind := "fail", cls := .act, fire := .party, agent := .refuse, overridable := false }
+    { kind := "fail", cls := .act, fire := .party, agent := .refuse, overridable := false },
+    { kind := "die", cls := .observation, fire := .system "evidence", agent := .refuse, overridable := false }
   ],
   moves := [
     { src := "unclaimed", event := "claim", to := some "writing", guards := ["empty"] },
     { src := "undone", event := "claim", to := some "writing", guards := ["empty"] },
+    { src := "stale", event := "claim", to := some "writing", guards := ["empty"] },
+    { src := "writing", event := "die", to := some "stale", guards := [] },
     { src := "writing", event := "finish", to := some "done", guards := [] },
     { src := "writing", event := "fail", to := some "undone", guards := [] }
   ]

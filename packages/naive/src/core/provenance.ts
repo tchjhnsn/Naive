@@ -14,6 +14,7 @@
 // Effect versions carry the suffix Effect (recordEffect, entriesEffect, recordGateEffect, lockFile and the rest).
 
 import { spawnSync } from "node:child_process";
+import { hostname } from "node:os";
 import { basename, dirname, join } from "node:path";
 import { Effect, Option } from "effect";
 import type { Scope } from "effect/Scope";
@@ -92,13 +93,33 @@ function pidAlive(pid: number): boolean {
   catch (e) { return typeof e === "object" && e !== null && "code" in e && e.code === "EPERM"; }
 }
 
-/** The pid written into the lock, or null when the file is empty or unreadable. */
-const holderPid = Effect.fnUntraced(function* (lock: string): Effect.fn.Return<number | null, never, "naive/VentureFs"> {
+/** Who holds a lock: the pid written into it and, when the lock names one, the host that pid runs on. */
+export type LockHolder = { readonly pid: number; readonly host: string | null };
+
+
+/** The holder written into the lock, or null when the file is empty, unreadable or names no pid. */
+export const lockHolderEffect = Effect.fnUntraced(function* (lock: string): Effect.fn.Return<LockHolder | null, never, "naive/VentureFs"> {
   const fs = yield* VentureFs;
-  const text = yield* Effect.orElseSucceed(fs.readText(lock), () => "");
-  const pid = Number(text.trim());
-  return Number.isInteger(pid) && pid > 0 ? pid : null;
+  const [first = "", second = ""] = (yield* Effect.orElseSucceed(fs.readText(lock), () => "")).split("\n");
+  const pid = Number(first.trim());
+  return Number.isInteger(pid) && pid > 0 ? { pid, host: second.trim() || null } : null;
 });
+
+/**
+ * Names pid on this host as the holder of a lock this process just made: the pid on the first line and the host on the
+ * second, as lockHolderEffect reads them. A write that fails removes the lock and fails with IoError.
+ */
+export const nameHolderEffect = Effect.fnUntraced(function* (lock: string, pid: number): Effect.fn.Return<void, IoError, "naive/VentureFs"> {
+  const fs = yield* VentureFs;
+  const wrote = yield* Effect.exit(fs.writeText(lock, `${pid}\n${hostname()}\n`));
+  if (wrote._tag === "Failure") {
+    yield* Effect.ignore(fs.remove(lock));
+    return yield* Effect.fail(new IoError({ path: lock, op: "lock", cause: wrote.cause }));
+  }
+});
+
+/** Whether a lock's holder is gone. A lock that names another host is never judged gone here: its pid is that host's. */
+export const holderGone = (holder: LockHolder): boolean => (holder.host === null || holder.host === hostname()) && !pidAlive(holder.pid);
 
 /**
  * Remove the lock only when the renamed file is still the one `judged`.
@@ -122,7 +143,7 @@ export const takeStaleLockEffect = Effect.fnUntraced(function* (lock: string, ju
 export const takeStaleLock = (lock: string, judged: LockStat): boolean => runSync(takeStaleLockEffect(lock, judged));
 
 /**
- * Drop a lock whose holder is gone. A live pid is never removed, however old the file is.
+ * Drop a lock whose holder is gone. A live pid is never removed, however old the file is, nor a pid on another host.
  * Fails with IoError when the path is a folder, not a lock file.
  */
 export const stealDeadLockEffect = Effect.fnUntraced(function* (lock: string): Effect.fn.Return<boolean, IoError, "naive/VentureFs"> {
@@ -130,10 +151,10 @@ export const stealDeadLockEffect = Effect.fnUntraced(function* (lock: string): E
   const st = yield* fs.stat(lock);
   if (!st) return false;
   if (st.isDirectory) return yield* Effect.fail(new IoError({ path: lock, op: "lock", cause: "not a lock file" }));
-  const pid = yield* holderPid(lock);
-  if (pid !== null && pidAlive(pid)) return false;
+  const holder = yield* lockHolderEffect(lock);
+  if (holder !== null && !holderGone(holder)) return false;
   // An empty lock may be a writer that has created it and not yet written its pid.
-  if (pid === null && Date.now() - st.mtimeMs < LOCK_STALE_MS) return false;
+  if (holder === null && Date.now() - st.mtimeMs < LOCK_STALE_MS) return false;
   return yield* takeStaleLockEffect(lock, { ino: st.ino, mtimeMs: st.mtimeMs });
 });
 export const stealDeadLock = (lock: string): boolean => runSync(stealDeadLockEffect(lock));
