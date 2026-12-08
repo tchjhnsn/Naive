@@ -63,7 +63,7 @@ import { writeRecordEffect } from "../../store/record-write.ts";
 import { catalog } from "../departments.ts";
 import { approve, decisionFile, founderName, merge, notVenturePerson, propose, refusedPerson } from "../decisions.ts";
 import { functionAgent, naivePath } from "./function-spec.ts";
-import { WORKERS, deployerReach, functionOfAgent, narrowWrites, portfolioOf, readWorker, roleReach, workerOfAgent, workerReach } from "./reach.ts";
+import { WORKERS, derivedReach, deployerReach, functionOfAgent, narrowWrites, portfolioOf, readWorker, roleReach, workerOfAgent, workerReach } from "./reach.ts";
 import { parseEndpoint, sandboxOf, syncProposals, syncSandboxes } from "./openshell-bridge.ts";
 import { VENTURE_ROLES, isPersonRole, loadRoles } from "../../roles/roles.ts";
 import { TEAMS, readTeam, vacantSeat } from "./teams.ts";
@@ -72,6 +72,8 @@ import type { Actor, Phase, WorkerEvent } from "../kinds/worker.ts";
 import { targetAdmission } from "../kinds/target-part.ts";
 import { connectionAdmission } from "../kinds/connection.ts";
 import { roleAdmission } from "../kinds/role.ts";
+import { permissionAdmission } from "../kinds/permission.ts";
+import { reachCheck } from "../permissions.ts";
 import { admit, actorOf, registerDecoder } from "../../platform/graph/admit.ts";
 import type { Actor as GraphActor, Admission } from "../../platform/graph/admit.ts";
 import { nodeId } from "../../platform/graph/machine.ts";
@@ -83,7 +85,7 @@ import { elementOf, shippedGraph, type ElementGraph } from "../element-graph.ts"
 import { kindOf, type Kind } from "../activity-kinds.ts";
 import { assignmentOf, readAssignments } from "./assignments.ts";
 import { readCatalog } from "../activity-proposals.ts";
-import type { AnatomyParts, AnatomyProfiles, AnatomyProfilesPerformer, Role, Team, Worker } from "../../records/types/records.d.ts";
+import type { AnatomyParts, AnatomyProfiles, AnatomyProfilesPerformer, Delegation, Role, Team, Worker } from "../../records/types/records.d.ts";
 
 export { WORKERS, readWorker, workerOfAgent, workerReach } from "./reach.ts";
 import { now as clockNow } from "../../platform/clock.ts";
@@ -834,8 +836,14 @@ export const defaultSponsor = (dir: string): string => founderName(dir);
 
 /**
  * Loads every node kind into the door's registry (engine/kinds/index.ts) and the decoders of the worker, the target
- * part, the connection and the role. The router already imports this module, so a write finds the decoders without a
- * new import from the router into the kinds. Called once.
+ * part, the connection, the role and the permission configuration. The router already imports this module, so a
+ * write finds the decoders without a new import from the router into the kinds. Called once.
+ *
+ * The permission decoder measures the ceiling against the business the write lands in, which the door hands it as
+ * `where.dir` and `where.delegation`, both read by the write path (EE-308), so the decoder itself touches no file.
+ * With no folder it measures the role's derived reach alone, and a role it cannot read fails closed. The reach a
+ * role derives is still read synchronously by `derivedReach`, which reads the role library and the data model and
+ * no permission record.
  */
 export function loadAuthority(): void {
   registerKinds();
@@ -843,5 +851,11 @@ export function loadAuthority(): void {
   registerDecoder("target-architecture", (before, after, actor) => targetAdmission(before, after, actor));
   registerDecoder("connection", (before, after, actor) => connectionAdmission(before, after, actor));
   registerDecoder("role", (before, after, actor) => roleAdmission(before, after, actor));
+  // The agents know what a role derives, so the derivation is handed to the framework's measurement here (EE-308).
+  registerDecoder("permission", (before, after, actor, where) => permissionAdmission(before, after, actor, reachCheck(before, after, {
+    reachOf: (role) => derivedReach(role, where.dir),
+    delegation: (where.delegation ?? null) as Delegation | null,
+    today: clockNow().toISOString().slice(0, 10),
+  })));
 }
 loadAuthority();
