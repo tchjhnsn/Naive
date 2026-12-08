@@ -21,7 +21,7 @@ import { adapters } from "../engine/adapters.ts";
 import { readDataModel } from "../records/index.ts";
 import { validateValue } from "../records/validate.ts";
 import { levels, type LintContext, type LintInput } from "./artifact-lint.ts";
-import { checkRoles, DEFAULT_CHECKS, defaultProgram, importProgram, loadProgram, programFile, programProblems, runProgram, type RoleProgram, type RunInput, type SuiteFinding } from "./role-program.ts";
+import { checkRoles, DEFAULT_CHECKS, defaultProgram, importProgram, loadProgram, programFile, programProblems, recordsOf, ROLE_DESIGN_RULES, roleLevels, runProgram, type RoleProgram, type RunInput, type SuiteFinding } from "./role-program.ts";
 import { programFileProblems } from "./check-roles.ts";
 import type { DataModel, LintFinding } from "../records/types/records.d.ts";
 
@@ -117,6 +117,34 @@ const about = (rule: string) => productsLines.filter((l) => l.rule === rule).map
 t("products-agent: a capability with no goal is a design warning", about("capability-names-goal") === "product/capabilities/unserved.json" && has(productsLines, "capability-names-goal", "warn"), productsLines);
 t("products-agent: a goal the venture lacks is a protocol error", about("capability-goal-exists") === "product/capabilities/dangling.json" && has(productsLines, "capability-goal-exists", "error", /growth/), productsLines);
 t("products-agent: a goal/measure resolves by its goal, and a category or retired capability is not asked", !productsLines.some((l) => /\/(served|group|old)\.json$/.test(l.artifact ?? "")), productsLines);
+
+// role_lint.rules: a role program's own design rules are off, warn or error; the artifact lint's and a suite's keep theirs.
+const quiet = await run(runProgram(defaultProgram(reader), reader, input({ venture: V, runSuite: suites([{ rule: "product-no-icp", mode: "fail-open", message: "m" }]), roleLevels: roleLevels({ role_lint: { rules: { "reads-present": "off" } } }) }), AT));
+t("role_lint: reads-present set off gives no finding, and a suite's finding keeps its own mode", !quiet.some((l) => l.rule === "reads-present") && has(quiet, "product-no-icp", "warn"), quiet);
+const loud = await run(runProgram(defaultProgram(reader), reader, input({ venture: V, runSuite: suites([]), roleLevels: roleLevels({ role_lint: { rules: { "reads-present": "error" } } }) }), AT));
+t("role_lint: reads-present set error is a design error", loud.some((l) => l.rule === "reads-present" && l.family === "design" && l.severity === "error"), loud);
+const strictProducts = await run(runProgram(productsProgram, productsAgent, input({ venture: V, runSuite: suites([]), roleLevels: roleLevels({ role_lint: { rules: { "capability-names-goal": "error" } } }) }), AT), Object.fromEntries([cap("unserved")]));
+t("role_lint: a library role.ts's design rule takes its level too", has(strictProducts, "capability-names-goal", "error"), strictProducts);
+const stray: RoleProgram = { id: "stub-role", checks: [{ id: "stray", description: "reports an unlisted design rule", run: () => Effect.succeed([{ rule: "made-up", family: "design", severity: "warn", message: "m" }]) }] };
+const strayLines = await run(runProgram(stray, stub(), input(), AT));
+t("a check reporting a design rule role_lint cannot set is a protocol error naming ROLE_DESIGN_RULES", strayLines.some((l) => l.rule === "made-up" && l.family === "protocol" && l.severity === "error" && /ROLE_DESIGN_RULES/.test(l.message)) && valid(strayLines), strayLines);
+const schemaRules = Object.keys((JSON.parse(readFileSync(join(repo, "packages/naive/src/records/naive-config.schema.json"), "utf8")) as { properties: { role_lint: { properties: { rules: { properties: Record<string, unknown> } } } } }).properties.role_lint.properties.rules.properties);
+t("naive-config.schema.json names exactly ROLE_DESIGN_RULES under role_lint.rules", schemaRules.join(",") === ROLE_DESIGN_RULES.join(","), schemaRules);
+t("the schema refuses a protocol rule, an unknown rule and a bad level under role_lint.rules, and takes a design rule set error", validateValue("naive-config.schema.json", { role_lint: { rules: { "kind-exists": "off" } } }).status !== 0 && validateValue("naive-config.schema.json", { role_lint: { rules: { "made-up": "warn" } } }).status !== 0 && validateValue("naive-config.schema.json", { role_lint: { rules: { "reads-present": "loud" } } }).status !== 0 && validateValue("naive-config.schema.json", { role_lint: { rules: { "reads-present": "error" }, set_by: "ana" } }).status === 0);
+
+// recordsOf reads a type whose folder has a wildcard, and one under `**`, but never a hidden folder or a nested venture.
+const wild = await run(Effect.all([recordsOf(V, "worker-memory"), recordsOf(V, "account"), recordsOf(V, "reception")]), {
+  [`${V}/operations/workers/w1/memory.json`]: json({ worker: "w1" }),
+  [`${V}/operations/workers/w2/memory.json`]: json({ worker: "w2" }),
+  [`${V}/operations/workers/w2/notes.json`]: json({}),
+  [`${V}/accounts/acme/account.json`]: json({ id: "acme" }),
+  [`${V}/product/deep/a.reception.json`]: json({ id: "r" }),
+  [`${V}/.naive/blobs/b.reception.json`]: json({ id: "hidden" }),
+  [`${V}/nested/venture.json`]: json({ id: "nested" }),
+  [`${V}/nested/x.reception.json`]: json({ id: "nested" }),
+});
+t("recordsOf: a `*` folder reads each match", wild[0].map((r) => r.path).join(",") === "operations/workers/w1/memory.json,operations/workers/w2/memory.json" && wild[1].map((r) => r.path).join(",") === "accounts/acme/account.json", wild);
+t("recordsOf: `**` reads any depth and skips a hidden folder and a nested venture", wild[2].map((r) => r.path).join(",") === "product/deep/a.reception.json", wild[2]);
 
 // checkRoles appends every line to the venture's log, against the schema.
 const files = { [`${V}/venture.json`]: json({ id: "v" }), [`${V}/artifacts/adr-reading-copy.json`]: adr(["foundation/problem.json"]) };

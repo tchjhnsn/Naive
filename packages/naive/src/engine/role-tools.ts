@@ -37,9 +37,9 @@
 // import the engine. A file that does not read fails with its tagged error and is never read as no tools.
 //
 // Not built: the actions an entry uses, so an entry names a cluster or a kind and no action, and nothing holds an
-// action to an approval class (spec section 3.2 item 2); explicit `tools` on the 13 <function>-agent role files,
-// because twelve of them have no role.json until K2 of the plugin setup build plan lands, so the derivation above
-// is what gives the 13 their tools today; and the generated plugin listing (spec section 3.2 item 4).
+// action to an approval class (spec section 3.2 item 2); and the generated plugin listing (spec section 3.2 item 4).
+// The 13 <function>-agent role files leave `tools` out on purpose: the derivation above reads their function
+// module's `clusters`, so the clusters are typed once, and a copy in each role.json would drift from it.
 
 import { Effect } from "effect";
 import { join } from "node:path";
