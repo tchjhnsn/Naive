@@ -90,6 +90,12 @@ flowchart TD
 
 The operating-rules loader and the ontology gate check a module or a handoff against its schema with `validateFile` from [`packages/naive/src/records/validate.ts`](../records/README.md). A checker that cannot run is still a tool error, never a verdict; the tests prove it with a validator that has no schemas (`useValidator`).
 
+## Effect
+
+This unit is written with Effect (EE-125), and `packages/naive/src/checks/effect-foundation.json` holds no count for any file in it. A function that reads a file (`readOperatingRules` and `operatingRulesFor`, `arrangementFixtures`, `readLean`, the gate's `loadNouns` and `decidePackage`) is an `Effect.fn` that reaches files through `VentureFs` ([`../core/effect/fs.ts`](../core/effect/README.md)) and fails with a tagged error from [`../core/effect/errors.ts`](../core/effect/README.md), never a thrown `Error`. Each module's `if (import.meta.url === ...)` block is its one entry point: it runs the Effect with `runMain` and prints with `out` and `err` from [`../core/effect/print.ts`](../core/effect/README.md). The tests are edges, so they call in with `runSync` and stay plain.
+
+The conversion was made by the codemods in [`scripts/effect-codemods/`](../../../../scripts/effect-codemods/README.md), with this unit and `packages/naive/src/checks/check-nouns.ts`, the one caller of the gate outside it, as the pilot. The engine itself (`engine.ts`, `terms.ts`, `levels.ts`, `labels.ts`, `makers.ts`, `conduct.ts`, `sources.ts`, `evals.ts`) is pure and stays plain: it reads no file and fails with no error.
+
 ## The bypass guard
 
 A symbolic check decides membership (does this thing fall under a term), relation (how two terms relate) or label (which term names this thing). Every symbolic check must reach EE-095: import [`engine.ts`](./engine.ts) at run time, run [`admit.ts`](./admit.ts), or name a Lean theorem that a file in [`../../lean/Naive/`](../../lean/README.md) declares. `bypass-guard-test.ts` scans the five units `packages/naive/src/platform/`, `engine/`, `checks/`, `terms/` and `records/` for every `check-*` file and every file whose name holds `gate`, and fails when one is not in its `REGISTRY`, so a new check cannot slip past by being left out. A file in another unit may be registered too, and is then held to the same wiring.

@@ -11,6 +11,7 @@ import { agentFromEnv, type EntryAgent } from "../core/provenance.ts";
 import { run } from "./engine.ts";
 import type { Authorship } from "./levels.ts";
 import { faithfulAuthor } from "./terms.ts";
+import { Refused } from "../core/effect/errors.ts";
 
 export type AuthorKind = "person" | "agent" | "unverified";
 
@@ -70,6 +71,6 @@ export function authorFromProcess(input: AuthorRequest): EntryAgent {
   const written = (agent.kind ?? "") as AuthorKind;
   const subjectCopied = kind !== "person" && Boolean(input.by) && agent.id === input.by;
   const verdict = run(faithfulAuthor, authorshipFacts(kind, written, subjectCopied));
-  if (!verdict.pass) throw new Error(`faithful author refused this line: ${verdict.failed.join(", ")}`);
+  if (!verdict.pass) throw new Refused({ rule: "author-from-process", message: `faithful author refused this line: ${verdict.failed.join(", ")}` });
   return agent;
 }

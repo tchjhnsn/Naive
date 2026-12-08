@@ -1,0 +1,11 @@
+import { Effect } from "effect";
+
+export const report = Effect.fnUntraced(function* (lines: string[]): Effect.fn.Return<void> {
+  for (const line of lines) console.log(line);
+  console.warn("two of them are stale");
+  console.error("one could not be read");
+});
+
+export function shout(line: string): void {
+  console.log(line);
+}
