@@ -1,47 +1,44 @@
-// Admit every term through the same pipeline (Torian, 2026-10-31: adding a term always runs it; nobody asks).
-//
-//   node packages/naive/src/terms/admit.ts           run the pipeline and write packages/naive/src/terms/admitted.json
-//   node packages/naive/src/terms/admit.ts --check   exit 1 if a term fails, or admitted.json differs from a fresh run
-//
-// For each term: freeze (hash) -> valid test? -> cross-run against every term at its level -> name its Lean
-// theorems (each must exist in packages/naive/lean/; the lean CI job proves them) -> check its labels -> record as proposed, with
-// each prediction marked confirmed or refuted. A refuted prediction is a finding, not a failure: the definition says
-// what it says. Labels are also checked across all terms: one referent per name, and the 10 percent cap.
-// A level may also have fixtures (packages/naive/src/terms/fixtures.ts): real cases each term is run on, recorded with the
-// properties that failed and whether the fixture's expectation held.
 
-import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { freeze, passSet, relation, run, validTest, type Base, type Relation, type Term } from "./engine.ts";
 import { arrangementFixtures, type Fixture } from "./fixtures.ts";
 import { arrangementCases, authorshipCases, citationCases, conductCases, dataCases, detectorCases, encounterCases, evalPlanCases, experimentCases, hierarchyCases, joinCases, linkCases, makerCases, membershipCases, orgCases, receptionCases, relationshipCases, seatCases, settlementCases, sourceCases, trialCases } from "./levels.ts";
 import { labelProblems, TERMS } from "./terms.ts";
+import { Effect } from "effect";
+import { VentureFs } from "../core/effect/fs.ts";
+import { runMain } from "../core/effect/run.ts";
+import { IoError, NotFound } from "../core/effect/errors.ts";
 
 const here = new URL(".", import.meta.url).pathname;
 const repo = join(here, "../../../..");
 const out = join(here, "admitted.json");
 
 const CASES: Record<string, Base[]> = { membership: membershipCases(), relationship: relationshipCases(), encounter: encounterCases(), arrangement: arrangementCases(), hierarchy: hierarchyCases(), link: linkCases(), detector: detectorCases(), trial: trialCases(), reception: receptionCases(), experiment: experimentCases(), plan: evalPlanCases(), settlement: settlementCases(), authorship: authorshipCases(), conduct: conductCases(), maker: makerCases(), org: orgCases(), join: joinCases(), seat: seatCases(), data: dataCases(), source: sourceCases(), citation: citationCases() };
-const FIXTURES: Record<string, Fixture<Base>[]> = { arrangement: arrangementFixtures(repo) };
 
 /** The catalog's scopes. A catalog that cannot be read throws, so admission fails closed. */
-function catalogScopes(): Set<string> {
-  const catalog = JSON.parse(readFileSync(join(repo, "packages/naive/src/terms/ontology-catalog.json"), "utf8")) as { scopes: { scope: string }[] };
+const catalogScopes = Effect.fnUntraced(function* (): Effect.fn.Return<Set<string>, IoError | NotFound, "naive/VentureFs"> {
+  const fs = yield* VentureFs;
+  const catalog = JSON.parse(yield* fs.readText(join(repo, "packages/naive/src/terms/ontology-catalog.json"))) as { scopes: { scope: string }[] };
   return new Set(catalog.scopes.map((s) => s.scope));
-}
+});
 
-function leanSource(): string {
+const leanSource = Effect.fnUntraced(function* (): Effect.fn.Return<string, IoError | NotFound, "naive/VentureFs"> {
+  const fs = yield* VentureFs;
   const d = join(repo, "packages/naive/lean/Naive");
-  return existsSync(d) ? readdirSync(d).filter((f) => f.endsWith(".lean")).map((f) => readFileSync(join(d, f), "utf8")).join("\n") : "";
-}
+  if (!(yield* fs.exists(d))) return "";
+  const texts: string[] = [];
+  for (const f of (yield* fs.list(d)).filter((n) => n.endsWith(".lean"))) texts.push(yield* fs.readText(join(d, f)));
+  return texts.join("\n");
+});
 
-export function admitAll(): { record: unknown; problems: string[] } {
+export const admitAll = Effect.fnUntraced(function* (): Effect.fn.Return<{ record: unknown; problems: string[] }, IoError | NotFound, "naive/VentureFs"> {
+  const FIXTURES: Record<string, Fixture<Base>[]> = { arrangement: yield* arrangementFixtures(repo) };
   const problems: string[] = [];
-  const lean = leanSource();
+  const lean = yield* leanSource();
   const terms = TERMS as Term<Base>[];
   const ids = terms.map((t) => t.id);
   if (new Set(ids).size !== ids.length) problems.push("two terms share an id (admission keeps ids unique)");
-  problems.push(...labelProblems(terms, catalogScopes()));
+  problems.push(...labelProblems(terms, yield* catalogScopes()));
   const sets = new Map(terms.map((t) => [t.id, passSet(t, CASES[t.level] ?? [])]));
   const entries = terms.map((t) => {
     const cases = CASES[t.level];
@@ -77,21 +74,24 @@ export function admitAll(): { record: unknown; problems: string[] } {
       fixtures: Object.values(FIXTURES).flat().map(({ id, says, source, parts }) => ({ id, says, source, parts })) },
     problems,
   };
-}
+});
 
 if (import.meta.url === `file://${process.argv[1]}`) {
-  const { record, problems } = admitAll();
-  const text = JSON.stringify(record, null, 2) + "\n";
-  for (const p of problems) console.log(`FAIL ${p}`);
-  if (process.argv.includes("--check")) {
-    const same = existsSync(out) && readFileSync(out, "utf8") === text;
-    if (!same) console.log("FAIL packages/naive/src/terms/admitted.json differs from a fresh run (run node packages/naive/src/terms/admit.ts)");
-    process.exit(problems.length || !same ? 1 : 0);
-  }
-  writeFileSync(out, text);
-  const r = record as { terms: { id: string; predictions: { other: string; expected: string; found: string; confirmed: boolean }[]; fixtures?: { fixture: string; pass: boolean; failed: string[]; confirmed?: boolean }[] }[] };
-  for (const t of r.terms) for (const p of t.predictions) console.log(`${p.confirmed ? "confirmed" : "REFUTED  "}  ${t.id} ${p.expected} ${p.other} (found ${p.found})`);
-  for (const t of r.terms) for (const x of t.fixtures ?? []) console.log(`${x.confirmed === false ? "REFUTED  " : "fixture  "}  ${t.id} ${x.pass ? "passes" : `fails (${x.failed.join(", ")})`} ${x.fixture}`);
-  console.log(problems.length ? `${problems.length} problem(s)` : `${r.terms.length} terms admitted as proposed`);
-  process.exit(problems.length ? 1 : 0);
+  await runMain(Effect.gen(function* () {
+    const fs = yield* VentureFs;
+    const { record, problems } = yield* admitAll();
+    const text = JSON.stringify(record, null, 2) + "\n";
+    for (const p of problems) console.log(`FAIL ${p}`);
+    if (process.argv.includes("--check")) {
+      const same = (yield* fs.exists(out)) && (yield* fs.readText(out)) === text;
+      if (!same) console.log("FAIL packages/naive/src/terms/admitted.json differs from a fresh run (run node packages/naive/src/terms/admit.ts)");
+      process.exit(problems.length || !same ? 1 : 0);
+    }
+    yield* fs.writeText(out, text);
+    const r = record as { terms: { id: string; predictions: { other: string; expected: string; found: string; confirmed: boolean }[]; fixtures?: { fixture: string; pass: boolean; failed: string[]; confirmed?: boolean }[] }[] };
+    for (const t of r.terms) for (const p of t.predictions) console.log(`${p.confirmed ? "confirmed" : "REFUTED  "}  ${t.id} ${p.expected} ${p.other} (found ${p.found})`);
+    for (const t of r.terms) for (const x of t.fixtures ?? []) console.log(`${x.confirmed === false ? "REFUTED  " : "fixture  "}  ${t.id} ${x.pass ? "passes" : `fails (${x.failed.join(", ")})`} ${x.fixture}`);
+    console.log(problems.length ? `${problems.length} problem(s)` : `${r.terms.length} terms admitted as proposed`);
+    process.exit(problems.length ? 1 : 0);
+  }));
 }

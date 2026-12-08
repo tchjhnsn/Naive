@@ -1,0 +1,6 @@
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+
+export function leanSource(dir: string): string {
+  return readdirSync(dir).map((f) => readFileSync(join(dir, f), "utf8")).join("\n");
+}

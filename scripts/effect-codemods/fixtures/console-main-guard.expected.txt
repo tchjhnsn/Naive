@@ -1,0 +1,13 @@
+import { Effect } from "effect";
+import { out } from "../core/effect/print.ts";
+
+const banner = "what the command prints";
+
+export const report = Effect.fnUntraced(function* (lines: string[]) {
+  for (const line of lines) yield* out(line);
+  yield* Effect.logWarning("one line was empty");
+});
+
+if (import.meta.url === `file://${process.argv[1]}`) {
+  console.log(banner);
+}
