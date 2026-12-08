@@ -2,7 +2,8 @@
 // the reach its role derives, for a person too; only a person activates one; an active record is the reach the
 // router then enforces, narrower than the derivation it replaces; an active record's reach never widens in place,
 // so the way on is to ask and only a person answers; tightening is a plain write its owning function makes; and no
-// agent but it-agent writes one at all. The ceiling arithmetic on its own is
+// agent but it-agent writes one at all. The decision rights it carries are in force the same way (EE-309), and
+// raising one in place meets the same door. The ceiling arithmetic on its own is
 // packages/naive/src/engine/permissions-test.ts, which does not touch the router.
 //
 //   node packages/naive/src/interfaces/tests/permission-config-test.ts
@@ -13,6 +14,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { call } from "../../router/router.ts";
 import { derivedReach, permissionWrites, reachRefusal, roleReach } from "../../engine/agents/reach.ts";
+import { runSync } from "../../core/effect/run.ts";
+import { rightOf, rightsOf } from "../../engine/permissions.ts";
 import type { Permission } from "../../records/types/records.d.ts";
 
 const repo = new URL("../../../../../", import.meta.url).pathname;
@@ -84,6 +87,19 @@ try {
   const tightened = await ask({ route, action: "write", input: { ...wider, writes: ["finance/budget/*"] }, actor: "agent", actor_id: "it-agent" });
   expect("tightening an active record is a plain write its owning function makes",
     tightened.ok && JSON.stringify(permissionWrites("finance-agent", dir)) === JSON.stringify(["finance/budget/*"]), JSON.stringify(tightened));
+
+  // The decision rights in force (EE-309), and the same widening door over them.
+  const tight: Permission = { ...wider, writes: ["finance/budget/*"] };
+  const withRights: Permission = { ...tight, decision_rights: [{ class: "spend-register-upkeep", level: "escalate" }] };
+  const gaveRights = await ask({ route, action: "write", input: withRights, actor: "person" });
+  expect("a person writes the decision rights, and they are the ones in force", gaveRights.ok
+    && runSync(rightsOf(dir, "finance-agent")).source === "permission" && runSync(rightOf(dir, "finance-agent", "spend-money")) === null, JSON.stringify(gaveRights));
+  const louder = await ask({ route, action: "write", input: { ...withRights, decision_rights: [{ class: "spend-register-upkeep", level: "decide" }] }, actor: "agent", actor_id: "it-agent" });
+  expect("an agent raising a role's level in place is refused, naming the way on", !louder.ok
+    && louder.gate_rule === "permission-lifecycle" && !!louder.error?.includes("spend-register-upkeep at decide"), JSON.stringify(louder));
+  const quieter = await ask({ route, action: "write", input: { ...withRights, decision_rights: [] }, actor: "agent", actor_id: "it-agent" });
+  expect("taking a right away is a plain write, and the role then decides nothing",
+    quieter.ok && runSync(rightsOf(dir, "finance-agent")).rights.length === 0, JSON.stringify(quieter));
 
   // The it function owns the record, so no other agent writes one.
   const lead = await ask({ route, action: "write", input: { ...narrow, writes: ["finance/budget/*"] }, actor: "agent", actor_id: "finance-lead" });

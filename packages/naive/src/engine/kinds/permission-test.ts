@@ -8,8 +8,8 @@
 import { kindProblems } from "../../platform/graph/machine.ts";
 import { actorOf } from "../../platform/graph/admit.ts";
 import {
-  ACTORS, EVENTS, PHASES, REGISTERED, type ReachCheck, eventBetween, holdsReach, permission, permissionAdmission,
-  reachOf, statusOf, storedIntents, transition,
+  ACTORS, EVENTS, PHASES, REGISTERED, type ReachCheck, eventBetween, holdsReach, holdsRights, permission, permissionAdmission,
+  reachOf, rightsAdded, sameRights, statusOf, storedIntents, transition,
 } from "./permission.ts";
 
 let failed = 0;
@@ -36,6 +36,20 @@ expect("eventBetween names the one event of each move, and null where two acts s
 expect("only an active record gives a role reach", reachOf("active", ["a/*"]).join() === "a/*"
   && PHASES.filter((p) => p !== "active").every((p) => reachOf(p, ["a/*"]).length === 0));
 expect("the reach never widens in place while a record is active", holdsReach("active") && PHASES.filter((p) => p !== "active").every((p) => !holdsReach(p)));
+// The decision rights the record carries (EE-309): more authority is a widening, like a wider glob.
+expect("the decision rights never widen in place while a record is active", holdsRights("active") && PHASES.filter((p) => p !== "active").every((p) => !holdsRights(p)));
+const RIGHT = { class: "security-loosening", level: "escalate", approver: null };
+expect("a level with more authority is added, and a class named at escalate is not, because escalate grants nothing",
+  rightsAdded({ decision_rights: [] }, { decision_rights: [RIGHT] }).length === 0
+  && rightsAdded({ decision_rights: [] }, { decision_rights: [{ ...RIGHT, level: "decide-inform" }] }).join() === "security-loosening at decide-inform"
+  && rightsAdded({ decision_rights: [RIGHT] }, { decision_rights: [{ ...RIGHT, level: "decide" }] }).join() === "security-loosening at decide"
+  && rightsAdded({ decision_rights: [] }, { decision_rights: [{ ...RIGHT, level: "no-such-level" }] }).join() === "security-loosening at no-such-level"
+  && rightsAdded({ decision_rights: [{ ...RIGHT, level: "decide" }] }, { decision_rights: [{ ...RIGHT, level: "recommend-approve" }] }).length === 0
+  && rightsAdded({ decision_rights: [RIGHT] }, { decision_rights: [] }).length === 0
+  && rightsAdded({ decision_rights: [RIGHT] }, { decision_rights: [{ ...RIGHT, approver: "founder" }] }).length === 0);
+expect("the same rights read as the same, whatever their order",
+  sameRights({ decision_rights: [RIGHT, { class: "domain-fact", level: "decide" }] }, { decision_rights: [{ class: "domain-fact", level: "decide", approver: null }, RIGHT] })
+  && !sameRights({ decision_rights: [RIGHT] }, { decision_rights: [{ ...RIGHT, approver: "founder" }] }));
 
 // The kind itself.
 const described = REGISTERED[0]!;
@@ -96,6 +110,21 @@ expect("a person's allow still sits under the ceiling", permissionAdmission(wide
 expect("only a person denies it, and the record keeps the reach it had", permissionAdmission(wideningRec, activeRec, itAgent, within).then === "refuse"
   && permissionAdmission(wideningRec, activeRec, person, within).then === "pass");
 expect("a tightening write is anyone's", permissionAdmission(activeRec, { ...activeRec, writes: [] }, itAgent, within).then === "pass");
+// OnlyWhatWasGranted over the decision rights (EE-309): the door measures them itself, so no caller has to.
+expect("an active record's decision rights never widen in place, for a person either", (() => {
+  const more = { ...activeRec, decision_rights: [{ class: "security-loosening", level: "decide" }] };
+  const a = permissionAdmission(activeRec, more, itAgent, within), b = permissionAdmission(activeRec, more, person, within);
+  return a.then === "refuse" && a.rule === "never-widens" && a.why.includes("security-loosening at decide") && a.why.includes("status widening") && b.then === "refuse";
+})());
+expect("a person allows the wider rights the asking asked for, and an agent does not", (() => {
+  const allowed = { ...activeRec, decision_rights: [{ class: "security-loosening", level: "decide" }] };
+  return permissionAdmission(wideningRec, allowed, itAgent, within).then === "refuse" && permissionAdmission(wideningRec, allowed, person, within).then === "pass";
+})());
+expect("giving a right away or lowering it is a tightening write anyone may make", (() => {
+  const held = { ...activeRec, decision_rights: [{ class: "security-loosening", level: "decide" }] };
+  return permissionAdmission(held, { ...held, decision_rights: [{ class: "security-loosening", level: "escalate" }] }, itAgent, within).then === "pass"
+    && permissionAdmission(held, { ...held, decision_rights: [] }, itAgent, within).then === "pass";
+})());
 expect("a superseded record stays superseded, for a person too", (() => {
   const gone = { ...activeRec, status: "superseded", superseded_by: "it-agent-2" };
   return permissionAdmission(activeRec, gone, itAgent, within).then === "pass" && permissionAdmission(gone, activeRec, person, within).then === "refuse";

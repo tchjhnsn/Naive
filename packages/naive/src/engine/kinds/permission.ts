@@ -32,10 +32,14 @@
 // this repository. Its two invariants are WithinCeiling (the reach never passes the ceiling) and OnlyWhatWasGranted
 // (the reach is never more than was granted).
 //
+// The decision rights the record carries are read through `rightsOf` in ../permissions.ts (EE-309) and are not the
+// table's: they are data this kind carries from one status to the next, and only an active record's are in force,
+// which is the same rule `reachOf` below applies to the write globs.
+//
 // Not built: `stored.intents`, so a write is decoded into one event by the statuses and the writes and not by the
-// table (the tenth unit of the venture graph owns it); the decision rights and the tooling the record carries, which
-// K5 and K7 of the plugin setup build plan own; and a command that drafts, activates or widens one, so a write a
-// person makes does it.
+// table (the tenth unit of the venture graph owns it); the tooling the record carries, which K7 of the plugin setup
+// build plan owns; a widening that asks for decision rights rather than write globs, since `never_widens` holds the
+// writes alone; and a command that drafts, activates or widens one, so a write a person makes does it.
 
 import type {
   Actor as GraphActor, EventOf, EventSpec, FieldPath, Instant, KindId, Move, NodeKind, NodeState, Parsed, Principal,
@@ -83,8 +87,8 @@ const activateWhy = "only a person activates a permission configuration ({role})
 const allowWhy = "only a person allows a role more than it has: answer the security-loosening decision {decision}, and mentura merge writes the wider reach";
 const denyWhy = "only a person answers the security-loosening decision {decision} for {role}";
 
-/** The field a permission record may never widen while it is active: the write reach itself. */
-const ACTIVE_FIELDS = { never_widens: [f("writes")] };
+/** The fields a permission record may never widen while it is active: the write reach, and the decision rights (EE-309). */
+const ACTIVE_FIELDS = { never_widens: [f("writes"), f("decision_rights")] };
 
 export const permission: NodeKind<Phase, PermissionData, PermissionEvents> = {
   id: id("permission"),
@@ -196,12 +200,57 @@ const sameGlobs = (a: readonly string[], b: readonly string[]): boolean =>
   a.length === b.length && [...a].sort().join("\u0000") === [...b].sort().join("\u0000");
 
 /**
+ * The decision-right levels from least authority to most (EE-309), which is what makes one right wider than another.
+ * This is the kind's own rule, as `never_widens` is: no glob arithmetic and no file is read for it.
+ */
+const AUTHORITY: readonly string[] = ["escalate", "recommend-approve", "decide-inform", "decide"];
+type StoredRight = { readonly class: string; readonly level: string; readonly approver: string | null };
+const rights = (record: unknown): StoredRight[] => {
+  const r = record !== null && typeof record === "object" ? (record as Record<string, unknown>)["decision_rights"] : null;
+  if (!Array.isArray(r)) return [];
+  return r.flatMap((x) => {
+    if (x === null || typeof x !== "object") return [];
+    const o = x as Record<string, unknown>;
+    return typeof o["class"] === "string" && typeof o["level"] === "string"
+      ? [{ class: o["class"], level: o["level"], approver: typeof o["approver"] === "string" ? o["approver"] : null }] : [];
+  });
+};
+const stamp = (r: StoredRight): string => `${r.class}\u0000${r.level}\u0000${r.approver ?? ""}`;
+/**
+ * How much authority a level carries. A class the record did not name sits at the floor, where escalate sits,
+ * because escalate is the role raising the question rather than answering it, so naming a class at escalate gives
+ * the role nothing it did not have. A level the order does not hold ranks above every level, so an unreadable
+ * write fails closed.
+ */
+const authority = (level: string | null): number =>
+  level === null ? 0 : AUTHORITY.indexOf(level) < 0 ? AUTHORITY.length : AUTHORITY.indexOf(level);
+
+/**
+ * The decision rights this write gives the role that the stored record did not: a class it held at a level with less
+ * authority, or one it held none over at a level above escalate. A right taken away, lowered, or handed to another
+ * approver is not added, so a business may tighten or re-point one in place; the approver is still held to a live
+ * grant of the class at rest.
+ */
+export const rightsAdded = (before: unknown, after: unknown): string[] => {
+  const was = new Map(rights(before).map((r) => [r.class, r] as const));
+  return rights(after)
+    .filter((r) => authority(r.level) > authority(was.get(r.class)?.level ?? null))
+    .map((r) => `${r.class} at ${r.level}`);
+};
+/** Whether two records name the same decision rights, class, level and approver alike. */
+export const sameRights = (before: unknown, after: unknown): boolean => {
+  const a = rights(before).map(stamp).sort(), b = rights(after).map(stamp).sort();
+  return a.length === b.length && a.join("\u0001") === b.join("\u0001");
+};
+
+/**
  * The events one write of a permission record is. The statuses give the row, except for the one pair two acts
- * carry: a person's answer to a widening is `allow` when the write lists a glob the stored record did not, and
- * `deny` when it lists none, which is how the model tells PersonAllows from PersonDenies. A caller may name the
- * event instead, and a name the pair does not hold is refused. The comparison is over the globs as written, so a
- * narrower glob inside one the record already held still reads as `allow`; both are a person's act under the
- * ceiling guard, so nothing is granted either way without a person.
+ * carry: a person's answer to a widening is `allow` when the write lists a glob or a decision right the stored
+ * record did not, and `deny` when it lists none, which is how the model tells PersonAllows from PersonDenies. A
+ * caller may name the event instead, and a name the pair does not hold is refused. The comparison is over the globs
+ * as written, so a narrower glob inside one the record already held still reads as `allow`; both are a person's act
+ * under the ceiling guard, so nothing is granted either way without a person. A write that leaves an active record's
+ * status alone and changes either field is `tighten`, and the door has already refused it if it widened.
  */
 export function storedIntents(before: unknown, after: unknown, named: readonly string[] = []): readonly EventOf<PermissionEvents>[] | { readonly refuse: string } {
   // The payload is the same shape for every event of this kind, so one cast names the event the row fired.
@@ -218,11 +267,11 @@ export function storedIntents(before: unknown, after: unknown, named: readonly s
     const pair: readonly PermissionEvent[] = ["allow", "deny"];
     const name = named.find((n) => (pair as readonly string[]).includes(n)) as PermissionEvent | undefined;
     if (named.length && !name) return { refuse: `a write that leaves widening is ${pair.join(" or ")}, not ${named.join(", ")}` };
-    const asks = globs(after).some((g) => !globs(before).includes(g));
+    const asks = globs(after).some((g) => !globs(before).includes(g)) || rightsAdded(before, after).length > 0;
     return [fire(name ?? (asks ? "allow" : "deny"), payload)];
   }
   if (from === to) {
-    if (from !== "active" || sameGlobs(globs(before), globs(after))) return [];
+    if (from !== "active" || (sameGlobs(globs(before), globs(after)) && sameRights(before, after))) return [];
     return [fire("tighten", payload)];
   }
   const event = eventBetween(from, to);
@@ -238,6 +287,8 @@ export const reachOf = (phase: Phase, writes: readonly string[]): string[] => (p
 export const fieldRules = (phase: Phase): NonNullable<NodeKind<Phase, PermissionData, PermissionEvents>["fields"]>[Phase] => permission.fields?.[phase];
 /** Whether the write reach may not widen in place in this status, which is what makes a widening go through a person. */
 export const holdsReach = (phase: Phase): boolean => (fieldRules(phase)?.never_widens ?? []).includes(f("writes"));
+/** Whether the decision rights may not widen in place in this status (EE-309), so more authority goes through a person too. */
+export const holdsRights = (phase: Phase): boolean => (fieldRules(phase)?.never_widens ?? []).includes(f("decision_rights"));
 
 /**
  * What a caller measured about one write of a permission record. `wider` is what the role's own reach and the
@@ -261,9 +312,10 @@ const refuse = (rule: string, why: string): Admission => ({ then: "refuse", rule
 /**
  * What the door says about a write of a business's permission record (it/permissions/<role>.json). `storedIntents`
  * says which event the write is, and `admit` says who may fire it; the reach the caller measured rides on the
- * payload, where the `within-ceiling` guard reads it. A write that keeps the status and the globs is no event and
- * passes; one that narrows them while the record is active is `tighten`; one that adds to them in place is refused,
- * naming the way on, which is to ask.
+ * payload, where the `within-ceiling` guard reads it. A write that keeps the status, the globs and the decision
+ * rights is no event and passes; one that narrows either while the record is active is `tighten`; one that adds to
+ * either in place is refused, naming the way on, which is to ask. The decision rights are measured here, because
+ * what counts as more authority is the kind's own rule and needs no file (EE-309).
  */
 export function permissionAdmission(stored: unknown, input: unknown, actor: GraphActor, reach: ReachCheck = WITHIN): Admission {
   const from: Phase | null = stored === null || stored === undefined ? "absent" : statusOf(stored);
@@ -274,6 +326,10 @@ export function permissionAdmission(stored: unknown, input: unknown, actor: Grap
   // the way on is to ask. The rule is the kind's own `never_widens`, read from the table and not restated here.
   if (from === "active" && statusOf(input) === "active" && reach.added.length && holdsReach(from)) {
     return refuse("never-widens", `${role}'s reach never widens in place: ${reach.added.join(", ")} is new, so write the record with status widening and the security-loosening decision that asks for it, and a person allows it`);
+  }
+  const moreRights = from === "active" && statusOf(input) === "active" && holdsRights(from) ? rightsAdded(stored, input) : [];
+  if (moreRights.length) {
+    return refuse("never-widens", `${role}'s decision rights never widen in place: ${moreRights.join(", ")} is new, so write the record with status widening and the security-loosening decision that asks for it, and a person allows it`);
   }
   const decoded = storedIntents(stored, input);
   if ("refuse" in decoded) return refuse("no-row", decoded.refuse);

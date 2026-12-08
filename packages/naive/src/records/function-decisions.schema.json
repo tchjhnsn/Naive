@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "function-decisions.schema.json",
   "title": "Function decision matrix",
-  "description": "One function's decision matrix, at packages/naive/src/functions/<id>/decisions.json: for each decision class (packages/naive/template/governance/decision-rights.json) the function's work raises, whether its agent decides, recommends for an approver, or escalates to a person. It is the RACI/DACI view of the venture-wide decision rights for one function, and never loosens them: a class in delegation.json one_way_doors or never_redelegated is always escalate (packages/naive/src/checks/check-functions.ts). A venture tightens a row in its own governance, never here.",
+  "description": "One function's decision matrix, at packages/naive/src/functions/<id>/decisions.json: each decision class (packages/naive/template/governance/decision-rights.json) the function's work raises, with the examples a founder would recognize, and the framework's default right over it for that function's agent, whether it decides, recommends for an approver, or escalates to a person. It is the RACI/DACI view of the venture-wide decision rights for one function, and never loosens them: a class in delegation.json one_way_doors or never_redelegated is always escalate (packages/naive/src/checks/check-functions.ts). Decision rights are configuration, so a business never writes its own here (EE-309): it writes them in that role's permission record, it/permissions/<role>.json, and rightsOf in packages/naive/src/engine/permissions.ts is the one reader, taking an active record's rights when it names them and these rows otherwise. Each row is held to the same rule a record's rights are (rightErrors there), so a default and a business's configuration cannot drift apart.",
   "type": "object",
   "required": ["function", "rows"],
   "additionalProperties": false,
@@ -16,9 +16,9 @@
         "required": ["class", "level", "examples"],
         "additionalProperties": false,
         "properties": {
-          "class": { "type": "string", "pattern": "^[a-z0-9-]+$", "description": "A decision-rights.json class id." },
-          "level": { "enum": ["decide", "recommend", "escalate"], "description": "decide: the agent decides and records it. recommend: the agent proposes, the approver decides. escalate: a person decides; the agent prepares the decision with evidence." },
-          "approver": { "type": "string", "pattern": "^[a-z0-9-]+$", "description": "For recommend: the role that decides (a lead id, chief-of-staff or founder)." },
+          "class": { "type": "string", "pattern": "^[a-z0-9-]+$", "description": "A decision-rights.json class id. This is the part of the row that says what the function's work raises; a step may raise no class the matrix has no row for." },
+          "level": { "enum": ["decide", "recommend", "escalate"], "description": "The framework's default right for this function's agent, which a business replaces in that role's permission record (EE-309). decide: the agent decides and records it. recommend: the agent proposes, the approver decides, which is the permission record's recommend-approve. escalate: a person decides; the agent prepares the decision with evidence." },
+          "approver": { "type": "string", "pattern": "^[a-z0-9-]+$", "description": "For recommend: the role that decides by default (a lead id, chief-of-staff or founder). It holds a live grant of the class reaching the root, which check-functions.ts enforces." },
           "examples": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 }, "description": "Concrete decisions of this class in this function, as the founder would say them." }
         }
       }

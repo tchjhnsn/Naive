@@ -20,6 +20,11 @@
 //     not, and a file that does not read is an error of its own, not a record to skip. Its write globs are measured
 //     against the reach the role derives at the router, where the door has that derivation (reachCheck in
 //     ../engine/permissions.ts).
+//   decision rights (EE-309): each right a permission record names is a class this business has, once, and is held
+//     to the rule a function matrix's default rights are held to (rightErrors in ../engine/permissions.ts): a one-
+//     way door or never-redelegated class is always escalate, a recommend-approve right names its approver, and
+//     that approver holds a live grant of the class reaching the root. A role's own level needs no grant of its
+//     own, as a matrix's does not: `grants` is where a record claims a class.
 //
 //   node packages/naive/src/checks/check-delegation.ts [venture dir | delegation.json] [--today YYYY-MM-DD]
 //
@@ -130,7 +135,7 @@ const read = venture ? await runMain(readPermissions(venture)) : { records: [], 
 if (!read) process.exit(2);
 const permissions = read.records;
 errors.push(...read.unreadable.map((u) => `${u}; nothing is measured against the ceiling until it reads`));
-for (const p of permissions) errors.push(...ceilingErrors(p, { delegation: d, today }));
+for (const p of permissions) errors.push(...ceilingErrors(p, { delegation: d, today }, { classes }));
 
 const where = file.startsWith(root) ? file.slice(root.length) : file;
 if (errors.length) { console.log(errors.map((e) => `FAIL  ${e}`).join("\n")); console.log(`${where}: ${errors.length} error(s)`); process.exit(1); }
