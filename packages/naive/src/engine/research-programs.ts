@@ -16,6 +16,9 @@ import { copyFileSync, existsSync, mkdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { ventureFile } from "../core/venture-paths.ts";
 import { catalog } from "./departments.ts";
+import { Effect } from "effect";
+import type { IoError, NotFound, ParseError } from "../core/effect/errors.ts";
+import { VentureFs, readJson } from "../core/effect/fs.ts";
 
 const root = new URL("../../../..", import.meta.url).pathname;
 
@@ -33,11 +36,20 @@ export const isFunction = (fn: string) => catalog().some((d: { id: string }) => 
 
 /** The functions a venture lists in venture.json departments, in the catalog's order. Unknown ids are left out. */
 export function functionsOf(dir: string): string[] {
-  const f = join(dir, "venture.json");
+  const f = ventureFile(dir, "venture.json");
   if (!existsSync(f)) return [];
   const listed = new Set<unknown>(JSON.parse(readFileSync(f, "utf8")).departments ?? []);
   return catalog().map((d: { id: string }) => d.id).filter((id: string) => listed.has(id));
 }
+
+/** functionsOf as an Effect: venture.json read through VentureFs. The catalog is the package's own departments.json. */
+export const functionsOfEffect = Effect.fnUntraced(function* (dir: string): Effect.fn.Return<string[], IoError | NotFound | ParseError, "naive/VentureFs"> {
+  const f = ventureFile(dir, "venture.json");
+  if (!(yield* (yield* VentureFs).exists(f))) return [];
+  const venture = (yield* readJson(f)) as { departments?: unknown[] };
+  const listed = new Set<unknown>(venture.departments ?? []);
+  return catalog().map((d: { id: string }) => d.id).filter((id: string) => listed.has(id));
+});
 
 /**
  * Copies the starter research program of each listed function whose programs/<function>.md is missing. With dry, it

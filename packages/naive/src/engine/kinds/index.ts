@@ -9,6 +9,7 @@ import { connection } from "./connection.ts";
 import { decision } from "./decision.ts";
 import { document } from "./document.ts";
 import { gap } from "./gap.ts";
+import { loopOccurrence } from "./loop-occurrence.ts";
 import { role } from "./role.ts";
 import { route } from "./route.ts";
 import { start } from "./start.ts";
@@ -17,7 +18,7 @@ import { targetPart } from "./target-part.ts";
 import { worker } from "./worker.ts";
 
 /** Every kind layer B defines, in id order. */
-export const KINDS = [connection, copyElement, decision, document, gap, role, route, start, syncCopy, targetPart, worker] as const;
+export const KINDS = [connection, copyElement, decision, document, gap, loopOccurrence, role, route, start, syncCopy, targetPart, worker] as const;
 
 /** Puts every kind in the one registry. Safe to call more than once. */
 export function registerKinds(): readonly RegisteredKind[] {
