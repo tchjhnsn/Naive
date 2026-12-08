@@ -10,12 +10,17 @@
 //
 //   node packages/naive/src/engine/goals.ts <venture dir> [list|show|history|status] ...
 //
-// The lifecycle (LIFECYCLE below) is a state machine, not a set of booleans:
+// The lifecycle is a state machine, not a set of booleans, and it is no longer written here: it is the transitions
+// block of packages/naive/src/records/goal.schema.json, which extends the shared `plan` lifecycle, and it runs on
+// the one machine as the generated kind `goal` (EE-300, EE-305). What it says:
 //
 //   proposed -> active, dropped, superseded      a goal nobody adopted is never met or missed
 //   active   -> met, missed, dropped, superseded
 //   met, missed, dropped, superseded -> active   a settled goal reopens only to active, as a correction
 //   superseded also needs the successor, on both sides: the old goal's superseded_by and the new goal's supersedes
+//
+// The router admits every goal write at the one door (platform/graph/admit.ts), which is where the table is applied
+// to a write. transitionRefusal below reads the same block, so `naive goals status` and the door cannot disagree.
 //
 // Only a person settles a goal (EE-058 for decisions, the same rule here): `naive goals status` refuses anyone who
 // is not a person of the venture, and an agent acting as one. An agent proposes a goal and may say where it should
@@ -44,6 +49,8 @@ import { readAsOf } from "../store/as-of.ts";
 import { writeRecordEffect } from "../store/record-write.ts";
 import { validateValue } from "../records/validate.ts";
 import { refusedPerson } from "./decisions.ts";
+import { BLOCKS } from "./kinds/blocks.ts";
+import { targetsFrom } from "./kinds/record-kind.ts";
 import { inbox } from "./gate-drafts.ts";
 import type { Goal, Requirement } from "../records/types/records.d.ts";
 import { now } from "../platform/clock.ts";
@@ -58,15 +65,16 @@ export type GoalStatus = NonNullable<Goal["status"]>;
 export const STATUSES: readonly GoalStatus[] = ["proposed", "active", "met", "missed", "dropped", "superseded"];
 /** The statuses a goal is settled in: it is no longer being worked, unless a person reopens it. */
 export const SETTLED: readonly GoalStatus[] = ["met", "missed", "dropped", "superseded"];
-/** Where a goal may go from where it is. A status never changes to itself, so no entry lists its own key. */
-export const LIFECYCLE: Readonly<Record<GoalStatus, readonly GoalStatus[]>> = Object.freeze({
-  proposed: ["active", "dropped", "superseded"],
-  active: ["met", "missed", "dropped", "superseded"],
-  met: ["active"],
-  missed: ["active"],
-  dropped: ["active", "superseded"],
-  superseded: ["active"],
-});
+/**
+ * The goal's own transitions block, from goal.schema.json. The one table; nothing here restates it. A build with no
+ * block leaves every list empty, so every move is refused rather than quietly allowed; `node scripts/record-kinds.ts
+ * --check` is what catches that, in CI, before a venture ever reads this.
+ */
+const BLOCK = BLOCKS.find((b) => b.kind === "goal") ?? null;
+
+/** Where a goal may go from where it is, read from the block. A status never changes to itself. */
+export const LIFECYCLE: Readonly<Record<GoalStatus, readonly GoalStatus[]>> =
+  Object.freeze(Object.fromEntries(STATUSES.map((s) => [s, (BLOCK ? targetsFrom(BLOCK, s) : []) as readonly GoalStatus[]])) as Record<GoalStatus, readonly GoalStatus[]>);
 /** The fields that say where a goal stands. Only a person settles them. */
 export const LIFECYCLE_FIELDS: readonly (keyof Goal)[] = ["status", "status_by", "status_at", "result", "superseded_by"];
 /** The wording a person adopted when the goal left proposed. It is superseded, never edited by an agent. */

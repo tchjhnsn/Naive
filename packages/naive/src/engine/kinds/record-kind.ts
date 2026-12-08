@@ -249,6 +249,17 @@ export function pathBetween(b: ResolvedBlock, from: string, to: string): readonl
   return null;
 }
 
+/** The states one row carries a node to from where it is, in the table's own order, each named once. Pure. */
+export function targetsFrom(b: ResolvedBlock, from: string): readonly string[] {
+  const out: string[] = [];
+  for (const m of b.moves) {
+    if (!froms(m).includes(from)) continue;
+    const to = m.to === SAME ? from : m.to;
+    if (to !== from && !out.includes(to)) out.push(to);
+  }
+  return out;
+}
+
 /** The one event a row carries from one state to the next, or null when no row does. */
 export function eventBetween(b: ResolvedBlock, from: string, to: string): string | null {
   const hit = b.moves.find((m) => froms(m).includes(from) && (m.to === SAME ? from : m.to) === to);
@@ -341,3 +352,35 @@ function admitParts(
 
 /** A resolved block described, which is what the door and the Lean generator read. */
 export const describeBlock = (b: ResolvedBlock): RegisteredKind => describe(kindFrom(b));
+
+/** What one record type's door answers about a write. */
+export type RecordDoor = (before: unknown, after: unknown, actor: Actor) => Admission;
+
+/**
+ * One door per record type, running every block that record's schema carries (a meeting has two: its own status
+ * and each agenda item's). A refusal by any block is the write's; else a hold by any block is; else it passes with
+ * every block's events. Each kind is described once here, so the door hashes no table at a write. Pure.
+ */
+export function recordDoors(blocks: readonly ResolvedBlock[]): ReadonlyMap<string, RecordDoor> {
+  const by = new Map<string, { readonly block: ResolvedBlock; readonly kind: RegisteredKind }[]>();
+  for (const b of blocks) {
+    const list = by.get(b.record) ?? [];
+    list.push({ block: b, kind: describeBlock(b) });
+    by.set(b.record, list);
+  }
+  const out = new Map<string, RecordDoor>();
+  for (const [record, list] of by) {
+    out.set(record, (before, after, actor) => {
+      const events: DoorIntent[] = [];
+      let held: Admission | null = null;
+      for (const { block, kind } of list) {
+        const one = recordAdmission(block, kind, before, after, actor);
+        if (one.then === "refuse") return one;
+        if (one.then === "hold") { held ??= one; }
+        events.push(...one.events);
+      }
+      return held ? { ...held, events } : { then: "pass", events };
+    });
+  }
+  return out;
+}

@@ -16,13 +16,16 @@
 // The resolved blocks are written down rather than read at import, so engine/kinds/index.ts, which the router
 // imports on every write, reads no schema and runs no file system call when it loads.
 
-import { readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { Effect } from "effect";
 import { blockProblems, coverageKey, describeBlock, resolve, type Block, type Catalog, type ResolvedBlock } from "../packages/naive/src/engine/kinds/record-kind.ts";
 import { kindProblems } from "../packages/naive/src/platform/graph/machine.ts";
 import type { KindId, RegisteredKind } from "../packages/naive/src/platform/graph/machine.ts";
 import { parseFieldPath } from "../packages/naive/src/core/field-path.ts";
 import { registryOf, Validator, type Json } from "../packages/naive/src/records/validate.ts";
+import { readJson, VentureFs } from "../packages/naive/src/core/effect/fs.ts";
+import { runMain } from "../packages/naive/src/core/effect/run.ts";
+import type { NaiveError } from "../packages/naive/src/core/effect/errors.ts";
 
 const root = new URL("..", import.meta.url).pathname;
 export const RECORDS = "packages/naive/src/records";
@@ -30,14 +33,14 @@ export const CATALOG = `${RECORDS}/lifecycles.json`;
 export const BLOCKS_FILE = "packages/naive/src/engine/kinds/blocks.ts";
 export const COVERAGE = "packages/naive/src/checks/graph-coverage.json";
 
-const read = (p: string): unknown => JSON.parse(readFileSync(join(root, p), "utf8"));
+const read = (p: string) => readJson(join(root, p));
 const isObj = (x: unknown): x is Record<string, unknown> => x !== null && typeof x === "object" && !Array.isArray(x);
 
-/** The record type each schema file belongs to, from the data model, so a block names no record type of its own. */
-function recordTypes(): ReadonlyMap<string, string> {
-  const model = read(`${RECORDS}/data-model.json`) as { records: { id: string; schema?: string }[] };
+/** The record type each schema file belongs to, from the data model, so a block names no record type of its own. Pure. */
+export function recordTypes(model: unknown): ReadonlyMap<string, string> {
+  const records = isObj(model) && Array.isArray(model["records"]) ? model["records"] as { id: string; schema?: string }[] : [];
   const out = new Map<string, string>();
-  for (const r of model.records) if (r.schema) out.set(r.schema.replace(/^.*\//, ""), r.id);
+  for (const r of records) if (r.schema) out.set(r.schema.replace(/^.*\//, ""), r.id);
   return out;
 }
 
@@ -64,15 +67,18 @@ export function shapeProblems(block: unknown, where: string, v: Validator): read
   return errs.map((e) => `${where}: ${e.path === "(root)" ? "" : `${e.path}: `}${e.message}`);
 }
 
-/** Every resolved block the schemas carry, in schema then field order, with every problem found on the way. */
-export function readBlocks(): { readonly blocks: readonly ResolvedBlock[]; readonly problems: readonly string[] } {
-  const catalog = read(CATALOG) as Catalog;
-  const types = recordTypes();
-  const validator = new Validator(registryOf(join(root, RECORDS)));
+/**
+ * Every resolved block a set of schemas carries, in kind id order, with every problem found on the way. Pure: the
+ * caller hands it the catalog, the data model's schema-to-record map and each schema it read, so the rules are
+ * testable with no file on disk.
+ */
+export function blocksFrom(catalog: Catalog, types: ReadonlyMap<string, string>, schemas: ReadonlyMap<string, unknown>, validator: Validator): {
+  readonly blocks: readonly ResolvedBlock[]; readonly problems: readonly string[];
+} {
   const blocks: ResolvedBlock[] = [];
   const problems: string[] = [];
-  for (const file of readdirSync(join(root, RECORDS)).filter((f) => f.endsWith(".schema.json")).sort()) {
-    const schema = read(`${RECORDS}/${file}`);
+  for (const file of [...schemas.keys()].sort()) {
+    const schema = schemas.get(file);
     const raw = isObj(schema) ? schema["transitions"] : null;
     if (raw === undefined || raw === null) continue;
     if (!Array.isArray(raw)) { problems.push(`${file}: transitions is an array of blocks, one per status field`); continue; }
@@ -96,6 +102,20 @@ export function readBlocks(): { readonly blocks: readonly ResolvedBlock[]; reado
   problems.push(...kindProblems(kinds));
   return { blocks: blocks.sort((a, b) => (a.kind < b.kind ? -1 : a.kind > b.kind ? 1 : 0)), problems };
 }
+
+/** Every resolved block the repository's schemas carry, read through VentureFs (EE-125). */
+export const readBlocks = Effect.fnUntraced(function* (): Effect.fn.Return<
+  { readonly blocks: readonly ResolvedBlock[]; readonly problems: readonly string[] }, NaiveError, "naive/VentureFs"
+> {
+  const fs = yield* VentureFs;
+  const catalog = (yield* read(CATALOG)) as Catalog;
+  const types = recordTypes(yield* read(`${RECORDS}/data-model.json`));
+  const schemas = new Map<string, unknown>();
+  for (const file of (yield* fs.list(join(root, RECORDS))).filter((f) => f.endsWith(".schema.json"))) {
+    schemas.set(file, yield* read(`${RECORDS}/${file}`));
+  }
+  return blocksFrom(catalog, types, schemas, new Validator(registryOf(join(root, RECORDS))));
+});
 
 /** The generated module holding the resolved blocks. */
 export function renderBlocks(blocks: readonly ResolvedBlock[]): string {
@@ -130,24 +150,26 @@ export function withCoverage(coverage: Coverage, blocks: readonly ResolvedBlock[
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
-  const { blocks, problems } = readBlocks();
-  if (problems.length) { for (const p of problems) console.error(p); process.exit(1); }
-  const coverage = read(COVERAGE) as Coverage;
-  const files: readonly (readonly [string, string])[] = [
-    [BLOCKS_FILE, renderBlocks(blocks)],
-    [COVERAGE, JSON.stringify(withCoverage(coverage, blocks), null, 2) + "\n"],
-  ];
-  if (process.argv.includes("--check")) {
-    let stale = false;
-    for (const [name, text] of files) {
-      let committed = "";
-      try { committed = readFileSync(join(root, name), "utf8"); } catch { committed = ""; }
-      if (committed !== text) { console.error(`${name} is stale: run node scripts/record-kinds.ts`); stale = true; }
+  await runMain(Effect.gen(function* () {
+    const fs = yield* VentureFs;
+    const { blocks, problems } = yield* readBlocks();
+    if (problems.length) { for (const p of problems) console.error(p); process.exitCode = 1; return; }
+    const coverage = (yield* read(COVERAGE)) as Coverage;
+    const files: readonly (readonly [string, string])[] = [
+      [BLOCKS_FILE, renderBlocks(blocks)],
+      [COVERAGE, JSON.stringify(withCoverage(coverage, blocks), null, 2) + "\n"],
+    ];
+    if (process.argv.includes("--check")) {
+      let stale = false;
+      for (const [name, text] of files) {
+        const committed = (yield* fs.exists(join(root, name))) ? yield* fs.readText(join(root, name)) : "";
+        if (committed !== text) { console.error(`${name} is stale: run node scripts/record-kinds.ts`); stale = true; }
+      }
+      if (stale) { process.exitCode = 1; return; }
+      console.log(`${BLOCKS_FILE} and ${COVERAGE} match the ${blocks.length} transitions blocks`);
+      return;
     }
-    if (stale) process.exit(1);
-    console.log(`${BLOCKS_FILE} and ${COVERAGE} match the ${blocks.length} transitions blocks`);
-  } else {
-    for (const [name, text] of files) writeFileSync(join(root, name), text);
+    for (const [name, text] of files) yield* fs.writeText(join(root, name), text);
     console.log(`wrote ${blocks.length} blocks to ${BLOCKS_FILE} and their keys to ${COVERAGE}`);
-  }
+  }));
 }

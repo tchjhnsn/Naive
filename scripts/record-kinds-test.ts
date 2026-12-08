@@ -6,8 +6,9 @@ import {
   blockProblems, coverageKey, describeBlock, eventBetween, kindFrom, pathBetween, recordAdmission, resolve, splitField,
   statusIn, type Block, type Catalog, type ResolvedBlock,
 } from "../packages/naive/src/engine/kinds/record-kind.ts";
-import { kindProblems, type Actor } from "../packages/naive/src/platform/graph/machine.ts";
+import { kindProblems, type Actor, type KindId } from "../packages/naive/src/platform/graph/machine.ts";
 import { readBlocks, renderBlocks, shapeProblems, statusEnum, withCoverage } from "./record-kinds.ts";
+import { runPromise } from "../packages/naive/src/core/effect/run.ts";
 import { registryOf, Validator } from "../packages/naive/src/records/validate.ts";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -66,6 +67,42 @@ expect("a nested list's item field splits", splitField("a.b[].status")?.list ===
   const b = got({ field: "status", extends: "plan", events: { drop: { by: "anyone", why: "anyone drops it" } }, moves: [{ from: "planned", on: "drop", to: "dropped" }] });
   expect("a block that replaces an event replaces every row of it", b.moves.filter((m) => m.on === "drop").length === 1);
 }
+// A block that extends nothing: its own states, events and rows, which is how most of the record types are written.
+{
+  const own: Block = {
+    field: "status",
+    says: "A thing is drawn up, put in force and finally retired",
+    states: { drafted: { stage: "proposed", says: "written" }, "in-force": { stage: "open", says: "in force" }, retired: { stage: "gone", absorbing: true, says: "done with" } },
+    events: {
+      draw: { by: "anyone", why: "anyone draws one up" },
+      enforce: { by: "person", agent: "hold", why: "only a person puts it in force" },
+      retire: { by: "person", agent: "refuse", refuse_rule: "person-originates", why: "only a person retires it" },
+    },
+    moves: [{ from: "absent", on: "draw", to: "drafted" }, { from: "drafted", on: "enforce", to: "in-force" }, { from: ["drafted", "in-force"], on: "retire", to: "retired" }],
+  };
+  expect("a block that extends nothing passes its shape", shape(own).length === 0, shape(own).join("; "));
+  const b = got(own);
+  expect("it keeps exactly its own states", Object.keys(b.states).sort().join(",") === "drafted,in-force,retired");
+  expect("it keeps exactly its own events", Object.keys(b.events).sort().join(",") === "draw,enforce,retire");
+  expect("it keeps exactly its own rows", b.moves.length === 3);
+  expect("it has no problem of its own", blockProblems(b, ["drafted", "in-force", "retired"]).length === 0, blockProblems(b, ["drafted", "in-force", "retired"]).join("; "));
+  expect("the machine finds no fault with the kind it makes", kindProblems(new Map([[b.kind as KindId, describeBlock(b)]])).length === 0, kindProblems(new Map([[b.kind as KindId, describeBlock(b)]])).join("; "));
+  const k = describeBlock(b);
+  const person: Actor = { kind: "person", id: "torian", verified: true };
+  const agent: Actor = { kind: "agent", id: "it-agent", session: null };
+  expect("an agent draws one up", recordAdmission(b, k, null, { id: "t", status: "drafted" }, agent).then === "pass");
+  expect("an agent putting it in force is held", recordAdmission(b, k, { id: "t", status: "drafted" }, { id: "t", status: "in-force" }, agent).then === "hold");
+  expect("an agent retiring it is refused, because the event says refuse", recordAdmission(b, k, { id: "t", status: "in-force" }, { id: "t", status: "retired" }, agent).then === "refuse");
+  expect("a person retires it", recordAdmission(b, k, { id: "t", status: "in-force" }, { id: "t", status: "retired" }, person).then === "pass");
+  expect("retired absorbs, for a person too", recordAdmission(b, k, { id: "t", status: "retired" }, { id: "t", status: "in-force" }, person).then === "refuse");
+  // The coverage file takes such a block's key whatever the block's shape: a key under exceptions moves to covered.
+  const before = { covered: { "schema:other.schema.json#status": "other" }, exceptions: { [coverageKey(b)]: "not-built: a record status any write may set to any value", "schema:keep.schema.json#status": "event: left alone" } };
+  const after = withCoverage(before, [b]);
+  expect("a block with no extends has its key moved to covered", after.covered[coverageKey(b)] === b.kind);
+  expect("and out of exceptions", !(coverageKey(b) in after.exceptions));
+  expect("and nothing else is touched", after.exceptions["schema:keep.schema.json#status"] === "event: left alone" && after.covered["schema:other.schema.json#status"] === "other");
+}
+
 expect("a lifecycle the catalog lacks is an error", "error" in resolve({ field: "status", extends: "nope" } as Block, catalog, "thing", "thing.schema.json"));
 expect("a field with two lists in it is an error", "error" in resolve({ field: "a[].b[].c" } as Block, catalog, "thing", "thing.schema.json"));
 
@@ -121,7 +158,7 @@ expect("a field with two lists in it is an error", "error" in resolve({ field: "
 
 // The repository as it stands.
 {
-  const { blocks, problems } = readBlocks();
+  const { blocks, problems } = await runPromise(readBlocks());
   expect("every committed block resolves with no problem", problems.length === 0, problems.join("; "));
   expect("the pilot blocks are the six", blocks.map((b) => b.kind).join(",") === "bug,goal,meeting,meeting-agenda-item,risk,support-case", blocks.map((b) => b.kind).join(","));
   expect("each block's states are its schema's status words", blocks.every((b) => {
