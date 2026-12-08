@@ -288,7 +288,7 @@
     "packages/naive/src/router/orchestration/releases.ts": { "fs-sync": 56, "throw-error": 1, "async-fn": 6, "spawn-sync": 1 },
     "packages/naive/src/router/orchestration/seams.ts": { "fs-sync": 2, "async-fn": 3 },
     "packages/naive/src/router/orchestration/setup.ts": { "fs-sync": 6, "async-fn": 6 },
-    "packages/naive/src/router/orchestration/signals.ts": { "fs-sync": 5, "async-fn": 29, "console": 15 },
+    "packages/naive/src/router/orchestration/signals.ts": { "fs-sync": 5, "async-fn": 29 },
     "packages/naive/src/router/orchestration/triggers.ts": { "fs-sync": 10, "throw-error": 1, "async-fn": 3 },
     "packages/naive/src/router/orchestration/venture-package.ts": { "fs-sync": 2 },
     "packages/naive/src/router/package-routes.ts": { "fs-sync": 9, "async-fn": 7 },

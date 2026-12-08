@@ -9,8 +9,10 @@
 //   renderSubjects(recipe, subjects, known, facts, asOf)   each subject's record and receptions, in one sandbox child
 //   receptionsDoc(...)                           <record>.reception.json for one render, with the engine's factors
 //   producerShares(known, types, signal, t, horizon)   the producer's confirmed and withdrawn shares as of t
+//   uptake(log, file, t)                         the share of the record's earlier versions a person acted on, as of t
 //   sameReceptions(a, b)                         whether two reception files say the same apart from when they were made
 //   hindsightDoc(...)                            the receptions with each label: the loss without the signal against with it
+//   receptionOf(doc, signal)                     what one receptions file says of one signal, for explain
 //
 // Nothing here calls a model or a clock: every time is an argument.
 import { createHash } from "node:crypto";
@@ -23,6 +25,7 @@ import { forecastOutcome, recipeInput, settledRecord, settledSignals, timeMs } f
 import type { Known, RecipeInput } from "./outcomes.ts";
 import { recipeExports, runRecipes } from "./sandbox.ts";
 import type { JsonObject, RecipeCall, SandboxOptions } from "./sandbox.ts";
+import { markProbes } from "./probes.ts";
 import { durationMs, rowLoss } from "./scoring.ts";
 import type { Settles } from "./scoring.ts";
 import type { Reception, SignalType } from "../../records/types/records.d.ts";
@@ -148,29 +151,52 @@ export function producerShares(known: readonly Known[], types: readonly SignalTy
   };
 }
 
+/** A provenance line as uptake reads it: when, about which file, by whom, and the files it was derived from. */
+export type UptakeLine = { readonly at: string; readonly entity: string; readonly activity: string; readonly agent?: { readonly kind?: string }; readonly derived_from?: readonly string[] };
+
+/**
+ * Uptake as of t: of the record's versions written before t (provenance lines on its file that create or write it),
+ * the share a person acted on before the next version, or before t for the last one. A person acted on a version
+ * when a line of theirs, on any record or decision, written in that span, names the record's file in derived_from.
+ * Null with no earlier version. It reads the provenance log alone; the traces of the runs behind a decision are not
+ * read (not built).
+ */
+export function uptake(log: readonly UptakeLine[], file: string, t: number): number | null {
+  const at = (e: UptakeLine) => Date.parse(e.at);
+  const versions = log.filter((e) => e.entity === file && (e.activity === "create" || e.activity === "write") && at(e) < t).map(at).sort((a, b) => a - b);
+  if (!versions.length) return null;
+  const acts = log.filter((e) => e.agent?.kind === "person" && e.entity !== file && (e.derived_from ?? []).includes(file) && at(e) < t).map(at);
+  const acted = versions.filter((v, i) => acts.some((a) => a >= v && a < (versions[i + 1] ?? t))).length;
+  return round(acted / versions.length);
+}
+
 /** One record's receptions file for one render, through the reception generator: each heard signal's times, when it
- *  was withdrawn as known at the render, and the factors lag, age and the producer's shares. Uptake stays null (not
- *  built). */
-export function receptionsDoc(a: { record: string; recipe: string; asOf: number; rendered: SubjectRender; known: readonly Known[]; types: readonly SignalType[]; horizon: number | null }): { ok: true; doc: Reception; errors?: undefined } | { ok: false; errors: string[] } {
+ *  was withdrawn as known at the render, and the factors lag, age, the producer's shares and the record's uptake
+ *  from the provenance log. Each noise reception the record's path draws below the probe rate is marked as a probe
+ *  (probes.ts); at rate 0 nothing is marked. */
+export function receptionsDoc(a: { record: string; recipe: string; asOf: number; rendered: SubjectRender; known: readonly Known[]; types: readonly SignalType[]; horizon: number | null; probeRate?: number; log?: readonly UptakeLine[] }): { ok: true; doc: Reception; errors?: undefined } | { ok: false; errors: string[] } {
   const seen = a.known.filter((k) => k.signal.subject === a.rendered.subject && timeMs(k.signal.observed) <= a.asOf);
   const withdrawn = withdraw(seen.map((k) => ({ signal: k.signal, library: k.library }))).withdrawn;
   const byId = new Map(a.known.map((k) => [k.signal.id, k.signal]));
+  const taken = uptake(a.log ?? [], a.record, a.asOf);
   const signals = a.rendered.input.signals.map((v) => {
     const s = byId.get(v.id);
     const by = withdrawn.get(v.id);
     return { id: v.id, time: s?.time ?? iso(v.time), observed: s?.observed ?? iso(v.observed), withdrawn_at: by ? byId.get(by)?.observed ?? null : null,
-      ...(s ? producerShares(a.known, a.types, s, a.asOf, a.horizon) : {}) };
+      ...(s ? producerShares(a.known, a.types, s, a.asOf, a.horizon) : {}), uptake: taken };
   });
-  const receptions = a.rendered.receptions.map((r) => ({ kind: r.kind as "salient" | "noise", signal: String(r.signal),
+  const returned = a.rendered.receptions.map((r) => ({ kind: r.kind as "salient" | "noise", signal: String(r.signal),
     ...(Array.isArray(r.fields) ? { fields: r.fields.map(String) } : {}), ...(typeof r.why === "string" ? { why: r.why } : {}), ...(typeof r.predicate === "string" ? { predicate: r.predicate } : {}) }));
+  const receptions = markProbes(a.record, returned, a.probeRate ?? 0);
   const d = draftReceptions({ record: a.record, recipe: a.recipe, as_of: iso(a.asOf), receptions, signals });
   return d.ok && d.draft ? { ok: true, doc: d.draft } : { ok: false, errors: d.errors };
 }
 
 /** Whether two reception files say the same thing, apart from when they were made: the same record and recipe, and
- *  per signal the same kind, fields or reasons, times and withdrawal. Factors and hindsight are as of each render. */
+ *  per signal the same kind, fields or reasons, probe, times and withdrawal. Factors and hindsight are as of each
+ *  render. */
 export function sameReceptions(a: Reception, b: Reception): boolean {
-  const key = (r: Reception) => JSON.stringify([r.record, r.recipe, r.receptions.map((x) => [x.signal, x.kind, x.fields ?? null, x.failed ?? null, x.time, x.observed, x.withdrawn_at])]);
+  const key = (r: Reception) => JSON.stringify([r.record, r.recipe, r.receptions.map((x) => [x.signal, x.kind, x.fields ?? null, x.failed ?? null, x.probe ?? null, x.time, x.observed, x.withdrawn_at])]);
   return key(a) === key(b);
 }
 
@@ -221,4 +247,13 @@ export async function hindsightDoc(a: { doc: Reception; source: string; ranges: 
   const doc: Reception = { ...a.doc, receptions: a.doc.receptions.map((r) => (labels.has(r.signal) ? { ...r, hindsight: labels.get(r.signal) } : r)) };
   const v = validateValue("reception.schema.json", doc);
   return v.status === 0 ? { ok: true, doc } : { ok: false, reason: `the receptions with hindsight fail reception.schema.json: ${(v.stdout || v.stderr).trim()}` };
+}
+
+/** What one receptions file says of one signal: salient or noise, the fields it fed or every reason it is noise, its
+ *  probe and its hindsight label, with the render it is from. Null when the file has no reception for the signal. */
+export function receptionOf(doc: Reception, signal: string) {
+  const r = doc.receptions.find((x) => x.signal === signal);
+  if (!r) return null;
+  return { record: doc.record, recipe: doc.recipe, as_of: doc.as_of, kind: r.kind, ...(r.fields ? { fields: r.fields } : {}), ...(r.failed ? { failed: r.failed } : {}),
+    probe: r.probe ?? null, hindsight: r.hindsight ?? null };
 }

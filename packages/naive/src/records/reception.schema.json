@@ -202,7 +202,7 @@
               ],
               "minimum": 0,
               "maximum": 1,
-              "description": "How often a person acted on what this record surfaced, from decisions and the traces of the runs behind them, or null with no history (computing it is not built, so it is null)"
+              "description": "How often a person acted on what this record surfaced: of the record's versions written before the render, the share a person acted on before the next version, read from the provenance log (a person's line on another file whose derived_from names the record), or null with no earlier version. The traces of the runs behind a decision are not read (not built)"
             }
           }
         },
