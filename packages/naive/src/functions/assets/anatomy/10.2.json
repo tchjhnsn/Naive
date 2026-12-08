@@ -1,0 +1,56 @@
+{
+  "element": "10.2",
+  "function": "assets",
+  "name": "Design and construct assets",
+  "purpose": "Plan, cost and schedule a fit-out or build so the cost is known and the permissions are in hand before work starts.",
+  "outcome": "Each build has an approved plan and cost, its permissions recorded before work starts, and the finished item on the asset register.",
+  "practices": [
+    {
+      "name": "Capital program",
+      "ref": "packages/naive/src/functions/assets/workflows/10-2-1-manage-capital-program-for-assets.json",
+      "note": "The next twelve months of purchases sit on one list with cost, month and goal, judged by whole-life cost in ISO 55000's sense, and an order is handed to supply chain."
+    }
+  ],
+  "service_offered": "Costed, scheduled build plans, which the founder approves and supply chain uses to place orders.",
+  "external_links": [
+    {
+      "framework": "onet",
+      "code": "11-9021.00",
+      "name": "Construction Managers"
+    }
+  ],
+  "skills": [
+    {
+      "id": "design-and-construct-assets",
+      "fact": "The SKILL.md names process_group 10.2, which is the membership. This record holds that the skill covers the whole group and not one process."
+    }
+  ],
+  "controls": [
+    {
+      "id": "router",
+      "engine": "code",
+      "state": "built",
+      "fact": "The router enforces this element's reach, gate, decision classes, one-writer rule and prerequisite lock. No other record says that for this element."
+    },
+    {
+      "id": "harness",
+      "engine": "code",
+      "state": "not-built",
+      "fact": "naive sandbox can print settings that deny direct writes. Installing them is not built."
+    },
+    {
+      "id": "os-sandbox",
+      "engine": "code",
+      "state": "not-built",
+      "fact": "An operating system sandbox policy generated from the element is designed and not built."
+    }
+  ],
+  "provenance": {
+    "drafted_by": {
+      "kind": "agent",
+      "id": "claude"
+    },
+    "decision": "EE-302",
+    "drafted_at": "2026-12-08"
+  }
+}
