@@ -1236,7 +1236,7 @@ How a business folder begins, moves to a newer Naive and takes in what was made 
 - Naive's documentation is the README.md beside each piece of code and this AGENTS.md, read on GitHub.
   The site has no docs pages for now: they were removed on 2026-12-04.
 - The docs (docs/, every README.md and every SKILL.md) state only what is decided and built.
-  Something not built says "not built" in that sentence.
+  A thing the code does not do yet says `not built` in that sentence.
 - Ideas go through `naive capture`, not into the docs.
 - READMEs are docs as code: each sits next to the code it describes, the code is the source of truth, and new ones follow `docs/readme-template.md`.
   READMEs link each other with relative links, which work on GitHub and in an editor.
