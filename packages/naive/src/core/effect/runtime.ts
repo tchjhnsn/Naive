@@ -25,7 +25,7 @@ export type VentureOverrides = {
   readonly config?: Layer.Layer<"naive/NaiveConfig", never, "naive/VentureFs">;
   readonly provenance?: Layer.Layer<"naive/Provenance", never, "naive/VentureFs">;
   readonly host?: Layer.Layer<"naive/HostRuntime">;
-  readonly judge?: Layer.Layer<"naive/Judge", never, "naive/HostRuntime">;
+  readonly judge?: Layer.Layer<"naive/Judge", never, "naive/HostRuntime" | "naive/NaiveProcess">;
   /** The process service: NaiveProcessLive over that host unless a test gives a stand-in (ProcessFake). */
   readonly process?: Layer.Layer<"naive/NaiveProcess", never, "naive/HostRuntime">;
   /** The tracer Effect spans go to: NaiveTracer for `dir` by default, which writes them to its trace files. */
@@ -34,11 +34,11 @@ export type VentureOverrides = {
 
 /** The layer of a venture's services: each override where one is given, else the default. NaiveConfig reads through
  *  the VentureFs chosen here, so a MemoryFs test sees its own naive.config.json, and Judge and NaiveProcess ask
- *  through the HostRuntime chosen here. */
+ *  through the HostRuntime chosen here, and Judge reaches a laptop's judge command through that NaiveProcess. */
 export const VentureLayer = (dir: string, overrides: VentureOverrides = {}): Layer.Layer<VentureServices> =>
   Layer.mergeAll(
     Layer.provideMerge(Layer.merge(overrides.config ?? NaiveConfigFile, overrides.provenance ?? ProvenanceLog), overrides.fs ?? NodeFs),
-    Layer.provideMerge(Layer.merge(overrides.judge ?? JudgeLive, overrides.process ?? NaiveProcessLive), overrides.host ?? HostRuntimeLive),
+    Layer.provideMerge(overrides.judge ?? JudgeLive, Layer.provideMerge(overrides.process ?? NaiveProcessLive, overrides.host ?? HostRuntimeLive)),
     Layer.succeed(Tracer.Tracer, overrides.tracer ?? naiveTracer(dir)),
   );
 

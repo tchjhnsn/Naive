@@ -28,7 +28,7 @@ import * as NodeChildProcessSpawner from "@effect/platform-node-shared/NodeChild
 import * as NodeFileSystem from "@effect/platform-node-shared/NodeFileSystem";
 import * as NodePath from "@effect/platform-node-shared/NodePath";
 import { CannotRun, Refused } from "./errors.ts";
-import { HostRuntime } from "./host.ts";
+import { HostRuntime } from "./host-runtime.ts";
 
 /** How one of a child's standard streams is wired: a pipe Naive reads, the parent's own, or nothing. */
 export type Stdio = "pipe" | "inherit" | "ignore";

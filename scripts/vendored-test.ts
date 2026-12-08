@@ -1,18 +1,20 @@
 // Breaks scripts/vendored.ts on copies: a vendored version that differs from the pin, and a missing copy.
+// A copy carries every entry of VENDORED, so adding one to the list is tested here without a case of its own.
 //
 //   node scripts/vendored-test.ts
 import assert from "node:assert/strict";
+import { dirname, join } from "node:path";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
-import { check } from "./vendored.ts";
+import { check, VENDORED } from "./vendored.ts";
 
 const copy = (pin: string, vendored: string | null): string => {
   const root = mkdtempSync(join(tmpdir(), "vendored-"));
-  writeFileSync(join(root, "package.json"), JSON.stringify({ dependencies: { effect: pin } }));
-  if (vendored) {
-    mkdirSync(join(root, "repos/effect/packages/effect"), { recursive: true });
-    writeFileSync(join(root, "repos/effect/packages/effect/package.json"), JSON.stringify({ version: vendored }));
+  writeFileSync(join(root, "package.json"), JSON.stringify({ dependencies: Object.fromEntries(VENDORED.map((v) => [v.dependency, pin])) }));
+  if (vendored) for (const v of VENDORED) {
+    const manifest = join(root, v.dir, v.manifest);
+    mkdirSync(dirname(manifest), { recursive: true });
+    writeFileSync(manifest, JSON.stringify({ version: vendored }));
   }
   return root;
 };

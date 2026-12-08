@@ -37,9 +37,10 @@
 // called only by the CLI at the end of this file, and callers outside run the Effects at their own entry point.
 
 import { join } from "node:path";
-import { spawnSync } from "node:child_process";
 import { Console, Effect } from "effect";
 import { VentureFs } from "../../../core/effect/fs.ts";
+import { HostRuntime } from "../../../core/effect/host-runtime.ts";
+import { NaiveProcess } from "../../../core/effect/process.ts";
 import { CannotRun, IoError, ParseError } from "../../../core/effect/errors.ts";
 import { runMain } from "../../../core/effect/run.ts";
 import { blocks, decisionFor, elementStatus, transition, unapproved as unapprovedOf, type CopyStatus, type ElementDecision, type ElementFacts } from "../../../engine/kinds/copy-element.ts";
@@ -48,7 +49,6 @@ import { liveCandidates } from "../../../engine/decision-candidates.ts";
 import { agentBrief } from "../../../engine/agents/brief.ts";
 import { checkCitations, problems, type Cited, type Support } from "../../../engine/citations.ts";
 import { agentPrompt } from "../../../engine/agents/run.ts";
-import { envCommand } from "../../../core/runtime.ts";
 import { ventureFile } from "../../../core/venture-paths.ts";
 import { elementId } from "../../../core/message-element.ts";
 import { validateValue } from "../../../records/validate.ts";
@@ -370,18 +370,17 @@ export const promptFor = Effect.fnUntraced(function* (dir: string, elements: rea
 });
 
 /**
- * Asks the person's own agent harness (NAIVE_AGENT_CMD) for the drafts. Null when no harness is set. Naive has no
- * Effect service that runs the agent command, so it is spawned here, as view-draft.ts and workflow-run.ts spawn it,
- * and a harness that does not start or fails is a CannotRun.
+ * Asks the person's own agent harness (NAIVE_AGENT_CMD) for the drafts, through the process service
+ * (core/effect/process.ts), so a hosted run is refused there and a test stands in for it. Null when no harness is
+ * set, and a harness that did not start or that failed is a CannotRun.
  */
 export const askHarness = Effect.fnUntraced(function* (dir: string, prompt: string) {
-  const harness = envCommand("NAIVE_AGENT_CMD");
+  const harness = yield* (yield* HostRuntime).envCommand("NAIVE_AGENT_CMD");
   if (!harness) return null;
   const [bin, ...args] = harness.trim().split(/\s+/);
-  const p = yield* Effect.sync(() => spawnSync(bin, args, { input: prompt, encoding: "utf8", cwd: dir, env: { ...process.env, MENTURA_ACTOR_ID: ROLE } }));
-  if (p.error) return yield* new CannotRun({ message: `NAIVE_AGENT_CMD did not start: ${p.error.message}`, cause: p.error });
+  const p = yield* (yield* NaiveProcess).run({ feature: "drafting a page's words", command: bin, args, input: prompt, cwd: dir, env: { MENTURA_ACTOR_ID: ROLE } });
   if (p.status !== 0) return yield* new CannotRun({ message: `NAIVE_AGENT_CMD failed: ${(p.stderr || p.stdout || "").trim().slice(0, 400)}` });
-  return p.stdout ?? "";
+  return p.stdout;
 });
 
 /** The candidates in a harness's answer, or an error. A model wraps its JSON in prose, so the outermost object is read. */

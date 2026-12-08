@@ -1,51 +1,19 @@
-// Where Naive runs, and its judge, as Effect services (EE-125, phase 4 of
-// docs/design/TYPESCRIPT_AND_EFFECT_RUNTIME_2026-11-22.md).
-//
-// HostRuntime says whether this run is hosted, which host hooks it has and which environment commands it reads.
-// Its default layer, HostRuntimeLive, asks core/runtime.ts at each call, so NAIVE_RUNTIME and a host's
-// registerHook keep working exactly as before, even for a hook registered after the runtime was built. Laptop and
-// Hosted(hooks) are fixed layers for tests and for a host that builds its own runtime.
+// Naive's judge, as an Effect service (EE-125, phase 4 of docs/design/TYPESCRIPT_AND_EFFECT_RUNTIME_2026-11-22.md).
 //
 // Judge asks System 1 a question through whichever judge this run has: hosted, the host's judge hook, refused
 // with a HostedRefusal when there is none; on a laptop, the command in NAIVE_JUDGE_CMD (or the one a caller
-// passes). It answers null when a laptop run has no judge, so each caller keeps its own message. JudgeFake
-// answers from a function, for tests.
-import { spawnSync } from "node:child_process";
+// passes), started through the process service (./process.ts). It answers null when a laptop run has no judge, so
+// each caller keeps its own message. JudgeFake answers from a function, for tests.
+//
+// HostRuntime, which says where this run is, now sits in ./host-runtime.ts, below both this file and the process
+// service; everything it exports is re-exported here, so a caller that always read it here still does.
 import { Context, Effect, Layer } from "effect";
-import { type CommandResult, envCommand, type HookName, type Hooks, HostedRefusal, hostHook, isHosted, missingHook } from "../runtime.ts";
+import { type CommandResult, HostedRefusal, missingHook } from "../runtime.ts";
+import type { CannotRun, Refused } from "./errors.ts";
+import { HostRuntime } from "./host-runtime.ts";
+import { NaiveProcess } from "./process.ts";
 
-export type HostRuntimeShape = {
-  readonly hosted: Effect.Effect<boolean>;
-  /** The hook the host registered, when hosted; undefined on a laptop. */
-  readonly hook: <K extends HookName>(name: K) => Effect.Effect<Hooks[K] | undefined>;
-  /** An environment command's value on a laptop; undefined when hosted. */
-  readonly envCommand: (name: string) => Effect.Effect<string | undefined>;
-};
-
-/** The host service. Yield it inside Effect.gen: `const host = yield* HostRuntime`. */
-export const HostRuntime = Context.Service<"naive/HostRuntime", HostRuntimeShape>("naive/HostRuntime");
-
-/** The default layer: NAIVE_RUNTIME and registerHook (core/runtime.ts), read at each call. */
-export const HostRuntimeLive: Layer.Layer<"naive/HostRuntime"> = Layer.succeed(HostRuntime, {
-  hosted: Effect.sync(isHosted),
-  hook: (name) => Effect.sync(() => hostHook(name)),
-  envCommand: (name) => Effect.sync(() => envCommand(name)),
-});
-
-/** A laptop run whatever NAIVE_RUNTIME says: no hooks, environment commands read. */
-export const Laptop: Layer.Layer<"naive/HostRuntime"> = Layer.succeed(HostRuntime, {
-  hosted: Effect.succeed(false),
-  hook: () => Effect.succeed(undefined),
-  envCommand: (name) => Effect.sync(() => process.env[name]),
-});
-
-/** A hosted run with these hooks: environment commands ignored, a hook not given is missing. */
-export const Hosted = (hooks: Partial<Hooks> = {}): Layer.Layer<"naive/HostRuntime"> => Layer.succeed(HostRuntime, {
-  hosted: Effect.succeed(true),
-  // Partial<Hooks>[K] is Hooks[K] | undefined; without strictNullChecks tsc cannot see that, so say it once.
-  hook: <K extends HookName>(name: K) => Effect.succeed(hooks[name] as Hooks[K] | undefined),
-  envCommand: () => Effect.succeed(undefined),
-});
+export { Hosted, HostRuntime, HostRuntimeLive, type HostRuntimeShape, Laptop } from "./host-runtime.ts";
 
 /** A judge command as argv: a JSON array, or words split on spaces. */
 export function commandArgv(cmd: string | string[] | null | undefined): string[] | null {
@@ -73,9 +41,11 @@ export type JudgeShape = {
 /** The judge service. */
 export const Judge = Context.Service<"naive/Judge", JudgeShape>("naive/Judge");
 
-/** The default judge: the host's hook when hosted, else the command, over whichever HostRuntime is provided. */
-export const JudgeLive: Layer.Layer<"naive/Judge", never, "naive/HostRuntime"> = Layer.effect(Judge, Effect.gen(function* () {
+/** The default judge: the host's hook when hosted, else the command through the process service, over whichever
+ *  HostRuntime and NaiveProcess are provided. */
+export const JudgeLive: Layer.Layer<"naive/Judge", never, "naive/HostRuntime" | "naive/NaiveProcess"> = Layer.effect(Judge, Effect.gen(function* () {
   const host = yield* HostRuntime;
+  const spawner = yield* NaiveProcess;
   return {
     ask: Effect.fnUntraced(function* ({ feature, input, cmd }) {
       if (yield* host.hosted) {
@@ -87,7 +57,14 @@ export const JudgeLive: Layer.Layer<"naive/Judge", never, "naive/HostRuntime"> =
       const argv = commandArgv(cmd === undefined ? yield* host.envCommand("NAIVE_JUDGE_CMD") : cmd);
       if (!argv) return null;
       const [program, ...args] = argv;
-      const result: CommandResult = spawnSync(program, args, { input, encoding: "utf8", maxBuffer: 1 << 26 });
+      // A judge command that did not run is the answer spawnSync gave for one: no status and the error, which
+      // every caller already reads as "no judgment", rather than a failure of the asking program. The process
+      // service's other failure, a hosted refusal, cannot be reached here, because it asks the same HostRuntime
+      // that sent this call down the laptop branch.
+      const result: CommandResult = yield* Effect.catch(
+        spawner.run({ feature, command: program, args, input }),
+        (e: CannotRun | Refused) => Effect.succeed({ status: null, stdout: "", stderr: "", error: e }),
+      );
       return { result, by: program };
     }),
   };

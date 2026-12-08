@@ -6,7 +6,7 @@
 import assert from "node:assert/strict";
 import { Effect, Layer } from "effect";
 import { fakeProcess, NaiveProcess, NaiveProcessLive, ProcessFake, type ProcessRun, runProcess } from "./process.ts";
-import { Hosted, Laptop } from "./host.ts";
+import { Hosted, Laptop } from "./host-runtime.ts";
 import { ventureRuntime } from "./runtime.ts";
 import { CannotRun, Refused } from "./errors.ts";
 
