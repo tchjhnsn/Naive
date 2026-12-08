@@ -21,7 +21,9 @@
 //
 // A workflow whose last run failed is not started again on the loop's own word, in any mode but manual: the loop
 // asks first. A workflow whose prerequisites are not met (EE-217) is blocked: no mode starts it, and only a person
-// opens the lock. A tick holds a lock file, so two loops do not start the same workflow.
+// opens the lock. A tick holds a lock file, so two loops do not start the same workflow, and the runner holds one claim
+// per workflow and subject, so a tick never starts a run a person is already running: that start exits 5 and records
+// nothing (started-elsewhere).
 //
 // A start the harness refused (exit 3) ran nothing, so the tick asks again, on an exponential schedule from
 // `loops.retry` in naive.config.json over Naive's priors in packages/naive/src/engine/loop.json: `attempts` asks in
@@ -100,7 +102,7 @@ export interface LoopStep {
   readonly due: string,
 }
 /** A step and what the tick did with it. `attempts` is how many times a start was asked of the harness. */
-export interface LoopResult extends LoopStep { readonly did: "started-done" | "started-failed" | "started-waiting" | "asked" | "skipped" | "nothing"; readonly attempts?: number }
+export interface LoopResult extends LoopStep { readonly did: "started-done" | "started-failed" | "started-waiting" | "started-elsewhere" | "asked" | "skipped" | "nothing"; readonly attempts?: number }
 /** Starts one due workflow and returns its exit code. */
 /**
  * Starts one due workflow and returns its exit code. A starter whose `records` is true records the run itself (the
@@ -110,6 +112,8 @@ export interface LoopResult extends LoopStep { readonly did: "started-done" | "s
 export type Starter = ((dir: string, step: LoopStep) => number) & { records?: boolean };
 
 export const LOCK = ".naive/loop.lock";
+/** The runner's exit code when another process is running the workflow for that subject (workflow-run.ts). */
+export const ELSEWHERE = 5;
 export const ASKER = "loop";
 /** Naive's priors for the loop: unvalidated, and overridden under `loops.retry` in naive.config.json. */
 export const DEFAULTS = "packages/naive/src/engine/loop.json";
@@ -261,7 +265,10 @@ export const planFor = Effect.fnUntraced(function* (dir: string, now: string, ca
 
 /**
  * Starts the workflow as its function agent through the observed runner (EE-256), in its own process, which records the
- * run with its proof. Exit 0 when the run verifies, 1 when it failed or does not verify, 3 when it did not start.
+ * run with its proof. Exit 0 when the run verifies, 1 when it failed or does not verify, 3 when it did not start, and
+ * 5 when another process is already running this workflow (a person's naive workflow run, say): the runner holds one
+ * claim per workflow and subject and refuses the second at once, so the loop records no run for it and reports it as
+ * started-elsewhere, and the run that holds the claim records its own.
  * It passes no --wait, so a person's step is skipped for a person and this starter never reports a waiting run; a
  * starter of a caller's own that passes it is reported as started-waiting, and no run is recorded for it.
  * Still sync: spawnSync blocks the fiber for as long as the run lasts. Naive has no Effect path for starting a
@@ -343,11 +350,13 @@ export const tick = Effect.fnUntraced(function* (dir: string, now: string, opts:
         // The run is recorded when it ends, so the agent's own writes do not make its event workflow due again. The
         // observed runner records its own run; a start that did not run is recorded here as failed. A run that waits
         // on a person (exit 4) recorded nothing and is still open, so nothing is recorded for it and its occurrence
-        // stays started.
-        if ((!start.records && code !== 4) || code === DID_NOT_START) yield* recordRun(dir, { workflow: s.workflow, at: clock(), outcome: code === 0 ? "done" : "failed", by: s.role });
+        // stays started. A start another process was already running (exit 5) ran nothing here: the run that holds the
+        // workflow's claim records its own, so nothing is recorded for it either.
+        const elsewhere = code === ELSEWHERE;
+        if ((!start.records && code !== 4 && !elsewhere) || code === DID_NOT_START) yield* recordRun(dir, { workflow: s.workflow, at: clock(), outcome: code === 0 ? "done" : "failed", by: s.role });
         yield* endStart(dir, occurrence);
-        const end = code === 0 || code === 4 ? at : yield* occurrenceMove(s, at, "run-failed", payload, "evidence");
-        out.push({ ...s, attempts, did: code === 4 ? "started-waiting" : end === "failed" ? "started-failed" : "started-done" });
+        const end = code === 0 || code === 4 || elsewhere ? at : yield* occurrenceMove(s, at, "run-failed", payload, "evidence");
+        out.push({ ...s, attempts, did: code === 4 ? "started-waiting" : elsewhere ? "started-elsewhere" : end === "failed" ? "started-failed" : "started-done" });
       } else out.push({ ...s, did: "nothing" });
     }
     return out;

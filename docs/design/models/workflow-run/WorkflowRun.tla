@@ -15,19 +15,26 @@
 \* step run again after a crash gets a new start. Fix = TRUE stores the start as an activity of its own
 \* (began/<step>) before the step runs, so a step run again keeps its first start.
 \* Durable = FALSE is the memory engine: nothing is stored across processes and nothing resumes.
+\*
+\* Claim = FALSE is the runner as it was with two processes: nothing keeps a person's naive workflow run and a loop
+\* tick on one workflow and subject apart, so both open the same run. Claim = TRUE is the claim the runner takes
+\* (.naive/durable-runs/workflows-<key>.lock, lockFile in packages/naive/src/core/provenance.ts): a process takes the
+\* run's claim before it opens the run and holds it until it records the run. A process that finds the claim held
+\* is refused at once and opens nothing (exit 5, which the loop reports as started-elsewhere). A process that dies
+\* lets the claim go, as a dead holder's lock file is stolen by the next process that asks for it.
 
 EXTENDS Naturals, FiniteSets
 
-CONSTANTS Procs, NSteps, MaxCrashes, MaxT, Fix, Durable
+CONSTANTS Procs, NSteps, MaxCrashes, MaxT, Fix, Durable, Claim
 
 Steps == 1..NSteps
 RunIds == 1..3
 None == 0
 
 VARIABLES clock, runFile, nextId, pc, run, cur, began, crashes,
-          log, stored, beganStore, runLines
+          log, stored, beganStore, runLines, holder
 
-vars == <<clock, runFile, nextId, pc, run, cur, began, crashes, log, stored, beganStore, runLines>>
+vars == <<clock, runFile, nextId, pc, run, cur, began, crashes, log, stored, beganStore, runLines, holder>>
 
 Init ==
   /\ clock = 1
@@ -42,10 +49,13 @@ Init ==
   /\ stored = [r \in RunIds |-> [s \in Steps |-> "none"]]
   /\ beganStore = [r \in RunIds |-> [s \in Steps |-> 0]]
   /\ runLines = {}
+  /\ holder = None
 
 \* openRun: take the id the file holds, else a new one written to the file.
 Open(p) ==
   /\ pc[p] = "idle"
+  /\ Claim => holder = None
+  /\ holder' = IF Claim THEN p ELSE holder
   /\ IF runFile # None
        THEN /\ run' = [run EXCEPT ![p] = runFile]
             /\ UNCHANGED <<runFile, nextId>>
@@ -57,6 +67,12 @@ Open(p) ==
   /\ pc' = [pc EXCEPT ![p] = "next"]
   /\ UNCHANGED <<clock, began, crashes, log, stored, beganStore, runLines>>
 
+\* The claim is held by another process: this one is refused before it opens anything, and ends.
+Refuse(p) ==
+  /\ pc[p] = "idle" /\ Claim /\ holder # None /\ holder # p
+  /\ pc' = [pc EXCEPT ![p] = "refused"]
+  /\ UNCHANGED <<clock, runFile, nextId, run, cur, began, crashes, log, stored, beganStore, runLines, holder>>
+
 IsStored(p) == Durable /\ stored[run[p]][cur[p]] # "none"
 
 \* A resumed run answers a stored step from storage and moves on, without running it.
@@ -64,7 +80,7 @@ Replay(p) ==
   /\ pc[p] = "next" /\ cur[p] <= NSteps
   /\ IsStored(p)
   /\ cur' = [cur EXCEPT ![p] = cur[p] + 1]
-  /\ UNCHANGED <<clock, runFile, nextId, pc, run, began, crashes, log, stored, beganStore, runLines>>
+  /\ UNCHANGED <<clock, runFile, nextId, pc, run, began, crashes, log, stored, beganStore, runLines, holder>>
 
 \* The step begins. With the fix, a start already stored for this run's step is the one used.
 Begin(p) ==
@@ -78,7 +94,7 @@ Begin(p) ==
                            ELSE beganStore
   /\ clock' = clock + 1
   /\ pc' = [pc EXCEPT ![p] = "agent"]
-  /\ UNCHANGED <<runFile, nextId, run, cur, crashes, log, stored, runLines>>
+  /\ UNCHANGED <<runFile, nextId, run, cur, crashes, log, stored, runLines, holder>>
 
 \* The honest agent writes one line under the step's session.
 AgentWrites(p) ==
@@ -86,7 +102,7 @@ AgentWrites(p) ==
   /\ log' = log \cup {[run |-> run[p], step |-> cur[p], t |-> clock]}
   /\ clock' = clock + 1
   /\ pc' = [pc EXCEPT ![p] = "wrote"]
-  /\ UNCHANGED <<runFile, nextId, run, cur, began, crashes, stored, beganStore, runLines>>
+  /\ UNCHANGED <<runFile, nextId, run, cur, began, crashes, stored, beganStore, runLines, holder>>
 
 \* The harness returns: the evidence is every line under the session; the verdict is verifyStep's window rule.
 Evidence(p) == {l \in log : l.run = run[p] /\ l.step = cur[p]}
@@ -100,7 +116,7 @@ StoreResult(p) ==
   /\ cur' = [cur EXCEPT ![p] = cur[p] + 1]
   /\ clock' = clock + 1
   /\ pc' = [pc EXCEPT ![p] = "next"]
-  /\ UNCHANGED <<runFile, nextId, run, began, crashes, log, beganStore, runLines>>
+  /\ UNCHANGED <<runFile, nextId, run, began, crashes, log, beganStore, runLines, holder>>
 
 \* Every step stored: record the run line (due.ts recordRun) and close the open run.
 Record(p) ==
@@ -109,19 +125,21 @@ Record(p) ==
                     verdict |-> IF \A s \in Steps : stored[run[p]][s] = "proven" THEN "verified" ELSE "unverified"]}
   /\ runFile' = None
   /\ pc' = [pc EXCEPT ![p] = "done"]
+  /\ holder' = IF holder = p THEN None ELSE holder
   /\ UNCHANGED <<clock, nextId, run, cur, began, crashes, log, stored, beganStore>>
 
-\* The process dies before the current step's result is stored, and is started again later.
+\* The process dies before the current step's result is stored, and is started again later. Its claim goes with it.
 Crash(p) ==
   /\ pc[p] \in {"agent", "wrote"} /\ crashes < MaxCrashes
   /\ crashes' = crashes + 1
   /\ pc' = [pc EXCEPT ![p] = "idle"]
   /\ stored' = IF Durable THEN stored ELSE [r \in RunIds |-> [s \in Steps |-> "none"]]
+  /\ holder' = IF holder = p THEN None ELSE holder
   /\ UNCHANGED <<clock, runFile, nextId, run, cur, began, log, beganStore, runLines>>
 
-Done == (\A p \in Procs : pc[p] = "done") /\ UNCHANGED vars
+Done == (\A p \in Procs : pc[p] \in {"done", "refused"}) /\ UNCHANGED vars
 
-Next == (\E p \in Procs : Open(p) \/ Replay(p) \/ Begin(p) \/ AgentWrites(p) \/ StoreResult(p) \/ Record(p) \/ Crash(p))
+Next == (\E p \in Procs : Open(p) \/ Refuse(p) \/ Replay(p) \/ Begin(p) \/ AgentWrites(p) \/ StoreResult(p) \/ Record(p) \/ Crash(p))
         \/ Done
 
 \* Rules the code promises.

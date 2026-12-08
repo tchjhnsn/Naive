@@ -690,7 +690,8 @@ else if (cmd === "build" || cmd === "start") {
   // Running a workflow step by step, observed (packages/naive/src/engine/workflow-run.ts, EE-227): each step an Effect
   // workflow activity, its evidence gathered from the provenance log by session. A workflow that runs once per thing
   // is run about one subject (--for). With --wait a person's step suspends the run on a durable wait point until
-  // they answer its decision, and resume picks that run up from the step they answered (exit 4 while it waits).
+  // they answer its decision, and resume picks that run up from the step they answered (exit 4 while it waits, and 5
+  // when another process is running the workflow for that subject).
   // --for, --as, --by, --wait, --print and --json pass through.
   const args = rest.filter((a, i) => a !== "--venture" && rest[i - 1] !== "--venture");
   const [what, ...more] = args;

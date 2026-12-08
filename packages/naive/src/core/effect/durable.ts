@@ -15,9 +15,11 @@ import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { randomUUID } from "node:crypto";
 import { dirname, join } from "node:path";
 import { type Context, Effect, Layer, ManagedRuntime, Schema } from "effect";
+import type { Scope } from "effect/Scope";
 import type { WorkflowEngine, WorkflowInstance } from "effect/workflow/WorkflowEngine";
-import type { IoError } from "./errors.ts";
+import { type IoError, Refused } from "./errors.ts";
 import { readJson, VentureFs } from "./fs.ts";
+import { lockFile } from "../provenance.ts";
 import { NodeSqlite } from "./node-sqlite.ts";
 import { crashSeam } from "../crash-seam.ts";
 import { hostHook, missingHook } from "../runtime.ts";
@@ -91,6 +93,40 @@ export async function activityStep(): Promise<(_context: Context.Context<Workflo
 
 /** Where the open run of one kind of durable work is kept. */
 const runFile = (dir: string, kind: string, name: string): string => join(dir, ".naive", "durable-runs", `${kind}-${name.replace(/[^a-zA-Z0-9._-]/g, "_")}.json`);
+
+/** The claim on one run of one kind of durable work: a lock file beside the open run, which openRuns does not list. */
+export const claimFile = (dir: string, kind: string, name: string): string => runFile(dir, kind, name).replace(/\.json$/, ".lock");
+
+/**
+ * Claims the run one name holds, for as long as the scope lasts (docs/design/models/workflow-run/WorkflowRun.tla,
+ * Claim): a process takes it before it opens the run and lets it go once it is done with the run, recorded, waiting
+ * on a person or failed. It does not wait: while another live process holds the claim it fails at once with Refused
+ * (rule one-run), naming the run, so two processes never open one run. A claim whose holder died is taken, because
+ * the lock file names its holder's pid and a dead holder's lock is stolen (lockFile in core/provenance.ts).
+ */
+export const claimRun = (dir: string, kind: string, name: string): Effect.Effect<string, IoError | Refused, "naive/VentureFs" | Scope> =>
+  lockFile(claimFile(dir, kind, name), 0).pipe(
+    Effect.mapError((e): IoError | Refused => e.op === "lock" && e.cause === "timed out waiting for the lock"
+      ? new Refused({ rule: "one-run", message: `another process is running ${name} in ${dir}`, hint: `It holds ${claimFile(dir, kind, name)}. Wait for it to finish, then run it again.` })
+      : e),
+  );
+
+/** The open run's id, as openRun, read and written through VentureFs. Take the run's claim (claimRun) first. */
+export const openRunEffect = Effect.fnUntraced(function* (dir: string, kind: string, name: string): Effect.fn.Return<string, IoError, "naive/VentureFs"> {
+  const f = runFile(dir, kind, name);
+  const open = (yield* readJson(f).pipe(Effect.orElseSucceed(() => null))) as { id?: unknown } | null;
+  if (typeof open?.id === "string") return open.id;
+  const id = randomUUID();
+  const fs = yield* VentureFs;
+  yield* fs.writeText(f, JSON.stringify({ id, name, opened: new Date().toISOString() }) + "\n");
+  return id;
+});
+
+/** Closes the open run, as closeRun, through VentureFs. */
+export const closeRunEffect = Effect.fnUntraced(function* (dir: string, kind: string, name: string): Effect.fn.Return<void, IoError, "naive/VentureFs"> {
+  const fs = yield* VentureFs;
+  yield* fs.remove(runFile(dir, kind, name));
+});
 
 /**
  * The open run of one kind of durable work: a run id kept in .naive/durable-runs/<kind>-<name>.json until the run
