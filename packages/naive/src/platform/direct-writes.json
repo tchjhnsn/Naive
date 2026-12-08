@@ -133,6 +133,10 @@
       "writes": 2,
       "why": "The stale marks under .naive/"
     },
+    "packages/naive/src/platform/graph/checkpoints.ts": {
+      "writes": 1,
+      "why": "The checkpoint cache .naive/graph/checkpoints.json, derived from the timeline and rebuilt from it on a mismatch; no record"
+    },
     "packages/naive/src/platform/sync-credentials.ts": {
       "writes": 1,
       "why": "The sign-in token in the user's config folder, outside any venture; a credential never goes through the writer, because its bytes must not reach the blob store"
