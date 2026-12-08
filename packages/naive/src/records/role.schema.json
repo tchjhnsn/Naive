@@ -31,6 +31,15 @@
     "verified_by": { "type": ["string", "null"], "description": "The role that verifies its work; null only for the chief delegator" },
     "also_verified_by": { "type": "array", "items": { "type": "string" }, "description": "Further verifiers for some work, such as the founder for spend" },
     "skill": { "type": "string", "description": "Path from the repository root to the skill the role's work draws on; the role's own SKILL.md beside role.json says how to act as the role" },
+    "tools": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "required": { "type": "array", "uniqueItems": true, "items": { "$ref": "#/$defs/tool" }, "description": "The kinds of outside tool the role cannot do its work without" },
+        "preferred": { "type": "array", "uniqueItems": true, "items": { "$ref": "#/$defs/tool" }, "description": "The kinds of outside tool the role works better with" }
+      },
+      "description": "The tools the role needs, beside its skill (EE-311). Each entry names a capability cluster (packages/naive/src/functions/it/capability-clusters.json) or a tool kind (packages/naive/src/functions/it/visibility-rubric.json), never a vendor, a host or a secret: a business's own connection record (it/connections/<id>.json) is what fills a cluster. This is the ceiling: a business says which of its connections the role may use in that role's permission record (it/permissions/<role>.json tooling), and no connection outside a cluster named here is allowed. A role that leaves the field out falls back to its function module's clusters for a <function>-agent, and to its portfolio's clusters as preferred for a lead (toolsOf in packages/naive/src/engine/role-tools.ts). Checked by packages/naive/src/checks/check-roles.ts"
+    },
     "person_kind": { "enum": ["builder", "investor", "operator", "advisor", "governor"], "description": "A person role only: what kind of part the person plays in the venture (EE-082)" },
     "founder": { "type": "boolean", "description": "A person role only: whether the holder is a founder of the venture, with a file in people/founders/ and a place in the founder agreement" },
     "owns_when_solo": { "type": "boolean", "description": "A person role only: whether a person alone in this role owns every function the venture imports" },
@@ -85,6 +94,20 @@
       }
     },
     "level": { "type": "integer", "minimum": 1, "maximum": 7, "description": "Optional: the role's default responsibility level on SFIA's scale of 1 to 7" }
+  },
+  "$defs": {
+    "tool": {
+      "oneOf": [
+        { "type": "object", "required": ["cluster"], "additionalProperties": false, "properties": {
+          "cluster": { "type": "string", "pattern": "^[a-z0-9-]+$", "description": "A capability cluster id in packages/naive/src/functions/it/capability-clusters.json" },
+          "why": { "type": "string", "minLength": 1, "description": "Optional: why the role needs it, in one sentence" }
+        } },
+        { "type": "object", "required": ["tool_kind"], "additionalProperties": false, "properties": {
+          "tool_kind": { "type": "string", "pattern": "^[a-z0-9-]+$", "description": "A tool kind id in packages/naive/src/functions/it/visibility-rubric.json. A tool kind names no cluster, so it admits no connection: it says what kind of tool the role wants and is read by the brief alone" },
+          "why": { "type": "string", "minLength": 1, "description": "Optional: why the role needs it, in one sentence" }
+        } }
+      ]
+    }
   },
   "dependentRequired": { "portfolio": ["default_measure_kinds"], "default_measure_kinds": ["portfolio"] },
   "if": { "properties": { "kind": { "enum": ["agent", "either"] } }, "not": { "required": ["extends"] } },

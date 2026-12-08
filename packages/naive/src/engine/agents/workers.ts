@@ -73,8 +73,8 @@ import { targetAdmission } from "../kinds/target-part.ts";
 import { connectionAdmission } from "../kinds/connection.ts";
 import { roleAdmission } from "../kinds/role.ts";
 import { permissionAdmission } from "../kinds/permission.ts";
-import { reachCheck } from "../permissions.ts";
-import { admit, actorOf, registerDecoder } from "../../platform/graph/admit.ts";
+import { reachCheck, readToolFacts, roleOf, toolCapFrom, toolingAsks, type ToolFacts } from "../permissions.ts";
+import { admit, actorOf, registerDecoder, registerReader } from "../../platform/graph/admit.ts";
 import type { Actor as GraphActor, Admission } from "../../platform/graph/admit.ts";
 import { nodeId } from "../../platform/graph/machine.ts";
 import { registerKinds } from "../kinds/index.ts";
@@ -843,7 +843,8 @@ export const defaultSponsor = (dir: string): string => founderName(dir);
  * `where.dir` and `where.delegation`, both read by the write path (EE-308), so the decoder itself touches no file.
  * With no folder it measures the role's derived reach alone, and a role it cannot read fails closed. The reach a
  * role derives is still read synchronously by `derivedReach`, which reads the role library and the data model and
- * no permission record.
+ * no permission record. The tooling cap (EE-311) is measured with the facts the permission reader registered here
+ * read in the write path, the role's declared tools and the business's connections, only when a connection is named.
  */
 export function loadAuthority(): void {
   registerKinds();
@@ -852,10 +853,17 @@ export function loadAuthority(): void {
   registerDecoder("connection", (before, after, actor) => connectionAdmission(before, after, actor));
   registerDecoder("role", (before, after, actor) => roleAdmission(before, after, actor));
   // The agents know what a role derives, so the derivation is handed to the framework's measurement here (EE-308).
+  // The tooling the record names is measured with the role's declared tools and the business's connections (EE-311),
+  // which the write path reads through this reader before it asks the door, and only when a connection is named.
+  registerReader("permission", (dir, before, after) => {
+    const role = roleOf(after) || roleOf(before);
+    return role && toolingAsks(after).length ? readToolFacts(dir, role) : Effect.succeed(null);
+  });
   registerDecoder("permission", (before, after, actor, where) => permissionAdmission(before, after, actor, reachCheck(before, after, {
     reachOf: (role) => derivedReach(role, where.dir),
     delegation: (where.delegation ?? null) as Delegation | null,
     today: clockNow().toISOString().slice(0, 10),
+    toolCap: toolCapFrom(() => (where.facts ?? null) as ToolFacts | null),
   })));
 }
 loadAuthority();
