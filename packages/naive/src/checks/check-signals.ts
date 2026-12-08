@@ -27,7 +27,10 @@
 //   library   a library with types or signals and no library.json, or one that does not match
 //             signal-library.schema.json.
 //   listeners a range no type resolves; a project listener whose type has no projection to its route; a listener id
-//             from two places (packages, frames); listeners_off naming a listener nobody defines.
+//             from two places (packages, kits, frames); listeners_off naming a listener nobody defines; a venture
+//             listing a kit that is not installed; a kit listener that does not match listener.schema.json or that
+//             projects to a route its boundary does not declare in writes. With no folder and NAIVE_KITS set, every
+//             installed kit's listeners are checked as the packages' are.
 // The schema already refuses a type with no worked case, unique_by on a reducer other than append and a fold path that
 // is not an envelope field or props.
 // Warnings: a retraction whose target is in no library checked; types/ in a venture's
@@ -37,12 +40,16 @@
 // its app's data model adds.
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
+import { Effect } from "effect";
+import type { IoError } from "../core/effect/errors.ts";
+import { runPromise } from "../core/effect/run.ts";
 import { canonicalJson } from "../core/signal-id.ts";
 import { ventureFile } from "../core/venture-paths.ts";
 import { routes } from "../records/routes/routes.ts";
 import { validateValue } from "../records/validate.ts";
+import { kitsEffect } from "../engine/kits.ts";
 import { namedPerson, packageDefs } from "../engine/naive-config.ts";
-import { LOCAL_LIBRARY, LOCAL_ROOT, NAIVE_LIBRARY, fill, listenersOf, propsProblem, readSignal, recordFile, renderCase, resolveType, routerRoute, satisfies, splitRange, viewsOf, withdraw } from "../engine/signals.ts";
+import { LOCAL_LIBRARY, LOCAL_ROOT, NAIVE_LIBRARY, fill, kitListeners, listenersOf, propsProblem, readSignal, recordFile, renderCase, resolveType, routerRoute, satisfies, splitRange, viewsOf, withdraw } from "../engine/signals.ts";
 import type { Library, Pulled } from "../engine/signals.ts";
 import type { Listener, ListenerPredicate, SignalType } from "../records/types/records.d.ts";
 
@@ -324,6 +331,21 @@ export function checkPackages(root = join(repo, PACKAGES)): Report & { types_loa
   return { ...r, types_loaded: types };
 }
 
+/** Every installed kit's listeners, as the packages' are checked: the rules a venture's merge applies to a kit, a listener
+ *  id two kits define, and each listener against Naive's types. None without NAIVE_KITS. */
+export const checkKits = Effect.fn("checkKits")(function* (types: readonly SignalType[], root: string | undefined = process.env.NAIVE_KITS): Effect.fn.Return<Report, IoError, "naive/VentureFs"> {
+  let r = empty();
+  const installed = yield* kitsEffect(root).pipe(Effect.catchTag("ParseError", (e) => { r.errors.push(`kits: ${e.message}`); return Effect.succeed([]); }));
+  const seen = new Map<string, string>();
+  for (const k of installed) {
+    const found = kitListeners(k);
+    r.errors.push(...found.problems);
+    for (const l of found.listeners) { if (seen.has(l.id)) r.errors.push(`kit ${k.name}: listener ${l.id} is also defined by kit ${seen.get(l.id)}`); seen.set(l.id, k.name); }
+    r = add(r, checkListeners(found.listeners, types, `kit ${k.name}`));
+  }
+  return r;
+});
+
 /** A library folder: library.json, types/, signals/ and log/. Its parts may resolve to Naive's open types. */
 export async function checkLibrary(root: string, label = root, naive: readonly SignalType[] = []): Promise<Report & { ids: Set<string>; types_loaded: SignalType[] }> {
   let r = empty();
@@ -344,7 +366,7 @@ export async function checkLibrary(root: string, label = root, naive: readonly S
 
 /**
  * A venture: its local library (raw/signals/, signals and log only), each filesystem signal library its source map
- * lists, and its listeners merged from packages, frames and naive.config.json against every type it reads.
+ * lists, and its listeners merged from packages, the kits it lists, frames and naive.config.json against every type it reads.
  */
 export async function checkVenture(dir: string, label = dir, naive: readonly SignalType[] = checkPackages().types_loaded): Promise<Report> {
   let r = empty();
@@ -398,6 +420,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const dirs = args.filter((a) => a !== "--json");
   const pkgs = checkPackages();
   let r: Report = dirs.length ? empty() : add(pkgs, await checkExamples());
+  if (!dirs.length && process.env.NAIVE_KITS) r = add(r, await runPromise(checkKits(pkgs.types_loaded)));
   for (const d of dirs) {
     if (!existsSync(d)) { console.error(`no folder ${d}`); process.exit(2); }
     r = add(r, await checkDir(d, pkgs.types_loaded));
