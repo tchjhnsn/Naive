@@ -5054,7 +5054,7 @@ export type NaiveConfig = {
       };
     };
   };
-  /** How far the loop goes on its own when a function workflow is due (EE-183, packages/naive/src/engine/loop.ts, naive loop): manual, the default, starts nothing; ask files a decision per due occurrence and starts on the answer start; auto starts the workflow as its function agent. The most specific mode wins: workflow, then function, then mode. No mode goes past the gate. packages/naive/src/checks/check-config.ts holds each name to the venture's functions and workflows. */
+  /** How far the loop goes on its own when a function workflow is due (EE-183, packages/naive/src/engine/loop.ts, naive loop): manual, the default, starts nothing; ask files a decision per due occurrence and starts on the answer start; auto starts the workflow as its function agent. The most specific mode wins: workflow, then function, then mode. No mode goes past the gate. `retry` says how a start the harness refused is asked again inside the tick. packages/naive/src/checks/check-config.ts holds each name to the venture's functions and workflows. */
   loops?: {
     /** The mode for every workflow that has none of its own */
     mode?: "manual" | "ask" | "auto";
@@ -5065,6 +5065,17 @@ export type NaiveConfig = {
     /** Per workflow, named <function>/<workflow>. A mode here also lets the loop act on a workflow the venture's phase does not list as active. */
     workflows?: {
       [key: string]: "manual" | "ask" | "auto";
+    };
+    /** How a start the harness refused (exit 3, nothing ran) is asked again inside the tick. Naive's defaults are unvalidated priors in packages/naive/src/engine/loop.json. A run that ran and failed is never asked again here: the next tick asks a person. */
+    retry?: {
+      /** How many times the harness is asked, the first ask included, so 1 is no retry */
+      attempts?: number;
+      /** The first wait between two asks, as a number and a unit such as "5 seconds" */
+      first?: string;
+      /** The longest wait between two asks, however far the exponential has grown */
+      cap?: string;
+      /** What each wait is multiplied by */
+      factor?: number;
     };
     /** The person who last set a mode, and when. A mode of ask or auto counts only with it. */
     set_by?: {

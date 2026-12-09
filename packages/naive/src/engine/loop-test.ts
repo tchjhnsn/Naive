@@ -4,12 +4,14 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { spawnSync } from "node:child_process";
-import { runSync } from "../core/effect/run.ts";
+import { Duration, Effect, Schedule } from "effect";
+import { runPromise, runSync } from "../core/effect/run.ts";
 import { approve, decisionFile } from "./decisions.ts";
 import { dueFor, readRuns } from "./due.ts";
 import type { DueEntry } from "./due.ts";
-import { askId, loopProblems, modeFor, plan, planFor, setMode, startAgent, tick } from "./loop.ts";
-import type { Asked, LoopConfig, LoopStep } from "./loop.ts";
+import { JOURNAL, RECOVERED_BY, beginStart, noteTick, readJournal } from "./loop-journal.ts";
+import { askId, loopProblems, modeFor, plan, planFor, retryFor, retryProblems, retrySchedule, setMode, shippedRetry, startAgent, tick, watch } from "./loop.ts";
+import type { Asked, LoopConfig, LoopStep, RetryConfig } from "./loop.ts";
 
 let failed = 0;
 const expect = (name: string, ok: boolean, detail: unknown = "") => { console.log(`${ok ? "pass" : "FAIL"}  ${name}${ok ? "" : `  ${JSON.stringify(detail).slice(0, 700)}`}`); if (!ok) failed++; };
@@ -56,9 +58,9 @@ expect("a config check finds a mode outside the three, an unknown function or wo
 // One venture folder: two functions in Discovery, read from the shipped function modules. Its pre-registration (EE-220), strategy foundation and
 // its founding strategy meeting are there, so no workflow is blocked on its prerequisites (EE-217) and the modes alone
 // decide what starts; packages/naive/src/engine/prerequisites-test.ts tests the lock itself.
-const dir = mkdtempSync(join(tmpdir(), "naive-loop-"));
-try {
-  writeFileSync(join(dir, "venture.json"), JSON.stringify({ id: "v", name: "V", phase: "discovery", departments: ["strategy", "customer-service"] }));
+/** A venture whose foundation records and founding meeting are there, so no workflow is blocked on its prerequisites. */
+const scaffold = (dir: string, departments: readonly string[]) => {
+  writeFileSync(join(dir, "venture.json"), JSON.stringify({ id: "v", name: "V", phase: "discovery", departments }));
   const put = (rel: string, body: unknown) => { mkdirSync(join(dir, rel.split("/").slice(0, -1).join("/")), { recursive: true }); writeFileSync(join(dir, rel), JSON.stringify(body, null, 2) + "\n"); };
   put("foundation/pre-registration/first-test.json", { id: "first-test", status: "draft", thesis: { statement: "Founders run what the loop starts." } });
   put("foundation/problem.json", { venture: "v", problem: "Nothing says what is blocked." });
@@ -68,6 +70,11 @@ try {
     outcome_expected: ["a problem record"], workflow: "strategy/intake", called_by: "Ada", attendees: [{ id: "Ada", kind: "person" }], status: "closed",
     opened_at: "2026-06-01T09:00:00Z", closed_at: "2026-06-01T10:00:00Z", agenda: [{ id: "telos", title: "What is V for?", status: "done" }],
     outcome: { reached: "yes", summary: "Settled and drafted." } });
+};
+
+const dir = mkdtempSync(join(tmpdir(), "naive-loop-"));
+try {
+  scaffold(dir, ["strategy", "customer-service"]);
   const t1 = "2026-06-15T00:00:00.000Z", t2 = "2026-06-15T01:00:00.000Z", t3 = "2026-06-15T02:00:00.000Z", t4 = "2026-06-15T03:00:00.000Z";
   const started: string[] = [];
   const ok = (_d: string, s: LoopStep) => { started.push(s.workflow); return 0; };
@@ -135,8 +142,15 @@ try {
   const runsBefore = runSync(readRuns(dir)).length;
   const own = runSync(tick(dir, t4, { start: Object.assign((_d: string, s: LoopStep) => { started.push(s.workflow); return 1; }, { records: true }), max: 1, clock: () => t4 }));
   expect("a starter that records its own run is not recorded again by the loop, and the default starter is one", startAgent.records === true && own.filter((s) => s.did === "started-failed").length === 1 && runSync(readRuns(dir)).length === runsBefore, own.map((s) => [s.workflow, s.did]));
-  runSync(tick(dir, t4, { start: Object.assign(() => 3, { records: true }), max: 1, clock: () => t4 }));
-  expect("a start that did not run (exit 3) is recorded by the loop as failed", runSync(readRuns(dir)).length === runsBefore + 1 && runSync(readRuns(dir)).at(-1)?.outcome === "failed");
+  // Retries inside a tick (EE-183). Naive's priors are seconds (packages/naive/src/engine/loop.json); this venture
+  // sets its own, so the waits here are milliseconds. A tick with a refused start waits, so it is run with runPromise.
+  const cfgFile = join(dir, "naive.config.json");
+  const withRetry = (retry: Partial<RetryConfig>) => { const c = JSON.parse(readFileSync(cfgFile, "utf8")) as { loops: LoopConfig }; writeFileSync(cfgFile, JSON.stringify({ ...c, loops: { ...c.loops, retry } }, null, 2)); };
+  withRetry({ attempts: 3, first: "1 millis", cap: "1 millis" });
+  expect("Naive's priors are the retry schedule a venture starts from, and the venture's own lines win", runSync(shippedRetry()).attempts === 3 && runSync(shippedRetry()).first === "5 seconds" && runSync(retryFor(dir)).first === "1 millis", runSync(retryFor(dir)));
+  let refused = 0;
+  await runPromise(tick(dir, t4, { start: Object.assign(() => { refused++; return 3; }, { records: true }), max: 1, clock: () => t4 }));
+  expect("a start that did not run (exit 3) is asked again up to the bound, and is then recorded by the loop as failed", refused === 3 && runSync(readRuns(dir)).length === runsBefore + 1 && runSync(readRuns(dir)).at(-1)?.outcome === "failed", refused);
 
   const cli = (...a: string[]) => spawnSync(process.execPath, ["packages/naive/src/engine/loop.ts", dir, ...a], { encoding: "utf8", env: { ...process.env } });
   const planned = cli("plan", "--at", t4, "--json");
@@ -154,6 +168,97 @@ try {
   expect("and refuses a function the venture does not list", wrong.status === 1 && /finance, which is not a function/.test(wrong.stdout + wrong.stderr), wrong.stdout + wrong.stderr);
 } finally {
   rmSync(dir, { recursive: true, force: true });
+}
+
+// ---- Retries inside a tick, and a watch that survives a restart (EE-183) ----
+// A venture of its own, with a mode set for one workflow at a time, so what a tick starts is named and nothing else
+// is in the way. The properties are the TLA+ model's: NoDoubleRun (a retry follows a start that did not run, so one
+// occurrence never runs the workflow twice) and NoneLost (a start the loop began always ends with an outcome in the
+// run log). docs/design/models/loop/LoopRetryAnyFailure.cfg and LoopNoJournal.cfg are those two bugs, each checked.
+const dir2 = mkdtempSync(join(tmpdir(), "naive-loop-restart-"));
+try {
+  scaffold(dir2, ["strategy"]);
+  const W = "strategy/strategy-review", C = "strategy/competitor-review";
+  const a1 = "2026-06-15T00:00:00.000Z", a2 = "2026-06-15T01:00:00.000Z", a3 = "2026-06-15T02:00:00.000Z";
+  const a4 = "2026-07-20T00:00:00.000Z", a5 = "2026-08-20T00:00:00.000Z", a6 = "2026-09-20T00:00:00.000Z";
+  const retry = (r: Partial<RetryConfig>) => {
+    const f = join(dir2, "naive.config.json");
+    const c = JSON.parse(readFileSync(f, "utf8")) as { loops: LoopConfig };
+    writeFileSync(f, JSON.stringify({ ...c, loops: { ...c.loops, retry: r } }, null, 2));
+  };
+  const step = (r: readonly (LoopStep & { did?: string; attempts?: number })[], w: string) => r.find((s) => s.workflow === w);
+  runSync(setMode(dir2, "auto", { by: "Ada", workflow: W, at: a1 }));
+  retry({ attempts: 3, first: "1 millis", cap: "1 millis" });
+
+  // The waits the schedule makes, read from the schedule itself: exponential from `first`, never longer than `cap`,
+  // and as many as `attempts` counts, the first ask included.
+  const waits = (cfg: RetryConfig, n: number): string[] => runSync(Effect.gen(function* () {
+    const next = yield* Schedule.toStep(retrySchedule(cfg));
+    const out: string[] = [];
+    for (let i = 0; i < n; i++) {
+      const r = yield* Effect.result(next(i, undefined));
+      out.push(r._tag === "Success" ? String(Duration.toMillis(r.success[1])) : "no more");
+    }
+    return out;
+  }));
+  expect("the retry schedule is exponential, capped, and bounded by attempts", waits({ attempts: 4, first: "10 millis", cap: "15 millis", factor: 2 }, 4).join() === "10,15,15,no more" && waits({ attempts: 1, first: "10 millis", cap: "1 minute", factor: 2 }, 1).join() === "no more", waits({ attempts: 4, first: "10 millis", cap: "15 millis", factor: 2 }, 4));
+  expect("a retry line that is not a bound or a duration is a config problem, and a cap under the first wait is one too", retryProblems(undefined).length === 0 && retryProblems({ attempts: 3, first: "1 millis", cap: "1 millis" }).length === 0 && retryProblems({ attempts: 0 }).length === 1 && retryProblems({ first: "soon" }).length === 1 && retryProblems({ factor: 0 }).length === 1 && retryProblems({ first: "1 minute", cap: "1 second" }).length === 1 && loopProblems({ mode: "manual", retry: { attempts: 0 } }, [], []).length === 1);
+
+  let calls = 0;
+  const flaky = (_d: string, s: LoopStep) => { calls++; return s.workflow === W && calls < 3 ? 3 : 0; };
+  const first = step(await runPromise(tick(dir2, a1, { start: flaky, clock: () => a1 })), W);
+  const ranOnce = runSync(readRuns(dir2)).filter((r) => r.workflow === W);
+  expect("a start the harness refused is asked again until it runs: the workflow runs once and the tick says how many asks it took", calls === 3 && first?.did === "started-done" && first.attempts === 3 && ranOnce.length === 1 && ranOnce[0].outcome === "done", { calls, first, ranOnce });
+
+  runSync(setMode(dir2, "auto", { by: "Ada", workflow: C, at: a1 }));
+  let fails = 0;
+  const failing = () => { fails++; return 1; };
+  const ran = step(await runPromise(tick(dir2, a2, { start: failing, clock: () => a2 })), C);
+  expect("a run that ran and failed is never asked again inside the tick", fails === 1 && ran?.did === "started-failed" && ran.attempts === 1, ran);
+  const next = step(await runPromise(tick(dir2, a3, { start: failing, clock: () => a3 })), C);
+  expect("and the next tick asks a person before it starts again", next?.did === "asked" && fails === 1, next);
+
+  retry({ attempts: 2, first: "1 millis", cap: "1 millis" });
+  let refusals = 0;
+  const refuses = () => { refusals++; return 3; };
+  const runsBefore2 = runSync(readRuns(dir2)).length;
+  const gaveUp = step(await runPromise(tick(dir2, a4, { start: refuses, clock: () => a4 })), W);
+  expect("the bound is the venture's line, not a number in the code: with attempts 2 the harness is asked twice and the run is recorded failed", refusals === 2 && gaveUp?.attempts === 2 && gaveUp.did === "started-failed" && runSync(readRuns(dir2)).length === runsBefore2 + 1 && runSync(readRuns(dir2)).at(-1)?.outcome === "failed", { refusals, gaveUp });
+
+  // The journal holds the start for exactly as long as the loop does not know its outcome.
+  retry({ attempts: 1, first: "1 millis", cap: "1 millis" });
+  const askedAgain = step(runSync(tick(dir2, a5, { start: () => 0, clock: () => a5 })), W);
+  const said2 = approve(dir2, askedAgain?.decision ?? "", { by: "Ada", answer: "start" });
+  let held: string[] = [];
+  const peek = (d: string) => { held = runSync(readJournal(d)).started.map((x) => x.workflow); return 0; };
+  const within = step(runSync(tick(dir2, a5, { start: peek, clock: () => a5 })), W);
+  expect("the failed run is asked about and a person answers start", askedAgain?.did === "asked" && said2.ok, { askedAgain, said2 });
+  expect("a start is in the journal while it runs and gone once its run is recorded", within?.did === "started-done" && held.includes(W) && runSync(readJournal(dir2)).started.length === 0, { held, within });
+
+  // The bug path TLC finds with no journal (LoopNoJournal.cfg): a tick stops between the start and the run's line.
+  const due = runSync(dueFor(dir2, a6)).find((e) => e.workflow === W);
+  runSync(beginStart(dir2, { workflow: W, occurrence: due ? askId(due) : "", at: a6, role: "strategy-agent" }));
+  let startedAfter = 0;
+  const recovered = step(await runPromise(tick(dir2, a6, { start: () => { startedAfter++; return 0; }, clock: () => a6 })), W);
+  const lines = runSync(readRuns(dir2));
+  expect("a start a stopped tick left behind is recorded failed by the next tick and asked about, never started again", startedAfter === 0 && recovered?.did === "asked" && lines.at(-1)?.by === RECOVERED_BY && lines.at(-1)?.outcome === "failed" && runSync(readJournal(dir2)).started.length === 0 && existsSync(join(dir2, JOURNAL)), { recovered, last: lines.at(-1) });
+
+  // The position: a watch that starts again inside its interval waits out what is left of it.
+  runSync(noteTick(dir2, new Date().toISOString(), Duration.hours(1)));
+  const said: string[] = [];
+  let startedInWatch = 0;
+  const report = (r: unknown) => said.push(typeof r === "string" ? r : "tick");
+  await runPromise(Effect.timeoutOption(watch(dir2, "1 hour", { start: () => { startedInWatch++; return 0; }, report }), "200 millis"));
+  expect("a watch that starts again inside its interval waits instead of ticking at once, and says when the last tick was", startedInWatch === 0 && said.some((s) => /the last tick was/.test(s)) && !said.includes("tick"), said);
+
+  // With the next tick due, it ticks and writes its position, so the one after it is an interval away.
+  runSync(noteTick(dir2, new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString(), Duration.hours(1)));
+  await runPromise(Effect.timeoutOption(watch(dir2, "1 hour", { start: () => 0, report }), "400 millis"));
+  const journal = runSync(readJournal(dir2));
+  const gap = Date.parse(journal.next_tick ?? "") - Date.parse(journal.last_tick ?? "");
+  expect("a watch whose next tick is due ticks and writes its position", said.includes("tick") && journal.every_ms === 3600000 && gap === 3600000 && Date.now() - Date.parse(journal.last_tick ?? "") < 60000, journal);
+} finally {
+  rmSync(dir2, { recursive: true, force: true });
 }
 
 if (failed) { console.error(`${failed} failed`); process.exit(1); }
