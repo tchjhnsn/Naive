@@ -11,9 +11,18 @@
 \* (base) with the bytes on disk and writes only when they are the same, else it fails with
 \* VersionConflict and writes nothing; merge holds that lock from the compare through its target writes
 \* to the flag write. A crash drops the lock, because a dead holder's lock is stolen (lockFile).
+\*
+\* Routers are the people whose door is the router's own write of the decision record (mentura decisions/<id>
+\* write, PUT over the HTTP API): it too reads the record (the decision kind's admission) and writes later.
+\* RouterCas = FALSE models the router before its fix: it took only the filesystem connector's lock beside the
+\* file, not the record's lock under .naive/locks/, and compared nothing. RouterCas = TRUE models the fix: the
+\* router passes the blob sha of the bytes its admission read as the write's base, under the record's lock.
 EXTENDS Naturals, FiniteSets
 
-CONSTANTS People, Mergers, Answers, Targets, MaxVersion, MaxCrash, Cas
+CONSTANTS People, Mergers, Answers, Targets, MaxVersion, MaxCrash, Cas, Routers, RouterCas
+
+\* Whether a person's door compares on write and waits for the record's lock.
+CasOf(p) == IF p \in Routers THEN RouterCas ELSE Cas
 
 None == "none"
 
@@ -45,7 +54,7 @@ PRead(p, a) == /\ pc[p] = "idle"
                /\ UNCHANGED <<rec, tgt, mpc, mloc, mdone, lock, reported, crashes>>
 
 \* approve, its write: decide on an open record, revise (nextVersion keeps the decided version) on a decided one.
-\* With Cas the write waits for the lock and is refused when the bytes moved since the read.
+\* With compare on write (CasOf) the write waits for the lock and is refused when the bytes moved since the read.
 PWrite(p) ==
   LET l == loc[p]
       a == want[p]
@@ -54,9 +63,9 @@ PWrite(p) ==
              THEN [l EXCEPT !.st = "decided", !.ans = a, !.w = rec.w + 1]
              ELSE [l EXCEPT !.ver = l.ver + 1, !.ans = a, !.kept = l.kept \cup {[v |-> l.ver, a |-> l.ans]}, !.merged = 0, !.w = rec.w + 1]
   IN /\ pc[p] = "read"
-     /\ (Cas => lock = None)
+     /\ (CasOf(p) => lock = None)
      /\ pc' = [pc EXCEPT ![p] = "idle"]
-     /\ IF ~valid \/ (Cas /\ l.w /= rec.w)
+     /\ IF ~valid \/ (CasOf(p) /\ l.w /= rec.w)
         THEN UNCHANGED <<rec, reported>>
         ELSE /\ rec' = out
              /\ reported' = reported \cup {[v |-> out.ver, a |-> a]}

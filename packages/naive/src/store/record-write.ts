@@ -15,7 +15,12 @@
 // (checkWriteEffect); otherwise it fails with VersionConflict and writes nothing. The record lock is taken before the
 // timeline lock that the provenance line takes, never inside it. `companions` are files written under the same lock
 // and after the same compare, before the record, each with its own provenance line: a decision's merge writes its
-// targets that way, so a stale merge writes none of them.
+// targets that way, so a stale merge writes none of them. A companion that names its own base (the blob sha of the
+// bytes its caller read, null for a file it believes is new) is compared the same way under its own record lock, so
+// two decisions whose merges write one shared target cannot write each other's fields away: the later one fails with
+// VersionConflict and writes nothing. Every lock a write holds is taken in the order of its logical path, so two
+// writes that hold the same locks cannot wait on each other. The router takes the same record lock for a write it
+// compares (withRecordLockEffect), so a door here and a write through the router exclude each other.
 //
 // It does not run the gate, the one-writer rule or agent reach. Those are the router's, and a module that needs
 // them moves its write to packages/naive/src/router/orchestration/. packages/naive/src/platform/check-direct-writes.ts
@@ -26,7 +31,7 @@ import { Effect } from "effect";
 import { SchemaInvalid, type IoError, type NotFound, type ParseError, type Refused, type VersionConflict } from "../core/effect/errors.ts";
 import { VentureFs } from "../core/effect/fs.ts";
 import { runSync } from "../core/effect/run.ts";
-import { actingAgent, agentFromEnv, recordEffect, withLockFileEffect, type Entry, type EntryAgent, type RecordInput } from "../core/provenance.ts";
+import { actingAgent, agentFromEnv, lockFile, recordEffect, type Entry, type EntryAgent, type RecordInput } from "../core/provenance.ts";
 import { blobSha, checkWriteEffect } from "./connectors/contract.ts";
 import { ventureFile } from "../core/venture-paths.ts";
 import { globRegExp, readDataModel, schemaNameOf, venturePaths } from "../records/index.ts";
@@ -50,11 +55,35 @@ export type WriteInput = Omit<RecordInput, "entity" | "content" | "sha256" | "ac
   companions?: readonly Companion[];
 };
 
-/** A file written beside a record under its lock: its logical path, its text, and what its provenance line says. */
-export type Companion = { logical: string; text: string; input: Omit<WriteInput, "base" | "companions"> };
+/**
+ * A file written beside a record under its lock: its logical path, its text, and what its provenance line says. With
+ * `base`, the blob sha of the bytes the caller read (null for a file it believes is new), it is compared under its own
+ * record lock too, and a companion that moved fails the whole write with VersionConflict before anything is written.
+ */
+export type Companion = { logical: string; text: string; input: Omit<WriteInput, "base" | "companions">; base?: string | null };
 
 /** The lock one record's compare-and-write holds, under .naive/ where no route serves it. */
 const recordLock = (dir: string, logical: string): string => ventureFile(dir, `.naive/locks/${createHash("sha256").update(logical).digest("hex").slice(0, 16)}.lock`);
+
+/** Runs `use` holding the record lock of each logical path, taken in sorted order, each once. */
+const withRecordLocksEffect = <A, E, R>(dir: string, logicals: readonly string[], use: Effect.Effect<A, E, R>): Effect.Effect<A, E | IoError, R | "naive/VentureFs"> =>
+  [...new Set(logicals)].sort().reduceRight<Effect.Effect<A, E | IoError, R | "naive/VentureFs">>((inner, logical) => Effect.scoped(Effect.andThen(lockFile(recordLock(dir, logical)), inner)), use);
+
+/**
+ * Runs `use` holding one record's lock, the lock writeRecordEffect holds for a write that names a base. The router
+ * holds it around a write it compares, so that write and a door's write through writeRecordEffect never interleave.
+ */
+export const withRecordLockEffect = <A, E, R>(dir: string, logical: string, use: Effect.Effect<A, E, R>): Effect.Effect<A, E | IoError, R | "naive/VentureFs"> =>
+  withRecordLocksEffect(dir, [logical], use);
+
+/** Fails with VersionConflict when the file at `logical` no longer holds the bytes whose blob sha is `base`. */
+const compareEffect = Effect.fnUntraced(function* (dir: string, logical: string, text: string, base: string | null): Effect.fn.Return<void, VersionConflict | Refused | IoError | NotFound, "naive/VentureFs"> {
+  const fs = yield* VentureFs;
+  const file = ventureFile(dir, logical);
+  const st = yield* fs.stat(file);
+  const stored = st && !st.isDirectory ? yield* fs.readBytes(file) : null;
+  yield* checkWriteEffect(logical, stored ? blobSha(stored) : null, null, text, { base });
+});
 
 /**
  * Who this process says is writing, for a caller with no better answer: the acting agent when the environment names
@@ -107,11 +136,8 @@ const writeEffect = Effect.fnUntraced(function* (dir: string, logical: string, v
   const { activity = "write", base, companions = [], ...rest } = input;
   const file = ventureFile(dir, logical);
   const write = Effect.gen(function* () {
-    if (base !== undefined) {
-      const st = yield* fs.stat(file);
-      const stored = st && !st.isDirectory ? yield* fs.readBytes(file) : null;
-      yield* checkWriteEffect(logical, stored ? blobSha(stored) : null, null, text, { base });
-    }
+    if (base !== undefined) yield* compareEffect(dir, logical, text, base);
+    for (const c of companions) if (c.base !== undefined) yield* compareEffect(dir, c.logical, c.text, c.base);
     for (const c of companions) {
       const { activity: did = "write", ...said } = c.input;
       yield* fs.writeText(ventureFile(dir, c.logical), c.text);
@@ -121,7 +147,7 @@ const writeEffect = Effect.fnUntraced(function* (dir: string, logical: string, v
     return yield* recordEffect(dir, { entity: logical, activity, content: text, ...rest });
   });
   if (base === undefined && !companions.length) return yield* write;
-  return yield* withLockFileEffect(recordLock(dir, logical), write);
+  return yield* withRecordLocksEffect(dir, [logical, ...companions.filter((c) => c.base !== undefined).map((c) => c.logical)], write);
 });
 
 /**

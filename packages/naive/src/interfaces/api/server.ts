@@ -31,7 +31,8 @@
 //   PUT  /ventures/<venture>/<route>                write a record (JSON body); provenance from the
 //        headers x-mentura-derived-from (comma-separated), x-mentura-decision, x-mentura-model;
 //        the role acting from x-mentura-actor (checked against the team plan's routes); a confidence
-//        score computed before the write from x-mentura-confidence
+//        score computed before the write from x-mentura-confidence; If-Match names the version the
+//        caller read (a read's source.version), and a decision record that changed since is refused
 //   POST /ventures/<venture>/<route>/check          run its checks
 //   POST /ventures/<venture>/<route>/run            run a command route (optional JSON body {value})
 //   POST /mcp, GET /mcp                             MCP Streamable HTTP (2025-06-18), when a harness registered a handler
@@ -212,7 +213,10 @@ export async function route(method: string | undefined, url: string | undefined,
     return [200, { ok: true, result: queryRows(records, query) }];
   }
   const h = (k: string): string | undefined => { const v = headers[k]; return typeof v === "string" && v ? v : undefined; };
-  const r = await call({ venture, route: rt, action, input: body, actor: "agent", actor_id: actor, via: "api",
+  // Compare on write: If-Match names the version of the record the caller read (a read's source.version, quoted or
+  // not); a PUT of a decision record that moved since is refused and writes nothing.
+  const ifMatch = h("if-match")?.replace(/^W\//, "").replace(/^"(.*)"$/, "$1");
+  const r = await call({ venture, route: rt, action, input: body, actor: "agent", actor_id: actor, via: "api", ...(ifMatch ? { base: ifMatch } : {}),
     // Gate group hook (X-4): x-mentura-confidence carries a score computed before the write, for the gate's confidence rules.
     provenance: { derived_from: h("x-mentura-derived-from")?.split(",").map((x) => x.trim()).filter(Boolean), decision: h("x-mentura-decision"), confidence: h("x-mentura-confidence"),
       agent: Object.fromEntries(Object.entries({ model: h("x-mentura-model"), harness: h("user-agent"), token: who.token }).filter(([, v]) => v)) } });

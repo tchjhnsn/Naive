@@ -151,6 +151,7 @@ export type DoorResult<T> = { ok: false; error: string; result?: undefined } | {
 function writeBack(dir: string, file: string, id: string, out: unknown, input: WriteInput & { base: string | null }): DoorResult<Line> {
   try { return { ok: true, result: writeRecord(dir, file, out, input) }; }
   catch (e) {
+    if (isNaiveError(e) && e._tag === "VersionConflict" && e.path !== file) return { ok: false, error: `${e.path} changed after ${id} read it: someone else wrote it first, so nothing was written. Run it again, and it reads ${e.path} as it is now` };
     if (isNaiveError(e) && e._tag === "VersionConflict") return { ok: false, error: `${id} changed after you read it: someone else wrote it first, so nothing was written. Read it again (mentura decisions/${id} read) and decide from what it says now` };
     throw e;
   }
@@ -565,9 +566,21 @@ export function merge(dir: string, id: string, { by, role, via = "cli", note, to
   if (!may.ok) return { ok: false, error: may.error };
   by = by ?? role;
   const actor = role ? agentFromEnv("agent", via, { id: role }) : agentFromEnv("person", via, { id: by });
-  // Every target is built and checked against its record type's schema before any is written.
+  // Every target is built and checked against its record type's schema before any is written. Each target is read
+  // once, and the blob sha of the bytes read is its base: the write compares it under the target's own lock, so a
+  // merge of another decision that wrote the same target in between makes this one write nothing.
   const recs = new Map<string, Fields>();
-  const recordAt = (rel: string): Fields => { const f = ventureFile(dir, rel); return recs.get(rel) ?? (existsSync(f) ? load(f) : {}); };
+  const read = new Map<string, { value: Fields; base: string | null }>();
+  const readTarget = (rel: string): { value: Fields; base: string | null } => {
+    const seen = read.get(rel);
+    if (seen) return seen;
+    const f = ventureFile(dir, rel);
+    const got = existsSync(f) ? loaded(f) : { value: {}, base: null };
+    read.set(rel, got);
+    return got;
+  };
+  const recordAt = (rel: string): Fields => recs.get(rel) ?? readTarget(rel).value;
+  for (const t of targets) readTarget(t.file);
   if (whole) recs.set(whole.file, whole.body as Fields);
   // A target architecture's part (EE-266, packages/naive/src/engine/target-parts.ts) is added by its id and stamped
   // accepted by the person who merges, never by a role: a person's decision is their acceptance.
@@ -579,8 +592,7 @@ export function merge(dir: string, id: string, { by, role, via = "cli", note, to
   else if (sc) {
     const picked = chosenValue(d.answer, sc);
     if (!picked.ok) return { ok: false, error: `${id}: ${picked.error}` };
-    const f = ventureFile(dir, sc.file);
-    const applied = applySyncConflict(existsSync(f) ? load(f) : {}, sc.path, picked.value);
+    const applied = applySyncConflict(readTarget(sc.file).value, sc.path, picked.value);
     if (!applied.ok) return { ok: false, error: `${id}: ${applied.error}` };
     recs.set(sc.file, applied.record);
   }
@@ -612,10 +624,11 @@ export function merge(dir: string, id: string, { by, role, via = "cli", note, to
     if (admitted.then !== "pass") return { ok: false, error: `merging ${id} is refused, nothing was written: ${admitted.why}` };
   }
   // The targets are written under the decision's own lock, after the compare with the bytes this merge loaded and
-  // before merged is set, so a merge of a version someone has since revised or merged writes nothing. A merge that
-  // stopped after its targets left merged unset, and running it again writes the same targets and then merged.
-  // A merge may create a target, in a folder the venture does not have yet.
-  const companions = targets.map((t) => ({ logical: t.file, text: JSON.stringify(recs.get(t.file), null, 2) + "\n",
+  // before merged is set, so a merge of a version someone has since revised or merged writes nothing. Each target is
+  // compared too, under its own lock, with the bytes this merge read of it, so a merge of another decision into the
+  // same target writes nothing over it. A merge that stopped after its targets left merged unset, and running it
+  // again writes the same targets and then merged. A merge may create a target, in a folder the venture does not have yet.
+  const companions = targets.map((t) => ({ logical: t.file, text: JSON.stringify(recs.get(t.file), null, 2) + "\n", base: readTarget(t.file).base,
     input: { route: "governance/decisions", activity: "write", agent: actor, decision: id, note: `merged ${id} version ${version}${chosen ? ` candidate ${chosen.id}` : ""} into ${t.field}` } }));
   const files = targets.map((t) => t.file);
   const out = { ...d, merged: { version, by, at: clockNow().toISOString().replace(/\.\d+Z$/, "Z"), files } };

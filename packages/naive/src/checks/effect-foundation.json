@@ -111,7 +111,7 @@
     "packages/naive/src/engine/decision-duplicates.ts": { "fs-sync": 1, "async-fn": 1 },
     "packages/naive/src/engine/decision-index.ts": { "fs-sync": 12 },
     "packages/naive/src/engine/decision-queue.ts": { "run-effect": 1 },
-    "packages/naive/src/engine/decisions.ts": { "fs-sync": 21 },
+    "packages/naive/src/engine/decisions.ts": { "fs-sync": 20 },
     "packages/naive/src/engine/departments.ts": { "fs-sync": 7 },
     "packages/naive/src/engine/design-system.ts": { "fs-sync": 5 },
     "packages/naive/src/engine/detectors.ts": { "fs-sync": 3, "throw-error": 1 },

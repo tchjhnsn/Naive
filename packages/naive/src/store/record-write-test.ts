@@ -6,7 +6,7 @@
 //
 //   node packages/naive/src/store/record-write-test.ts
 
-import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { entries } from "../core/provenance.ts";
@@ -93,8 +93,18 @@ writeRecord(dir, NEW, { ...asNew, title: "Merged" }, { agent: person, base: fres
 const tail = entries(dir).slice(count);
 expect("the companion is written as given, unvalidated", readFileSync(ventureFile(dir, "notes/target.json"), "utf8") === "{\"answer\": \"fresh\"}\n");
 expect("its line comes before the record's, each with its own note", tail.length === 2 && tail[0].entity === "notes/target.json" && tail[0].note === "merged into answer" && tail[1].entity === NEW, JSON.stringify(tail.map((e) => e.entity)));
+// A companion that names its own base is compared under its own lock: one that moved since its base fails the whole
+// write with VersionConflict before anything is written, and one that still matches is written.
+const targetBase = blobSha(readFileSync(ventureFile(dir, "notes/target.json")));
+writeFileSync(ventureFile(dir, "notes/target.json"), "{\"answer\": \"fresh\", \"term\": \"yearly\"}\n");
+const recordBase = blobSha(readFileSync(ventureFile(dir, NEW)));
+const before2 = entries(dir).length;
+expect("a companion whose bytes moved since its base fails the write with VersionConflict", tagOf(() => writeRecord(dir, NEW, { ...asNew, title: "Shared" }, { agent: person, base: recordBase, companions: [{ ...target, text: "{\"answer\": \"shared\"}\n", base: targetBase }] })) === "VersionConflict");
+expect("and writes neither the companion nor the record", readFileSync(ventureFile(dir, "notes/target.json"), "utf8").includes("yearly") && JSON.parse(readFileSync(ventureFile(dir, NEW), "utf8")).title === "Merged" && entries(dir).length === before2);
+const nowBase = blobSha(readFileSync(ventureFile(dir, "notes/target.json")));
+expect("a companion whose base matches is written", tagOf(() => writeRecord(dir, NEW, { ...asNew, title: "Shared" }, { agent: person, base: recordBase, companions: [{ ...target, text: "{\"answer\": \"shared\", \"term\": \"yearly\"}\n", base: nowBase }] })) === null && readFileSync(ventureFile(dir, "notes/target.json"), "utf8").includes("shared"));
 const locks = ventureFile(dir, ".naive/locks");
-expect("the record's lock is let go once the write ends", !existsSync(locks) || readdirSync(locks).length === 0);
+expect("every record lock is let go once the write ends", !existsSync(locks) || readdirSync(locks).length === 0);
 
 // Who is writing, from the environment.
 const saved = { actor: process.env.MENTURA_ACTOR, id: process.env.MENTURA_ACTOR_ID, model: process.env.MENTURA_MODEL };
