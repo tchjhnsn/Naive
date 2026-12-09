@@ -1,0 +1,6 @@
+{
+  "file": "AGENTS.md",
+  "anchor": "c0e3d5973050e080",
+  "owner": "F-strategy-remap",
+  "text": "The moves and archives the decision names are not built, because the phase gate, the telos check and `check-derivation.ts` still read the telos, the exit criteria and the constraints."
+}

@@ -1,0 +1,6 @@
+{
+  "file": "AGENTS.md",
+  "anchor": "b1abe486030710d6",
+  "owner": "F-strategy-remap",
+  "text": "A requirement's status says only whether it is in force (active or deleted), and nothing records that it was verified, so a linked requirement is unknown (not built)."
+}

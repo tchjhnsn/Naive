@@ -1,6 +1,0 @@
-{
-  "file": "packages/naive/src/functions/strategy/README.md",
-  "anchor": "64e3acdc1420f135",
-  "owner": "F-record-types",
-  "text": "| [elements.json](./elements.json) | The strategy function's essential documents and the elements they are made of (EE-283): eight documents (business plan, executive summary, business model canvas, strategic plan, annual plan and OKRs, SWOT, competitive analysis, market analysis) and 29 elements, each with exactly one home, a record type and its fields: `venture.json`, the customer profiles, the problem and the competitors, and the strategy records `mission`, `vision`, `values`, `value-proposition`, `market-analysis`, `business-model`, `swot`, `strategic-initiative` and the goals. `packages/naive/src/checks/check-elements.ts` holds it to the data model. Remapping the catalog's strategy kinds onto it is not built |"
-}
