@@ -1,6 +1,0 @@
-{
-  "file": "packages/naive/src/interfaces/README.md",
-  "anchor": "01493e9bc3947bca",
-  "owner": "F-sync",
-  "text": "- `naive sandbox openshell --worker <id> --api <host:port> [--boundary] [--json]` prints the OpenShell sandbox policy for that active worker, or the role's boundary with `--boundary`. It writes nothing. The mapping is [`../engine/runtime-policy.ts`](../engine/runtime-policy.ts). `naive workers sandbox <id> [--json]` shows the sandbox and its generation, and `naive workers sandbox sync --api <host:port> [--model <host:port>] [--dry-run] [--json]` applies the worker statechart's create, stop and delete once, through the `agent` host hook ([`../engine/agents/openshell-bridge.ts`](../engine/agents/openshell-bridge.ts)). `naive workers sandbox proposals [--api <host:port>] [--json]` files one decision per pending network rule and applies a person's allow or deny. MCP rules and connection providers in the policy are not built."
-}

@@ -1,0 +1,6 @@
+{
+  "file": "packages/naive/src/interfaces/README.md",
+  "anchor": "9075020d9b62b310",
+  "owner": "F-sandbox-mcp",
+  "text": "- `naive sandbox openshell --worker <id> --api <host:port> [--mcp <host:port>] [--boundary] [--json]` prints the OpenShell sandbox policy for that active worker, or the role's boundary with `--boundary`. It writes nothing. The mapping is [`../engine/runtime-policy.ts`](../engine/runtime-policy.ts). `naive workers sandbox <id> [--json]` shows the sandbox and its generation, and `naive workers sandbox sync --api <host:port> [--mcp <host:port>] [--model <host:port>] [--dry-run] [--json]` applies the worker statechart's create, stop and delete once, through the `agent` host hook ([`../engine/agents/openshell-bridge.ts`](../engine/agents/openshell-bridge.ts)). `naive workers sandbox proposals [--api <host:port>] [--mcp <host:port>] [--json]` files one decision per pending network rule, an MCP rule naming its tool, and applies a person's allow or deny. With `--mcp`, the policy names Naive's MCP server, a `naive api` on its own port, as the rule `naive-mcp`. Connection providers in the policy are not built."
+}

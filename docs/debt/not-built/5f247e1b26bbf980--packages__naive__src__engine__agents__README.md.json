@@ -1,6 +1,0 @@
-{
-  "file": "packages/naive/src/engine/agents/README.md",
-  "anchor": "5f247e1b26bbf980",
-  "owner": "F-sync",
-  "text": "| [`openshell-bridge.ts`](./openshell-bridge.ts) | The agent host hook's OpenShell bridge (agent stack steps 3 and 4). `sandboxActions` reads the worker kind's table. `syncSandboxes` applies create, stop and delete once from provenance, and `sandboxOf` reads `.naive/sandboxes.jsonl`. `syncProposals` files one decision per pending rule and applies a person's allow or deny. `naive workers sandbox`, `naive workers sandbox sync --api <host:port> [--dry-run]` and `naive workers sandbox proposals [--api <host:port>]` are the commands. A created sandbox's policy names the connected connections the worker's function owns as its tools (EE-310). MCP rules are not built. Tested by [`openshell-bridge-test.ts`](./openshell-bridge-test.ts) and [`openshell-proposals-test.ts`](./openshell-proposals-test.ts) |"
-}

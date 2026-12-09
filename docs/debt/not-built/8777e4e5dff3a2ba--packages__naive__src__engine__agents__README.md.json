@@ -1,0 +1,6 @@
+{
+  "file": "packages/naive/src/engine/agents/README.md",
+  "anchor": "8777e4e5dff3a2ba",
+  "owner": "F-sandbox-mcp",
+  "text": "A pending rule becomes one open decision, `sandbox-<worker>-<hash>`, drafted by the framework, with options allow and deny. `naive workers sandbox proposals` files it. A rerun files nothing already filed. Only a person decides. Allow runs `openshell rule approve` and records the rule for that worker in `.naive/sandbox-rules.jsonl`. Deny runs `openshell rule reject --reason` with the person's reason. The worker record is not written, so `writes` stays as deployed, and `policyFor` still refuses a worker wider than its role. Before filing, `openshell-prover check` runs against the worker's boundary when it is installed, and that verdict is the decision's evidence. Without the prover the evidence is `not checked`. The boundary this path builds for the prover is the one sync proves against, tools and `naive-mcp` included. A pending rule may be an MCP rule, with its protocol, method and tool: the tool is read as words for the class, the decision names it, and the prover's candidate is an mcp endpoint for that method and tool. A workspace sandbox is not built, because a worker belongs to one business and no workspace-level worker exists."
+}

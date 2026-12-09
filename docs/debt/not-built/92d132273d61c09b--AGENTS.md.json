@@ -1,6 +1,0 @@
-{
-  "file": "AGENTS.md",
-  "anchor": "92d132273d61c09b",
-  "owner": "F-sandbox-mcp",
-  "text": "MCP rules, a workspace sandbox and the `mcp` network rule are not built (`node packages/naive/src/engine/agents/openshell-proposals-test.ts`)."
-}
