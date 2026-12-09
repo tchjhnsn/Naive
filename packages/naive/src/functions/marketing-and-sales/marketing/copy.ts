@@ -49,7 +49,7 @@ import { Console, Effect } from "effect";
 import { VentureFs } from "../../../core/effect/fs.ts";
 import { HostRuntime } from "../../../core/effect/host-runtime.ts";
 import { NaiveProcess } from "../../../core/effect/process.ts";
-import { CannotRun, IoError, ParseError } from "../../../core/effect/errors.ts";
+import { CannotRun, IoError, ParseError, Refused } from "../../../core/effect/errors.ts";
 import { runMain } from "../../../core/effect/run.ts";
 import { blocks, decisionFor, elementStatus, transition, unapproved as unapprovedOf, type CopyStatus, type ElementDecision, type ElementFacts } from "../../../engine/kinds/copy-element.ts";
 import { addCandidate, approve, decidedPath, decisionFiles, propose, refusedPerson } from "../../../engine/decisions.ts";
@@ -480,7 +480,7 @@ const drafterLine = (c: Drafted, line: string): Drafted => ({ ...c, why: [c.why,
  * answer that does not parse is the draft's error.
  */
 const runCascade = Effect.fnUntraced(function* (dir: string, plan: CascadeResult["plan"], elements: readonly Element[], prompt: string,
-  run: (variable: string, prompt: string) => Effect.Effect<string | null, CannotRun>, judgeOpts: DraftOptions["judge"]) {
+  run: (variable: string, prompt: string) => Effect.Effect<string | null, CannotRun | Refused, "naive/HostRuntime" | "naive/NaiveProcess">, judgeOpts: DraftOptions["judge"]) {
   const cheapSaid = yield* run(plan.draft, prompt).pipe(Effect.catchTag("CannotRun", (c) => Effect.succeed(c)));
   const cheap = typeof cheapSaid === "string" ? parseAnswer(cheapSaid) : null;
   const allEscalate = cheapSaid instanceof CannotRun ? `the cheap model failed (${cheapSaid.message})`
