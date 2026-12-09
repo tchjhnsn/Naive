@@ -1,6 +1,0 @@
-{
-  "file": "packages/naive/template/governance/README.md",
-  "anchor": "0db2ef66d43f07e5",
-  "owner": "F-templates",
-  "text": "- `node packages/naive/src/engine/init-venture.ts` copies no file from this folder: it copies `packages/naive/template/src` and `packages/naive/template/public` alone. Every default here is read where it is used, not copied into a new venture."
-}
