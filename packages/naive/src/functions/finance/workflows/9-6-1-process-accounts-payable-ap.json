@@ -85,8 +85,8 @@
       "do": "Hand the founder the bills now due with the amount, the due date, what each is for and what paying them all would do to the balance, and record which ones they approve; the agent approves nothing.",
       "engine": "person",
       "skill": "process-accounts-payable-and-expense",
-      "ask": true,
       "activity": "9.6.1.4",
+      "ask": true,
       "raises": [
         "spend-money"
       ]

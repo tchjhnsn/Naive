@@ -4,9 +4,18 @@
   "process": "4.1.8",
   "title": "Develop quality standards and procedures",
   "goal": "Each product has a written acceptance standard, a test procedure another person can repeat and get the same answer from, and every supplier's record says which standard it has been told to meet.",
-  "measures": ["cost_or_time_saved", "flow_and_lead_time"],
-  "trigger": { "kind": "request" },
-  "requires": { "meetings": ["supply-chain/intake"] },
+  "measures": [
+    "cost_or_time_saved",
+    "flow_and_lead_time"
+  ],
+  "trigger": {
+    "kind": "request"
+  },
+  "requires": {
+    "meetings": [
+      "supply-chain/intake"
+    ]
+  },
   "reads": [
     "product",
     "product/bugs",
@@ -36,22 +45,36 @@
       "engine": "person",
       "skill": "plan-for-and-align-supply-chain-resources",
       "activity": "4.1.8.3",
-      "writes": ["supply-chain/suppliers/[id]"],
-      "raises": ["public-commitment", "legal-or-terms"]
+      "writes": [
+        "supply-chain/suppliers/[id]"
+      ],
+      "raises": [
+        "public-commitment",
+        "legal-or-terms"
+      ]
     },
     {
       "id": "feed-decisions",
       "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
       "engine": "judge",
-      "judge": { "questions": "packages/naive/src/engine/feed-decisions.questions.json", "detector": "feed-decisions" },
-      "writes": ["decisions/*"]
+      "judge": {
+        "questions": "packages/naive/src/engine/feed-decisions.questions.json",
+        "detector": "feed-decisions"
+      },
+      "writes": [
+        "decisions/*"
+      ]
     },
     {
       "id": "feed-decisions-write",
       "do": "Record the agreed acceptance standard as a fact, and where meeting it costs more per unit or more time, add the decision with the cost of the tighter standard against the cost of the failures it prevents, for the founder.",
       "engine": "generate",
-      "writes": ["decisions/*"],
-      "raises": ["domain-fact"]
+      "writes": [
+        "decisions/*"
+      ],
+      "raises": [
+        "domain-fact"
+      ]
     }
   ],
   "done_criteria": [

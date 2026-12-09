@@ -35,24 +35,24 @@
       "id": "check-the-tools",
       "do": "Read the connected tools and say which of them carries cases, which record the venture treats as the source of truth, and what breaks when the tool and the case records disagree.",
       "engine": "generate",
+      "skill": "develop-customer-service-strategy",
       "consider": {
         "why": "A second place that holds cases quietly becomes the real record, and the venture stops trusting its own.",
         "when": "The venture has a helpdesk, inbox or chat tool connected."
-      },
-      "skill": "develop-customer-service-strategy"
+      }
     },
     {
       "id": "write-the-integration-rules",
       "do": "Draft into the support policy, for each dependency, what support sends, what it waits for and how long it waits before chasing, and open as a handoff anything another function must agree to first.",
       "engine": "generate",
+      "skill": "develop-customer-service-strategy",
       "writes": [
         "support/policy",
         "operations/handoff/[id]"
       ],
       "raises": [
         "defer-or-route"
-      ],
-      "skill": "develop-customer-service-strategy"
+      ]
     },
     {
       "id": "feed-decisions",

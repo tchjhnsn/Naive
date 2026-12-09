@@ -4,10 +4,29 @@
   "process": "10.1.2",
   "title": "Plan facility",
   "goal": "Every candidate space is costed against written requirements, the founder has chosen one or chosen to stay as things are, and any terms offered are abstracted into a lease record with status proposed.",
-  "measures": ["cost_or_time_saved", "compliance_met"],
-  "trigger": { "kind": "request" },
-  "requires": { "meetings": ["assets/intake"] },
-  "reads": ["venture", "people", "people/team-plan", "assets/leases", "assets/register", "finance/budget", "finance/spend", "legal/risks", "decisions"],
+  "measures": [
+    "cost_or_time_saved",
+    "compliance_met"
+  ],
+  "trigger": {
+    "kind": "request"
+  },
+  "requires": {
+    "meetings": [
+      "assets/intake"
+    ]
+  },
+  "reads": [
+    "venture",
+    "people",
+    "people/team-plan",
+    "assets/leases",
+    "assets/register",
+    "finance/budget",
+    "finance/spend",
+    "legal/risks",
+    "decisions"
+  ],
   "steps": [
     {
       "id": "design-facility",
@@ -29,7 +48,9 @@
       "engine": "person",
       "skill": "plan-and-acquire-assets",
       "activity": "10.1.2.3",
-      "raises": ["spend-money"]
+      "raises": [
+        "spend-money"
+      ]
     },
     {
       "id": "negotiate-terms-for-facility",
@@ -37,8 +58,12 @@
       "engine": "person",
       "skill": "plan-and-acquire-assets",
       "activity": "10.1.2.4",
-      "writes": ["assets/leases/[id]"],
-      "raises": ["legal-or-terms"]
+      "writes": [
+        "assets/leases/[id]"
+      ],
+      "raises": [
+        "legal-or-terms"
+      ]
     },
     {
       "id": "manage-construction-or-modification",
@@ -46,7 +71,9 @@
       "engine": "code",
       "skill": "plan-and-acquire-assets",
       "activity": "10.1.2.5",
-      "raises": ["spend-money"],
+      "raises": [
+        "spend-money"
+      ],
       "consider": {
         "why": "A space usually needs work before the team can use it, and that work is where a space plan goes over budget.",
         "when": "The chosen space needs fit-out, wiring, furniture or a modification before the team can work in it."
@@ -56,19 +83,37 @@
       "id": "feed-decisions",
       "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
       "engine": "judge",
-      "judge": { "questions": "packages/naive/src/engine/feed-decisions.questions.json", "detector": "feed-decisions" },
-      "writes": ["decisions/*"]
+      "judge": {
+        "questions": "packages/naive/src/engine/feed-decisions.questions.json",
+        "detector": "feed-decisions"
+      },
+      "writes": [
+        "decisions/*"
+      ]
     },
     {
       "id": "feed-decisions-write",
       "do": "Attach the shortlist, the costing and the offered terms to the decision the founder must make, and tell the finance lead what signing each option would commit the venture to and for how long.",
       "engine": "generate",
-      "writes": ["decisions/*"],
-      "raises": ["set-priorities"]
+      "writes": [
+        "decisions/*"
+      ],
+      "raises": [
+        "set-priorities"
+      ]
     }
   ],
   "done_criteria": [
-    { "id": "records-valid", "kind": "conformance", "check": "node packages/naive/src/platform/check-records.ts \"$NAIVE_VENTURE\"" },
-    { "id": "terms-abstracted-before-signing", "kind": "review", "check": "Is every space on the shortlist costed over the same period including the cost to exit, and is every set of offered terms a lease record with status proposed, its notice days and any personal guarantee named, before the founder is asked to sign?", "reviewer": "finance-lead" }
+    {
+      "id": "records-valid",
+      "kind": "conformance",
+      "check": "node packages/naive/src/platform/check-records.ts \"$NAIVE_VENTURE\""
+    },
+    {
+      "id": "terms-abstracted-before-signing",
+      "kind": "review",
+      "check": "Is every space on the shortlist costed over the same period including the cost to exit, and is every set of offered terms a lease record with status proposed, its notice days and any personal guarantee named, before the founder is asked to sign?",
+      "reviewer": "finance-lead"
+    }
   ]
 }

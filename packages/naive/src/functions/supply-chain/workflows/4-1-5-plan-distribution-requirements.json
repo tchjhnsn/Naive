@@ -4,9 +4,18 @@
   "process": "4.1.5",
   "title": "Plan distribution requirements",
   "goal": "Every place the venture holds or ships finished goods from has a required quantity, a replenishment rule and a cost per unit shipped, and the plan the venture works to states what it assumes.",
-  "measures": ["cost_or_time_saved", "flow_and_lead_time"],
-  "trigger": { "kind": "request" },
-  "requires": { "meetings": ["supply-chain/intake"] },
+  "measures": [
+    "cost_or_time_saved",
+    "flow_and_lead_time"
+  ],
+  "trigger": {
+    "kind": "request"
+  },
+  "requires": {
+    "meetings": [
+      "supply-chain/intake"
+    ]
+  },
   "reads": [
     "product",
     "customers",
@@ -23,7 +32,9 @@
       "engine": "generate",
       "skill": "plan-for-and-align-supply-chain-resources",
       "activity": "4.1.5.1",
-      "writes": ["supply-chain/suppliers/[id]"]
+      "writes": [
+        "supply-chain/suppliers/[id]"
+      ]
     },
     {
       "id": "determine-finished-goods-inventory-requirements-at-destination",
@@ -63,7 +74,9 @@
       "engine": "person",
       "skill": "plan-for-and-align-supply-chain-resources",
       "activity": "4.1.5.6",
-      "raises": ["legal-or-terms"],
+      "raises": [
+        "legal-or-terms"
+      ],
       "consider": {
         "why": "A partner that holds stock is planning too, and two plans that disagree show up as a stockout or a return.",
         "when": "A third party holds the venture's finished goods or reorders on its behalf."
@@ -106,15 +119,32 @@
       "id": "calculate-and-optimize-destination-load-plans-check-citations",
       "do": "Check that each record the words before cite supports the sentence that cites it, and send back as an open decision any sentence a cited record contradicts or does not hold.",
       "engine": "judge",
-      "judge": { "questions": "packages/naive/src/engine/citation-check.questions.json", "detector": "citation-check" },
-      "consider": { "why": "A quote is priced on volume or weight, whichever is greater, so the packing decides the bill.", "when": "The venture ships pallets or containers rather than parcels." },
-      "writes": ["decisions/*"]
+      "judge": {
+        "questions": "packages/naive/src/engine/citation-check.questions.json",
+        "detector": "citation-check"
+      },
+      "writes": [
+        "decisions/*"
+      ],
+      "consider": {
+        "why": "A quote is priced on volume or weight, whichever is greater, so the packing decides the bill.",
+        "when": "The venture ships pallets or containers rather than parcels."
+      }
     },
     {
       "id": "manage-partner-load-plan",
       "do": "Check the load the carrier or forwarder plans against your own load plan, flag every difference in quantity, weight or volume before the goods move, and record what the partner confirmed.",
       "engine": "judge",
-      "judge": { "questions": [{ "id": "meets", "type": "Noul", "criteria": "Check the load the carrier or forwarder plans against your own load plan, flag every difference in quantity, weight or volume before the goods move, and record what the partner confirmed." }], "detector": "step-criteria" },
+      "judge": {
+        "questions": [
+          {
+            "id": "meets",
+            "type": "Noul",
+            "criteria": "Check the load the carrier or forwarder plans against your own load plan, flag every difference in quantity, weight or volume before the goods move, and record what the partner confirmed."
+          }
+        ],
+        "detector": "step-criteria"
+      },
       "skill": "plan-for-and-align-supply-chain-resources",
       "activity": "4.1.5.10",
       "consider": {
@@ -144,15 +174,25 @@
       "id": "feed-decisions",
       "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
       "engine": "judge",
-      "judge": { "questions": "packages/naive/src/engine/feed-decisions.questions.json", "detector": "feed-decisions" },
-      "writes": ["decisions/*"]
+      "judge": {
+        "questions": "packages/naive/src/engine/feed-decisions.questions.json",
+        "detector": "feed-decisions"
+      },
+      "writes": [
+        "decisions/*"
+      ]
     },
     {
       "id": "feed-decisions-write",
       "do": "Add a decision for each distribution choice the plan forces, where to hold stock, which service to ship by and whether to pay a fulfilment partner, with the cost per unit and the delivery time of each option, and hand the order of that work to the product lead.",
       "engine": "generate",
-      "writes": ["decisions/*"],
-      "raises": ["set-priorities", "spend-money"]
+      "writes": [
+        "decisions/*"
+      ],
+      "raises": [
+        "set-priorities",
+        "spend-money"
+      ]
     }
   ],
   "done_criteria": [

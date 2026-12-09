@@ -30,47 +30,48 @@
       "id": "measure-claim-satisfaction",
       "do": "Draft one short question to each customer whose warranty claim closed, asking whether the outcome and the wait were acceptable, hand it to the founder to send, and record the answers on the cases.",
       "engine": "generate",
+      "skill": "evaluate-customer-service-operations-and-customer",
       "activity": "6.5.4.1",
       "writes": [
         "support/cases/[id]"
       ],
       "raises": [
         "public-commitment"
-      ],
-      "skill": "evaluate-customer-service-operations-and-customer"
+      ]
     },
     {
       "id": "report-warranty-metrics",
       "do": "Count the period's claims, the share approved, the days from claim to close and the money given per claim and per unit sold, citing the cases and the spend records behind each number.",
       "engine": "code",
-      "activity": "6.5.4.2",
-      "skill": "evaluate-customer-service-operations-and-customer"
+      "skill": "evaluate-customer-service-operations-and-customer",
+      "activity": "6.5.4.2"
     },
     {
       "id": "identify-improvements",
       "do": "Name the product, terms or instruction change that would cut the top claim cause, with the claims behind it and the cost it would avoid.",
       "engine": "generate",
+      "skill": "evaluate-customer-service-operations-and-customer",
       "activity": "6.5.4.3",
       "raises": [
         "set-priorities"
-      ],
-      "skill": "evaluate-customer-service-operations-and-customer"
+      ]
     },
     {
       "id": "identify-warranty-waste",
       "do": "List the claims paid that the terms did not cover, the units repaired more than once and the parts replaced where the investigation found no fault, with what each cost.",
       "engine": "generate",
+      "skill": "evaluate-customer-service-operations-and-customer",
       "activity": "6.5.4.4",
       "consider": {
         "why": "Money given outside the terms, repeat repairs and parts replaced with no fault found are costs the venture never decided to carry.",
         "when": "The venture has closed more than a handful of claims."
-      },
-      "skill": "evaluate-customer-service-operations-and-customer"
+      }
     },
     {
       "id": "investigate-doubtful-claims",
       "do": "List the claims whose purchase record, dates or history disagree with what was claimed, with the records that disagree, and hand them to the founder without writing any accusation to the customer.",
       "engine": "person",
+      "skill": "evaluate-customer-service-operations-and-customer",
       "activity": "6.5.4.5",
       "raises": [
         "legal-or-terms"
@@ -78,8 +79,7 @@
       "consider": {
         "why": "A claim whose records contradict each other is judged by a person, never by an agent.",
         "when": "A claim's purchase record, dates or history disagree with what the customer said."
-      },
-      "skill": "evaluate-customer-service-operations-and-customer"
+      }
     },
     {
       "id": "feed-decisions",

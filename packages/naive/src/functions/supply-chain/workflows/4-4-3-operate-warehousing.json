@@ -4,9 +4,18 @@
   "process": "4.4.3",
   "title": "Operate warehousing",
   "goal": "The venture knows how many of each item it holds and where, how many it can sell today, and the size of the difference between the record and the last physical count.",
-  "measures": ["flow_and_lead_time", "cost_or_time_saved"],
-  "trigger": { "kind": "request" },
-  "requires": { "meetings": ["supply-chain/intake"] },
+  "measures": [
+    "flow_and_lead_time",
+    "cost_or_time_saved"
+  ],
+  "trigger": {
+    "kind": "request"
+  },
+  "requires": {
+    "meetings": [
+      "supply-chain/intake"
+    ]
+  },
   "reads": [
     "product",
     "supply-chain/purchase-orders",
@@ -29,8 +38,12 @@
       "engine": "generate",
       "skill": "manage-logistics-and-warehousing",
       "activity": "4.4.3.2",
-      "writes": ["supply-chain/purchase-orders/[id]"],
-      "raises": ["domain-fact"]
+      "writes": [
+        "supply-chain/purchase-orders/[id]"
+      ],
+      "raises": [
+        "domain-fact"
+      ]
     },
     {
       "id": "track-product-availability",
@@ -43,7 +56,16 @@
       "id": "pick-pack-and-ship-product-for-delivery",
       "do": "Pick each order against its lines, pack it to the written packing standard with its lot recorded, hand it to the carrier and record the shipment, the tracking reference and the shipping cost actually paid.",
       "engine": "judge",
-      "judge": { "questions": [{ "id": "meets", "type": "Noul", "criteria": "Pick each order against its lines, pack it to the written packing standard with its lot recorded, hand it to the carrier and record the shipment, the tracking reference and the shipping cost actually paid." }], "detector": "step-criteria" },
+      "judge": {
+        "questions": [
+          {
+            "id": "meets",
+            "type": "Noul",
+            "criteria": "Pick each order against its lines, pack it to the written packing standard with its lot recorded, hand it to the carrier and record the shipment, the tracking reference and the shipping cost actually paid."
+          }
+        ],
+        "detector": "step-criteria"
+      },
       "skill": "manage-logistics-and-warehousing",
       "activity": "4.4.3.4"
     },
@@ -53,16 +75,29 @@
       "engine": "code",
       "skill": "manage-logistics-and-warehousing",
       "activity": "4.4.3.5",
-      "raises": ["domain-fact"]
+      "raises": [
+        "domain-fact"
+      ]
     },
     {
       "id": "track-third-party-logistics-storage-and-shipping-performance",
       "do": "Check the fulfilment partner's own numbers against the venture's records, units received and held, orders shipped on time, damage and the fees charged per order, and record the difference on that supplier's record.",
       "engine": "judge",
-      "judge": { "questions": [{ "id": "meets", "type": "Noul", "criteria": "Check the fulfilment partner's own numbers against the venture's records, units received and held, orders shipped on time, damage and the fees charged per order, and record the difference on that supplier's record." }], "detector": "step-criteria" },
+      "judge": {
+        "questions": [
+          {
+            "id": "meets",
+            "type": "Noul",
+            "criteria": "Check the fulfilment partner's own numbers against the venture's records, units received and held, orders shipped on time, damage and the fees charged per order, and record the difference on that supplier's record."
+          }
+        ],
+        "detector": "step-criteria"
+      },
       "skill": "manage-logistics-and-warehousing",
       "activity": "4.4.3.6",
-      "writes": ["supply-chain/suppliers/[id]"],
+      "writes": [
+        "supply-chain/suppliers/[id]"
+      ],
       "consider": {
         "why": "A partner's invoice and its stock figure are both worth checking, because an error in either is paid for every month.",
         "when": "A third party stores or ships the venture's goods."
@@ -90,15 +125,25 @@
       "id": "feed-decisions",
       "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
       "engine": "judge",
-      "judge": { "questions": "packages/naive/src/engine/feed-decisions.questions.json", "detector": "feed-decisions" },
-      "writes": ["decisions/*"]
+      "judge": {
+        "questions": "packages/naive/src/engine/feed-decisions.questions.json",
+        "detector": "feed-decisions"
+      },
+      "writes": [
+        "decisions/*"
+      ]
     },
     {
       "id": "feed-decisions-write",
       "do": "Add a decision for each thing the stock position forces, write off what cannot be sold, discount what has not moved, hold less of what is overstocked or rent more room, each with the cash it frees or costs, and hand the order of that work to the product lead.",
       "engine": "generate",
-      "writes": ["decisions/*"],
-      "raises": ["set-priorities", "spend-money"]
+      "writes": [
+        "decisions/*"
+      ],
+      "raises": [
+        "set-priorities",
+        "spend-money"
+      ]
     }
   ],
   "done_criteria": [

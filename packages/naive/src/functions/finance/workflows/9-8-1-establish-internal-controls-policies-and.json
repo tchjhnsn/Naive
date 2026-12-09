@@ -36,8 +36,8 @@
       "do": "Prepare what a board or an audit committee would need, who would sit on it, what it would decide, how often it would meet and what it would see each time, and hand it to the founder, who appoints anyone; the agent appoints nobody.",
       "engine": "person",
       "skill": "manage-internal-controls",
-      "ask": true,
       "activity": "9.8.1.1",
+      "ask": true,
       "raises": [
         "ownership-or-control"
       ],
@@ -51,16 +51,16 @@
       "do": "Draft from the venture's purpose and constraints the lines it will not cross about money, a page at most, and ask the founder to put it in their own words, because it is their standard and not yours.",
       "engine": "person",
       "skill": "manage-internal-controls",
-      "ask": true,
-      "activity": "9.8.1.2"
+      "activity": "9.8.1.2",
+      "ask": true
     },
     {
       "id": "control-roles",
       "do": "Read the venture's decision rights and delegation and propose for each money control who performs it and who checks it, naming every control with the same person on both sides, and leave the assignment to the founder.",
       "engine": "person",
       "skill": "manage-internal-controls",
-      "ask": true,
-      "activity": "9.8.1.3"
+      "activity": "9.8.1.3",
+      "ask": true
     },
     {
       "id": "process-objectives-and-risks",
@@ -74,8 +74,8 @@
       "do": "Ask the founder for the numbers that mark their limits, the smallest cash balance, the most that may be owed by one customer, the largest spend nobody need approve and the longest an account may sit unreconciled, and record the answers they give.",
       "engine": "person",
       "skill": "manage-internal-controls",
-      "ask": true,
       "activity": "9.8.1.5",
+      "ask": true,
       "raises": [
         "set-priorities"
       ]

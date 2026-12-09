@@ -24,10 +24,13 @@ const m = workflow({
     code("f", { writes: ["decisions/*"], do: "Check another rule." }, () => Effect.succeed({ ok: false, why: "the rule fails here" })),
     consider(generate("g", { do: "Write words.", skill: "s" }), { why: "Because.", when: "Something holds." }, () => Effect.succeed({ holds: false, why: "nothing holds" })),
     person("p", { do: "Sign up." }),
+    code("n", { do: "Count them." }),
   ],
 });
-expect("each builder names its engine and keeps the fields in the order the shipped JSON keeps them",
-  JSON.stringify(m.definition.steps.map((s) => [s.id, s.engine, Object.keys(s)])) === JSON.stringify([["c", "code", ["id", "do", "writes", "engine"]], ["f", "code", ["id", "do", "writes", "engine"]], ["g", "generate", ["id", "do", "skill", "engine", "consider"]], ["p", "person", ["id", "do", "engine"]]]), m.definition.steps);
+expect("each builder names its engine and keeps the fields in one order, whatever order they were written in",
+  JSON.stringify(m.definition.steps.map((s) => [s.id, s.engine, Object.keys(s)])) === JSON.stringify([["c", "code", ["id", "do", "engine", "writes"]], ["f", "code", ["id", "do", "engine", "writes"]], ["g", "generate", ["id", "do", "engine", "skill", "consider"]], ["p", "person", ["id", "do", "engine"]], ["n", "code", ["id", "do", "engine"]]]), m.definition.steps);
+expect("a workflow's own keys are kept in one order too, the steps before the done criteria",
+  Object.keys(m.definition).join(",") === "id,function,title,goal,measures,trigger,steps,done_criteria", Object.keys(m.definition));
 expect("a body and a test are kept by step id, apart from the definition", m.bodies.has("c") && m.tests.has("g") && !m.bodies.has("p") && m.definition.steps.every((s) => !("body" in s) && !("test" in s)), [...m.bodies.keys(), ...m.tests.keys()]);
 expect("a step to consider keeps its why and its when, and leaves out a when it was not given",
   JSON.stringify(m.definition.steps[2].consider) === JSON.stringify({ why: "Because.", when: "Something holds." }) && !("when" in (consider(person("x", { do: "d" }), { why: "w" }).definition.consider ?? {})));
@@ -35,11 +38,12 @@ expect("a step to consider keeps its why and its when, and leaves out a when it 
 // ---- Finding a module beside its JSON.
 expect("the module is found beside its JSON and loads", modulePath("strategy", "competitor-review").endsWith("strategy/workflows/competitor-review.ts")
   && (await Effect.runPromise(moduleOf("strategy", "competitor-review").pipe(Effect.provide(NodeFs))))?.definition.id === "competitor-review");
-expect("a workflow with no module is JSON alone", (await Effect.runPromise(moduleOf("strategy", "intake").pipe(Effect.provide(NodeFs)))) === null);
+expect("a workflow with no module beside its JSON is JSON alone", (await Effect.runPromise(moduleOf("strategy", "no-such-workflow").pipe(Effect.provide(NodeFs)))) === null);
 
 // ---- ruledStep.
 const ruled = (step: string) => on(ruledStep(m, ctx(step), `run:r1/${step}`));
 expect("a step the module holds no rule for is left to its engine", ruled("p") === null);
+expect("a code step with no body yet is left to its engine too, as it was before its module was written", ruled("n") === null && !m.bodies.has("n"));
 const ok = ruled("c");
 expect("a code body that holds settles the step as nothing to record, by rule, with what it found",
   ok?.status === "nothing-to-record" && ok.engine?.by === "rule" && ok.engine.declared === "code" && !ok.failed && ok.why === "the rule holds for this business", ok);

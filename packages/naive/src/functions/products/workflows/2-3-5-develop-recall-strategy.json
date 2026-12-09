@@ -4,9 +4,18 @@
   "process": "2.3.5",
   "title": "Develop recall strategy",
   "goal": "Before it is needed, the venture has on record what it would have to pull back and from whom, how it would stop the thing spreading, who it would tell in what order, and the notice the founder has already approved.",
-  "measures": ["learning", "usage_or_adoption"],
-  "trigger": { "kind": "request" },
-  "requires": { "meetings": ["products/intake"] },
+  "measures": [
+    "learning",
+    "usage_or_adoption"
+  ],
+  "trigger": {
+    "kind": "request"
+  },
+  "requires": {
+    "meetings": [
+      "products/intake"
+    ]
+  },
   "reads": [
     "product",
     "product/capabilities",
@@ -26,23 +35,38 @@
       "id": "name-what-could-be-recalled",
       "do": "List what the venture would have to pull back if this product harmed someone, lost their data or gave a wrong answer that mattered (a release or version, a batch of units, a published file, a model output already acted on), and say for each where the record of who has it lives and whether the venture can produce that list today.",
       "engine": "judge",
-      "judge": { "questions": [{ "id": "meets", "type": "Noul", "criteria": "List what the venture would have to pull back if this product harmed someone, lost their data or gave a wrong answer that mattered (a release or version, a batch of units, a published file, a model output already acted on), and say for each where the record of who has it lives and whether the venture can produce that list today." }], "detector": "step-criteria" },
+      "judge": {
+        "questions": [
+          {
+            "id": "meets",
+            "type": "Noul",
+            "criteria": "List what the venture would have to pull back if this product harmed someone, lost their data or gave a wrong answer that mattered (a release or version, a batch of units, a published file, a model output already acted on), and say for each where the record of who has it lives and whether the venture can produce that list today."
+          }
+        ],
+        "detector": "step-criteria"
+      },
       "skill": "develop-products-and-services",
-      "writes": ["operations/handoff/[id]"]
+      "writes": [
+        "operations/handoff/[id]"
+      ]
     },
     {
       "id": "draft-the-recall-steps",
       "do": "For each case, write the steps in order: how the venture would learn of it, how it stops it spreading within the first hour (turning a release off, revoking a key, halting a shipment), how affected customers are identified, what is recorded while it happens, and who does each step when the founder is asleep or away.",
       "engine": "generate",
       "skill": "develop-products-and-services",
-      "writes": ["operations/handoff/[id]"]
+      "writes": [
+        "operations/handoff/[id]"
+      ]
     },
     {
       "id": "name-who-must-be-told",
       "do": "Say who has to be told in what order and within what time (the customers affected, the ones not affected who will hear anyway, a supplier, a platform, a regulator the legal records name, an insurer) and what each one needs to hear, reading the publication policy for what the venture may say publicly.",
       "engine": "generate",
       "skill": "develop-products-and-services",
-      "writes": ["operations/handoff/[id]"]
+      "writes": [
+        "operations/handoff/[id]"
+      ]
     },
     {
       "id": "approve-the-notice-and-the-promise",
@@ -50,22 +74,35 @@
       "engine": "person",
       "skill": "develop-products-and-services",
       "ask": true,
-      "writes": ["decisions/*"],
-      "raises": ["public-commitment"]
+      "writes": [
+        "decisions/*"
+      ],
+      "raises": [
+        "public-commitment"
+      ]
     },
     {
       "id": "feed-decisions",
       "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
       "engine": "judge",
-      "judge": { "questions": "packages/naive/src/engine/feed-decisions.questions.json", "detector": "feed-decisions" },
-      "writes": ["decisions/*"]
+      "judge": {
+        "questions": "packages/naive/src/engine/feed-decisions.questions.json",
+        "detector": "feed-decisions"
+      },
+      "writes": [
+        "decisions/*"
+      ]
     },
     {
       "id": "feed-decisions-write",
       "do": "Attach the strategy to the decision it serves, list what the venture cannot do today that the strategy assumes (knowing who has which version first among them), and raise to the product lead what to build so the strategy would actually work.",
       "engine": "generate",
-      "writes": ["decisions/*"],
-      "raises": ["set-priorities"]
+      "writes": [
+        "decisions/*"
+      ],
+      "raises": [
+        "set-priorities"
+      ]
     }
   ],
   "done_criteria": [

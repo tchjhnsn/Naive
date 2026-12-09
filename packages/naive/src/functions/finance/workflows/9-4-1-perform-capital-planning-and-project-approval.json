@@ -52,8 +52,8 @@
       "do": "Hand the founder each proposed project and asset purchase with its cost, its payback, what it does to runway and what happens if it waits, and record their decision; the agent never commits the money.",
       "engine": "person",
       "skill": "manage-fixed-asset-project-accounting",
-      "ask": true,
       "activity": "9.4.1.3",
+      "ask": true,
       "raises": [
         "spend-money"
       ]

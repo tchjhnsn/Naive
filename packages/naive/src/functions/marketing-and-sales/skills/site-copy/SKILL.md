@@ -46,7 +46,7 @@ Never fill a gap by guessing. A missing problem statement is the most important 
 
 `naive copy draft --propose` files one open decision per element, with two or three candidates (EE-211), each a whole `marketing-message` record. Each option is a different angle, not three wordings of one angle: from the reader's problem, from what they get, from who it is for, from the method. One option may be the honest one that claims nothing, such as leaving the element out until a record exists.
 
-Every option cites the records its words come from (`cites`). An option that cites nothing is not an option. Write only what those records support: no customer, number, quote or result that no record holds, no feature that is not built, and nothing the publication policy keeps off the site.
+Every option cites the records its words come from (`cites`). An option that cites nothing is not an option. Write only what those records support: no customer, number, quote or result that no record holds, no feature that does not exist yet, and nothing the publication policy keeps off the site.
 
 Then ask the founder which they want, element by element, and show the state of each element's records as you ask. They answer with the option's id, or with their own words, which become the record. You never pick.
 

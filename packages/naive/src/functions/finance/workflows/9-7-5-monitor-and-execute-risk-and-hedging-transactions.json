@@ -33,8 +33,8 @@
       "do": "Say which exposures the venture will carry and which it will cover, how much of each and with what, and bring it to the founder, since buying cover is itself a commitment.",
       "engine": "person",
       "skill": "manage-treasury-operations",
-      "ask": true,
       "activity": "9.7.5.1",
+      "ask": true,
       "consider": {
         "why": "A hedge costs money and gives up the upside, so which exposures to carry is a choice and not a calculation.",
         "when": "The venture has a rate, currency or concentration exposure large enough to change its runway."
@@ -78,8 +78,8 @@
       "do": "Set out the position being covered, what the cover costs, when it would be unwound and what it gives up if the market moves the other way, hand it to the founder to transact, and record what they did; the agent never opens, closes or adjusts a position.",
       "engine": "person",
       "skill": "manage-treasury-operations",
-      "ask": true,
       "activity": "9.7.5.5",
+      "ask": true,
       "raises": [
         "legal-or-terms"
       ],

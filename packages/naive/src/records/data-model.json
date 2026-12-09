@@ -4581,6 +4581,10 @@
       "reason": "The counts of code outside Effect per source file, a baseline that may only shrink, read by packages/naive/src/checks/check-effect-foundation.ts (EE-125); repository tooling, not a record"
     },
     {
+      "path": "docs/debt/not-built.json",
+      "reason": "The ledger of the gaps the living docs admit, one entry per line with its hash and the workstream that owns it, a list that may only shrink, read by packages/naive/src/checks/check-not-built.ts; repository tooling, not a record"
+    },
+    {
       "path": "packages/naive/src/checks/graph-coverage.json",
       "reason": "Which stateful things the venture graph's kinds cover and the rest with the classed reason each is not yet a kind, a list that may only shrink, read by packages/naive/src/checks/check-graph-coverage.ts (EE-305); repository tooling, not a record"
     },

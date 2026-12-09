@@ -34,23 +34,23 @@
       "id": "ask-the-gaps",
       "do": "Ask the founder what the unknown customers bought and when, taking the ones with an open case first, and record each answer on its case rather than guessing a version.",
       "engine": "person",
+      "skill": "service-products-after-sales",
       "ask": true,
       "writes": [
         "support/cases/[id]"
-      ],
-      "skill": "service-products-after-sales"
+      ]
     },
     {
       "id": "name-the-product-on-cases",
       "do": "On every open case record the product and the version the contact is about, so a contact reason can later be counted per version instead of per customer.",
       "engine": "generate",
+      "skill": "service-products-after-sales",
       "writes": [
         "support/cases/[id]"
       ],
       "raises": [
         "domain-fact"
-      ],
-      "skill": "service-products-after-sales"
+      ]
     },
     {
       "id": "feed-decisions",

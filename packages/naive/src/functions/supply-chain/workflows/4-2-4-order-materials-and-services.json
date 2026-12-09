@@ -4,9 +4,18 @@
   "process": "4.2.4",
   "title": "Order materials and services",
   "goal": "Every order the plan needs exists as a purchase order with its lines, terms and promised date, approved by a person before it is sent, and every difference between what was ordered, what arrived and what was invoiced is resolved or open as a decision.",
-  "measures": ["cost_or_time_saved", "flow_and_lead_time"],
-  "trigger": { "kind": "request" },
-  "requires": { "meetings": ["supply-chain/intake"] },
+  "measures": [
+    "cost_or_time_saved",
+    "flow_and_lead_time"
+  ],
+  "trigger": {
+    "kind": "request"
+  },
+  "requires": {
+    "meetings": [
+      "supply-chain/intake"
+    ]
+  },
   "reads": [
     "supply-chain/suppliers",
     "supply-chain/purchase-orders",
@@ -30,7 +39,9 @@
       "engine": "person",
       "skill": "procure-materials-and-services",
       "activity": "4.2.4.2",
-      "raises": ["spend-money"]
+      "raises": [
+        "spend-money"
+      ]
     },
     {
       "id": "solicit-supplier-quotes",
@@ -38,15 +49,24 @@
       "engine": "generate",
       "skill": "procure-materials-and-services",
       "activity": "4.2.4.3",
-      "writes": ["supply-chain/suppliers/[id]"],
-      "raises": ["public-commitment"]
+      "writes": [
+        "supply-chain/suppliers/[id]"
+      ],
+      "raises": [
+        "public-commitment"
+      ]
     },
     {
       "id": "solicit-supplier-quotes-check-citations",
       "do": "Check that each record the words before cite supports the sentence that cites it, and send back as an open decision any sentence a cited record contradicts or does not hold.",
       "engine": "judge",
-      "judge": { "questions": "packages/naive/src/engine/citation-check.questions.json", "detector": "citation-check" },
-      "writes": ["decisions/*"]
+      "judge": {
+        "questions": "packages/naive/src/engine/citation-check.questions.json",
+        "detector": "citation-check"
+      },
+      "writes": [
+        "decisions/*"
+      ]
     },
     {
       "id": "create-distribute-purchase-orders",
@@ -54,8 +74,13 @@
       "engine": "person",
       "skill": "procure-materials-and-services",
       "activity": "4.2.4.4",
-      "writes": ["supply-chain/purchase-orders/[id]"],
-      "raises": ["spend-money", "public-commitment"]
+      "writes": [
+        "supply-chain/purchase-orders/[id]"
+      ],
+      "raises": [
+        "spend-money",
+        "public-commitment"
+      ]
     },
     {
       "id": "expedite-orders-and-satisfy-inquiries",
@@ -63,17 +88,32 @@
       "engine": "generate",
       "skill": "procure-materials-and-services",
       "activity": "4.2.4.5",
-      "writes": ["supply-chain/purchase-orders/[id]"]
+      "writes": [
+        "supply-chain/purchase-orders/[id]"
+      ]
     },
     {
       "id": "reconcile-purchase-orders",
       "do": "Match each order against what arrived and what was invoiced, line by line on quantity and price, record the received quantities and close the order when the three agree.",
       "engine": "judge",
-      "judge": { "questions": [{ "id": "meets", "type": "Noul", "criteria": "Match each order against what arrived and what was invoiced, line by line on quantity and price, record the received quantities and close the order when the three agree." }], "detector": "step-criteria" },
+      "judge": {
+        "questions": [
+          {
+            "id": "meets",
+            "type": "Noul",
+            "criteria": "Match each order against what arrived and what was invoiced, line by line on quantity and price, record the received quantities and close the order when the three agree."
+          }
+        ],
+        "detector": "step-criteria"
+      },
       "skill": "procure-materials-and-services",
       "activity": "4.2.4.6",
-      "writes": ["supply-chain/purchase-orders/[id]"],
-      "raises": ["domain-fact"]
+      "writes": [
+        "supply-chain/purchase-orders/[id]"
+      ],
+      "raises": [
+        "domain-fact"
+      ]
     },
     {
       "id": "research-resolve-order-exceptions",
@@ -81,29 +121,48 @@
       "engine": "generate",
       "skill": "procure-materials-and-services",
       "activity": "4.2.4.7",
-      "writes": ["supply-chain/purchase-orders/[id]"],
-      "raises": ["domain-fact"]
+      "writes": [
+        "supply-chain/purchase-orders/[id]"
+      ],
+      "raises": [
+        "domain-fact"
+      ]
     },
     {
       "id": "research-resolve-order-exceptions-check-citations",
       "do": "Check that each record the words before cite supports the sentence that cites it, and send back as an open decision any sentence a cited record contradicts or does not hold.",
       "engine": "judge",
-      "judge": { "questions": "packages/naive/src/engine/citation-check.questions.json", "detector": "citation-check" },
-      "writes": ["decisions/*"]
+      "judge": {
+        "questions": "packages/naive/src/engine/citation-check.questions.json",
+        "detector": "citation-check"
+      },
+      "writes": [
+        "decisions/*"
+      ]
     },
     {
       "id": "feed-decisions",
       "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
       "engine": "judge",
-      "judge": { "questions": "packages/naive/src/engine/feed-decisions.questions.json", "detector": "feed-decisions" },
-      "writes": ["decisions/*"]
+      "judge": {
+        "questions": "packages/naive/src/engine/feed-decisions.questions.json",
+        "detector": "feed-decisions"
+      },
+      "writes": [
+        "decisions/*"
+      ]
     },
     {
       "id": "feed-decisions-write",
       "do": "Add a decision for every draft order waiting to be placed or sent and every exception that costs money, each with the amount, the lead time at stake and your recommendation, and hand the order of that work to the product lead.",
       "engine": "generate",
-      "writes": ["decisions/*"],
-      "raises": ["spend-money", "set-priorities"]
+      "writes": [
+        "decisions/*"
+      ],
+      "raises": [
+        "spend-money",
+        "set-priorities"
+      ]
     }
   ],
   "done_criteria": [

@@ -4,9 +4,17 @@
   "process": "13.6.3",
   "title": "Define content systems of record and storage requirements",
   "goal": "For each kind of content, one place is named as the one that counts, who may read and change it is written, and how long it is kept and when it is audited is written with the obligation behind it.",
-  "measures": ["cost_or_time_saved"],
-  "trigger": { "kind": "request" },
-  "requires": { "meetings": ["capabilities/intake"] },
+  "measures": [
+    "cost_or_time_saved"
+  ],
+  "trigger": {
+    "kind": "request"
+  },
+  "requires": {
+    "meetings": [
+      "capabilities/intake"
+    ]
+  },
   "reads": [
     "knowledge/knowledge-sources",
     "marketing/content",
@@ -22,8 +30,12 @@
       "engine": "person",
       "skill": "manage-content",
       "activity": "13.6.3.1",
-      "writes": ["capabilities/processes/[id]"],
-      "raises": ["legal-or-terms"]
+      "writes": [
+        "capabilities/processes/[id]"
+      ],
+      "raises": [
+        "legal-or-terms"
+      ]
     },
     {
       "id": "develop-content-audit-and-retention-requirements",
@@ -31,26 +43,48 @@
       "engine": "person",
       "skill": "manage-content",
       "activity": "13.6.3.2",
-      "writes": ["capabilities/processes/[id]"],
-      "raises": ["legal-or-terms"]
+      "writes": [
+        "capabilities/processes/[id]"
+      ],
+      "raises": [
+        "legal-or-terms"
+      ]
     },
     {
       "id": "feed-decisions",
       "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
       "engine": "judge",
-      "judge": { "questions": "packages/naive/src/engine/feed-decisions.questions.json", "detector": "feed-decisions" },
-      "writes": ["decisions/*"]
+      "judge": {
+        "questions": "packages/naive/src/engine/feed-decisions.questions.json",
+        "detector": "feed-decisions"
+      },
+      "writes": [
+        "decisions/*"
+      ]
     },
     {
       "id": "feed-decisions-write",
       "do": "Raise to the founder each kind of content whose one true place is still ambiguous, and record the storage and retention rules as evidence on the handoff.",
       "engine": "generate",
-      "writes": ["decisions/*"],
-      "raises": ["set-priorities"]
+      "writes": [
+        "decisions/*"
+      ],
+      "raises": [
+        "set-priorities"
+      ]
     }
   ],
   "done_criteria": [
-    { "id": "records-valid", "kind": "conformance", "check": "node packages/naive/src/platform/check-records.ts \"$NAIVE_VENTURE\"" },
-    { "id": "retention-cited", "kind": "review", "check": "Does every retention period that a contract or regulation fixes cite the obligation it comes from, and does every kind of content name one place that counts?", "reviewer": "strategy-lead" }
+    {
+      "id": "records-valid",
+      "kind": "conformance",
+      "check": "node packages/naive/src/platform/check-records.ts \"$NAIVE_VENTURE\""
+    },
+    {
+      "id": "retention-cited",
+      "kind": "review",
+      "check": "Does every retention period that a contract or regulation fixes cite the obligation it comes from, and does every kind of content name one place that counts?",
+      "reviewer": "strategy-lead"
+    }
   ]
 }

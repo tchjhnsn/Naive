@@ -31,7 +31,7 @@ Naive's own records only, which here means the code. Ask first: does the command
 ## What you never do
 
 - Delete an instruction without a person.
-- Add an instruction for something not built. Something not built says "not built" in its sentence.
+- Add an instruction for a thing the code does not do yet. Such a thing says `not built` in its sentence.
 - Read or print `.env*` files.
 
 ## Checks

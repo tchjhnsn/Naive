@@ -32,8 +32,8 @@
       "id": "deliver-benefits-program",
       "do": "Set up each decided benefit with the provider the founder chose: who is covered, from which date, what it costs the venture each month, where the policy document is kept and who at the provider the venture deals with.",
       "engine": "generate",
-      "activity": "7.5.2.1",
       "skill": "reward-and-retain-employees",
+      "activity": "7.5.2.1",
       "raises": [
         "spend-money"
       ],
@@ -46,8 +46,8 @@
       "id": "administer-benefit-enrollment",
       "do": "Collect each person's enrolment choices from the person themselves, record what they chose and the date, keep the choice itself out of any record that does not need it, and ask the founder for anything that needs a signature.",
       "engine": "person",
-      "activity": "7.5.2.2",
       "skill": "reward-and-retain-employees",
+      "activity": "7.5.2.2",
       "ask": true,
       "consider": {
         "why": "Enrolment exists only where a benefit is running.",
@@ -58,8 +58,8 @@
       "id": "process-benefits-claims",
       "do": "Record each claim a person makes with its date and what it concerns, pass it into the provider's own process, track it to an answer, and never judge a claim yourself or look at more of it than the handover needs.",
       "engine": "generate",
-      "activity": "7.5.2.3",
       "skill": "reward-and-retain-employees",
+      "activity": "7.5.2.3",
       "consider": {
         "why": "Claims arise only under a running benefit, and the provider decides them.",
         "when": "A person has made a claim under a benefit the venture provides."
@@ -69,8 +69,8 @@
       "id": "reconcile-benefits",
       "do": "Set each provider's invoice against who was actually covered that month from `people`, and raise every difference with the amount, the month and the person it concerns, for the founder to settle with the provider.",
       "engine": "generate",
-      "activity": "7.5.2.4",
       "skill": "reward-and-retain-employees",
+      "activity": "7.5.2.4",
       "raises": [
         "spend-money"
       ],

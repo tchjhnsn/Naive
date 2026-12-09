@@ -4,9 +4,18 @@
   "process": "8.6.1",
   "title": "Develop and manage service/solution deployment strategy",
   "goal": "The venture has one written way to put a change in front of customers: what a deployment may touch, the steps it follows, what a release has to carry, who approves it, and what the last deployments show about the rule.",
-  "measures": ["compliance_met", "cost_or_time_saved"],
-  "trigger": { "kind": "request" },
-  "requires": { "meetings": ["it/intake"] },
+  "measures": [
+    "compliance_met",
+    "cost_or_time_saved"
+  ],
+  "trigger": {
+    "kind": "request"
+  },
+  "requires": {
+    "meetings": [
+      "it/intake"
+    ]
+  },
   "reads": [
     "venture",
     "product",
@@ -24,7 +33,9 @@
       "engine": "generate",
       "skill": "deploy-services-solutions",
       "activity": "8.6.1.1",
-      "writes": ["operations/handoff/[id]"]
+      "writes": [
+        "operations/handoff/[id]"
+      ]
     },
     {
       "id": "deployment-policies",
@@ -32,7 +43,9 @@
       "engine": "generate",
       "skill": "deploy-services-solutions",
       "activity": "8.6.1.2",
-      "writes": ["operations/handoff/[id]"]
+      "writes": [
+        "operations/handoff/[id]"
+      ]
     },
     {
       "id": "deployment-procedure",
@@ -40,7 +53,9 @@
       "engine": "generate",
       "skill": "deploy-services-solutions",
       "activity": "8.6.1.3",
-      "writes": ["operations/handoff/[id]"]
+      "writes": [
+        "operations/handoff/[id]"
+      ]
     },
     {
       "id": "release-standards",
@@ -48,7 +63,9 @@
       "engine": "generate",
       "skill": "deploy-services-solutions",
       "activity": "8.6.1.4",
-      "writes": ["operations/handoff/[id]"]
+      "writes": [
+        "operations/handoff/[id]"
+      ]
     },
     {
       "id": "approval-responsibilities",
@@ -57,7 +74,9 @@
       "skill": "deploy-services-solutions",
       "activity": "8.6.1.5",
       "ask": true,
-      "raises": ["security-loosening"]
+      "raises": [
+        "security-loosening"
+      ]
     },
     {
       "id": "analyze-outcomes",
@@ -65,7 +84,9 @@
       "engine": "generate",
       "skill": "deploy-services-solutions",
       "activity": "8.6.1.6",
-      "writes": ["operations/handoff/[id]"],
+      "writes": [
+        "operations/handoff/[id]"
+      ],
       "consider": {
         "why": "A deployment rule is only as good as what the last deployments did, and the same step usually fails twice.",
         "when": "The venture has deployed at least twice since this process last ran."
@@ -75,15 +96,24 @@
       "id": "feed-decisions",
       "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
       "engine": "judge",
-      "judge": { "questions": "packages/naive/src/engine/feed-decisions.questions.json", "detector": "feed-decisions" },
-      "writes": ["decisions/*"]
+      "judge": {
+        "questions": "packages/naive/src/engine/feed-decisions.questions.json",
+        "detector": "feed-decisions"
+      },
+      "writes": [
+        "decisions/*"
+      ]
     },
     {
       "id": "feed-decisions-write",
       "do": "Add the deployment rule and what the last deployments showed as evidence to the decision it bears on, and raise to the product lead which part of the deployment path to fix first.",
       "engine": "generate",
-      "writes": ["decisions/*"],
-      "raises": ["set-priorities"]
+      "writes": [
+        "decisions/*"
+      ],
+      "raises": [
+        "set-priorities"
+      ]
     }
   ],
   "done_criteria": [

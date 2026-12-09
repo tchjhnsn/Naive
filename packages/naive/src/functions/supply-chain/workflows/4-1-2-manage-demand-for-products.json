@@ -4,9 +4,18 @@
   "process": "4.1.2",
   "title": "Manage demand for products",
   "goal": "Each product has one demand forecast the venture plans against, with its basis, the quantity it can promise a customer today, and every revision recorded with what caused it.",
-  "measures": ["cost_or_time_saved", "flow_and_lead_time"],
-  "trigger": { "kind": "request" },
-  "requires": { "meetings": ["supply-chain/intake"] },
+  "measures": [
+    "cost_or_time_saved",
+    "flow_and_lead_time"
+  ],
+  "trigger": {
+    "kind": "request"
+  },
+  "requires": {
+    "meetings": [
+      "supply-chain/intake"
+    ]
+  },
   "reads": [
     "product",
     "deals",
@@ -62,7 +71,16 @@
       "id": "evaluate-and-revise-demand-forecasting-approach",
       "do": "Judge whether the way the forecast is made is worth keeping, comparing it with a plain rule such as repeating last month, and propose the simpler method where it is no worse.",
       "engine": "judge",
-      "judge": { "questions": [{ "id": "meets", "type": "Noul", "criteria": "Judge whether the way the forecast is made is worth keeping, comparing it with a plain rule such as repeating last month, and propose the simpler method where it is no worse." }], "detector": "step-criteria" },
+      "judge": {
+        "questions": [
+          {
+            "id": "meets",
+            "type": "Noul",
+            "criteria": "Judge whether the way the forecast is made is worth keeping, comparing it with a plain rule such as repeating last month, and propose the simpler method where it is no worse."
+          }
+        ],
+        "detector": "step-criteria"
+      },
       "skill": "plan-for-and-align-supply-chain-resources",
       "activity": "4.1.2.6",
       "consider": {
@@ -85,15 +103,25 @@
       "id": "feed-decisions",
       "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
       "engine": "judge",
-      "judge": { "questions": "packages/naive/src/engine/feed-decisions.questions.json", "detector": "feed-decisions" },
-      "writes": ["decisions/*"]
+      "judge": {
+        "questions": "packages/naive/src/engine/feed-decisions.questions.json",
+        "detector": "feed-decisions"
+      },
+      "writes": [
+        "decisions/*"
+      ]
     },
     {
       "id": "feed-decisions-write",
       "do": "Record the consensus forecast and its measured error as a fact, name the decisions that move with it, how much to order and what to promise a customer, and hand the order of that work to the product lead.",
       "engine": "generate",
-      "writes": ["decisions/*"],
-      "raises": ["domain-fact", "set-priorities"]
+      "writes": [
+        "decisions/*"
+      ],
+      "raises": [
+        "domain-fact",
+        "set-priorities"
+      ]
     }
   ],
   "done_criteria": [

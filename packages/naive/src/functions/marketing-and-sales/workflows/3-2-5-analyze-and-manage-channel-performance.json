@@ -35,50 +35,50 @@
       "do": "Write for each channel in use the one measure it is judged on, how that measure is counted from which records, the target and the date, and say plainly where no record can count it yet.",
       "engine": "generate",
       "skill": "develop-marketing-strategy",
+      "activity": "3.2.5.1",
       "writes": [
         "operations/handoff/[id]"
-      ],
-      "activity": "3.2.5.1"
+      ]
     },
     {
       "id": "monitor-and-report-performance",
       "do": "Count this period's number for each channel from the opportunity source and channel fields, the customer records and the analytics the venture keeps, and report each count beside its target with the records it was counted from.",
       "engine": "code",
       "skill": "develop-marketing-strategy",
+      "activity": "3.2.5.2",
       "writes": [
         "operations/handoff/[id]"
-      ],
-      "activity": "3.2.5.2"
+      ]
     },
     {
       "id": "monitor-and-report-events-influencing-factors",
       "do": "Name what else moved the numbers this period, such as a launch, an outage, a holiday, a campaign that ran or a competitor's price change, each with its date and the source that shows it happened.",
       "engine": "generate",
       "skill": "develop-marketing-strategy",
+      "activity": "3.2.5.3",
       "writes": [
         "operations/handoff/[id]"
-      ],
-      "activity": "3.2.5.3"
+      ]
     },
     {
       "id": "analyze-channel-performance",
       "do": "For each channel work out the cost per qualified opportunity and per closed sale from the spend records, say which channels beat their target and which did not, and say how much of the difference the named events explain.",
       "engine": "generate",
       "skill": "develop-marketing-strategy",
+      "activity": "3.2.5.4",
       "writes": [
         "operations/handoff/[id]"
-      ],
-      "activity": "3.2.5.4"
+      ]
     },
     {
       "id": "develop-plan-for-channel-improvements",
       "do": "Propose one change per channel that falls short, the smallest change that would move its measure, with what it costs, what it would take to try and the number that would show it worked.",
       "engine": "generate",
       "skill": "develop-marketing-strategy",
+      "activity": "3.2.5.5",
       "raises": [
         "set-priorities"
-      ],
-      "activity": "3.2.5.5"
+      ]
     },
     {
       "id": "feed-decisions",

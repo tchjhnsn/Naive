@@ -4,9 +4,18 @@
   "process": "2.2.2",
   "title": "Generate new product/service concepts",
   "goal": "Every idea in front of the venture is written down with the record it came from, the ones that serve a live form of the primary problem for a target profile are shaped into two or three concepts the founder can choose between, and the rest are set aside with the reason.",
-  "measures": ["learning", "usage_or_adoption"],
-  "trigger": { "kind": "request" },
-  "requires": { "meetings": ["products/intake"] },
+  "measures": [
+    "learning",
+    "usage_or_adoption"
+  ],
+  "trigger": {
+    "kind": "request"
+  },
+  "requires": {
+    "meetings": [
+      "products/intake"
+    ]
+  },
   "reads": [
     "product",
     "product/bugs",
@@ -30,7 +39,9 @@
       "engine": "generate",
       "skill": "generate-and-define-new-product-service-ideas",
       "activity": "2.2.2.1",
-      "writes": ["operations/handoff/[id]"]
+      "writes": [
+        "operations/handoff/[id]"
+      ]
     },
     {
       "id": "analyze-ideas",
@@ -38,7 +49,9 @@
       "engine": "code",
       "skill": "generate-and-define-new-product-service-ideas",
       "activity": "2.2.2.2",
-      "writes": ["operations/handoff/[id]"]
+      "writes": [
+        "operations/handoff/[id]"
+      ]
     },
     {
       "id": "evaluate-inputs",
@@ -46,7 +59,9 @@
       "engine": "generate",
       "skill": "generate-and-define-new-product-service-ideas",
       "activity": "2.2.2.3",
-      "writes": ["operations/handoff/[id]"]
+      "writes": [
+        "operations/handoff/[id]"
+      ]
     },
     {
       "id": "formulate-concepts",
@@ -54,8 +69,12 @@
       "engine": "generate",
       "skill": "generate-and-define-new-product-service-ideas",
       "activity": "2.2.2.4",
-      "writes": ["decisions/*"],
-      "raises": ["set-priorities"]
+      "writes": [
+        "decisions/*"
+      ],
+      "raises": [
+        "set-priorities"
+      ]
     },
     {
       "id": "improvements-to-existing",
@@ -63,7 +82,9 @@
       "engine": "generate",
       "skill": "generate-and-define-new-product-service-ideas",
       "activity": "2.2.2.5",
-      "writes": ["product/[id]"],
+      "writes": [
+        "product/[id]"
+      ],
       "consider": {
         "why": "An improvement to a product people already use usually pays off sooner than a new concept.",
         "when": "The venture has a product people use today."
@@ -73,15 +94,24 @@
       "id": "feed-decisions",
       "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
       "engine": "judge",
-      "judge": { "questions": "packages/naive/src/engine/feed-decisions.questions.json", "detector": "feed-decisions" },
-      "writes": ["decisions/*"]
+      "judge": {
+        "questions": "packages/naive/src/engine/feed-decisions.questions.json",
+        "detector": "feed-decisions"
+      },
+      "writes": [
+        "decisions/*"
+      ]
     },
     {
       "id": "feed-decisions-write",
       "do": "Attach each concept and each set-aside group to the decision it bears on as evidence, and raise to the product lead which concept to take into discovery next and what the next test for it is.",
       "engine": "generate",
-      "writes": ["decisions/*"],
-      "raises": ["set-priorities"]
+      "writes": [
+        "decisions/*"
+      ],
+      "raises": [
+        "set-priorities"
+      ]
     }
   ],
   "done_criteria": [

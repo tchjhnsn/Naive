@@ -4,9 +4,17 @@
   "process": "13.1.4",
   "title": "Manage process performance",
   "goal": "Every active process record carries runs, cycle time, rework rate and first-pass yield as of today, cited to the handoffs they came from, and whoever runs the work has what they need to run it the written way.",
-  "measures": ["flow_and_lead_time"],
-  "trigger": { "kind": "request" },
-  "requires": { "meetings": ["capabilities/intake"] },
+  "measures": [
+    "flow_and_lead_time"
+  ],
+  "trigger": {
+    "kind": "request"
+  },
+  "requires": {
+    "meetings": [
+      "capabilities/intake"
+    ]
+  },
   "reads": [
     "capabilities/processes",
     "operations/handoff",
@@ -20,7 +28,9 @@
       "engine": "generate",
       "skill": "manage-business-processes",
       "activity": "13.1.4.1",
-      "writes": ["capabilities/processes/[id]"],
+      "writes": [
+        "capabilities/processes/[id]"
+      ],
       "consider": {
         "why": "A procedure nobody has been walked through is run from memory, and the record then stops matching the work.",
         "when": "Someone other than the person who wrote the process now runs it."
@@ -32,7 +42,9 @@
       "engine": "generate",
       "skill": "manage-business-processes",
       "activity": "13.1.4.2",
-      "writes": ["operations/handoff/[id]"]
+      "writes": [
+        "operations/handoff/[id]"
+      ]
     },
     {
       "id": "measure-and-report-process-performance",
@@ -40,26 +52,48 @@
       "engine": "code",
       "skill": "manage-business-processes",
       "activity": "13.1.4.3",
-      "writes": ["capabilities/processes/[id]"],
-      "raises": ["domain-fact"]
+      "writes": [
+        "capabilities/processes/[id]"
+      ],
+      "raises": [
+        "domain-fact"
+      ]
     },
     {
       "id": "feed-decisions",
       "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
       "engine": "judge",
-      "judge": { "questions": "packages/naive/src/engine/feed-decisions.questions.json", "detector": "feed-decisions" },
-      "writes": ["decisions/*"]
+      "judge": {
+        "questions": "packages/naive/src/engine/feed-decisions.questions.json",
+        "detector": "feed-decisions"
+      },
+      "writes": [
+        "decisions/*"
+      ]
     },
     {
       "id": "feed-decisions-write",
       "do": "Report each process as faster, slower or unchanged since the last window with the handoffs behind the number, and raise to the strategy lead the one process whose measures say it should be worked on next.",
       "engine": "generate",
-      "writes": ["decisions/*"],
-      "raises": ["set-priorities"]
+      "writes": [
+        "decisions/*"
+      ],
+      "raises": [
+        "set-priorities"
+      ]
     }
   ],
   "done_criteria": [
-    { "id": "records-valid", "kind": "conformance", "check": "node packages/naive/src/platform/check-records.ts \"$NAIVE_VENTURE\"" },
-    { "id": "measures-cited", "kind": "review", "check": "Does every measure written in this run name the handoffs it was counted from and the date it is as of, with no number carried over unchanged from an earlier window?", "reviewer": "strategy-lead" }
+    {
+      "id": "records-valid",
+      "kind": "conformance",
+      "check": "node packages/naive/src/platform/check-records.ts \"$NAIVE_VENTURE\""
+    },
+    {
+      "id": "measures-cited",
+      "kind": "review",
+      "check": "Does every measure written in this run name the handoffs it was counted from and the date it is as of, with no number carried over unchanged from an earlier window?",
+      "reviewer": "strategy-lead"
+    }
   ]
 }

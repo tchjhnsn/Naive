@@ -51,13 +51,13 @@
       "do": "Run the copy gap report, list element by element which record holds the words and which record upstream of it is missing, held or undecided, draft the missing elements as message records citing their sources, and bring each to the founder to choose.",
       "engine": "generate",
       "skill": "develop-and-manage-marketing-plans",
+      "activity": "3.3.9.2",
       "writes": [
         "marketing/message/[id]"
       ],
       "raises": [
         "public-commitment"
-      ],
-      "activity": "3.3.9.2"
+      ]
     },
     {
       "id": "manage-product-copy-check-citations",

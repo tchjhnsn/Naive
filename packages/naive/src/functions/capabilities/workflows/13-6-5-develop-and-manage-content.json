@@ -4,9 +4,18 @@
   "process": "13.6.5",
   "title": "Develop and manage content",
   "goal": "Each piece of content in hand is ready for a person to approve: its kind and owner are set, every claim cites the record it comes from, the venture's words are used, and it is readable at the length its reader will give it.",
-  "measures": ["cost_or_time_saved", "flow_and_lead_time"],
-  "trigger": { "kind": "request" },
-  "requires": { "meetings": ["capabilities/intake"] },
+  "measures": [
+    "cost_or_time_saved",
+    "flow_and_lead_time"
+  ],
+  "trigger": {
+    "kind": "request"
+  },
+  "requires": {
+    "meetings": [
+      "capabilities/intake"
+    ]
+  },
   "reads": [
     "marketing/content",
     "marketing/message",
@@ -24,7 +33,9 @@
       "engine": "generate",
       "skill": "manage-content",
       "activity": "13.6.5.1",
-      "writes": ["operations/handoff/[id]"]
+      "writes": [
+        "operations/handoff/[id]"
+      ]
     },
     {
       "id": "identify-content-control-requirements",
@@ -32,14 +43,21 @@
       "engine": "generate",
       "skill": "manage-content",
       "activity": "13.6.5.2",
-      "writes": ["operations/handoff/[id]"]
+      "writes": [
+        "operations/handoff/[id]"
+      ]
     },
     {
       "id": "identify-content-control-requirements-check-citations",
       "do": "Check that each record the words before cite supports the sentence that cites it, and send back as an open decision any sentence a cited record contradicts or does not hold.",
       "engine": "judge",
-      "judge": { "questions": "packages/naive/src/engine/citation-check.questions.json", "detector": "citation-check" },
-      "writes": ["decisions/*"]
+      "judge": {
+        "questions": "packages/naive/src/engine/citation-check.questions.json",
+        "detector": "citation-check"
+      },
+      "writes": [
+        "decisions/*"
+      ]
     },
     {
       "id": "prepare-created-content",
@@ -47,14 +65,21 @@
       "engine": "generate",
       "skill": "manage-content",
       "activity": "13.6.5.3",
-      "writes": ["operations/handoff/[id]"]
+      "writes": [
+        "operations/handoff/[id]"
+      ]
     },
     {
       "id": "prepare-created-content-check-citations",
       "do": "Check that each record the words before cite supports the sentence that cites it, and send back as an open decision any sentence a cited record contradicts or does not hold.",
       "engine": "judge",
-      "judge": { "questions": "packages/naive/src/engine/citation-check.questions.json", "detector": "citation-check" },
-      "writes": ["decisions/*"]
+      "judge": {
+        "questions": "packages/naive/src/engine/citation-check.questions.json",
+        "detector": "citation-check"
+      },
+      "writes": [
+        "decisions/*"
+      ]
     },
     {
       "id": "prepare-acquired-content",
@@ -62,8 +87,12 @@
       "engine": "person",
       "skill": "manage-content",
       "activity": "13.6.5.4",
-      "writes": ["operations/handoff/[id]"],
-      "raises": ["legal-or-terms"]
+      "writes": [
+        "operations/handoff/[id]"
+      ],
+      "raises": [
+        "legal-or-terms"
+      ]
     },
     {
       "id": "refine-content",
@@ -71,14 +100,21 @@
       "engine": "generate",
       "skill": "manage-content",
       "activity": "13.6.5.5",
-      "writes": ["operations/handoff/[id]"]
+      "writes": [
+        "operations/handoff/[id]"
+      ]
     },
     {
       "id": "refine-content-check-citations",
       "do": "Check that each record the words before cite supports the sentence that cites it, and send back as an open decision any sentence a cited record contradicts or does not hold.",
       "engine": "judge",
-      "judge": { "questions": "packages/naive/src/engine/citation-check.questions.json", "detector": "citation-check" },
-      "writes": ["decisions/*"]
+      "judge": {
+        "questions": "packages/naive/src/engine/citation-check.questions.json",
+        "detector": "citation-check"
+      },
+      "writes": [
+        "decisions/*"
+      ]
     },
     {
       "id": "enhance-and-adapt-content",
@@ -95,10 +131,21 @@
       "id": "perform-content-branding",
       "do": "Check the piece against the venture's voice and words as its records define them, and list each line that departs from them for the owner rather than rewriting the voice.",
       "engine": "judge",
-      "judge": { "questions": [{ "id": "meets", "type": "Noul", "criteria": "Check the piece against the venture's voice and words as its records define them, and list each line that departs from them for the owner rather than rewriting the voice." }], "detector": "step-criteria" },
+      "judge": {
+        "questions": [
+          {
+            "id": "meets",
+            "type": "Noul",
+            "criteria": "Check the piece against the venture's voice and words as its records define them, and list each line that departs from them for the owner rather than rewriting the voice."
+          }
+        ],
+        "detector": "step-criteria"
+      },
       "skill": "manage-content",
       "activity": "13.6.5.7",
-      "writes": ["operations/handoff/[id]"]
+      "writes": [
+        "operations/handoff/[id]"
+      ]
     },
     {
       "id": "execute-technical-edits",
@@ -106,25 +153,45 @@
       "engine": "generate",
       "skill": "manage-content",
       "activity": "13.6.5.8",
-      "writes": ["operations/handoff/[id]"]
+      "writes": [
+        "operations/handoff/[id]"
+      ]
     },
     {
       "id": "feed-decisions",
       "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
       "engine": "judge",
-      "judge": { "questions": "packages/naive/src/engine/feed-decisions.questions.json", "detector": "feed-decisions" },
-      "writes": ["decisions/*"]
+      "judge": {
+        "questions": "packages/naive/src/engine/feed-decisions.questions.json",
+        "detector": "feed-decisions"
+      },
+      "writes": [
+        "decisions/*"
+      ]
     },
     {
       "id": "feed-decisions-write",
       "do": "Hand the piece to the founder for approval with its citations and its open holes listed, and raise anything in it that would commit the venture in public.",
       "engine": "person",
-      "writes": ["decisions/*"],
-      "raises": ["legal-or-terms"]
+      "writes": [
+        "decisions/*"
+      ],
+      "raises": [
+        "legal-or-terms"
+      ]
     }
   ],
   "done_criteria": [
-    { "id": "records-valid", "kind": "conformance", "check": "node packages/naive/src/platform/check-records.ts \"$NAIVE_VENTURE\"" },
-    { "id": "every-claim-cited", "kind": "review", "check": "Does every claim in the piece cite the record it came from, with each unanswered question left as a visible hole rather than filled in?", "reviewer": "strategy-lead" }
+    {
+      "id": "records-valid",
+      "kind": "conformance",
+      "check": "node packages/naive/src/platform/check-records.ts \"$NAIVE_VENTURE\""
+    },
+    {
+      "id": "every-claim-cited",
+      "kind": "review",
+      "check": "Does every claim in the piece cite the record it came from, with each unanswered question left as a visible hole rather than filled in?",
+      "reviewer": "strategy-lead"
+    }
   ]
 }
