@@ -4753,6 +4753,7 @@
     {"path": "instance/**/governance/agreements/*.md", "kind": "record", "reason": "A signed agreement in prose"},
     {"path": "instance/**/knowledge/research/*.md", "kind": "record", "reason": "A research note the venture's evidence cites"},
     {"path": "instance/**/.naive/decision-index.json", "kind": "derived", "reason": "The live decision index's cache, rebuilt on each run (packages/naive/src/engine/decision-index.ts)"},
+    {"path": "instance/**/.naive/graph/checkpoints.json", "kind": "derived", "reason": "The venture graph's checkpoint cache (packages/naive/src/platform/graph/checkpoints.ts, EE-300): the fold of a prefix of each node's events, keyed by the prefix's chain head, the kind's table and the clock. Safe to delete: a read with no checkpoint replays from the first line"},
     {"path": "instance/**/.naive/cache/**/*", "kind": "derived", "reason": "The venture's route cache (packages/naive/src/engine/caching.ts), which prune and clear may drop"},
     {"path": "instance/**/.naive/types/**/*", "kind": "derived", "reason": "Types written by naive typegen from the route table and the MCP tools"},
     {"path": "instance/**/.naive/upgrade/**/*", "kind": "derived", "reason": "A staged upgrade's copy of the venture (packages/naive/src/engine/upgrades.ts), discarded or landed"},

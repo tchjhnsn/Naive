@@ -14,16 +14,18 @@
 // `recordRun` calls `appendLine` directly. Not built: walking detector ledgers and experiment logs as one
 // file, and the definitions ledger.
 
+import { createHash } from "node:crypto";
 import { Effect } from "effect";
 import "../../core/provenance.ts";
 import { nowIso } from "../clock.ts";
-import type { IoError, ParseError } from "../../core/effect/errors.ts";
+import { ParseError, type IoError } from "../../core/effect/errors.ts";
 import type { Refused } from "../../core/effect/errors.ts";
 import {
   appendJournal, ChainBroken, journalFile, JOURNALS, repairedNext, reserveJournal,
   type JournalId, type JournalWrite,
 } from "../../core/timeline-port.ts";
 import { registerTimelineAppend } from "../../core/timeline-registry.ts";
+import { VentureFs } from "../../core/effect/fs.ts";
 import { nodeId, type Actor, type Instant, type KindId, type NodeId, type Occurrence, type Parsed, type Sha } from "./machine.ts";
 
 export { ChainBroken, journalFile, JOURNALS, repairedNext, type JournalId };
@@ -170,6 +172,81 @@ export const appendLine = (
 /** Takes `n` sequence numbers under the lock and releases it before any body is written. */
 export const reserve = (dir: string, journal: JournalId, n: number): Effect.Effect<readonly Seq[], IoError | ParseError | Refused, "naive/VentureFs"> =>
   reserveJournal(dir, journal, n).pipe(Effect.map((seqs) => seqs.map(asSeq)));
+
+/** One line as it was read, with where it sits and what it decoded to. */
+export interface TimelineLine {
+  readonly place: Place;
+  readonly line: Readonly<Record<string, unknown>>;
+  readonly events: readonly TimelineEvent[];
+  /** Why the line decoded to nothing, for a reader that reports it. Null when it decoded. */
+  readonly undecoded: string | null;
+}
+/** The whole timeline as one ordered stream, with the head a checkpoint is keyed by. */
+export interface Timeline {
+  readonly lines: readonly TimelineLine[];
+  readonly events: readonly TimelineEvent[];
+}
+
+/**
+ * The chain head of a prefix: one hash over, for each journal in turn, how many of its lines the prefix holds
+ * and the hash of its last one. A chained line's hash covers every line before it in its journal, so a line
+ * rewritten anywhere inside the prefix changes its journal's last hash and so this. A line written before the
+ * chain carries no hash, and its time and place stand in, which is as far as a log with no chain can be held.
+ */
+export function headOf(lines: readonly TimelineLine[]): Sha {
+  const parts = JOURNALS.map((id) => {
+    const mine = lines.filter((l) => l.place.journal === id);
+    const last = mine[mine.length - 1];
+    const tail = last ? (last.place.seq !== null && isRecord(last.line) && typeof last.line.hash === "string"
+      ? last.line.hash
+      : `${last.place.at}|${last.place.line}`) : "";
+    return `${id}:${mine.length}:${tail}`;
+  });
+  return createHash("sha256").update(parts.join("\n")).digest("hex") as Sha;
+}
+
+const readJournal = Effect.fnUntraced(function* (
+  dir: string, journal: JournalId, blobs: (_sha: Sha) => unknown | null,
+): Effect.fn.Return<readonly TimelineLine[], IoError | ParseError, "naive/VentureFs"> {
+  const fs = yield* VentureFs;
+  const path = journalFile(dir, journal);
+  if (!path || !(yield* fs.exists(path))) return [];
+  const text = yield* fs.readText(path).pipe(Effect.catchTag("NotFound", () => Effect.succeed("")));
+  const raw = yield* Effect.try({
+    try: () => text.split("\n").filter((l) => l.trim()).map((l) => JSON.parse(l) as unknown),
+    catch: (cause) => new ParseError({ path, cause }),
+  });
+  const out: TimelineLine[] = [];
+  for (const [i, value] of raw.entries()) {
+    if (!isRecord(value)) continue;
+    const place: Place = {
+      journal, line: i, at: typeof value.at === "string" ? value.at : "1970-01-01T00:00:00.000Z",
+      seq: typeof value.seq === "number" && Number.isInteger(value.seq) ? value.seq : null, index: 0,
+    };
+    const decoded = decodeProvenance(value, blobs);
+    if (decoded.ok === false) out.push({ place, line: value, events: [], undecoded: decoded.why });
+    else out.push({ place, line: value, events: eventsOf(journal, value, decoded.value), undecoded: null });
+  }
+  return out;
+});
+
+/**
+ * Every journal of a venture as one ordered stream: the total order is `comparePlaces`, so a counted line
+ * follows every line written before the counter, and two events of one line keep the order the line wrote them
+ * in. Reading is an Effect over `VentureFs`; the order and the head are pure over what it read.
+ *
+ * `blobs` gives the bytes a provenance line names, so a line with no `events` decodes to the one observation it
+ * is. A reader with no blob store passes `() => null`, and such a line decodes as `baseline`.
+ */
+export const readTimeline = Effect.fnUntraced(function* (
+  dir: string, blobs: (_sha: Sha) => unknown | null,
+): Effect.fn.Return<Timeline, IoError | ParseError, "naive/VentureFs"> {
+  const lines: TimelineLine[] = [];
+  for (const journal of JOURNALS) lines.push(...(yield* readJournal(dir, journal, blobs)));
+  lines.sort((a, b) => comparePlaces(a.place, b.place));
+  const events = lines.flatMap((l) => l.events);
+  return { lines, events };
+});
 
 registerTimelineAppend((dir, journal, line, events, key, seq) =>
   appendLine(dir, journal, line, events.map((ev) => ({ node: ev.node as NodeId, kind: ev.kind, payload: ev.payload })), key, seq));

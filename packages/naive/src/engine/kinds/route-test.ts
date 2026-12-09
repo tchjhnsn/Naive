@@ -1,7 +1,8 @@
 // The route kind's rule (EE-305): locked beats held beats open, and the route has no events of its own.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import type { Cause, CauseKey, EdgeKind, Effective, NodeId } from "../../platform/graph/machine.ts";
+import type { Cause, CauseKey, EdgeKind, Effective, Instant, NodeId } from "../../platform/graph/machine.ts";
+import { graphStates, type Edge, type OwnView } from "../../platform/graph/propagate.ts";
 import { REGISTERED, routeState } from "./route.ts";
 
 const node = (id: string, stage: Effective["stage"], held = false): Effective => ({
@@ -30,4 +31,37 @@ test("a route has no events: every event is refused", () => {
   const [k] = REGISTERED;
   assert.equal(k!.source, "edges");
   assert.equal(k!.stepRaw({ s: "open", data: null, causes: [] }, "lock", {}, { actor: { kind: "person", id: "p", verified: true }, at: "2026-01-01T00:00:00Z" as never, depends: () => [], override: null, party: () => false, admitted: false }).refused?.rule, "no-event");
+});
+
+// The same rule, reached the way a read reaches it: `graphStates` resolves the route from its edges, so the
+// route's own state comes out of propagation and not out of what the caller already knew (EE-300 section 7).
+test("graphStates derives a route from its edges", () => {
+  const kinds = new Map(REGISTERED.map((k) => [k.id, k]));
+  const route = "route/product%2Fversions" as NodeId;
+  const view = (id: string, stage: Effective["stage"], causes: Cause[] = []): OwnView =>
+    ({ id: id as NodeId, own: { s: "x", data: null, causes }, stage, level: null, version: null });
+  const held: Cause = { key: "held:draft" as CauseKey, kind: "held", about: "a draft", weight: "note", roots: [] };
+  const at = "2026-12-08T00:00:00Z" as Instant;
+  const edge = (kind: EdgeKind, on: string): Edge =>
+    ({ kind, dependent: route, on: on as NodeId, pin: null, valid: null, source: { from: "catalog", at: "t" } });
+
+  const open = graphStates({
+    own: [view("capability/site-build", "done"), view("version-scope/v1", "open")],
+    edges: [edge("requires", "capability/site-build"), edge("contains", "version-scope/v1")], kinds, on: at,
+  });
+  assert.equal((open.get(route) as Effective).own.s, "open");
+
+  const drafted = graphStates({
+    own: [view("capability/site-build", "done"), view("version-scope/v1", "open", [held])],
+    edges: [edge("requires", "capability/site-build"), edge("contains", "version-scope/v1")], kinds, on: at,
+  });
+  assert.equal((drafted.get(route) as Effective).own.s, "held");
+
+  const shut = graphStates({
+    own: [view("capability/site-build", "proposed"), view("version-scope/v1", "open", [held])],
+    edges: [edge("requires", "capability/site-build"), edge("contains", "version-scope/v1")], kinds, on: at,
+  });
+  assert.equal((shut.get(route) as Effective).own.s, "locked");
+  // And the third stratum still runs over it: the unmet requirement brings the route itself down.
+  assert.equal((shut.get(route) as Effective).standing, "down");
 });
