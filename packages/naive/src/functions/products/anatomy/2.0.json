@@ -1,0 +1,74 @@
+{
+  "element": "2.0",
+  "function": "products",
+  "name": "Develop and Manage Products and Services",
+  "purpose": "Decide what the venture builds and for whom, check each product risk before anything is built, and keep the product cards and the bug list true.",
+  "outcome": "Every product the venture offers has a product card whose value, usability, feasibility and viability lines each cite a record or say no evidence, and every open bug names a capability.",
+  "practices": [
+    {
+      "name": "Product Anatomy Matrix",
+      "ref": "packages/naive/src/functions/products/frameworks/product-anatomy/README.md",
+      "note": "Fix the core product first and judge every other product against it. The framework writes the inputs and answers, and the products agent only reads them."
+    },
+    {
+      "name": "Four risks review",
+      "ref": "packages/naive/src/functions/products/skills/four-risks-review/SKILL.md",
+      "note": "Cagan's four product risks. A build with any risk at no evidence is a discovery task, not a build."
+    }
+  ],
+  "service_offered": "Product cards, capabilities and version scopes that marketing, sales and supply chain read before they sell, price or source a product.",
+  "external_links": [
+    {
+      "framework": "onet",
+      "code": "15-1252.00",
+      "name": "Software Developers"
+    },
+    {
+      "framework": "onet",
+      "code": "15-1299.08",
+      "name": "Computer Systems Engineers/Architects"
+    }
+  ],
+  "skills": [
+    {
+      "id": "govern-and-manage-product-service-development",
+      "fact": "Category 2.0 has no SKILL.md of its own. This skill is how process group 2.1 is done inside it, and no SKILL.md names the category."
+    },
+    {
+      "id": "generate-and-define-new-product-service-ideas",
+      "fact": "Category 2.0 has no SKILL.md of its own. This skill is how process group 2.2 is done inside it, and no SKILL.md names the category."
+    },
+    {
+      "id": "develop-products-and-services",
+      "fact": "Category 2.0 has no SKILL.md of its own. This skill is how process group 2.3 is done inside it, and no SKILL.md names the category."
+    }
+  ],
+  "controls": [
+    {
+      "id": "router",
+      "engine": "code",
+      "state": "built",
+      "fact": "The router enforces the reach, gate, decision classes, one-writer rule and prerequisite lock of element 2.0. No other record says that for 2.0."
+    },
+    {
+      "id": "harness",
+      "engine": "code",
+      "state": "not-built",
+      "fact": "naive sandbox can print settings that deny direct writes to the records element 2.0 writes. Installing them is not built."
+    },
+    {
+      "id": "os-sandbox",
+      "engine": "code",
+      "state": "not-built",
+      "fact": "An operating system sandbox policy generated from element 2.0 is designed and not built."
+    }
+  ],
+  "provenance": {
+    "drafted_by": {
+      "kind": "agent",
+      "id": "claude"
+    },
+    "decision": "EE-302",
+    "drafted_at": "2026-12-08"
+  }
+}

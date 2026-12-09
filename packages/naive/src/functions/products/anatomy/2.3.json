@@ -1,0 +1,61 @@
+{
+  "element": "2.3",
+  "function": "products",
+  "name": "Develop products and services",
+  "purpose": "Take the chosen concept through design, prototype and market test, set up the way it reaches a customer, and settle what the venture stands behind afterwards.",
+  "outcome": "The thing being built has its specifications on record, a prototype that answers the open risks, and every problem testing found either fixed or recorded as a bug with a severity.",
+  "practices": [
+    {
+      "name": "Design and prototype workflow",
+      "ref": "packages/naive/src/functions/products/workflows/2-3-1-design-and-prototype-products-and-services.json",
+      "note": "Build only the small thing that answers an open risk, test it in house and with people, and record each quality problem found."
+    },
+    {
+      "name": "Four risks review",
+      "ref": "packages/naive/src/functions/products/skills/four-risks-review/SKILL.md",
+      "note": "The prototype is judged on which of the four risks it closes, each line citing the session or record behind it."
+    }
+  ],
+  "service_offered": "A tested product with a working delivery path, a warranty and a recall plan that sales and support can promise from.",
+  "external_links": [
+    {
+      "framework": "onet",
+      "code": "15-1252.00",
+      "name": "Software Developers"
+    }
+  ],
+  "skills": [
+    {
+      "id": "develop-products-and-services",
+      "fact": "The SKILL.md names process_group 2.3, which is the membership. This record holds that the skill covers the whole group and not one process."
+    }
+  ],
+  "controls": [
+    {
+      "id": "router",
+      "engine": "code",
+      "state": "built",
+      "fact": "The router enforces the reach, gate, decision classes, one-writer rule and prerequisite lock of element 2.3. No other record says that for 2.3."
+    },
+    {
+      "id": "harness",
+      "engine": "code",
+      "state": "not-built",
+      "fact": "naive sandbox can print settings that deny direct writes to the records element 2.3 writes. Installing them is not built."
+    },
+    {
+      "id": "os-sandbox",
+      "engine": "code",
+      "state": "not-built",
+      "fact": "An operating system sandbox policy generated from element 2.3 is designed and not built."
+    }
+  ],
+  "provenance": {
+    "drafted_by": {
+      "kind": "agent",
+      "id": "claude"
+    },
+    "decision": "EE-302",
+    "drafted_at": "2026-12-08"
+  }
+}
