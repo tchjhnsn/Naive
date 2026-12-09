@@ -39,6 +39,7 @@
 // <venture> is an id or, for a nested venture, its folder path (studio/print).
 
 import { createServer, type IncomingHttpHeaders } from "node:http";
+import { runPromise } from "../../core/effect/run.ts";
 import { parseBearer, tokenWorker } from "../../platform/worker-tokens.ts";
 import { call, groups, resolve, routes, ventureDir, ventures } from "../../router/router.ts";
 import { readDataModel, readSchema } from "../../records/index.ts";
@@ -47,7 +48,7 @@ import { libraryRoute } from "./library.ts";
 import { columnsOf, parseRowQuery, queryRows, type RowQuery } from "../../records/tables.ts";
 import { validateValue } from "../../records/validate.ts";
 import { listRouteOf, rowFields, SAVED_VIEW, viewProblems } from "../../records/views.ts";
-import { askHarness, checkDraft, draftPrompt, parseDraft, promptColumns, type DraftRequest } from "../../engine/view-draft.ts";
+import { askHarness, checkDraft, draftPrompt, type HarnessAnswer, parseDraft, promptColumns, type DraftRequest } from "../../engine/view-draft.ts";
 import type { SavedView } from "../../records/types/records.d.ts";
 
 const status = (r: { ok: boolean, error?: string }): number => r.ok ? 200 : /^no (route|venture)/.test(r.error ?? "") ? 404 : /has no action/.test(r.error ?? "") ? 405 : / may not /.test(r.error ?? "") ? 403 : 422;
@@ -97,8 +98,13 @@ async function viewRows(venture: string, viewRoute: string, query: RowQuery, act
 /**
  * A saved view drafted from a person's words: the model gets the record type's columns, the saved-view schema and the
  * request, and its answer comes back checked, with its problems. It writes nothing; saving is a PUT to views/<id>.
+ *
+ * The plan is everything before the one call out: the body read, the record type found and the prompt built, or the
+ * answer to send when the request cannot be served. `route` asks the harness through the process service, because
+ * that is an Effect and this is where the edge runs one, and hands the answer back to `draftAnswer`.
  */
-function draftView(venture: string, body: unknown, actor: string | undefined): [number, unknown] {
+type DraftPlan = { prompt: string; cwd: string; ask: DraftRequest; schema: Parameters<typeof viewProblems>[1] };
+function draftPlan(venture: string, body: unknown): [number, unknown] | DraftPlan {
   const b = (body && typeof body === "object" && !Array.isArray(body) ? body : {}) as { record?: unknown; request?: unknown; layout?: unknown };
   const layouts = ((readSchema("saved-view") as { properties: { layout: { enum: string[] } } }).properties.layout.enum);
   if (typeof b.record !== "string" || typeof b.request !== "string" || !b.request.trim()) return [422, { ok: false, error: "the body is { record, request, layout? }: a record type id and the person's words" }];
@@ -111,12 +117,16 @@ function draftView(venture: string, body: unknown, actor: string | undefined): [
   // A record type that is private as a whole stays off the model, its columns included.
   if (type?.confidential || schema.properties?.private?.const === true) return [422, { ok: false, error: `${ask.record} is private, so nothing of it goes to a model` }];
   const prompt = draftPrompt(ask, promptColumns(schema), readSchema("saved-view") as Parameters<typeof draftPrompt>[2]);
-  const answer = askHarness(prompt, ventureDir(venture) ?? process.cwd());
+  return { prompt, cwd: ventureDir(venture) ?? process.cwd(), ask, schema };
+}
+
+/** The harness's answer to a plan, checked: no harness hands the prompt back, and a failure is a 502. */
+function draftAnswer(plan: DraftPlan, answer: HarnessAnswer, actor: string | undefined): [number, unknown] {
   if ("error" in answer) return [502, { ok: false, error: answer.error }];
-  if (answer.text === null) return [200, { ok: true, result: { view: null, prompt } }];
+  if (answer.text === null) return [200, { ok: true, result: { view: null, prompt: plan.prompt } }];
   const parsed = parseDraft(answer.text);
   if ("error" in parsed) return [502, { ok: false, error: parsed.error }];
-  return [200, { ok: true, result: checkDraft(parsed.value, ask, schema, actor) }];
+  return [200, { ok: true, result: checkDraft(parsed.value, plan.ask, plan.schema, actor) }];
 }
 
 export type ApiOptions = { requireToken?: boolean };
@@ -179,7 +189,10 @@ export async function route(method: string | undefined, url: string | undefined,
   const who = acting(ventureDir(venture) as string, headers, opts);
   if (!who.ok) return [401, who];
   const actor = who.actor;
-  if (method === "POST" && rest.join("/") === `${listRouteOf(SAVED_VIEW, routes())}/draft`) return draftView(venture, body, actor);
+  if (method === "POST" && rest.join("/") === `${listRouteOf(SAVED_VIEW, routes())}/draft`) {
+    const plan = draftPlan(venture, body);
+    return Array.isArray(plan) ? plan : draftAnswer(plan, await runPromise(askHarness(plan.prompt, plan.cwd)), actor);
+  }
   if (!rest.length) { if (method !== "GET") return [405, { ok: false, error: `${method} is not allowed on ${path}` }]; const r = await call({ venture, route: "system/overview", action: "run", via: "api" }); return [status(r), r]; }
   const verb = VERBS[rest.at(-1) ?? ""] && resolve(rest.slice(0, -1).join("/")).r ? rest.pop() : null;
   const rt = rest.join("/");

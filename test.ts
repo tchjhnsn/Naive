@@ -118,6 +118,7 @@ export const steps: Step[] = [
   ["scope levels: which level a folder is, workspace before venture, every level's Naive name, and the two schemas that fix a level (EE-264)", "node", ["packages/naive/src/core/scope-test.ts"]],
   ["HostRuntime and Judge as layers: laptop, hosted with its hooks, the live layer reading registerHook at each call, the judge on each", "node", ["packages/naive/src/core/effect/host-test.ts"]],
   ["Provenance as a service: the log over MemoryFs chains and stores blobs, an override, two ventures apart", "node", ["packages/naive/src/core/effect/provenance-test.ts"]],
+  ["NaiveProcess as a service: a process runs and is read, stdin, cwd, env and a shell, a missing program, a hosted refusal and the stand-in", "node", ["packages/naive/src/core/effect/process-test.ts"]],
   ["NaiveTracer: an Effect.fn run writes chained spans that check-traces accepts, nested under withSpan, errors as status error, nothing with traces off, provenance naming its Effect span", "node", ["packages/naive/src/checks/effect-tracer-test.ts"]],
   ["the engine reads naive.config.json through NaiveConfig with its old shapes and messages", "node", ["packages/naive/src/engine/naive-config-test.ts"]],
   ["agent specs: one function agent per function with its module's files and a reach that covers its workflows, four leads covering the 13 functions, and routing", "node", ["packages/naive/src/engine/agents/agents-test.ts"]],

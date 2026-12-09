@@ -22,7 +22,8 @@ export class NotFound extends Data.TaggedError("NotFound")<{ what: string; path?
 export class SchemaInvalid extends Data.TaggedError("SchemaInvalid")<{ schema: string; errors: string[]; message: string }> {
   constructor(fields: { schema: string; errors: string[] }) { super({ ...fields, message: `${fields.schema}: ${fields.errors.join("; ")}` }); }
 }
-/** The gate, access or a writer rule refused a write. `rule` names it and `hint` says what to do instead. */
+/** The gate, access, a writer rule or the host refused. `rule` names it ("hosted" for a hosted run that may
+ *  start no process) and `hint` says what to do instead. */
 export class Refused extends Data.TaggedError("Refused")<{ rule: string; message: string; hint?: string }> {}
 /** A check or command cannot run at all (a missing tool, a module that cannot be read). Exit code 2. */
 export class CannotRun extends Data.TaggedError("CannotRun")<{ message: string; cause?: unknown }> {}
