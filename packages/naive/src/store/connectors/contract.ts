@@ -24,13 +24,16 @@
 // can be checked without asking the source. An item's address is <source id>://<path>; with its
 // version it is what provenance cites.
 
-// Pure helpers stay plain functions. The two that refuse (safePath, checkWrite) are written as Effects
-// (safePathEffect, checkWriteEffect) that fail with tagged errors, and the plain names run them (EE-125).
+// Pure helpers stay plain functions (EE-125). The two rules that refuse a write (a path that leaves the root, a
+// stale base) are Effects that fail with a tagged error: safePathEffect and checkWriteEffect. Neither reads a file
+// and neither needs a service, so each rule is a pure, total function and the Effect is only its failure channel.
+// That is why `safePath`, the one plain shape a caller that is not an Effect still needs, answers from that pure
+// function (insideSource) and throws the very Refused the Effect fails with, rather than running an Effect in the
+// middle of the module. checkWriteEffect has no plain shape: every connector that writes is an Effect already.
 
 import { createHash } from "node:crypto";
 import { Effect } from "effect";
 import { Refused, VersionConflict } from "../../core/effect/errors.ts";
-import { runSync } from "../../core/effect/run.ts";
 
 export { VersionConflict };
 
@@ -67,16 +70,29 @@ export const blobSha = (content: string | Buffer): string => {
 
 const outside = (message: string) => new Refused({ rule: "path-inside-source", message });
 
+/**
+ * The rule itself, pure and total: the path normalised, or the message saying why it is not a path inside the
+ * source. Both shapes below answer from this one, so they cannot drift apart.
+ */
+export const insideSource = (p: unknown): { path: string } | { refused: string } => {
+  if (typeof p !== "string" || !p.length || p.includes("\0") || p.includes("\\") || p.startsWith("/")) return { refused: `${JSON.stringify(p)} is not a path inside the source` };
+  const parts = p.split("/").filter((s) => s && s !== ".");
+  if (!parts.length || parts.includes("..")) return { refused: `${p} is not a path inside the source` };
+  return { path: parts.join("/") };
+};
+
 /** A path inside a source, normalised; fails with Refused for one that is empty or leaves the root. */
 export const safePathEffect = (p: unknown): Effect.Effect<string, Refused> => Effect.suspend(() => {
-  if (typeof p !== "string" || !p.length || p.includes("\0") || p.includes("\\") || p.startsWith("/")) return Effect.fail(outside(`${JSON.stringify(p)} is not a path inside the source`));
-  const parts = p.split("/").filter((s) => s && s !== ".");
-  if (!parts.length || parts.includes("..")) return Effect.fail(outside(`${p} is not a path inside the source`));
-  return Effect.succeed(parts.join("/"));
+  const r = insideSource(p);
+  return "path" in r ? Effect.succeed(r.path) : Effect.fail(outside(r.refused));
 });
 
-/** A path inside a source, normalised, or a thrown Refused for one that is empty or leaves the root. */
-export const safePath = (p: unknown): string => runSync(safePathEffect(p));
+/** The same answer at once, for a caller that is not an Effect yet: it throws the Refused safePathEffect fails with. */
+export const safePath = (p: unknown): string => {
+  const r = insideSource(p);
+  if ("refused" in r) throw outside(r.refused);
+  return r.path;
+};
 
 /**
  * Checks a write's options against the item's current version and content, before anything is
@@ -95,9 +111,6 @@ export const checkWriteEffect = (path: string, current: string | null, stored: s
   if (stored && !stored.endsWith("\n")) return refuse("append-whole-lines", `${path}: the stored log does not end at a line boundary, so an append would join a partial line`);
   return Effect.void;
 });
-
-/** checkWriteEffect run at once: throws the VersionConflict or Refused. */
-export const checkWrite = (path: string, current: string | null, stored: string | null, content: string | Buffer, opts: Pick<WriteOptions, "base" | "append"> = {}): void => runSync(checkWriteEffect(path, current, stored, content, opts));
 
 export const address = (sourceId: string, path: string): string => `${sourceId}://${path}`;
 

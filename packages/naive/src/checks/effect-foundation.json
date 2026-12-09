@@ -302,7 +302,6 @@
     "packages/naive/src/router/write-check.ts": { "fs-sync": 1, "async-fn": 1 },
     "packages/naive/src/router/writes.ts": { "async-fn": 7 },
     "packages/naive/src/store/as-of.ts": { "throw-error": 1 },
-    "packages/naive/src/store/connectors/contract.ts": { "run-effect": 2 },
     "packages/naive/src/store/connectors/eval.ts": { "fs-sync": 6, "async-fn": 1, "spawn-sync": 2 },
     "packages/naive/src/store/connectors/filesystem.ts": { "run-effect": 6 },
     "packages/naive/src/store/connectors/index.ts": { "run-effect": 7, "async-fn": 2 },
