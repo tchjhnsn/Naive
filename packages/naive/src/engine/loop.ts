@@ -61,7 +61,6 @@ import { runMain } from "../core/effect/run.ts";
 import { actingAgent, agentFromEnv, recordEffect, withLockFileEffect } from "../core/provenance.ts";
 import { envCommand } from "../core/runtime.ts";
 import { ventureFile } from "../core/venture-paths.ts";
-import { naivePath } from "./agents/function-spec.ts";
 import { decisionFile, propose } from "./decisions.ts";
 import { dueFor, readRuns, recordRun, workflowsOf } from "./due.ts";
 import type { CoveringBox, DueEntry } from "./due.ts";
@@ -197,7 +196,7 @@ export const loopConfig = Effect.fnUntraced(function* (dir: string): Effect.fn.R
 
 /** Naive's shipped priors for the loop, from `packages/naive/src/engine/loop.json`. */
 export const shippedRetry = Effect.fnUntraced(function* (): Effect.fn.Return<RetryConfig, NaiveError, "naive/VentureFs"> {
-  const d = (yield* readJson(naivePath(DEFAULTS))) as { retry?: Partial<RetryConfig> };
+  const d = (yield* readJson(fileURLToPath(new URL("./loop.json", import.meta.url)))) as { retry?: Partial<RetryConfig> };
   return { attempts: 3, first: "5 seconds", cap: "1 minute", factor: 2, ...(d.retry ?? {}) };
 });
 
