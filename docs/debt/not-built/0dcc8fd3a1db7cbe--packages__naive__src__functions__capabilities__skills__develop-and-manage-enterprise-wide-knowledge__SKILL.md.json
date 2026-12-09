@@ -1,0 +1,6 @@
+{
+  "file": "packages/naive/src/functions/capabilities/skills/develop-and-manage-enterprise-wide-knowledge/SKILL.md",
+  "anchor": "0dcc8fd3a1db7cbe",
+  "owner": "F-record-types",
+  "text": "The maturity score and the capture rate are measures like any other: define each once at `capabilities/measures/[id]` and append each window's figure at `capabilities/measure-readings/[id]`, so the series is kept and the assessment is no longer evidence on a handoff. A knowledge management strategy record of its own is not built, and nothing in the record type plan absorbs it: the strategy stays a process record at `capabilities/processes/[id]`, and freshness is read from `system/freshness` rather than stored."
+}

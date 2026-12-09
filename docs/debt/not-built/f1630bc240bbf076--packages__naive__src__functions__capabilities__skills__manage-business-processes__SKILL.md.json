@@ -1,0 +1,6 @@
+{
+  "file": "packages/naive/src/functions/capabilities/skills/manage-business-processes/SKILL.md",
+  "anchor": "f1630bc240bbf076",
+  "owner": "F-record-types",
+  "text": "A measure has its own record now: define it once at `capabilities/measures/[id]`, with what reading would change a decision, and append each window's figure at `capabilities/measure-readings/[id]` with the count behind it, so a series is read from the readings rather than from provenance while the process record keeps its current measures with one as-of date. Who was trained on what belongs to the human capital function's training record. A process map as a drawing is not built, and nothing in the record type plan absorbs it: the steps on the process record, with their control points, are the map."
+}

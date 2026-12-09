@@ -1,6 +1,0 @@
-{
-  "file": "packages/naive/src/functions/supply-chain/skills/manage-logistics-and-warehousing/SKILL.md",
-  "anchor": "150e1c44995486d2",
-  "owner": "F-record-types",
-  "text": "Naive has no record type for an inventory position or stock count, a shipment, a delivery order, a return authorisation, a carrier invoice or a delivery service policy: not built. Until there is one, the stock position, the receiving calendar, the shipment log and the delivery outcomes go on the handoff (`operations/handoff/*`) as the run's evidence; a carrier or forwarder is recorded as a supplier with its on-time and damage figures; arrival quantities and dates go on the purchase order the goods came in on; and the published delivery promise is approved as a decision, since it is a public commitment the marketing function publishes, not a record this function writes."
-}

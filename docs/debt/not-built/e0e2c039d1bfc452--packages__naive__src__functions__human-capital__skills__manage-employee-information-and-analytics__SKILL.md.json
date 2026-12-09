@@ -1,0 +1,6 @@
+{
+  "file": "packages/naive/src/functions/human-capital/skills/manage-employee-information-and-analytics/SKILL.md",
+  "anchor": "e0e2c039d1bfc452",
+  "owner": "F-record-types",
+  "text": "Time is recorded on a timesheet at `people/timesheets/[id]`: one person's hours for one period, entry by entry with the pay code it is paid under, what it was for and whether it is billable, approved by a named person before payroll or customer billing reads it. A people report, an inquiry log, a people measure definition and a workforce analysis are not built. Naive has no route for any of those, so each lives on the handoff as evidence, and a measure the venture decides to keep is recorded in the decision that adopts it."
+}

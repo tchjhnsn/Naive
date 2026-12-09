@@ -1,0 +1,6 @@
+{
+  "file": "packages/naive/src/functions/finance/skills/manage-international-funds-consolidation/SKILL.md",
+  "anchor": "6f56990ff9f60470",
+  "owner": "F-record-types",
+  "text": "Each rate is written at `finance/exchange-rates/[id]` with its date, its kind and where it was read, and it is appended once and never edited. A conversion is the entry at `finance/journal/[id]` that names the rate it used, and a translated statement is `finance/statements/[id]` naming the statement it translates and that rate. The balances, the costs and the position still reach `money/[id]`, `finance/spend/[id]` and `purpose/money/summary`. Not built: a currency exposure has no record type, because it is computed on each read from the rates, the balances and the open invoices, so the exposure working goes on the handoff."
+}

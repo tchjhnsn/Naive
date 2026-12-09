@@ -1,6 +1,0 @@
-{
-  "file": "packages/naive/src/functions/capabilities/skills/measure-and-benchmark/SKILL.md",
-  "anchor": "4d064bb8147d858c",
-  "owner": "F-record-types",
-  "text": "A measure record, a time series store and a benchmark record are not built: a process record carries its current measures with one as-of date, each reading is evidence on a handoff, and earlier values are read from provenance."
-}

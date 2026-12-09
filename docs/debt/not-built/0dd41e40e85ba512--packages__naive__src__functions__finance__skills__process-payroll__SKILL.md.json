@@ -1,6 +1,0 @@
-{
-  "file": "packages/naive/src/functions/finance/skills/process-payroll/SKILL.md",
-  "anchor": "0dd41e40e85ba512",
-  "owner": "F-record-types",
-  "text": "Not built: Naive has no record for a timesheet, a pay run, a payslip, a person's earnings or deductions, a payroll tax filing or an employment agreement. The hours, the run and the tax workings all go on the handoff as evidence, and the people records the work reads are `people/team` and `people/founders`, which the human capital function owns."
-}

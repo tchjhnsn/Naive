@@ -1,6 +1,0 @@
-{
-  "file": "packages/naive/src/functions/it/skills/develop-and-manage-it-customer-relationships/SKILL.md",
-  "anchor": "88302afadb7f69d3",
-  "owner": "F-record-types",
-  "text": "Not built: Naive has no record type for an IT service catalog entry, an internal service level agreement, or an IT request queue of its own. The catalog and the levels are fields on the connection record, and the request list and every plan or note this group produces live on the handoff as evidence. Say so rather than writing them somewhere they do not belong."
-}

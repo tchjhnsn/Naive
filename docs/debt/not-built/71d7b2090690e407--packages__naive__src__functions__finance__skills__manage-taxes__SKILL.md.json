@@ -1,6 +1,0 @@
-{
-  "file": "packages/naive/src/functions/finance/skills/manage-taxes/SKILL.md",
-  "anchor": "71d7b2090690e407",
-  "owner": "F-record-types",
-  "text": "Not built: Naive has no record for a tax, a tax registration, a tax return, a filing deadline or a tax authority notice. The list, the calendar, the identifiers and the returns go on the handoff as evidence, the amounts go into `finance/budget/[id]`, and a filing obligation the venture must track long term belongs in `legal/obligations`, which the legal side owns."
-}

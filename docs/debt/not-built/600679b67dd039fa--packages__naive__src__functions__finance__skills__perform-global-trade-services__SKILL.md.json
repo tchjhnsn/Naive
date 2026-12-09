@@ -1,6 +1,0 @@
-{
-  "file": "packages/naive/src/functions/finance/skills/perform-global-trade-services/SKILL.md",
-  "anchor": "600679b67dd039fa",
-  "owner": "F-record-types",
-  "text": "Not built: Naive has no record for a screening result, an export control determination, a tariff classification, a shipment, a customs declaration, a duty calculation, a preference claim, a reclaim or a letter of credit. All of them live on the handoff as evidence, with the money consequences in `finance/spend/[id]` and `money/[id]`, and a continuing obligation such as a retention period or a licence condition belongs in `legal/obligations`, which the legal side owns."
-}
