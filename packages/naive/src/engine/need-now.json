@@ -293,6 +293,17 @@
       "when": [],
       "why": "A worker's memory is written by the worker as it works, not suggested in a phase"
     },
+    "decision-queue-order": {
+      "base": {
+        "discovery": 0.05,
+        "validation": 0.05,
+        "beachhead": 0.05,
+        "scale": 0.05,
+        "platform": 0.05
+      },
+      "when": [],
+      "why": "A person orders the decision queue and notes its items when they want to, not because a phase asks for it; the queue ranks itself by score without it"
+    },
     "time-box": {
       "base": {
         "discovery": 0.05,

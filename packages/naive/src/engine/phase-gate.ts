@@ -119,7 +119,7 @@ const primaryIcps = (ctx: GateContext) => {
  * whether the item's own record carries evidence a grade could raise. One row per measure.of, so the rule and its
  * words are named once.
  */
-export const COUNTED: Readonly<Record<CountOf, { from: string, keep: (r: Row, ctx: GateContext) => boolean, noun: string, graded: boolean }>> = {
+export const COUNTED: Readonly<Record<CountOf, { from: string, keep: (_row: Row, _ctx: GateContext) => boolean, noun: string, graded: boolean }>> = {
   "interviews-with-primary-icp": { from: "validation-interview", graded: true, noun: "consenting interviews with someone who fits the primary ICP",
     keep: (r, ctx) => consented(r) && typeof r.icp === "string" && primaryIcps(ctx).has(r.icp) },
   "interviews-with-current-solutions": { from: "validation-interview", graded: true, noun: "consenting interviews that record how the person copes today (current_solutions)",
