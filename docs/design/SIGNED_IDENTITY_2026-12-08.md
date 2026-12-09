@@ -129,4 +129,20 @@ Without the lock, both writes check what they read before either wrote, and both
 | `platform/check-signatures.ts` | at rest: every signature verifies under a key active at its time, held by the person or worker the line names, and each unsigned person line after the first activation is reported as a warning (a write that skipped the router) |
 | `engine/agents/workers.ts` | ending a worker revokes its keys |
 
+Run proof and phase proof read the same rule (`personLineCounts`). A person's provenance line counts only when the signature it carries verifies, once a person key has been activated. Before that, the line counts as it did. A file whose settling line is a person's and does not stand is unsigned, and the phase is not proven.
+
+```mermaid
+flowchart TD
+  line[A person's provenance line]
+  since{A person key was activated at or before this line}
+  sig{The signature verifies under a key that person holds}
+  count[The line counts as proof]
+  drop[The line does not count]
+  line --> since
+  since -->|no| count
+  since -->|yes| sig
+  sig -->|yes| count
+  sig -->|no| drop
+```
+
 Not built: keys in the operating system's keychain (the file store is the laptop default), key expiry, signing a write that skips the router (those writes are the L4 ledger, and `check-signatures.ts` reports each unsigned person line they leave), and a client library for signing over the HTTP API, which today takes a signed act in the `x-naive-signature` header that a caller builds itself with `core/signing.ts`.

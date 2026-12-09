@@ -9,7 +9,10 @@ import { spawnSync } from "node:child_process";
 import { appendFileSync, cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { actOf, keyIdOf, newKeyPair, signAct } from "../core/signing.ts";
 import type { Entry } from "../core/provenance.ts";
+import type { IdentityStamp } from "../core/identity.ts";
+import type { SigningKey } from "../records/types/records.d.ts";
 import { meet } from "./lifecycle.ts";
 import { judgePhase, phaseProofSync, proofOfFile } from "./phase-proof.ts";
 
@@ -25,6 +28,18 @@ expect("a file with no line was written outside the router", proofOfFile("t", "a
 expect("a file changed since its last recorded write does not count", proofOfFile("t", "a.json", "s2", [line({})]).state === "changed");
 expect("a held draft does not settle a file's bytes", proofOfFile("t", "a.json", "s1", [line({ activity: "draft" })]).state === "unrecorded");
 expect("the last settling line decides", proofOfFile("t", "a.json", "s2", [line({}), line({ sha256: "s2", hash: "h2" })]).state === "proven");
+const phasePair = newKeyPair();
+const phaseKey = keyIdOf(phasePair.publicKey);
+const phaseStamp = (at: string): IdentityStamp => ({ business: "v", keys: [{ id: phaseKey, holder: { kind: "person", id: "maya" }, alg: "ed25519", public_key: phasePair.publicKey, status: "active", proposed_at: at, activated: { by: "bootstrap", person: "maya", at } } satisfies SigningKey] });
+const signedFile = (): Entry => {
+  const act = actOf({ business: "v", route: "a", action: "write", holder: { kind: "person", id: "maya" }, at: "2026-11-27T10:00:00.000Z", nonce: "0123456789abcdef" });
+  return line({ route: "a", signature: signAct(act, phasePair.privateKeyPem, phasePair.publicKey) as NonNullable<Entry["signature"]> });
+};
+expect("a file a person wrote still counts when no person key was activated", proofOfFile("t", "a.json", "s1", [line({})], { keys: [], business: "v" }).state === "proven");
+expect("once a person key is active, an unsigned person line does not prove the file", proofOfFile("t", "a.json", "s1", [line({})], phaseStamp("2026-11-01T00:00:00.000Z")).state === "unsigned");
+expect("a person's line whose signature verifies proves the file", proofOfFile("t", "a.json", "s1", [signedFile()], phaseStamp("2026-11-01T00:00:00.000Z")).state === "proven");
+expect("a person's line written before the key was activated still proves the file", proofOfFile("t", "a.json", "s1", [line({})], phaseStamp("2026-12-01T00:00:00.000Z")).state === "proven");
+expect("a baseline a person adopted unsigned, after a person key is active, does not count", proofOfFile("t", "a.json", "s1", [line({ activity: "baseline" })], phaseStamp("2026-11-01T00:00:00.000Z")).state === "unsigned");
 const judged = judgePhase("validation", [[proofOfFile("t", "a.json", "s2", [line({})]), proofOfFile("t", "b.json", "s1", [line({ entity: "b.json" })])]], [{ workflow: "f/intake", intake: true, run: null, verdict: "none", meeting: false, ok: false, why: "no meeting" }]);
 expect("a record type is proven when one of its files is, and a failing intake blocks", judged.records[0].file === "b.json" && !judged.proven && judged.blocking.length === 1 && /f\/intake/.test(judged.blocking[0]), judged);
 

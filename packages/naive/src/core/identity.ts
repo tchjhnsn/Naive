@@ -3,6 +3,9 @@
 //
 //   readIdentity(dir)                         Effect: the business's id, its signing keys, its people and who holds the root
 //   activePersonKeys(facts)                   the person keys whose signatures count now
+//   identitySince(keys)                       when person acts first had to be signed, or null
+//   keptSignatureErrors(line, keys, business) why a signature kept on a line does not stand
+//   personLineCounts(line, stamp)             why a person's line does not count as proof, or null
 //   mustSign(facts, holder)                   whether an act for this holder must be signed: a person once any person key
 //                                              is active, a worker once it holds an active key
 //   bootstrapKey(facts, route, action)        the key a write may activate unsigned by another key: its own bootstrap
@@ -71,6 +74,71 @@ export const readIdentity = Effect.fnUntraced(function* (dir: string): Effect.fn
 });
 
 export const activePersonKeys = (facts: IdentityFacts): readonly SigningKey[] => facts.keys.filter((k) => k.status === "active" && k.holder.kind === "person");
+
+/** The moment person acts had to be signed: the earliest activation of a person key, or null when none ever was. */
+export function identitySince(keys: readonly SigningKey[]): string | null {
+  const at = keys.filter((k) => k.holder.kind === "person" && k.activated?.at).map((k) => k.activated!.at).sort();
+  return at[0] ?? null;
+}
+
+/** The fields of a provenance line the signature rule reads. A line is trusted to have this shape. */
+export type SignedLine = {
+  readonly entity: string;
+  readonly route?: string;
+  readonly at: string;
+  readonly agent?: { readonly kind?: string; readonly id?: string };
+  readonly signature?: unknown;
+};
+
+const atMs = (iso: string | undefined): number => (iso ? Date.parse(iso) : NaN);
+
+/**
+ * Why a signature kept on a line does not stand, in the words check-signatures prints after the line's place.
+ * A line with no signature has none of these: the requirement to carry one is `personLineCounts`. A parse failure,
+ * an unknown key, or a key whose id is not its public key stops the rest, because nothing after it can be judged.
+ */
+export function keptSignatureErrors(line: SignedLine, keys: readonly SigningKey[], business: string): string[] {
+  const raw = line.signature;
+  if (raw === undefined) return [];
+  const p = parseSigned(raw);
+  if (p.ok === false) return [`its signature does not parse: ${p.why}`];
+  const { act } = p.signed;
+  const key = keys.find((k) => k.id === p.signed.key);
+  if (!key) return [`signed with ${p.signed.key}, which is no signing key of the business (${KEYS})`];
+  if (keyIdOf(key.public_key) !== key.id) return [`${key.id} does not hold the key its id names`];
+  const errors: string[] = [];
+  if (act.business !== business) errors.push(`the act was signed for business ${act.business}, not ${business}`);
+  if (key.holder.kind !== act.holder.kind || key.holder.id !== act.holder.id) errors.push(`${key.id} is held by ${key.holder.kind} ${key.holder.id}, not ${act.holder.id}`);
+  if (line.agent?.id !== act.holder.id) errors.push(`the line names ${line.agent?.id ?? "nobody"}, but the act was signed for ${act.holder.id}`);
+  if (line.route && act.route !== line.route) errors.push(`the act was signed for ${act.route}, but the line is on ${line.route}`);
+  if (!verifyAct(p.signed, key.public_key)) return [...errors, `the signature is not ${key.id}'s`];
+  const own = act.route === `${KEYS}/${key.id}`;
+  const at = atMs(act.at);
+  if (!own && !(atMs(key.activated?.at) <= at)) errors.push(`signed with ${key.id} at ${act.at}, before it was activated${key.activated ? ` (${key.activated.at})` : ""}`);
+  if (!own && key.revoked && at >= atMs(key.revoked.at)) errors.push(`signed with ${key.id} at ${act.at}, after it was revoked (${key.revoked.at})`);
+  return errors;
+}
+
+/** What proof reads of a business's keys: the records, and the business id an act must name. */
+export type IdentityStamp = { readonly keys: readonly SigningKey[]; readonly business: string };
+
+/**
+ * Why a person's provenance line does not count as proof, or null when it does.
+ * Before any person key was activated, a person's line counts as it always did. Once one was, the line counts only
+ * when the signature it carries verifies under a key that person holds, active at that moment. A signature that does
+ * not verify never counts, and a line that is not a person's is not this rule's. With no stamp, nothing is required,
+ * which is how a caller that has not read the keys keeps the earlier verdict.
+ */
+export function personLineCounts(line: SignedLine, stamp: IdentityStamp | undefined): string | null {
+  if (!stamp || line.agent?.kind !== "person") return null;
+  const errors = keptSignatureErrors(line, stamp.keys, stamp.business);
+  if (errors.length) return errors[0] ?? null;
+  const since = identitySince(stamp.keys);
+  if (since && line.at >= since && line.entity !== "venture.json" && line.signature === undefined) {
+    return `a person line written ${line.at}, after person acts had to be signed (${since}), carries no signature`;
+  }
+  return null;
+}
 
 /** Whether an act for this holder must carry a signature that stands (rules 1 and 2 of the design). */
 export function mustSign(facts: IdentityFacts, holder: Holder): boolean {
