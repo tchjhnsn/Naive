@@ -1315,7 +1315,7 @@ Every surface is a view of the one graph, served by the router.
   It writes under `--out`, outside the venture, and a rerun replaces only the paths its marker lists.
   Naive builds no index, no retrieval service and no vector search.
   A record with no provenance line is left out.
-  Freshness on the document is not built (`node packages/naive/src/engine/retrieval-export-test.ts`).
+  Every document carries the record's freshness, fresh, stale or expired, read at the time of the run from the whole pass of `packages/naive/src/engine/freshness.ts`, so an index can rank a stale answer below a fresh one and say which it gave; a record the pass does not report is called stale, because nothing says it is fresh (`node packages/naive/src/engine/retrieval-export-test.ts`).
 
 ## Starting, upgrading and moving a business
 

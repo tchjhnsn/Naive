@@ -3,11 +3,12 @@ import { existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } 
 import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { pathToFileURL } from "node:url";
 import { Effect } from "effect";
-import { runSync } from "../core/effect/run.ts";
+import { CannotRun } from "../core/effect/errors.ts";
+import { runPromise } from "../core/effect/run.ts";
 import { entriesEffect, type Entry } from "../core/provenance.ts";
 import type { Json } from "../platform/merge.ts";
 import { readDataModel } from "../records/index.ts";
-import { recordFiles } from "./freshness.ts";
+import { freshness, type FreshnessState, recordFiles } from "./freshness.ts";
 import { readRecord, syncable, syncablePaths } from "./sync.ts";
 import { isVentureDir } from "../core/venture-paths.ts";
 
@@ -17,6 +18,7 @@ export type RetrievalDocument = {
   readonly route: string;
   readonly record_type: string;
   readonly function: string | null;
+  readonly freshness: FreshnessState;
   readonly text: string;
   readonly citation: { readonly sha256: string; readonly at: string };
   readonly url: string;
@@ -138,10 +140,23 @@ const gather = Effect.fnUntraced(function* (dir: string, paths: readonly string[
   return { venture, bodies, lines };
 });
 
+/**
+ * Each record's freshness at the time of the run, by record path: the state `naive freshness` reports (V-1 to V-8).
+ * The whole pass, not the router's light one, so an exported document carries the state the venture itself reports.
+ */
+const statesOf = Effect.fnUntraced(function* (dir: string) {
+  const report = yield* Effect.tryPromise({
+    try: () => freshness(dir),
+    catch: (cause) => new CannotRun({ message: `freshness could not be read: ${String(cause instanceof Error ? cause.message : cause)}`, cause }),
+  });
+  return new Map(report.items.map((item) => [norm(item.path), item.state]));
+});
+
 /** The documents, and how many of those records had no provenance citation. */
-export function documentsIn(dir: string): { documents: RetrievalDocument[]; omitted: number } {
+export const documentsIn = Effect.fnUntraced(function* (dir: string) {
   const files = recordFiles(dir);
-  const { venture, bodies, lines } = runSync(gather(dir, files.map((file) => norm(file.path))));
+  const { venture, bodies, lines } = yield* gather(dir, files.map((file) => norm(file.path)));
+  const states = yield* statesOf(dir);
   const cites = citationsOf(lines);
   const owners = new Map(readDataModel().records.map((row) => [row.id, row.function]));
   const id = ventureId(dir, venture);
@@ -164,6 +179,8 @@ export function documentsIn(dir: string): { documents: RetrievalDocument[]; omit
       route: file.route,
       record_type: file.record,
       function: owner ?? null,
+      // A record the freshness pass did not report is stale: nothing says it is fresh.
+      freshness: states.get(path) ?? "stale",
       text: textOf(file.route, body),
       citation,
       url: `/ventures/${id}/${file.route}`,
@@ -171,7 +188,7 @@ export function documentsIn(dir: string): { documents: RetrievalDocument[]; omit
   }
   documents.sort((a, b) => cmp(a.route, b.route));
   return { documents, omitted };
-}
+});
 
 function outsideProblem(venture: string, out: string): string | null {
   const root = resolve(venture);
@@ -213,6 +230,7 @@ function reconcile(dest: string, keep: ReadonlySet<string>): void {
 function documentLine(doc: RetrievalDocument): string {
   return JSON.stringify({
     citation: { at: doc.citation.at, sha256: doc.citation.sha256 },
+    freshness: doc.freshness,
     function: doc.function,
     record_type: doc.record_type,
     route: doc.route,
@@ -228,6 +246,7 @@ function markdown(doc: RetrievalDocument): string {
     `Route: ${doc.route}`,
     `Record type: ${doc.record_type}`,
     `Function: ${doc.function ?? "none"}`,
+    `Freshness: ${doc.freshness}`,
     `Citation: ${doc.citation.sha256} at ${doc.citation.at}`,
     `URL: ${doc.url}`,
     "",
@@ -240,18 +259,20 @@ function markerText(paths: readonly string[]): string {
   return ["# naive-retrieval", ...paths, ""].join("\n");
 }
 
-/** Writes the documents under `out`. A second call with the same inputs writes the same bytes. */
-export function exportRetrieval(dir: string, out: string, format: RetrievalFormat): ExportSuccess | ExportFailure {
+const fail = (code: 1 | 2, message: string): ExportFailure => ({ ok: false, code, message });
+
+/** Writes the documents under `out`. A second call with the same inputs at the same business time writes the same bytes. */
+export const exportRetrieval = Effect.fnUntraced(function* (dir: string, out: string, format: RetrievalFormat) {
   const venture = resolve(dir);
   const dest = resolve(out);
-  if (!isVentureDir(venture)) return { ok: false, code: 2, message: USAGE };
+  if (!isVentureDir(venture)) return fail(2, USAGE);
   const problem = outsideProblem(venture, dest);
-  if (problem) return { ok: false, code: 1, message: problem };
-  const { documents, omitted } = documentsIn(venture);
+  if (problem) return fail(1, problem);
+  const { documents, omitted } = yield* documentsIn(venture);
   const rels = (format === "jsonl" ? ["retrieval.jsonl"] : documents.map((doc) => `${doc.route}.md`)).sort(cmp);
   const unique = [...new Set(rels)];
   for (const rel of unique) {
-    if (!underOut(dest, rel)) return { ok: false, code: 1, message: `${rel} would not stay inside --out, so nothing was written` };
+    if (!underOut(dest, rel)) return fail(1, `${rel} would not stay inside --out, so nothing was written`);
   }
   reconcile(dest, new Set(unique));
   if (format === "jsonl") writeBytes(join(dest, "retrieval.jsonl"), `${documents.map(documentLine).join("\n")}\n`);
@@ -260,8 +281,8 @@ export function exportRetrieval(dir: string, out: string, format: RetrievalForma
     if (abs) writeBytes(abs, markdown(doc));
   }
   writeBytes(join(dest, MARKER), markerText(unique));
-  return { ok: true, out: dest, format, documents: documents.length, omitted, routes: documents.map((doc) => doc.route) };
-}
+  return { ok: true, out: dest, format, documents: documents.length, omitted, routes: documents.map((doc) => doc.route) } satisfies ExportSuccess;
+});
 
 function value(argv: readonly string[], name: string): string | undefined {
   const i = argv.indexOf(name);
@@ -271,16 +292,15 @@ function value(argv: readonly string[], name: string): string | undefined {
   return next;
 }
 
-function main(): void {
-  const argv = process.argv.slice(2);
+export type Options = { readonly dir: string; readonly out: string; readonly format: RetrievalFormat };
+
+/** The command line, or null when it is not one, in which case the caller prints the usage and exits 2. Pure. */
+export function parse(argv: readonly string[]): Options | null {
   const known = new Set(["--out", "--format", "--json"]);
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i] ?? "";
     if (!arg.startsWith("--")) continue;
-    if (!known.has(arg)) {
-      console.error(USAGE);
-      process.exit(2);
-    }
+    if (!known.has(arg)) return null;
     if (arg === "--out" || arg === "--format") i += 1;
   }
   const positionals: string[] = [];
@@ -296,19 +316,23 @@ function main(): void {
   let format: RetrievalFormat = "jsonl";
   if (formatAt >= 0) {
     const given = argv[formatAt + 1];
-    if (given !== "jsonl" && given !== "md") {
-      console.error(USAGE);
-      process.exit(2);
-    }
+    if (given !== "jsonl" && given !== "md") return null;
     format = given;
   }
-  if (!dir || positionals.length !== 1 || !out) {
+  if (!dir || positionals.length !== 1 || !out) return null;
+  return { dir, out, format };
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  const argv = process.argv.slice(2);
+  const options = parse(argv);
+  if (!options) {
     console.error(USAGE);
     process.exit(2);
   }
   let outcome: ExportSuccess | ExportFailure;
   try {
-    outcome = exportRetrieval(dir, out, format);
+    outcome = await runPromise(exportRetrieval(options.dir, options.out, options.format));
   } catch (e) {
     console.error(e instanceof Error ? e.message : String(e));
     process.exit(1);
@@ -323,5 +347,3 @@ function main(): void {
     console.log(`wrote ${outcome.documents} documents to ${outcome.out} (${outcome.format}), omitted ${outcome.omitted}`);
   }
 }
-
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) main();

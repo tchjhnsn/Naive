@@ -6,7 +6,14 @@ import { appendFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync
 import { tmpdir } from "node:os";
 import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
+import { freshness } from "./freshness.ts";
 import type { RetrievalDocument } from "./retrieval-export.ts";
+
+// Business time is pinned, so this process and every run it spawns read the same instant: the exported
+// freshness is then the same bytes each run, and the example venture holds fresh, stale and expired
+// records at once (platform/clock.ts).
+process.env.NAIVE_NOW = "2027-06-01T00:00:00.000Z";
+const STATES = new Set(["fresh", "stale", "expired"]);
 
 const script = fileURLToPath(new URL("./retrieval-export.ts", import.meta.url));
 const naive = fileURLToPath(new URL("../interfaces/cli/naive.ts", import.meta.url));
@@ -72,6 +79,7 @@ function isDocument(value: unknown): value is RetrievalDocument {
   return typeof row.route === "string"
     && typeof row.record_type === "string"
     && (row.function === null || typeof row.function === "string")
+    && typeof row.freshness === "string" && STATES.has(row.freshness)
     && typeof row.text === "string"
     && typeof row.url === "string"
     && typeof cite.sha256 === "string"
@@ -141,7 +149,14 @@ try {
   expect("c-001 text cites a real string field", !!customer && customer.text.includes("Priya S.") && customer.text.includes("Source: `customers/c-001`#name"));
   expect("c-001 text is not the raw JSON object", !!customer && !customer.text.includes("{\"id\""));
   const rawLine = raw.split("\n").find((line) => line.includes("\"route\":\"customers/c-001\""));
-  expect("jsonl keys are citation, function, record_type, route, text, url", !!rawLine && rawLine.startsWith("{\"citation\":{\"at\":") && rawLine.indexOf("\"sha256\":") < rawLine.indexOf("\"function\":") && rawLine.indexOf("\"function\":") < rawLine.indexOf("\"record_type\":"));
+  expect("jsonl keys are citation, freshness, function, record_type, route, text, url", !!rawLine && rawLine.startsWith("{\"citation\":{\"at\":") && rawLine.indexOf("\"sha256\":") < rawLine.indexOf("\"freshness\":") && rawLine.indexOf("\"freshness\":") < rawLine.indexOf("\"function\":") && rawLine.indexOf("\"function\":") < rawLine.indexOf("\"record_type\":"));
+
+  const fresh = await freshness(dir);
+  const states = new Map(fresh.items.map((item) => [item.route, item.state]));
+  expect("every document carries the freshness the venture itself reports", docs.every((doc) => STATES.has(doc.freshness) && states.get(doc.route) === doc.freshness), docs.filter((doc) => states.get(doc.route) !== doc.freshness).map((doc) => ({ route: doc.route, said: doc.freshness, reports: states.get(doc.route) })).slice(0, 3));
+  const counted = { fresh: 0, stale: 0, expired: 0 };
+  for (const doc of docs) counted[doc.freshness]++;
+  expect("the export carries fresh, stale and expired records at once", counted.fresh > 0 && counted.stale > 0 && counted.expired > 0, counted);
 
   const marker = readFileSync(join(out, ".naive-retrieval"), "utf8");
   expect("the marker lists retrieval.jsonl and not keep.txt", marker.startsWith("# naive-retrieval\n") && marker.includes("retrieval.jsonl\n") && !marker.includes("keep.txt"));
@@ -167,7 +182,8 @@ try {
   const md = run([dir, "--out", mdOut, "--format", "md"]);
   expect("markdown format exits 0", md.status === 0, md.stderr || md.stdout);
   const page = readFileSync(join(mdOut, "customers", "c-001.md"), "utf8");
-  expect("the markdown header names the route, the type, the function and the citation", page.startsWith("# customers/c-001\n\nRoute: customers/c-001\nRecord type: customer\nFunction: marketing-and-sales\n") && page.includes("URL: /ventures/steadfast/customers/c-001\n") && page.includes("Source: `customers/c-001`#name"));
+  const c001 = docs.find((doc) => doc.route === "customers/c-001");
+  expect("the markdown header names the route, the type, the function, the freshness and the citation", page.startsWith(`# customers/c-001\n\nRoute: customers/c-001\nRecord type: customer\nFunction: marketing-and-sales\nFreshness: ${c001?.freshness ?? "?"}\nCitation: `) && page.includes("URL: /ventures/steadfast/customers/c-001\n") && page.includes("Source: `customers/c-001`#name"));
 
   const viaOut = join(tmp, "via-cli");
   const via = spawnSync(process.execPath, [naive, "export", "retrieval", dir, "--out", viaOut, "--json"], { encoding: "utf8" });

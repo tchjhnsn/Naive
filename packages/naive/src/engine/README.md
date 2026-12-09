@@ -295,22 +295,24 @@ These record types are defined as data in each function's `record-types.json` an
 
 ## Retrieval export
 
-`naive export retrieval [<venture dir>] --out <folder> [--format jsonl|md] [--json]` writes each syncable record as one cited document (`packages/naive/src/engine/retrieval-export.ts`). A path from `syncablePaths` stays only when `recordFiles` names it too. The citation is the last provenance line for that file with a sha256. The text is plain prose. A string, number or boolean reached by object keys is followed by a Source line. `--out` is a folder outside the venture. A second run writes the same bytes. The test is `packages/naive/src/engine/retrieval-export-test.ts`.
+`naive export retrieval [<venture dir>] --out <folder> [--format jsonl|md] [--json]` writes each syncable record as one cited document (`packages/naive/src/engine/retrieval-export.ts`). A path from `syncablePaths` stays only when `recordFiles` names it too. The citation is the last provenance line for that file with a sha256. The text is plain prose. A string, number or boolean reached by object keys is followed by a Source line. Each document also carries the record's freshness, `fresh`, `stale` or `expired`, from the whole pass of [`freshness.ts`](./freshness.ts), so an index can rank a stale answer below a fresh one and say which it gave. `--out` is a folder outside the venture. A second run at the same business time writes the same bytes; freshness is read at the time of the run, so a document written later can carry a different state. The test is `packages/naive/src/engine/retrieval-export-test.ts`, which pins business time with `NAIVE_NOW`.
 
 ```mermaid
 flowchart LR
   records[Venture records]
   filter[syncable]
   cite[Provenance line]
+  fresh[Freshness state]
   doc[Cited document]
   out[Folder outside the venture]
   index[Any index]
   records --> filter --> doc
   cite --> doc
+  fresh --> doc
   doc --> out --> index
 ```
 
-Naive builds no index, no retrieval service and no vector search. A record with no provenance line is left out. Freshness on the document is not built.
+Naive builds no index, no retrieval service and no vector search. A record with no provenance line is left out. A record the freshness pass does not report is called stale, because nothing says it is fresh.
 
 ## Docs next to the code
 
