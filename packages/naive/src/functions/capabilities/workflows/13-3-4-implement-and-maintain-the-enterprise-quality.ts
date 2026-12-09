@@ -1,11 +1,23 @@
 // capabilities/13-3-4-implement-and-maintain-the-enterprise-quality as a TypeScript module (docs/design/WORKFLOWS_AS_EFFECT_PROGRAMS_2026-12-07.md, shape A).
 // 13-3-4-implement-and-maintain-the-enterprise-quality.json beside it is generated from this module by scripts/workflow-json.ts and must not be edited by hand.
 //
-// scripts/workflow-module.ts wrote this module from that JSON. Every step keeps the engine the JSON declared, and
-// no step carries a code body or a test yet, so each one goes to its engine as it did before. A rule a step's
-// sentence states in prose belongs in a body or a test here, written one step at a time.
+// scripts/workflow-module.ts wrote this module from that JSON. What has moved from prose into code since: how many
+// active processes carry a check is a rule over the process catalog, because a step says whether it is a control
+// point.
 
-import { consider, generate, judge, person, workflow } from "../../../engine/workflow-module.ts";
+import { Effect } from "effect";
+import { consider, generate, judge, person, workflow, type StepContext } from "../../../engine/workflow-module.ts";
+import { recordsUnder } from "../../../engine/workflow-facts.ts";
+import type { Process } from "../../../records/types/records.d.ts";
+
+/** More than three active processes carry a step that checks or approves before work goes on. */
+export const processesWithChecks = Effect.fn("processesWithChecks")(function* (ctx: StepContext) {
+  const checked = (yield* recordsUnder<Process>(ctx.dir, "capabilities/processes"))
+    .map(({ record }) => record)
+    .filter((p) => p.status === "active" && (p.steps ?? []).some((s) => s.control_point));
+  if (checked.length > 3) return { holds: true, why: `${checked.length} active processes carry a check: ${checked.map((p) => p.id).join(", ")}` };
+  return { holds: false, why: `${checked.length} active process${checked.length === 1 ? "" : "es"} carry a check, which is not more than three` };
+});
 
 export default workflow({
   id: "13-3-4-implement-and-maintain-the-enterprise-quality",
@@ -19,7 +31,7 @@ export default workflow({
   reads: ["capabilities/processes", "capabilities/postmortems", "foundation/telos", "legal/obligations", "operations/handoff", "evidence"],
   steps: [
     person("define-the-quality-strategy", { do: "Write what quality means for this venture in a sentence the founder would say out loud, which failures it will never accept and which it will tolerate for now, and bring it to the founder, since it is a statement of what the venture values.", skill: "manage-enterprise-quality", activity: "13.3.4.1", ask: true, writes: ["capabilities/processes/[id]"] }),
-    consider(generate("plan-and-deploy-eqms-scope", { do: "Say which processes the quality system covers now and which are left out on purpose, set a target for each covered process and the date it is read, and write the order in which the uncovered ones are brought in.", skill: "manage-enterprise-quality", activity: "13.3.4.2", writes: ["capabilities/processes/[id]"] }), { why: "A quality system that claims to cover everything on day one covers nothing, so the scope is written down and widened on purpose.", when: "The venture has more than three active processes with checks in them." }),
+    consider(generate("plan-and-deploy-eqms-scope", { do: "Say which processes the quality system covers now and which are left out on purpose, set a target for each covered process and the date it is read, and write the order in which the uncovered ones are brought in.", skill: "manage-enterprise-quality", activity: "13.3.4.2", writes: ["capabilities/processes/[id]"] }), { why: "A quality system that claims to cover everything on day one covers nothing, so the scope is written down and widened on purpose.", when: "The venture has more than three active processes with checks in them." }, processesWithChecks),
     judge("identify-core-eqms-processes-controls-and-metrics", { do: "List the processes whose failure would be felt by a customer, the control point in each that catches it, and the one measure per process that says whether the control is working, and name any process on that list with no control at all.", judge: { questions: [{ id: "meets", type: "Noul", criteria: "List the processes whose failure would be felt by a customer, the control point in each that catches it, and the one measure per process that says whether the control is working, and name any process on that list with no control at all." }], detector: "step-criteria" }, skill: "manage-enterprise-quality", activity: "13.3.4.3", writes: ["capabilities/processes/[id]"] }),
     generate("document-eqms-policies-and-measures", { do: "Write the procedures behind those controls as steps on the process records, with the standard each one follows where a standard applies, and record for each measure how it is computed and from which records.", skill: "manage-enterprise-quality", activity: "13.3.4.4", writes: ["capabilities/processes/[id]"] }),
     generate("assess-the-eqms-performance", { do: "Read the system rather than a process: count the failures that reached a customer since the last reading, how many were caught by a control first, and how many postmortem actions are open past their due date.", skill: "manage-enterprise-quality", activity: "13.3.4.5", writes: ["operations/handoff/[id]"], raises: ["domain-fact"] }),

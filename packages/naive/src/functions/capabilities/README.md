@@ -14,7 +14,17 @@ The design coverage skill's deep mode (`skills/design-coverage/check.ts`) asks t
 
 Every workflow listed below has a TypeScript module beside its JSON, `workflows/<id>.ts`, which is the source the JSON is
 generated from (`node scripts/workflow-json.ts`, [`../../engine/workflow-module.ts`](../../engine/workflow-module.ts)). `node scripts/workflow-module.ts` wrote the ones
-that were JSON alone, and those carry no code body and no test yet, so each of their steps goes to its engine as before.
+that were JSON alone, and a step with no code body and no test goes to its engine as before.
+
+This function has 9 code steps and none of them carries a body. Each one counts something and then writes what it
+counted to a record (`capabilities/processes/[id]`, `operations/handoff/[id]`), and a body settles its step as
+nothing to record before the step reaches its engine, so a body there would drop the write. They keep their engine
+until a code body can write through the router, which is not built; the arithmetic itself, the cycle times, the
+reopen shares and the counts behind each figure, is the part that is ready to move. 5 of the 36 steps to consider
+carry a test in code, over the process catalog's active processes with checks, its retired and unreviewed
+processes, the functions the venture runs and how many people it records. The other 31 keep a sentence, most of
+them because the `when` turns on what a change touches or what somebody outside the venture has asked. The tests
+are tested by `node packages/naive/src/functions/capabilities/workflows/capabilities-code-test.ts`.
 
 | Path | Holds |
 |---|---|
