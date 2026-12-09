@@ -1,0 +1,56 @@
+{
+  "element": "3.2",
+  "function": "marketing-and-sales",
+  "name": "Develop marketing strategy",
+  "purpose": "Settle what the venture offers, how it says it, what it charges, which channels reach its buyers and how it keeps them, in that order.",
+  "outcome": "The offering, the positioning and the value proposition for each target segment are message records the founder approved, each citing the records its claims rest on.",
+  "practices": [
+    {
+      "name": "Value proposition workflow",
+      "ref": "packages/naive/src/functions/marketing-and-sales/workflows/3-2-1-define-offering-and-customer-value-proposition.json",
+      "note": "Positioning comes first and every clause cites its record. A citation check runs after each drafting step."
+    }
+  ],
+  "service_offered": "One positioning that the brand, the price, the channels and every page repeat, so no part of the venture says something the rest does not.",
+  "external_links": [
+    {
+      "framework": "onet",
+      "code": "11-2021.00",
+      "name": "Marketing Managers"
+    }
+  ],
+  "skills": [
+    {
+      "id": "develop-marketing-strategy",
+      "fact": "The SKILL.md names process_group 3.2, which is the membership. This record holds that the skill covers the whole group and not one process."
+    }
+  ],
+  "controls": [
+    {
+      "id": "router",
+      "engine": "code",
+      "state": "built",
+      "fact": "The router enforces the reach, gate, decision classes, one-writer rule and prerequisite lock of element 3.2. No other record says that for 3.2."
+    },
+    {
+      "id": "harness",
+      "engine": "code",
+      "state": "not-built",
+      "fact": "naive sandbox can print settings that deny direct writes to the records element 3.2 writes. Installing them is not built."
+    },
+    {
+      "id": "os-sandbox",
+      "engine": "code",
+      "state": "not-built",
+      "fact": "An operating system sandbox policy generated from element 3.2 is designed and not built."
+    }
+  ],
+  "provenance": {
+    "drafted_by": {
+      "kind": "agent",
+      "id": "claude"
+    },
+    "decision": "EE-302",
+    "drafted_at": "2026-12-08"
+  }
+}

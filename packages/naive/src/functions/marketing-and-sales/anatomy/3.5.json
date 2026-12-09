@@ -1,0 +1,61 @@
+{
+  "element": "3.5",
+  "function": "marketing-and-sales",
+  "name": "Develop and manage sales plans",
+  "purpose": "Keep the record of every potential and actual sale true, from first interest to a recorded order, and prepare everything that goes to a buyer for the founder to send.",
+  "outcome": "Every lead and open opportunity is a record at the stage its evidence supports, with a source and a next step, and every closed deal carries the reason it was won or lost.",
+  "practices": [
+    {
+      "name": "Pipeline review",
+      "ref": "packages/naive/src/functions/marketing-and-sales/skills/pipeline-review/SKILL.md",
+      "note": "Each stage has the evidence it needs to enter, and a lead with no reply or a deal with no next step is flagged."
+    },
+    {
+      "name": "Leads and opportunities workflow",
+      "ref": "packages/naive/src/functions/marketing-and-sales/workflows/3-5-1-manage-leads-opportunities.json",
+      "note": "Collect each lead with its source, qualify it, and move it only where the qualification fields support the move."
+    }
+  ],
+  "service_offered": "A pipeline the founder can sell from, with drafted replies, quotes and proposals waiting for a person to send.",
+  "external_links": [
+    {
+      "framework": "onet",
+      "code": "41-3091.00",
+      "name": "Sales Representatives of Services, Except Advertising, Insurance, Financial Services, and Travel"
+    }
+  ],
+  "skills": [
+    {
+      "id": "develop-and-manage-sales-plans",
+      "fact": "The SKILL.md names process_group 3.5, which is the membership. This record holds that the skill covers the whole group and not one process."
+    }
+  ],
+  "controls": [
+    {
+      "id": "router",
+      "engine": "code",
+      "state": "built",
+      "fact": "The router enforces the reach, gate, decision classes, one-writer rule and prerequisite lock of element 3.5. No other record says that for 3.5."
+    },
+    {
+      "id": "harness",
+      "engine": "code",
+      "state": "not-built",
+      "fact": "naive sandbox can print settings that deny direct writes to the records element 3.5 writes. Installing them is not built."
+    },
+    {
+      "id": "os-sandbox",
+      "engine": "code",
+      "state": "not-built",
+      "fact": "An operating system sandbox policy generated from element 3.5 is designed and not built."
+    }
+  ],
+  "provenance": {
+    "drafted_by": {
+      "kind": "agent",
+      "id": "claude"
+    },
+    "decision": "EE-302",
+    "drafted_at": "2026-12-08"
+  }
+}
