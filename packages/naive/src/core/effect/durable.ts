@@ -11,7 +11,7 @@
 // kind's workflow that starts another kind's (a trigger after a handoff's evidence, say) never waits on the first
 // one's shard locks. The workflow and cluster modules load only here, and only when a caller asks for an engine.
 
-import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync } from "node:fs";
 import { randomUUID } from "node:crypto";
 import { dirname, join } from "node:path";
 import { type Context, Effect, Layer, ManagedRuntime, Schema } from "effect";
@@ -111,7 +111,12 @@ export const claimRun = (dir: string, kind: string, name: string): Effect.Effect
       : e),
   );
 
-/** The open run's id, as openRun, read and written through VentureFs. Take the run's claim (claimRun) first. */
+/**
+ * The open run of one kind of durable work: a run id kept in .naive/durable-runs/<kind>-<name>.json until the run
+ * closes, so a process that died resumes the same workflow and a later run starts a new one. The file keeps the
+ * name the run is held by as well, because the file's own name is slugged and cannot be read back, and when each
+ * step of the run first began (stepBegan). Take the run's claim (claimRun) first, or use claimedRun, which does both.
+ */
 export const openRunEffect = Effect.fnUntraced(function* (dir: string, kind: string, name: string): Effect.fn.Return<string, IoError, "naive/VentureFs"> {
   const f = runFile(dir, kind, name);
   const open = (yield* readJson(f).pipe(Effect.orElseSucceed(() => null))) as { id?: unknown } | null;
@@ -122,26 +127,26 @@ export const openRunEffect = Effect.fnUntraced(function* (dir: string, kind: str
   return id;
 });
 
-/** Closes the open run, as closeRun, through VentureFs. */
+/** Closes the open run of one kind of durable work, so the next run starts afresh. */
 export const closeRunEffect = Effect.fnUntraced(function* (dir: string, kind: string, name: string): Effect.fn.Return<void, IoError, "naive/VentureFs"> {
   const fs = yield* VentureFs;
   yield* fs.remove(runFile(dir, kind, name));
 });
 
 /**
- * The open run of one kind of durable work: a run id kept in .naive/durable-runs/<kind>-<name>.json until the run
- * closes, so a process that died resumes the same workflow and a later run starts a new one. The file keeps the
- * name the run is held by as well, because the file's own name is slugged and cannot be read back, and when each
- * step of the run first began (stepBegan).
+ * One durable run driven under its claim: claims the run (claimRun), opens it, drives it with its id and closes it
+ * once the drive succeeds, and lets the claim go however the drive ends. A drive that fails leaves the run open, so
+ * the next process resumes it, and a held claim refuses at once with rule one-run before anything is opened. The
+ * signal pull and the recipe search drive their runs through it (docs/design/models/workflow-run/WorkflowRun.tla,
+ * ConcurrentDurableClaimed.cfg).
  */
-export function openRun(dir: string, kind: string, name: string): string {
-  const f = runFile(dir, kind, name);
-  try { return (JSON.parse(readFileSync(f, "utf8")) as { id: string }).id; } catch { /* no open run */ }
-  const id = randomUUID();
-  mkdirSync(dirname(f), { recursive: true });
-  writeFileSync(f, JSON.stringify({ id, name, opened: new Date().toISOString() }) + "\n");
-  return id;
-}
+export const claimedRun = <A, E, R>(dir: string, kind: string, name: string, drive: (run: string) => Effect.Effect<A, E, R>): Effect.Effect<A, E | IoError | Refused, R | "naive/VentureFs"> =>
+  claimRun(dir, kind, name).pipe(
+    Effect.andThen(openRunEffect(dir, kind, name)),
+    Effect.flatMap(drive),
+    Effect.tap(() => closeRunEffect(dir, kind, name)),
+    Effect.scoped,
+  );
 
 /** One open run of one kind of durable work: its id, the name it is held by, and when it was opened. */
 export type OpenRun = { id: string; name: string; opened?: string };
@@ -181,8 +186,3 @@ export const openRuns = Effect.fnUntraced(function* (dir: string, kind: string):
   }
   return out;
 });
-
-/** Closes the open run of one kind of durable work, so the next run starts afresh. */
-export function closeRun(dir: string, kind: string, name: string): void {
-  rmSync(runFile(dir, kind, name), { force: true });
-}

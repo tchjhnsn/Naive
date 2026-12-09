@@ -13,7 +13,8 @@
 //             instead of the plain fold, and its receptions go beside each record (<record>.reception.json); once a
 //             render's horizon has passed, a pull fills each reception's hindsight label. With durable.engine set
 //             in naive.config.json the pull runs as a durable workflow (pullDurable, EE-161 phase 12b): a pull that
-//             dies resumes with the plan it made and writes nothing twice.
+//             dies resumes with the plan it made and writes nothing twice. It takes the run's claim first, so a
+//             second pull while one runs is refused at once (rule one-run) and exits 5, opening nothing.
 //   explain   one signal at every listener: salient or noise, and why
 //   replay    render every projected record again from what it cites and report drift; writes nothing
 //   emit      a person records a signal in the venture's local library (raw/signals/), its address computed
@@ -29,7 +30,10 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { readBlob } from "../../core/blobs.ts";
-import { activityStep, closeRun, engineLayer, isDurable, openRun, plainStep, runDurable, type Step } from "../../core/effect/durable.ts";
+import { activityStep, claimedRun, engineLayer, isDurable, plainStep, runDurable, type Step } from "../../core/effect/durable.ts";
+import { Refused } from "../../core/effect/errors.ts";
+import { NodeFs } from "../../core/effect/fs.ts";
+import { describe } from "../../core/effect/run.ts";
 import { canonicalJson } from "../../core/signal-id.ts";
 import { entries, record } from "../../core/provenance.ts";
 import { ventureFile } from "../../core/venture-paths.ts";
@@ -502,13 +506,14 @@ export async function pull(dir: string, { now: asked }: { now?: string } = {}, s
 /**
  * The pull as a durable workflow (EE-161, phase 12b), when naive.config.json sets durable.engine: the plan and each
  * write after it are activities, so a pull that dies resumes with the plan it made and writes nothing twice. The run
- * stays open in .naive/durable-runs/ until the workflow finishes.
+ * stays open in .naive/durable-runs/ until the workflow finishes. The pull takes the run's claim first
+ * (.naive/durable-runs/signals-pull.lock, claimedRun), so a second pull while one runs is refused at once with
+ * Refused (rule one-run) and opens nothing, and never drives the same run beside it.
  */
 export async function pullDurable(dir: string, o: { now?: string } = {}): Promise<PullResult> {
   const { Effect, Layer, Schema } = await import("effect");
   const Workflow = await import("effect/workflow/Workflow");
   const toStep = await activityStep();
-  const run = openRun(dir, "signals", "pull");
   const Pull = Workflow.make("naive/signal-pull", {
     payload: { dir: Schema.String, run: Schema.String },
     success: Schema.String,
@@ -519,8 +524,8 @@ export async function pullDurable(dir: string, o: { now?: string } = {}): Promis
     const result = yield* Effect.promise(() => pull(dir, o, toStep(context)));
     return JSON.stringify(result);
   }));
-  const out = await runDurable(PullLive.pipe(Layer.provideMerge(await engineLayer(dir, "signals"))), Pull.execute({ dir, run }));
-  closeRun(dir, "signals", "pull");
+  const layer = PullLive.pipe(Layer.provideMerge(await engineLayer(dir, "signals")), Layer.provideMerge(NodeFs));
+  const out = await runDurable(layer, claimedRun(dir, "signals", "pull", (run) => Pull.execute({ dir, run })));
   return JSON.parse(out) as PullResult;
 }
 
@@ -649,7 +654,14 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const what = opt("explain") ? "explain" : a[0];
   const now = opt("now");
   let r: { ok: boolean; error?: string; result?: unknown; problems?: string[] } & Record<string, unknown>;
-  if (what === "pull") r = isDurable(dir) ? await pullDurable(dir, { now }) : await pull(dir, { now });
+  if (what === "pull" && isDurable(dir)) {
+    // Another process holds this venture's pull: say so and exit 5, as naive workflow run does for its own claim.
+    try { r = await pullDurable(dir, { now }); } catch (e) {
+      if (!(e instanceof Refused) || e.rule !== "one-run") throw e;
+      console.error(describe(e));
+      process.exit(5);
+    }
+  } else if (what === "pull") r = await pull(dir, { now });
   else if (what === "explain") { const id = opt("explain") ?? a[1]; if (!id) { console.error(usage); process.exit(2); } r = await explainSignal(dir, id, { now }); }
   else if (what === "replay") r = await replay(dir, { now });
   else if (what === "emit") {

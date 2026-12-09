@@ -22,6 +22,12 @@
 \* run's claim before it opens the run and holds it until it records the run. A process that finds the claim held
 \* is refused at once and opens nothing (exit 5, which the loop reports as started-elsewhere). A process that dies
 \* lets the claim go, as a dead holder's lock file is stolen by the next process that asks for it.
+\*
+\* The same claim guards the other durable runs that keep an open run in .naive/durable-runs/: the signal pull
+\* (signals-pull.lock) and the recipe search (recipes-<pattern>.lock) take it through claimedRun before they open
+\* their run. Their steps are the pull's plan and writes and the search's read and experiment writes, so the shape is
+\* this one with Durable = TRUE: ConcurrentDurable.cfg is the two of them without the claim, ConcurrentDurableClaimed.cfg
+\* with it.
 
 EXTENDS Naturals, FiniteSets
 

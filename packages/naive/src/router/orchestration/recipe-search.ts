@@ -12,7 +12,9 @@
 // It writes as the agent knob-search (via cli), so a keep is held as a draft for a person to accept like any agent's
 // keep (the evidence package's recipe-keeps-held rule), and the holdout check runs when that person accepts it
 // (mentura accept recipes/<pattern>, build plan item 8). It never supplies a score: the router scores every write. A candidate this plan's log has already scored
-// is not written again, so a search spends nothing going back to a value it left. It calls no model.
+// is not written again, so a search spends nothing going back to a value it left. It calls no model. On a durable
+// engine it takes the run's claim first, so a second search of the same pattern while one runs is refused at once
+// (rule one-run) and exits 5, opening nothing.
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -22,7 +24,10 @@ import { recipeExports } from "../../engine/recipes/sandbox.ts";
 import { logLines } from "../recipes.ts";
 import { call } from "../router.ts";
 import type { WorkflowEngine, WorkflowInstance } from "effect/workflow/WorkflowEngine";
-import { activityStep, closeRun, engineLayer, isDurable, openRun, plainStep, runDurable, type Step as DurableStep } from "../../core/effect/durable.ts";
+import { activityStep, claimedRun, engineLayer, isDurable, plainStep, runDurable, type Step as DurableStep } from "../../core/effect/durable.ts";
+import { Refused } from "../../core/effect/errors.ts";
+import { NodeFs } from "../../core/effect/fs.ts";
+import { describe } from "../../core/effect/run.ts";
 
 type Reply = { ok: boolean; error?: string; verdict?: string; retried?: boolean; result?: Record<string, unknown>; line?: { dev?: Dev; reason?: string } };
 type Dev = { score: number; tip_score: number | null; margin: number };
@@ -126,13 +131,13 @@ export async function search(dir: string, pattern: string, o: SearchOptions = {}
  * experiment write are activities, so a search that dies resumes where it was without writing a step twice. Writes
  * were already safe to repeat (the route answers a retry with its logged line); a resumed search now also replays
  * its earlier steps instead of skipping them as already scored. The run stays open in .naive/durable-runs/ until it
- * finishes.
+ * finishes. The search takes the run's claim first (.naive/durable-runs/recipes-<pattern>.lock, claimedRun), so a
+ * second search of the same pattern while one runs is refused at once with Refused (rule one-run) and opens nothing.
  */
 export async function searchDurable(dir: string, pattern: string, o: SearchOptions = {}): Promise<SearchResult> {
   const { Effect, Layer, Schema } = await import("effect");
   const Workflow = await import("effect/workflow/Workflow");
   const toStep = await activityStep();
-  const run = openRun(dir, "recipes", pattern);
   const Search = Workflow.make("naive/recipe-search", {
     payload: { dir: Schema.String, pattern: Schema.String, run: Schema.String },
     success: Schema.String,
@@ -143,8 +148,8 @@ export async function searchDurable(dir: string, pattern: string, o: SearchOptio
     const result = yield* Effect.promise(() => search(dir, pattern, o, toStep(context)));
     return JSON.stringify(result);
   }));
-  const out = await runDurable(SearchLive.pipe(Layer.provideMerge(await engineLayer(dir, "recipes"))), Search.execute({ dir, pattern, run }));
-  closeRun(dir, "recipes", pattern);
+  const layer = SearchLive.pipe(Layer.provideMerge(await engineLayer(dir, "recipes")), Layer.provideMerge(NodeFs));
+  const out = await runDurable(layer, claimedRun(dir, "recipes", pattern, (run) => Search.execute({ dir, pattern, run })));
   return JSON.parse(out) as SearchResult;
 }
 
@@ -165,7 +170,13 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     process.exit(2);
   }
   const opts = { factor: num("factor"), shrinks: num("shrinks"), maxWrites: num("max-writes") };
-  const r = isDurable(dir) ? await searchDurable(dir, pattern, opts) : await search(dir, pattern, opts);
+  let r: SearchResult;
+  // Another process is searching this pattern: say so and exit 5, as naive workflow run does for its own claim.
+  try { r = isDurable(dir) ? await searchDurable(dir, pattern, opts) : await search(dir, pattern, opts); } catch (e) {
+    if (!(e instanceof Refused) || e.rule !== "one-run") throw e;
+    console.error(describe(e));
+    process.exit(5);
+  }
   if (a.includes("--json")) console.log(JSON.stringify(r, null, 2)); else print(r);
   process.exit(r.ok ? 0 : 1);
 }
