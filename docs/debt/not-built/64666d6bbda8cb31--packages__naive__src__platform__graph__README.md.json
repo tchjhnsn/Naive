@@ -1,6 +1,0 @@
-{
-  "file": "packages/naive/src/platform/graph/README.md",
-  "anchor": "64666d6bbda8cb31",
-  "owner": "F-workspace-packages",
-  "text": "- Detector ledgers, experiment logs and the definitions ledger as one file each. The registry names them, and `appendLine` refuses them."
-}
