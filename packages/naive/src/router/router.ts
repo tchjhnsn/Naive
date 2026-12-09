@@ -44,14 +44,15 @@ import { Effect } from "effect";
 import { VentureFs, readJson } from "../core/effect/fs.ts";
 import { recordProvenance } from "../core/effect/provenance.ts";
 import { runIn, runPromise } from "../core/effect/run.ts";
-import { isNaiveError, type NaiveError } from "../core/effect/errors.ts";
+import { isNaiveError, ParseError, type NaiveError } from "../core/effect/errors.ts";
 import type { VentureServices } from "../core/effect/runtime.ts";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { basename, dirname, join, relative } from "node:path";
 import { actingAgent, agentFromEnv, entries as provEntries } from "../core/provenance.ts";
 import { readItem, schemaFailureEffect, writeItem } from "./write-effects.ts";
 import type { Entry } from "../core/provenance.ts";
-import { address } from "../store/connectors/contract.ts";
+import { address, blobSha } from "../store/connectors/contract.ts";
+import { withRecordLockEffect } from "../store/record-write.ts";
 import { decisionAdmission, decisionFile, holding, locked, oneWayDoors, undecidedFor } from "../engine/decisions.ts";
 
 // Goal ledger hook (EE-210): a goal's lifecycle is a person's (packages/naive/src/engine/goals.ts).
@@ -134,6 +135,11 @@ export type CallArgs = {
   /** global addresses the workspace itself (EE-264), the folder holding naive-workspace.json at or above workspace, and serves only its decisions. */
   scope?: "global";
   reads_as_of?: string | number | null; provenance?: CallProvenance; [PROJECTOR]?: boolean;
+  /**
+   * A write's base: the version of the record the caller read (a read's source.version, null for a record it believes
+   * is new). Read only by a write of a decision record, which is refused, writing nothing, when the record moved.
+   */
+  base?: string | null;
 };
 /**
  * What a router action answers: ok, and the result or an error, with whatever else the action adds. The result is
@@ -328,7 +334,7 @@ function callThrough(args: CallArgs, run: RunEffect): Promise<Answer> {
     return around((d: CallArgs) => callInAction(d, run, isProjector(d)), c);
   }, ventureDir), ventureDir));
 }
-async function callInAction({ venture, route, action, input, actor = "agent", actor_id = process.env.MENTURA_ACTOR_ID, workspace, via = "router", reads_as_of = null, provenance = {}, scope }: CallArgs, run: RunEffect, projector = false): Promise<Answer> {
+async function callInAction({ venture, route, action, input, actor = "agent", actor_id = process.env.MENTURA_ACTOR_ID, workspace, via = "router", reads_as_of = null, provenance = {}, scope, base }: CallArgs, run: RunEffect, projector = false): Promise<Answer> {
   if (actor === "public" && action !== "read") return { ok: false, error: `the public reader only reads; ${action} needs a person or an agent` };
   const requested = route;
   const inp = isObj(input) ? input : undefined;
@@ -554,7 +560,7 @@ async function callInAction({ venture, route, action, input, actor = "agent", ac
   if (action === "write") {
     forget(dir); // Caching hook (H-3): a write never uses the cache, and what this action memoized for the venture is read again after it.
     if (!src || !writable(store)) return { ok: false, error: `${route} has no source to write` }; // a record route always has one by here
-    return run(writeRecordEffect({ dir, r, route, requested, params, input, actor, actor_id, via, provenance, venture, workspace, store, src, attrs, remote: !!remote, projector, deprecated }));
+    return run(writeRecordEffect({ dir, r, route, requested, params, input, actor, actor_id, via, provenance, venture, workspace, store, src, attrs, remote: !!remote, projector, deprecated, base }));
   }
   return { ok: false, error: `unhandled action ${action}` };
 }
@@ -563,6 +569,8 @@ async function callInAction({ venture, route, action, input, actor = "agent", ac
 export type WriteContext = {
   dir: string; r: RecordRoute; route: string; requested: string; params: { id?: string }; input: unknown; actor: string; actor_id?: string; via: string;
   provenance: CallProvenance; venture?: string; workspace?: string; store: Store; src: Source; attrs: Attr[]; remote: boolean; projector: boolean; deprecated: { deprecated?: string };
+  /** The version of the record the caller read, for a decision record's compare on write (CallArgs.base). */
+  base?: string | null;
 };
 
 /**
@@ -575,7 +583,7 @@ export type WriteContext = {
  * It is exported as an Effect, so a caller already in Effect writes one record without a second runtime; callInAction
  * yields it through the runner callEffect or call gave the pipeline.
  */
-export const writeRecordEffect = Effect.fnUntraced(function* ({ dir, r, route, requested, params, input, actor, actor_id, via, provenance, venture, workspace, store, src, attrs, remote, projector, deprecated }: WriteContext): Effect.fn.Return<Answer, NaiveError, VentureServices> {
+export const writeRecordEffect = Effect.fnUntraced(function* ({ dir, r, route, requested, params, input, actor, actor_id, via, provenance, venture, workspace, store, src, attrs, remote, projector, deprecated, base: callerBase }: WriteContext): Effect.fn.Return<Answer, NaiveError, VentureServices> {
   const fs = yield* VentureFs;
   const inp = isObj(input) ? input : undefined;
   // Prose and Markdown (a research program, a public variant) are written whole as text, not as a JSON record.
@@ -805,7 +813,16 @@ export const writeRecordEffect = Effect.fnUntraced(function* ({ dir, r, route, r
   // past Validation, or of a one-way door, passes only with a person's override and its reason.
   let decisionHeld = false;
   if (r.record === "decision-record" && !remote) {
-    const stored = (yield* fs.exists(ventureFile(dir, file))) ? (yield* readJson(ventureFile(dir, file))) as DecisionRecord : null;
+    // The bytes the admission decides from are the write's base, unless the caller names the version it read: the
+    // write below compares under the record's lock, so a decision a door or another write changed in between is
+    // refused and nothing is written over it (docs/design/models/decision/DecisionRace.tla, Routers).
+    const storedText = (yield* fs.exists(ventureFile(dir, file))) ? yield* fs.readText(ventureFile(dir, file)) : null;
+    const stored = storedText === null ? null : yield* Effect.try({ try: () => JSON.parse(storedText) as DecisionRecord, catch: (cause) => new ParseError({ path: file, cause }) });
+    const current = storedText === null ? null : blobSha(storedText);
+    // A caller that names a version older than the record is refused at once, a write the gate would hold as a draft
+    // included: its draft would be built on a decision that has moved.
+    if (callerBase !== undefined && callerBase !== current) return { ok: false, error: `${file} changed while this was being checked, so nothing was written: it is version ${current ?? "(none)"} now, not ${callerBase ?? "(none)"}; read it again and retry`, ...deprecated };
+    claimBase = current;
     const phase: unknown = yield* fs.readText(join(dir, "venture.json")).pipe(
       Effect.flatMap((t) => Effect.try({ try: (): unknown => JSON.parse(t).phase ?? null, catch: () => null })), Effect.orElseSucceed(() => null));
     const cls = stored?.class ?? rec.class;
@@ -874,18 +891,26 @@ export const writeRecordEffect = Effect.fnUntraced(function* ({ dir, r, route, r
   const ledger = ledgerHook({ dir, venture, workspace, r, route, file, draftFile: draftPath(file), actor, actor_id, via, provenance, draft });
   // Gate group hook (X-2): the held draft, the owner it was sent to and any variants kept side by side.
   const held2 = draft ? heldDraft(dir, { draft: draftPath(file), file, text, verdict: configured, route, agent, trial: ledger?.held }) : null;
-  if (!held2) {
-    if (base !== null && (yield* fs.readText(ventureFile(dir, file))) !== base) return { ok: false, error: `${file} changed while this was being checked, so nothing was written: try again` };
-    if (claimBase === undefined) yield* writeItem(store, file, recordText);
-    else {
-      const wrote = yield* Effect.result(writeItem(store, file, recordText, { base: claimBase }));
-      if (wrote._tag === "Failure") {
-        if (wrote.failure._tag === "VersionConflict") return { ok: false, error: `${file} changed while this was being checked, so nothing was written: read it again and retry` };
-        return yield* Effect.fail(wrote.failure);
+  // A compared write holds the record's lock (withRecordLockEffect, the lock writeRecordEffect in
+  // packages/naive/src/store/record-write.ts holds for a door's write) from its compare through its provenance line,
+  // so a decision door and this write never interleave, and the last line names the bytes the file holds.
+  const commit = Effect.gen(function* () {
+    if (!held2) {
+      if (base !== null && (yield* fs.readText(ventureFile(dir, file))) !== base) return { refused: { ok: false, error: `${file} changed while this was being checked, so nothing was written: try again` } satisfies Answer };
+      if (claimBase === undefined) yield* writeItem(store, file, recordText);
+      else {
+        const wrote = yield* Effect.result(writeItem(store, file, recordText, { base: claimBase }));
+        if (wrote._tag === "Failure") {
+          if (wrote.failure._tag === "VersionConflict") return { refused: { ok: false, error: `${file} changed while this was being checked, so nothing was written: read it again and retry` } satisfies Answer };
+          return yield* Effect.fail(wrote.failure);
+        }
       }
     }
-  }
-  const entry = yield* log(held2 ? held2.written : file, draft ? "draft" : provenance.activity ?? "write", r.view_of ? { statements: statementsIn(rec) } : {});
+    return { entry: yield* log(held2 ? held2.written : file, draft ? "draft" : provenance.activity ?? "write", r.view_of ? { statements: statementsIn(rec) } : {}) };
+  });
+  const committed = yield* (claimBase !== undefined && !held2 ? withRecordLockEffect(dir, file, commit) : commit);
+  if (committed.refused) return committed.refused;
+  const entry = committed.entry;
   const detector = ledger ? yield* Effect.promise(() => ledger.after(entry.hash)) : null;
   let briefOut = {};
   if (briefFile && briefText !== null) {

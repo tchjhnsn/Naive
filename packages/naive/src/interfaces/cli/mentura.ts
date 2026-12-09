@@ -60,6 +60,8 @@
 //          folder path (--venture studio/print); system/overview view shows the venture at a glance
 //          [--derived-from a,b] [--decision <id>] [--note <text>]   provenance for a write (EE-031)
 //          [--confidence <n>]   a score computed before the write, read by the gate's confidence rules
+//          [--base <version|none>]   the version of the record you read (a read's source.version): a write
+//                               of a decision record that changed since is refused and writes nothing
 //          [--revert]   with --as person: this write restores the version before (provenance activity rollback)
 //          [--override --by <person> --why <text>]   with --as person: writes past the prerequisite lock on this
 //          route (EE-217), and the provenance line keeps who overrode what and why. An agent never may
@@ -566,7 +568,11 @@ if (flag("revert")) provenance.activity = "rollback";
 if (flag("override")) provenance.override = { by: opt("by") ?? process.env.MENTURA_PERSON, why: opt("why") };
 const as = opt("as");
 const actor = as === "person" || as === "public" ? as : "agent";
-let r = await call({ venture, route: cmd, action, input, actor, workspace, via: "cli", provenance, scope });
+// Compare on write: --base <version> names the version of the record the caller read (a read's source.version), or
+// none for a record it believes is new; a write of a decision record that moved since is refused and writes nothing.
+const baseOpt = opt("base");
+const base = baseOpt === undefined ? undefined : baseOpt === "none" ? null : baseOpt;
+let r = await call({ venture, route: cmd, action, input, actor, workspace, via: "cli", provenance, scope, ...(base !== undefined ? { base } : {}) });
 // Asks before running (EE-050): at a terminal, the person chooses; otherwise it prints both choices.
 if (r.ok && r.needs_input && !flag("json")) {
   // A run that needs the person first says what is missing and how to fill it in or run as is (packages/naive/src/router/context.ts).

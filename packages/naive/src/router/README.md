@@ -26,6 +26,8 @@ flowchart TD
 
 Every write through the router, a person's accept, merge and rollback included (each is a write with its `provenance.activity`), runs one Effect program, `writeRecordEffect` in `router.ts` (EE-125). Loading the router registers `appendLine` (`../platform/graph/timeline.ts`) as the provenance port, so each new provenance line takes its sequence number from the one counter. It reaches the venture's files through `VentureFs`, a source through `writeItem`, the schema through `RecordValidator`, the gate through `Gate` and the log through `Provenance` (blob first, then the line). Prose and Markdown take `writeProseEffect`, the `append` action `appendLineEffect`, the `claim` action `claimHandoffEffect` and a raw source `commitRawSourceEffect`.
 
+A decision record's write through the router compares on write: its base is the version the decision kind's admission read, or the version the call names (`base`, which `mentura <route> write --base` and the HTTP API's `If-Match` send), and it holds the decision's record lock (`withRecordLockEffect`, [`../store/record-write.ts`](../store/record-write.ts)) from the compare through its provenance line, so a decision a door or another write changed meanwhile is refused with nothing written (`docs/design/models/decision/DecisionRace.tla`, `Routers`).
+
 ### Two entry points, one pipeline
 
 Effects run at the entry points and not in the middle of a program, so the router offers both shapes and nothing between them starts a runtime of its own:
