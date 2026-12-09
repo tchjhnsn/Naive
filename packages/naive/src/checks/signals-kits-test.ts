@@ -5,7 +5,7 @@
 // to a route its boundary does not declare in writes is left out and reported. The same merge runs through the plain
 // listenersOf, through listenersOfEffect over the disk and over MemoryFs, and check-signals checks installed kits.
 //
-//   node packages/naive/src/engine/signals-kits-test.ts
+//   node packages/naive/src/checks/signals-kits-test.ts
 
 import { spawnSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
@@ -14,9 +14,9 @@ import { join } from "node:path";
 import { Effect, Layer } from "effect";
 import { NaiveConfigFile } from "../core/effect/config.ts";
 import { MemoryFs, NodeFs } from "../core/effect/fs.ts";
-import { checkKits, checkPackages, checkVenture } from "../checks/check-signals.ts";
-import { listenersOf, listenersOfEffect } from "./signals.ts";
-import type { Merged } from "./signals.ts";
+import { checkKits, checkPackages, checkVenture } from "./check-signals.ts";
+import { listenersOf, listenersOfEffect } from "../engine/signals.ts";
+import type { Merged } from "../engine/signals.ts";
 
 const repo = new URL("../../../../", import.meta.url).pathname;
 let failed = 0;
