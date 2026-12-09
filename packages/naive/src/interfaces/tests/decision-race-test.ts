@@ -16,6 +16,7 @@
 //   node packages/naive/src/interfaces/tests/decision-race-test.ts
 
 import { spawn, spawnSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -55,8 +56,8 @@ function venture(at: string | null = "governance"): string {
 }
 
 /** Runs one door call in its own process, stopped before its first write until go() is called. */
-function stopped(v: string, call: string, at?: string) {
-  const gate = join(v, "..", `${v.split("/").at(-1)}-gate`);
+function stopped(v: string, call: string, at?: string, gateName?: string) {
+  const gate = join(v, "..", gateName ?? `${v.split("/").at(-1)}-gate`);
   const env: NodeJS.ProcessEnv = { ...process.env, RACE_DIR: v, RACE_GATE: gate, ...(at ? { RACE_AT: at } : {}) };
   delete env.MENTURA_ACTOR_ID;
   const script = `import { approve, merge } from ${JSON.stringify(DECISIONS)}; import { call } from ${JSON.stringify(ROUTER)}; const dir = ${JSON.stringify(v)}; process.stdout.write(JSON.stringify(await ${call}));`;
@@ -200,10 +201,17 @@ try {
     const at = await m.ready();
     expect("7. the merge has written its target and stopped before writing merged", !!at?.endsWith(RD) && target(v)?.answer === "monthly", at);
     const edit = { ...json(v, RD), question: "Which price do we charge first?" };
-    const ada = stopped(v, `call({ venture: "race", workspace: dir, route: "decisions/price", action: "write", actor: "person", input: ${JSON.stringify(edit)} })`, "never-written");
-    await sleep(1500);
+    // Stop Ada at the record lock, after she has read the decision and before she waits on the lock the merge
+    // holds. A fixed sleep loses the race when loading the router takes longer than the sleep: the merge finishes
+    // and Ada then writes the record she finds, which is the failure this case exists to refuse.
+    const lock = `${createHash("sha256").update(RD).digest("hex").slice(0, 16)}.lock`;
+    const ada = stopped(v, `call({ venture: "race", workspace: dir, route: "decisions/price", action: "write", actor: "person", input: ${JSON.stringify(edit)} })`, lock, `${v.split("/").at(-1)}-ada`);
+    const held = await ada.ready();
+    expect("7. the router write has read the decision and is waiting on its lock", !!held?.endsWith(lock), held);
     m.go();
-    const [a, r] = [await ada.done, await m.done];
+    const r = await m.done;
+    ada.go();
+    const a = await ada.done;
     const d = json(v, RD) as Decision & { question?: string };
     expect("7. the merge goes on and merged names the version its target holds", !!r.result?.ok && mergedMeansWritten2(v), { merge: r.result, d });
     expect("7. a router write reported ok is in the record", !a.result?.ok || d.question === "Which price do we charge first?", { ada: a.result, err: a.err, d });

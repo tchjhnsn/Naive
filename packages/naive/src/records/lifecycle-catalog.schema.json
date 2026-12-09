@@ -1,0 +1,119 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "lifecycle-catalog.schema.json",
+  "title": "Lifecycle catalog",
+  "description": "The shared lifecycles a record schema's transitions block extends, at packages/naive/src/records/lifecycles.json (EE-300, EE-305). A lifecycle is the states, the events and the rows a family of record types has in common: a document written and approved, a case worked to a close, a request granted or refused, a transaction that moves one way to an outcome, a plan run to met or missed, and an entry of a register in force or not. $defs.block is the shape of one transitions block, which a record schema carries as a top-level `transitions` array and packages/naive/src/engine/kinds/record-kind.ts turns into a node kind on the venture graph's one machine (packages/naive/src/platform/graph/machine.ts). The two shapes are in one file because a lifecycle body is a block with no field of its own.",
+  "type": "object",
+  "required": ["says", "lifecycles"],
+  "additionalProperties": false,
+  "properties": {
+    "says": { "type": "string", "minLength": 1 },
+    "lifecycles": {
+      "type": "object",
+      "minProperties": 1,
+      "description": "Each shared lifecycle by id. A block's `extends` names one",
+      "propertyNames": { "pattern": "^[a-z][a-z0-9-]*$" },
+      "additionalProperties": { "$ref": "#/$defs/lifecycle" }
+    }
+  },
+  "$defs": {
+    "stateName": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$", "description": "A state's name, which for a record's own states is one of its status enum's words. `absent` is reserved: the generator gives every kind the absent state it starts in" },
+    "eventName": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$" },
+    "stage": { "enum": ["proposed", "open", "done", "gone"], "description": "Where the node is in its own life, the four words every surface reads (Stage in machine.ts, less `absent`, which is the generator's and is never written here). It is named once here, and a state refers to it, because this schema defines a machine and holds no state of its own" },
+    "state": {
+      "type": "object",
+      "required": ["stage"],
+      "additionalProperties": false,
+      "properties": {
+        "stage": { "$ref": "#/$defs/stage" },
+        "absorbing": { "const": true, "description": "Nothing leaves this state: no row may come from it, and no overridable event may reach it" },
+        "says": { "type": "string", "minLength": 1 }
+      }
+    },
+    "by": {
+      "description": "Who may fire the event (Authority in machine.ts)",
+      "oneOf": [
+        { "enum": ["anyone", "person"] },
+        { "type": "object", "required": ["system"], "additionalProperties": false, "properties": { "system": { "enum": ["clock", "projector", "evidence", "evaluator", "release", "sync", "judge", "runner"] } } },
+        { "type": "object", "required": ["party"], "additionalProperties": false, "properties": { "party": { "type": "string", "minLength": 1, "description": "The field path of the field that names the actor, such as requested_by" } } }
+      ]
+    },
+    "event": {
+      "type": "object",
+      "required": ["by", "why"],
+      "additionalProperties": false,
+      "properties": {
+        "class": { "enum": ["act", "observation", "timer", "reaction"], "default": "act", "description": "An act is what an actor does. An observation is what happened and is never refused for the system that reports it. A timer and a reaction never arrive in a write" },
+        "by": { "$ref": "#/$defs/by" },
+        "agent": { "enum": ["hold", "refuse"], "default": "hold", "description": "What an actor who may not fire it gets: a hold is a draft a person accepts, a refusal is the end of the write. Read only when `by` is not anyone" },
+        "refuse_rule": { "enum": ["door-elsewhere", "person-originates", "grants-reach", "wrong-party"], "description": "Which of the four reasons a refusal names. Required when `agent` is refuse and `by` is not anyone, and never given otherwise" },
+        "overridable": { "const": true, "description": "A person may pass a failed guard with a reason. Never on a move into an absorbing state" },
+        "why": { "type": "string", "minLength": 1, "description": "The rule in one sentence, which a refusal prints. `{id}` and any other `{name}` is filled from the record's own string fields" }
+      }
+    },
+    "move": {
+      "type": "object",
+      "required": ["from", "on", "to"],
+      "additionalProperties": false,
+      "description": "One row: from this state, on this event, to that one. A block that gives any row for an event replaces every row its lifecycle gave for that event",
+      "properties": {
+        "from": {
+          "anyOf": [
+            { "$ref": "#/$defs/stateName" },
+            { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/stateName" } }
+          ],
+          "description": "The state or states the row comes from. The reserved name `absent` is the state a record not yet written is in"
+        },
+        "on": { "$ref": "#/$defs/eventName" },
+        "to": { "$ref": "#/$defs/stateName", "description": "Where it goes. The reserved name `same` keeps the status" }
+      }
+    },
+    "lifecycle": {
+      "type": "object",
+      "required": ["says", "states", "events", "moves"],
+      "additionalProperties": false,
+      "description": "One shared lifecycle: the states, events and rows a family of record types has in common. It names no field, because the field is each record's own",
+      "properties": {
+        "says": { "type": "string", "minLength": 1 },
+        "states": { "type": "object", "minProperties": 1, "propertyNames": { "$ref": "#/$defs/stateName" }, "additionalProperties": { "$ref": "#/$defs/state" } },
+        "events": { "type": "object", "minProperties": 1, "propertyNames": { "$ref": "#/$defs/eventName" }, "additionalProperties": { "$ref": "#/$defs/event" } },
+        "moves": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/move" } }
+      }
+    },
+    "block": {
+      "type": "object",
+      "required": ["field"],
+      "additionalProperties": false,
+      "description": "One transitions block of a record schema: where a record's status sits and how it moves. A record schema carries an array of them, one per status field, as its top-level `transitions`",
+      "properties": {
+        "field": { "type": "string", "minLength": 1, "description": "The field path of the status (packages/naive/src/core/field-path.ts): `status` for the record's own, `agenda[].status` for one of a list's items, each item then a node of its own" },
+        "part_id": { "type": "string", "minLength": 1, "default": "id", "description": "For a `[]` field, the field of each item that is its id, so one item is one node. Read only for a part" },
+        "kind": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$", "description": "The node kind's id. It defaults to the record type for a record's own status, and to `<record type>-<list>` for a part" },
+        "says": { "type": "string", "minLength": 1 },
+        "default": { "$ref": "#/$defs/stateName", "description": "The state a record with no value at `field` claims, for a status the schema leaves out. With none, a written record that names no status is refused" },
+        "extends": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$", "description": "A shared lifecycle of this catalog, merged under the block's own states, events and rows" },
+        "rename": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "The lifecycle's names in this record's own words. Applied to the lifecycle before the block's own states, events and rows are merged in",
+          "properties": {
+            "states": { "type": "object", "propertyNames": { "$ref": "#/$defs/stateName" }, "additionalProperties": { "$ref": "#/$defs/stateName" } },
+            "events": { "type": "object", "propertyNames": { "$ref": "#/$defs/eventName" }, "additionalProperties": { "$ref": "#/$defs/eventName" } }
+          }
+        },
+        "drop": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "The lifecycle's states and events this record does not have. Every row naming one goes with it",
+          "properties": {
+            "states": { "type": "array", "items": { "$ref": "#/$defs/stateName" } },
+            "events": { "type": "array", "items": { "$ref": "#/$defs/eventName" } }
+          }
+        },
+        "states": { "type": "object", "propertyNames": { "$ref": "#/$defs/stateName" }, "additionalProperties": { "$ref": "#/$defs/state" } },
+        "events": { "type": "object", "propertyNames": { "$ref": "#/$defs/eventName" }, "additionalProperties": { "$ref": "#/$defs/event" } },
+        "moves": { "type": "array", "items": { "$ref": "#/$defs/move" } }
+      }
+    }
+  }
+}

@@ -10,6 +10,36 @@ namespace Graph.Generated
 
 open Graph
 
+/-- The bug kind's table, as describe in machine.ts gives it. -/
+def bug : Table := {
+  states := [
+    { name := "absent", stage := .absent, absorbing := false },
+    { name := "open", stage := .«open», absorbing := false },
+    { name := "in-progress", stage := .«open», absorbing := false },
+    { name := "fixed", stage := .done, absorbing := false },
+    { name := "wont-fix", stage := .gone, absorbing := true },
+    { name := "duplicate", stage := .gone, absorbing := true }
+  ],
+  events := [
+    { kind := "file", cls := .act, fire := .anyone, agent := .hold, overridable := false },
+    { kind := "start", cls := .act, fire := .anyone, agent := .hold, overridable := false },
+    { kind := "resolve", cls := .act, fire := .anyone, agent := .hold, overridable := false },
+    { kind := "reopen", cls := .act, fire := .anyone, agent := .hold, overridable := false },
+    { kind := "drop", cls := .act, fire := .person, agent := .hold, overridable := false },
+    { kind := "mark-duplicate", cls := .act, fire := .anyone, agent := .hold, overridable := false }
+  ],
+  moves := [
+    { src := "absent", event := "file", to := some "open", guards := [] },
+    { src := "open", event := "start", to := some "in-progress", guards := [] },
+    { src := "open", event := "resolve", to := some "fixed", guards := [] },
+    { src := "in-progress", event := "resolve", to := some "fixed", guards := [] },
+    { src := "fixed", event := "reopen", to := some "open", guards := [] },
+    { src := "open", event := "drop", to := some "wont-fix", guards := [] },
+    { src := "in-progress", event := "drop", to := some "wont-fix", guards := [] },
+    { src := "open", event := "mark-duplicate", to := some "duplicate", guards := [] },
+    { src := "in-progress", event := "mark-duplicate", to := some "duplicate", guards := [] }
+  ]
+}
 /-- The conformance kind's table, as describe in machine.ts gives it. -/
 def conformance : Table := {
   states := [
@@ -196,6 +226,42 @@ def gap : Table := {
     { src := "open", event := "change-the-target", to := some "target_changed", guards := ["has-reason"] }
   ]
 }
+/-- The goal kind's table, as describe in machine.ts gives it. -/
+def goal : Table := {
+  states := [
+    { name := "absent", stage := .absent, absorbing := false },
+    { name := "proposed", stage := .proposed, absorbing := false },
+    { name := "active", stage := .«open», absorbing := false },
+    { name := "met", stage := .done, absorbing := false },
+    { name := "missed", stage := .done, absorbing := false },
+    { name := "dropped", stage := .gone, absorbing := false },
+    { name := "superseded", stage := .gone, absorbing := false }
+  ],
+  events := [
+    { kind := "propose", cls := .act, fire := .anyone, agent := .hold, overridable := false },
+    { kind := "activate", cls := .act, fire := .person, agent := .hold, overridable := false },
+    { kind := "meet", cls := .act, fire := .person, agent := .hold, overridable := false },
+    { kind := "miss", cls := .act, fire := .person, agent := .hold, overridable := false },
+    { kind := "drop", cls := .act, fire := .person, agent := .hold, overridable := false },
+    { kind := "reopen", cls := .act, fire := .person, agent := .hold, overridable := false },
+    { kind := "supersede", cls := .act, fire := .person, agent := .hold, overridable := false }
+  ],
+  moves := [
+    { src := "absent", event := "propose", to := some "proposed", guards := [] },
+    { src := "proposed", event := "activate", to := some "active", guards := [] },
+    { src := "active", event := "meet", to := some "met", guards := [] },
+    { src := "active", event := "miss", to := some "missed", guards := [] },
+    { src := "proposed", event := "drop", to := some "dropped", guards := [] },
+    { src := "active", event := "drop", to := some "dropped", guards := [] },
+    { src := "proposed", event := "supersede", to := some "superseded", guards := [] },
+    { src := "active", event := "supersede", to := some "superseded", guards := [] },
+    { src := "dropped", event := "supersede", to := some "superseded", guards := [] },
+    { src := "met", event := "reopen", to := some "active", guards := [] },
+    { src := "missed", event := "reopen", to := some "active", guards := [] },
+    { src := "dropped", event := "reopen", to := some "active", guards := [] },
+    { src := "superseded", event := "reopen", to := some "active", guards := [] }
+  ]
+}
 /-- The loop-occurrence kind's table, as describe in machine.ts gives it. -/
 def loop_occurrence : Table := {
   states := [
@@ -218,6 +284,57 @@ def loop_occurrence : Table := {
     { src := "asked", event := "start", to := some "started", guards := ["auto", "not-answered-skip"] },
     { src := "asked", event := "skip", to := some "skipped", guards := ["answered-skip", "after-last-run"] },
     { src := "started", event := "run-failed", to := some "failed", guards := [] }
+  ]
+}
+/-- The meeting kind's table, as describe in machine.ts gives it. -/
+def meeting : Table := {
+  states := [
+    { name := "absent", stage := .absent, absorbing := false },
+    { name := "planned", stage := .proposed, absorbing := false },
+    { name := "open", stage := .«open», absorbing := false },
+    { name := "closed", stage := .done, absorbing := true },
+    { name := "abandoned", stage := .gone, absorbing := true }
+  ],
+  events := [
+    { kind := "call", cls := .act, fire := .anyone, agent := .hold, overridable := false },
+    { kind := "start", cls := .act, fire := .anyone, agent := .hold, overridable := false },
+    { kind := "close", cls := .act, fire := .person, agent := .hold, overridable := false },
+    { kind := "abandon", cls := .act, fire := .person, agent := .hold, overridable := false }
+  ],
+  moves := [
+    { src := "absent", event := "call", to := some "planned", guards := [] },
+    { src := "planned", event := "start", to := some "open", guards := [] },
+    { src := "open", event := "close", to := some "closed", guards := [] },
+    { src := "open", event := "abandon", to := some "abandoned", guards := [] }
+  ]
+}
+/-- The meeting-agenda-item kind's table, as describe in machine.ts gives it. -/
+def meeting_agenda_item : Table := {
+  states := [
+    { name := "absent", stage := .absent, absorbing := false },
+    { name := "pending", stage := .«open», absorbing := false },
+    { name := "done", stage := .done, absorbing := true },
+    { name := "skipped", stage := .«open», absorbing := false },
+    { name := "handed-off", stage := .«open», absorbing := false }
+  ],
+  events := [
+    { kind := "add", cls := .act, fire := .anyone, agent := .hold, overridable := false },
+    { kind := "do", cls := .act, fire := .anyone, agent := .hold, overridable := false },
+    { kind := "skip", cls := .act, fire := .anyone, agent := .hold, overridable := false },
+    { kind := "hand-off", cls := .act, fire := .anyone, agent := .hold, overridable := false },
+    { kind := "revisit", cls := .act, fire := .anyone, agent := .hold, overridable := false }
+  ],
+  moves := [
+    { src := "absent", event := "add", to := some "pending", guards := [] },
+    { src := "pending", event := "do", to := some "done", guards := [] },
+    { src := "skipped", event := "do", to := some "done", guards := [] },
+    { src := "handed-off", event := "do", to := some "done", guards := [] },
+    { src := "pending", event := "skip", to := some "skipped", guards := [] },
+    { src := "handed-off", event := "skip", to := some "skipped", guards := [] },
+    { src := "pending", event := "hand-off", to := some "handed-off", guards := [] },
+    { src := "skipped", event := "hand-off", to := some "handed-off", guards := [] },
+    { src := "skipped", event := "revisit", to := some "pending", guards := [] },
+    { src := "handed-off", event := "revisit", to := some "pending", guards := [] }
   ]
 }
 /-- The permission kind's table, as describe in machine.ts gives it. -/
@@ -284,6 +401,28 @@ def phase : Table := {
     { src := "platform", event := "recycle", to := some "scale", guards := ["fresh", "to-scale", "reason", "named", "items", "decided"] }
   ]
 }
+/-- The risk kind's table, as describe in machine.ts gives it. -/
+def risk : Table := {
+  states := [
+    { name := "absent", stage := .absent, absorbing := false },
+    { name := "open", stage := .«open», absorbing := false },
+    { name := "treating", stage := .«open», absorbing := false },
+    { name := "closed", stage := .done, absorbing := false }
+  ],
+  events := [
+    { kind := "file", cls := .act, fire := .anyone, agent := .hold, overridable := false },
+    { kind := "start", cls := .act, fire := .anyone, agent := .hold, overridable := false },
+    { kind := "resolve", cls := .act, fire := .anyone, agent := .hold, overridable := false },
+    { kind := "reopen", cls := .act, fire := .anyone, agent := .hold, overridable := false }
+  ],
+  moves := [
+    { src := "absent", event := "file", to := some "open", guards := [] },
+    { src := "open", event := "start", to := some "treating", guards := [] },
+    { src := "open", event := "resolve", to := some "closed", guards := [] },
+    { src := "treating", event := "resolve", to := some "closed", guards := [] },
+    { src := "closed", event := "reopen", to := some "open", guards := [] }
+  ]
+}
 /-- The role kind's table, as describe in machine.ts gives it. -/
 def role : Table := {
   states := [
@@ -334,6 +473,40 @@ def start : Table := {
     { src := "writing", event := "die", to := some "stale", guards := [] },
     { src := "writing", event := "finish", to := some "done", guards := [] },
     { src := "writing", event := "fail", to := some "undone", guards := [] }
+  ]
+}
+/-- The support-case kind's table, as describe in machine.ts gives it. -/
+def support_case : Table := {
+  states := [
+    { name := "absent", stage := .absent, absorbing := false },
+    { name := "new", stage := .«open», absorbing := false },
+    { name := "open", stage := .«open», absorbing := false },
+    { name := "resolved", stage := .done, absorbing := false },
+    { name := "closed", stage := .done, absorbing := true },
+    { name := "waiting-on-customer", stage := .«open», absorbing := false }
+  ],
+  events := [
+    { kind := "file", cls := .act, fire := .anyone, agent := .hold, overridable := false },
+    { kind := "start", cls := .act, fire := .anyone, agent := .hold, overridable := false },
+    { kind := "resolve", cls := .act, fire := .anyone, agent := .hold, overridable := false },
+    { kind := "reopen", cls := .act, fire := .anyone, agent := .hold, overridable := false },
+    { kind := "close", cls := .act, fire := .person, agent := .hold, overridable := false },
+    { kind := "wait", cls := .act, fire := .anyone, agent := .hold, overridable := false },
+    { kind := "hear", cls := .act, fire := .anyone, agent := .hold, overridable := false }
+  ],
+  moves := [
+    { src := "absent", event := "file", to := some "new", guards := [] },
+    { src := "new", event := "start", to := some "open", guards := [] },
+    { src := "open", event := "wait", to := some "waiting-on-customer", guards := [] },
+    { src := "waiting-on-customer", event := "hear", to := some "open", guards := [] },
+    { src := "new", event := "resolve", to := some "resolved", guards := [] },
+    { src := "open", event := "resolve", to := some "resolved", guards := [] },
+    { src := "waiting-on-customer", event := "resolve", to := some "resolved", guards := [] },
+    { src := "resolved", event := "reopen", to := some "open", guards := [] },
+    { src := "new", event := "close", to := some "closed", guards := [] },
+    { src := "open", event := "close", to := some "closed", guards := [] },
+    { src := "waiting-on-customer", event := "close", to := some "closed", guards := [] },
+    { src := "resolved", event := "close", to := some "closed", guards := [] }
   ]
 }
 /-- The sync-copy kind's table, as describe in machine.ts gives it. -/

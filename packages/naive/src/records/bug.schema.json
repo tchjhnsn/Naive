@@ -6,6 +6,43 @@
   "type": "object",
   "required": ["id", "title", "severity", "status", "found_in"],
   "additionalProperties": false,
+  "transitions": [
+    {
+      "field": "status",
+      "says": "A bug is filed, worked and fixed, or a person decides it will not be fixed, or that another bug already holds it",
+      "extends": "case",
+      "rename": {
+        "states": {
+          "working": "in-progress",
+          "resolved": "fixed",
+          "dropped": "wont-fix"
+        }
+      },
+      "states": {
+        "duplicate": {
+          "stage": "gone",
+          "absorbing": true,
+          "says": "Another bug holds it; that one is worked"
+        }
+      },
+      "events": {
+        "mark-duplicate": {
+          "by": "anyone",
+          "why": "anyone marks {id} a duplicate of another bug"
+        }
+      },
+      "moves": [
+        {
+          "from": [
+            "open",
+            "in-progress"
+          ],
+          "on": "mark-duplicate",
+          "to": "duplicate"
+        }
+      ]
+    }
+  ],
   "properties": {
     "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$" },
     "venture": { "type": "string" },

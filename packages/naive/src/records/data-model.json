@@ -1951,6 +1951,18 @@
       "note": "This file"
     },
     {
+      "id": "lifecycle-catalog",
+      "layer": "system",
+      "function": null,
+      "level": "method",
+      "schema": "packages/naive/src/records/lifecycle-catalog.schema.json",
+      "generator": "packages/naive/src/engine/generators/lifecycle-catalog.ts",
+      "paths": [
+        "packages/naive/src/records/lifecycles.json"
+      ],
+      "note": "The shared lifecycles a record schema's transitions block extends (EE-300, EE-305): document, case, request, transaction, plan and register entry. Its schema also holds $defs.block, the shape of one transitions block, which packages/naive/src/engine/kinds/record-kind.ts turns into a node kind on the venture graph's one machine"
+    },
+    {
       "id": "kit-manifest",
       "layer": "system",
       "function": null,
