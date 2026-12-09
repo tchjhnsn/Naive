@@ -2033,6 +2033,40 @@ def «recall» : Table := {
     { src := "in-progress", event := "withdraw", to := some "withdrawn", guards := [] }
   ]
 }
+/-- The recipe kind's table, as describe in machine.ts gives it. -/
+def recipe : Table := {
+  states := [
+    { name := "none", stage := .absent, absorbing := false },
+    { name := "held", stage := .proposed, absorbing := false },
+    { name := "live", stage := .«open», absorbing := false },
+    { name := "rollback-proposed", stage := .«open», absorbing := false }
+  ],
+  events := [
+    { kind := "keep", cls := .observation, fire := .system "evaluator", agent := .refuse, overridable := false },
+    { kind := "own-write", cls := .act, fire := .person, agent := .hold, overridable := false },
+    { kind := "accept", cls := .act, fire := .person, agent := .refuse, overridable := false },
+    { kind := "propose-rollback", cls := .observation, fire := .system "monitor", agent := .refuse, overridable := false },
+    { kind := "decide-rollback", cls := .act, fire := .person, agent := .hold, overridable := false }
+  ],
+  moves := [
+    { src := "none", event := "keep", to := some "held", guards := [] },
+    { src := "live", event := "keep", to := some "held", guards := ["differs-from-live"] },
+    { src := "rollback-proposed", event := "keep", to := some "held", guards := ["differs-from-live"] },
+    { src := "held", event := "keep", to := some "held", guards := ["differs-from-live"] },
+    { src := "held", event := "keep", to := some "rollback-proposed", guards := ["rollback-open"] },
+    { src := "held", event := "keep", to := some "live", guards := [] },
+    { src := "none", event := "own-write", to := some "live", guards := [] },
+    { src := "live", event := "own-write", to := some "live", guards := ["differs-from-live"] },
+    { src := "rollback-proposed", event := "own-write", to := some "live", guards := ["differs-from-live"] },
+    { src := "held", event := "own-write", to := some "rollback-proposed", guards := ["rewrites-live", "rollback-open"] },
+    { src := "held", event := "own-write", to := some "live", guards := [] },
+    { src := "held", event := "accept", to := some "live", guards := ["holds-the-tip", "passed-or-over"] },
+    { src := "live", event := "propose-rollback", to := some "rollback-proposed", guards := [] },
+    { src := "held", event := "propose-rollback", to := none, guards := ["has-live", "no-rollback-open"] },
+    { src := "rollback-proposed", event := "decide-rollback", to := some "live", guards := ["answers-the-open"] },
+    { src := "held", event := "decide-rollback", to := none, guards := ["answers-the-open"] }
+  ]
+}
 /-- The requisition kind's table, as describe in machine.ts gives it. -/
 def requisition : Table := {
   states := [

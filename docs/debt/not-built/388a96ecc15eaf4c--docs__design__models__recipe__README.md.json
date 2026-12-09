@@ -1,0 +1,6 @@
+{
+  "file": "docs/design/models/recipe/README.md",
+  "anchor": "388a96ecc15eaf4c",
+  "owner": "V1",
+  "text": "- The rollback questions are read as they stand now and folded in after the log, because a decision's filing and answering times are not on the experiment log."
+}

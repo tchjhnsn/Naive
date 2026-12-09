@@ -1,0 +1,6 @@
+{
+  "file": "docs/design/models/recipe/README.md",
+  "anchor": "ea3dc1facc845d55",
+  "owner": "V1",
+  "text": "- Nothing fires `decide-rollback`: the decision door answers the question, and a question no longer open or deferred is simply not read."
+}

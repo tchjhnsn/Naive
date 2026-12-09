@@ -1,0 +1,6 @@
+{
+  "file": "packages/naive/src/engine/kinds/README.md",
+  "anchor": "af9dc0f8e8b04b7b",
+  "owner": "V1",
+  "text": "- The recipe's rollback questions are read as they stand now and folded in after the log, because a question's filing and answering times are not on the experiment log; nothing fires `decide-rollback`, because the decision door answers the question and one no longer open or deferred is simply not read; and a recipe's events are admitted on every read rather than logged on the timeline (not built)."
+}

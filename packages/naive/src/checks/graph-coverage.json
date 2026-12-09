@@ -126,7 +126,7 @@
     "schema:engagement.schema.json#status": "not-built: a record status any write may set to any value; it needs a transitions block and a generated kind (audit rank 11)",
     "schema:exercise.schema.json#steps[].outcome": "grade: the result of one plan step, held on the step and not a node of its own",
     "schema:exit-criteria.schema.json#phase": "reference: names a phase of the business, so it becomes an edge to the business node",
-    "schema:experiment.schema.json#verdict": "event: the result of one event, which belongs on that event and not on a node",
+    "schema:experiment.schema.json#verdict": "event: the result of one experiment, which the recipe kind (engine/kinds/recipe.ts) reads as its keep or own-write event, so it belongs on that event and not on a node",
     "schema:fixed-asset.schema.json#status": "not-built: a record status any write may set to any value; it needs a transitions block and a generated kind (audit rank 11)",
     "schema:founder-idea.schema.json#status": "not-built: a record status any write may set to any value; it needs a transitions block and a generated kind (audit rank 11)",
     "schema:framework.schema.json#status": "not-built: a record status any write may set to any value; it needs a transitions block and a generated kind (audit rank 11)",

@@ -1,0 +1,6 @@
+{
+  "file": "AGENTS.md",
+  "anchor": "20862fa2c63bde4f",
+  "owner": "V1",
+  "text": "The route asks the table before a write lands, before an accept and before the monitor files, so only a person makes a recipe live, a failed holdout goes live only over it, and one live recipe carries one open rollback question; nothing fires the person's answer to that question yet, and the recipe's events on the timeline are not built (`node packages/naive/src/engine/kinds/recipe-test.ts`)."
+}
