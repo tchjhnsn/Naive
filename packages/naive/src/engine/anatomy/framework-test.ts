@@ -95,6 +95,12 @@ t("the text names the element, says business cells are count and gaps, and grade
 })());
 t("an unknown element has no report", frameworkCells(buildGraph(withSkill), "9.9", parts, profiles, "agent") === null);
 
+const proved = frameworkCells(buildGraph(withSkill), "2.1.1.1", parts, profiles, "agent", new Set(["record:deal", "workflow:sell/pipeline"]));
+const provedRecords = proved && cell(proved.cells, "record-types");
+const provedFlows = proved && cell(proved.cells, "workflows");
+t("a member code exercises reads verified, and its cell with it", provedRecords?.state === "verified" && provedFlows?.state === "verified" && proved?.ceiling === "verified", { records: provedRecords, flows: provedFlows });
+t("with no evidence built is the ceiling and nothing is verified", records?.state === "built" && activity.ceiling === "built");
+
 const naive = (...args: string[]) => spawnSync("node", ["packages/naive/src/interfaces/cli/naive.ts", "anatomy", ...args], { encoding: "utf8", cwd: repo, maxBuffer: 64 * 1024 * 1024 });
 const shown = naive("show", "3.5.1.6", "--json");
 const want = JSON.parse(readFileSync(join(repo, "packages/naive/src/engine/fixtures/anatomy-3.5.1.6.json"), "utf8")) as unknown;

@@ -8,14 +8,14 @@
   "layer": "framework",
   "performer": "agent",
   "business": "not built",
-  "ceiling": "built",
+  "ceiling": "verified",
   "grade": {
     "grade": "absent",
     "counts": {
       "absent": 4,
       "declared": 0,
-      "built": 7,
-      "verified": 0,
+      "built": 6,
+      "verified": 1,
       "not-applicable": 13
     }
   },
@@ -303,23 +303,23 @@
       "level": 4,
       "part": "record-types",
       "layer": "framework",
-      "state": "built",
+      "state": "verified",
       "members": [
         {
           "id": "customer",
-          "state": "built"
+          "state": "verified"
         },
         {
           "id": "decision-record",
-          "state": "built"
+          "state": "verified"
         },
         {
           "id": "handoff",
-          "state": "built"
+          "state": "verified"
         },
         {
           "id": "opportunity",
-          "state": "built"
+          "state": "verified"
         }
       ]
     },

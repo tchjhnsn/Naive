@@ -22,6 +22,8 @@ import { runMain } from "../../core/effect/run.ts";
 import type { AnatomyParts, AnatomyProfiles, AnatomyProfilesPerformer } from "../../records/types/records.d.ts";
 import { buildGraph, elementOf, keyOf, shippedInput } from "../element-graph.ts";
 import type { ElementGraph, ElementNode, GraphEdge, GraphNode } from "../element-graph.ts";
+import type { Exercised } from "./exercised.ts";
+import { loadExercised } from "./exercised.ts";
 import { cellOf, grade, type Cell, type Grade, type Level, type Member, type RuleDefect } from "./cells.ts";
 
 /** Ties that hang a workflow or a role on an element, so a part edge that leaves that node can be reached. */
@@ -35,8 +37,8 @@ export type FrameworkReport = {
   /** The profile the cells are graded under. Business cells are a separate report. */
   readonly performer: AnatomyProfilesPerformer,
   readonly business: "not built",
-  /** A member the graph holds is built. Nothing here reads a test or an example as exercising the cell. */
-  readonly ceiling: "built",
+  /** A member the graph holds is built. It is verified only when code exercises it (exercised.ts); with no evidence handed in, built is the ceiling. */
+  readonly ceiling: "built" | "verified",
   readonly grade: Grade,
   /** Parts whose framework source says not built and whose cell has no members. */
   readonly not_built: readonly string[],
@@ -74,7 +76,7 @@ const sourceMissing = (framework: string): boolean => framework.startsWith("not 
  * A workflow tied by belongs-to or performs, and a role tied by raci, are how a part edge that
  * does not touch the element is still that element's. Stakeholders keep consulted and informed only.
  */
-const membersAlong = (g: ElementGraph, element: ElementNode, part: AnatomyParts["parts"][number]): Member[] => {
+const membersAlong = (g: ElementGraph, element: ElementNode, part: AnatomyParts["parts"][number], exercised: Exercised): Member[] => {
   const wantEdge = new Set(part.edges);
   const wantNode = new Set(part.nodes);
   if (wantEdge.size === 0) return part.id === "identity" ? [{ id: element.id, state: "built" }] : [];
@@ -86,8 +88,9 @@ const membersAlong = (g: ElementGraph, element: ElementNode, part: AnatomyParts[
     if (node.kind === "element" && node.id === element.id) return;
     if (part.id === "stakeholders" && edge.kind === "raci" && edge.raci !== "consulted" && edge.raci !== "informed") return;
     const key = `${node.kind}:${node.id}`;
-    // A control the catalog says is not enforced yet is declared, not built.
-    if (!found.has(key)) found.set(key, { id: node.id, state: node.kind === "control" && !node.built ? "declared" : "built" });
+    // A control the catalog says is not enforced yet is declared. Anything else the graph holds is built, and verified
+    // when code exercises it.
+    if (!found.has(key)) found.set(key, { id: node.id, state: node.kind === "control" && !node.built ? "declared" : exercised.has(key) ? "verified" : "built" });
   };
 
   for (const hop of hops(g, index)) if (wantEdge.has(hop.edge.data.kind)) add(hop.other, hop.edge.data);
@@ -157,7 +160,7 @@ const membersAlong = (g: ElementGraph, element: ElementNode, part: AnatomyParts[
  * The framework cells of one element, one per part, in catalog order. Null when the graph has no
  * such element or its level is outside 1 to 5. A coverage defect is returned on the report, not thrown.
  */
-export function frameworkCells(g: ElementGraph, ref: string, parts: AnatomyParts, profiles: AnatomyProfiles, performer: AnatomyProfilesPerformer): FrameworkReport | null {
+export function frameworkCells(g: ElementGraph, ref: string, parts: AnatomyParts, profiles: AnatomyProfiles, performer: AnatomyProfilesPerformer, exercised: Exercised = new Set()): FrameworkReport | null {
   const element = elementOf(g, ref);
   const level = element ? levelOf(element.level) : null;
   if (!element || level === null) return null;
@@ -165,7 +168,7 @@ export function frameworkCells(g: ElementGraph, ref: string, parts: AnatomyParts
   const defects: RuleDefect[] = [];
   const notBuilt: string[] = [];
   for (const part of parts.parts) {
-    const members = membersAlong(g, element, part);
+    const members = membersAlong(g, element, part, exercised);
     const cell = cellOf({ element: element.id, level, performer, part: part.id, layer: "framework", members, profiles });
     if ("_tag" in cell) defects.push(cell);
     else cells.push(cell);
@@ -176,7 +179,7 @@ export function frameworkCells(g: ElementGraph, ref: string, parts: AnatomyParts
     layer: "framework",
     performer,
     business: "not built",
-    ceiling: "built",
+    ceiling: exercised.size > 0 ? "verified" : "built",
     grade: grade(cells),
     not_built: notBuilt,
     cells,
@@ -192,7 +195,7 @@ export function formatFramework(report: FrameworkReport): string {
   lines.push(`level ${report.element.level}${fn}`);
   const who = report.performer === "agent" ? "an agent" : "a person";
   lines.push(`framework, graded as ${who}. Business cells are naive anatomy count and naive anatomy gaps.`);
-  lines.push("Built is the ceiling. No cell is verified.");
+  lines.push(report.ceiling === "verified" ? "A member is verified when code exercises it: an example record that passes its schema, or a workflow's own test." : "Built is the ceiling. No evidence of exercise was read.");
   lines.push("");
   const c = report.grade.counts;
   lines.push(`grade ${report.grade.grade}`);
@@ -228,7 +231,7 @@ export const loadFramework = Effect.fn("loadFramework")(function* (ref: string):
   const parts = yield* readJson(join(repoRoot, "packages/naive/src/functions/anatomy-parts.json"));
   const profiles = yield* readJson(join(repoRoot, "packages/naive/src/functions/anatomy-profiles.json"));
   if (!isParts(parts) || !isProfiles(profiles)) return yield* new CannotRun({ message: "anatomy-parts.json or anatomy-profiles.json is not the catalog" });
-  const report = frameworkCells(buildGraph(yield* shippedInput()), ref, parts, profiles, "agent");
+  const report = frameworkCells(buildGraph(yield* shippedInput()), ref, parts, profiles, "agent", yield* loadExercised());
   if (!report) return yield* new CannotRun({ message: `no element ${ref} in the graph: name a function, an APQC hierarchy id a workflow reaches, or a catalog activity a step performs` });
   return report;
 });
