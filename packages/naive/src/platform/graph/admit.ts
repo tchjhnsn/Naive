@@ -194,6 +194,24 @@ export function registerDecoder(record: string, decode: RecordDecoder): void {
   DECODERS.set(record, decode);
 }
 
+/** The record types a generated kind admits, as against a kind written by hand, which the router names itself. */
+const BLOCK_DOORS = new Set<string>();
+
+/**
+ * Registers the decoder for one record type whose schema carries a transitions block (EE-305). It is a decoder
+ * like any other; the set is what lets the router ask whether a record type has a door at all without naming a
+ * kind, since the kinds are layer B and the router is layer A.
+ */
+export function registerBlockDecoder(record: string, decode: RecordDecoder): void {
+  registerDecoder(record, decode);
+  BLOCK_DOORS.add(record);
+}
+
+/** Whether a record type's door comes from its schema's transitions block. */
+export function blockDoor(record: string): boolean {
+  return BLOCK_DOORS.has(record);
+}
+
 /**
  * Admits one record write, or null when no kind has registered that record type. The router treats null on a
  * record it asked about as a refusal, so a kind that failed to load never becomes a pass.

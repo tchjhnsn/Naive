@@ -6,6 +6,58 @@
   "type": "object",
   "required": ["id", "statement", "kind"],
   "additionalProperties": false,
+  "transitions": [
+    {
+      "field": "status",
+      "says": "A goal is proposed, adopted, and met or missed. Only a person moves it on, and a settled goal reopens only to active, as a correction",
+      "extends": "plan",
+      "default": "proposed",
+      "rename": {
+        "states": {
+          "planned": "proposed",
+          "done": "met"
+        },
+        "events": {
+          "plan": "propose",
+          "complete": "meet"
+        }
+      },
+      "states": {
+        "superseded": {
+          "stage": "gone",
+          "says": "A later goal replaced it, named in superseded_by"
+        }
+      },
+      "events": {
+        "supersede": {
+          "by": "person",
+          "agent": "hold",
+          "why": "only a person supersedes {id}, naming the goal that replaces it"
+        }
+      },
+      "moves": [
+        {
+          "from": [
+            "proposed",
+            "active",
+            "dropped"
+          ],
+          "on": "supersede",
+          "to": "superseded"
+        },
+        {
+          "from": [
+            "met",
+            "missed",
+            "dropped",
+            "superseded"
+          ],
+          "on": "reopen",
+          "to": "active"
+        }
+      ]
+    }
+  ],
   "properties": {
     "id": { "type": "string", "pattern": "^[a-z0-9-]+$" },
     "venture": { "type": "string" },
