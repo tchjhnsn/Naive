@@ -4,9 +4,18 @@
   "process": "4.4.5",
   "title": "Deliver last mile delivery services",
   "goal": "Each delivery the venture makes to the customer's door has an order carrying that customer's requirements, a scheduled slot and resource, a recorded outcome, and the customer's feedback where it was asked for.",
-  "measures": ["flow_and_lead_time", "cost_or_time_saved"],
-  "trigger": { "kind": "request" },
-  "requires": { "meetings": ["supply-chain/intake"] },
+  "measures": [
+    "flow_and_lead_time",
+    "cost_or_time_saved"
+  ],
+  "trigger": {
+    "kind": "request"
+  },
+  "requires": {
+    "meetings": [
+      "supply-chain/intake"
+    ]
+  },
   "reads": [
     "customers",
     "deals",
@@ -53,10 +62,21 @@
       "id": "ensure-quality-of-last-mile-delivery",
       "do": "Split the day's deliveries into completed and failed, draft the message asking the customer how the delivery went for the founder to send, and record each answer against the delivery order and the case it opens in `support/cases`.",
       "engine": "judge",
-      "judge": { "questions": [{ "id": "meets", "type": "Noul", "criteria": "Split the day's deliveries into completed and failed, draft the message asking the customer how the delivery went for the founder to send, and record each answer against the delivery order and the case it opens in `support/cases`." }], "detector": "step-criteria" },
+      "judge": {
+        "questions": [
+          {
+            "id": "meets",
+            "type": "Noul",
+            "criteria": "Split the day's deliveries into completed and failed, draft the message asking the customer how the delivery went for the founder to send, and record each answer against the delivery order and the case it opens in `support/cases`."
+          }
+        ],
+        "detector": "step-criteria"
+      },
       "skill": "manage-logistics-and-warehousing",
       "activity": "4.4.5.4",
-      "raises": ["public-commitment"],
+      "raises": [
+        "public-commitment"
+      ],
       "consider": {
         "why": "The customer is the only source for whether the delivery was good, and a failed delivery that nobody records repeats.",
         "when": "The venture delivered to a customer's door since the last run."
@@ -66,15 +86,24 @@
       "id": "feed-decisions",
       "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
       "engine": "judge",
-      "judge": { "questions": "packages/naive/src/engine/feed-decisions.questions.json", "detector": "feed-decisions" },
-      "writes": ["decisions/*"]
+      "judge": {
+        "questions": "packages/naive/src/engine/feed-decisions.questions.json",
+        "detector": "feed-decisions"
+      },
+      "writes": [
+        "decisions/*"
+      ]
     },
     {
       "id": "feed-decisions-write",
       "do": "Add a decision for what the deliveries show, keep doing it with the venture's own hands or hand it to a carrier, change the slot length or charge for installation, each with the cost per delivery and the failure rate behind it, and hand the order of that work to the product lead.",
       "engine": "generate",
-      "writes": ["decisions/*"],
-      "raises": ["set-priorities"]
+      "writes": [
+        "decisions/*"
+      ],
+      "raises": [
+        "set-priorities"
+      ]
     }
   ],
   "done_criteria": [

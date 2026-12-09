@@ -1,7 +1,7 @@
 // The venture runtime (EE-161). A venture's services come from one layer, VentureLayer, and are built once into a
 // ManagedRuntime, ventureRuntime, that an entry point runs every Effect through: built on first use, shared by
 // every run after, and released by `dispose()`, after which it refuses to run. The services so far are VentureFs
-// (NodeFs by default, MemoryFs in tests), NaiveConfig (naive.config.json read through VentureFs, or fixed
+// (NodeFs by default, MemoryFs in tests), NaiveLogger (the message alone on stderr, core/effect/print.ts), NaiveConfig (naive.config.json read through VentureFs, or fixed
 // configs in tests), Provenance (the provenance log through that VentureFs, so MemoryFs gives a memory log), HostRuntime (laptop or hosted, with the host's hooks), Judge (the host's judge hook or
 // NAIVE_JUDGE_CMD, over that HostRuntime) and Effect's Tracer, NaiveTracer for `dir` (core/effect/tracer.ts),
 // which writes every Effect span to the venture's trace files when traces are on. The other services in docs/design/TYPESCRIPT_AND_EFFECT_RUNTIME_2026-11-22.md
@@ -11,6 +11,7 @@ import { Layer, ManagedRuntime, Tracer } from "effect";
 import { NaiveConfigFile } from "./config.ts";
 import { HostRuntimeLive, JudgeLive } from "./host.ts";
 import { NodeFs } from "./fs.ts";
+import { NaiveLogger } from "./print.ts";
 import { naiveTracer } from "./tracer.ts";
 import { ProvenanceLog } from "./provenance.ts";
 
@@ -36,6 +37,9 @@ export const VentureLayer = (dir: string, overrides: VentureOverrides = {}): Lay
     Layer.provideMerge(Layer.merge(overrides.config ?? NaiveConfigFile, overrides.provenance ?? ProvenanceLog), overrides.fs ?? NodeFs),
     Layer.provideMerge(overrides.judge ?? JudgeLive, overrides.host ?? HostRuntimeLive),
     Layer.succeed(Tracer.Tracer, overrides.tracer ?? naiveTracer(dir)),
+    // Naive's logger prints the message alone on stderr, the way console.warn and console.error did, so a module
+    // that moves to Effect.logWarning does not change what a command prints (core/effect/print.ts).
+    NaiveLogger,
   );
 
 export type VentureRuntime = ManagedRuntime.ManagedRuntime<VentureServices, never>;

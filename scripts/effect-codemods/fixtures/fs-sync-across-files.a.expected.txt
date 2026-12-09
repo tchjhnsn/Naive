@@ -1,0 +1,11 @@
+import { join } from "node:path";
+import { Effect } from "effect";
+import { VentureFs } from "../core/effect/fs.ts";
+import { IoError, NotFound } from "../core/effect/errors.ts";
+
+/** The catalog's scopes. */
+export const scopes = Effect.fnUntraced(function* (root: string): Effect.fn.Return<string[], IoError | NotFound, "naive/VentureFs"> {
+  const fs = yield* VentureFs;
+  const catalog = JSON.parse(yield* fs.readText(join(root, "catalog.json"))) as { scopes: string[] };
+  return catalog.scopes;
+});

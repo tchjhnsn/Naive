@@ -58,13 +58,13 @@
       "id": "draft-the-experience",
       "do": "Draft the experience into the support policy stage by stage, what the customer is told and by when, and raise it for the founder, because every stage of it is a promise.",
       "engine": "generate",
+      "skill": "develop-customer-service-strategy",
       "writes": [
         "support/policy"
       ],
       "raises": [
         "public-commitment"
-      ],
-      "skill": "develop-customer-service-strategy"
+      ]
     },
     {
       "id": "feed-decisions",

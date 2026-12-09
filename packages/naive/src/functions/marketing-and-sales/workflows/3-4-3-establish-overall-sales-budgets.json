@@ -35,11 +35,11 @@
       "do": "Set each product's revenue against the serviceable market on the market record, state the share with both inputs and their dates, and say plainly that it is an estimate when the market figure is estimated.",
       "engine": "generate",
       "skill": "develop-sales-strategy",
+      "activity": "3.4.3.1",
       "consider": {
         "why": "Share is only meaningful once the market size rests on something better than a guess.",
         "when": "The market record's serviceable market cell is known rather than unknown."
-      },
-      "activity": "3.4.3.1"
+      }
     },
     {
       "id": "calculate-product-revenue",
@@ -74,13 +74,13 @@
       "do": "Draft the sales budget for the period line by line with the amount, the month and the goal each line serves, and open a handoff to finance to put it in the books.",
       "engine": "generate",
       "skill": "develop-sales-strategy",
+      "activity": "3.4.3.6",
       "writes": [
         "operations/handoff/[id]"
       ],
       "raises": [
         "spend-money"
-      ],
-      "activity": "3.4.3.6"
+      ]
     },
     {
       "id": "feed-decisions",

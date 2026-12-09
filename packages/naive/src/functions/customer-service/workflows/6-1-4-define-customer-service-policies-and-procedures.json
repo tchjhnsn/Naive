@@ -35,31 +35,31 @@
       "id": "draft-refund-rule",
       "do": "Draft the refund and credit rule, when it applies, up to how much and what always goes to a person, and raise it for the founder, because it changes what the venture owes a customer.",
       "engine": "person",
+      "skill": "develop-customer-service-strategy",
       "writes": [
         "support/policy"
       ],
       "raises": [
         "legal-or-terms"
-      ],
-      "skill": "develop-customer-service-strategy"
+      ]
     },
     {
       "id": "draft-escalation-list",
       "do": "Draft the list of contacts that go to a person at once, a legal threat, a safety risk, a chargeback, a request to delete data, a public post and anything over the refund limit, with the decision class each is raised as.",
       "engine": "generate",
+      "skill": "develop-customer-service-strategy",
       "writes": [
         "support/policy"
-      ],
-      "skill": "develop-customer-service-strategy"
+      ]
     },
     {
       "id": "draft-what-the-agent-answers",
       "do": "Draft what the agent may answer alone from the records and the published help, what it must hold for the founder, and the words it uses when it cannot answer at all.",
       "engine": "generate",
+      "skill": "develop-customer-service-strategy",
       "writes": [
         "support/policy"
-      ],
-      "skill": "develop-customer-service-strategy"
+      ]
     },
     {
       "id": "feed-decisions",

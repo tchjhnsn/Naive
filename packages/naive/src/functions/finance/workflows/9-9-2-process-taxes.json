@@ -42,8 +42,8 @@
       "do": "Assemble each return from the reconciled records figure by figure with the record behind each one, list what is still missing to complete it, and hand it to the founder or their licensed preparer, who files and signs.",
       "engine": "person",
       "skill": "manage-taxes",
-      "ask": true,
-      "activity": "9.9.2.2"
+      "activity": "9.9.2.2",
+      "ask": true
     },
     {
       "id": "foreign-taxes",
@@ -92,8 +92,8 @@
       "do": "Assemble the facts and records the notice asks about and a dated timeline of what happened, and hand it to the founder and their accountant; only they reply to a tax authority.",
       "engine": "person",
       "skill": "manage-taxes",
-      "ask": true,
       "activity": "9.9.2.7",
+      "ask": true,
       "raises": [
         "legal-or-terms"
       ],

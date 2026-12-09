@@ -4,10 +4,29 @@
   "process": "10.2.2",
   "title": "Design and plan asset construction",
   "goal": "Before anything is built or fitted out, the specification, the order of the work, the permissions it needs, the resources it takes and the way progress will be judged are written down, and the founder has approved the cost.",
-  "measures": ["cost_or_time_saved", "compliance_met"],
-  "trigger": { "kind": "request" },
-  "requires": { "meetings": ["assets/intake"] },
-  "reads": ["venture", "assets/register", "assets/leases", "finance/budget", "finance/spend", "legal/risks", "supply-chain/suppliers", "product", "decisions"],
+  "measures": [
+    "cost_or_time_saved",
+    "compliance_met"
+  ],
+  "trigger": {
+    "kind": "request"
+  },
+  "requires": {
+    "meetings": [
+      "assets/intake"
+    ]
+  },
+  "reads": [
+    "venture",
+    "assets/register",
+    "assets/leases",
+    "finance/budget",
+    "finance/spend",
+    "legal/risks",
+    "supply-chain/suppliers",
+    "product",
+    "decisions"
+  ],
   "steps": [
     {
       "id": "develop-construction-strategy",
@@ -33,7 +52,9 @@
       "engine": "person",
       "skill": "design-and-construct-assets",
       "activity": "10.2.2.3",
-      "raises": ["legal-or-terms"]
+      "raises": [
+        "legal-or-terms"
+      ]
     },
     {
       "id": "design-assets",
@@ -57,19 +78,37 @@
       "id": "feed-decisions",
       "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
       "engine": "judge",
-      "judge": { "questions": "packages/naive/src/engine/feed-decisions.questions.json", "detector": "feed-decisions" },
-      "writes": ["decisions/*"]
+      "judge": {
+        "questions": "packages/naive/src/engine/feed-decisions.questions.json",
+        "detector": "feed-decisions"
+      },
+      "writes": [
+        "decisions/*"
+      ]
     },
     {
       "id": "feed-decisions-write",
       "do": "Attach the specification, the permissions list and the costed resource plan to the decision that approves the build, and tell the finance lead what the plan commits and what the venture loses if it stops halfway.",
       "engine": "generate",
-      "writes": ["decisions/*"],
-      "raises": ["spend-money"]
+      "writes": [
+        "decisions/*"
+      ],
+      "raises": [
+        "spend-money"
+      ]
     }
   ],
   "done_criteria": [
-    { "id": "records-valid", "kind": "conformance", "check": "node packages/naive/src/platform/check-records.ts \"$NAIVE_VENTURE\"" },
-    { "id": "nothing-built-without-permission", "kind": "review", "check": "Does the plan name every permission and consent the work needs with who must sign it, and does the specification mark every assumption a licensed professional still has to check?", "reviewer": "finance-lead" }
+    {
+      "id": "records-valid",
+      "kind": "conformance",
+      "check": "node packages/naive/src/platform/check-records.ts \"$NAIVE_VENTURE\""
+    },
+    {
+      "id": "nothing-built-without-permission",
+      "kind": "review",
+      "check": "Does the plan name every permission and consent the work needs with who must sign it, and does the specification mark every assumption a licensed professional still has to check?",
+      "reviewer": "finance-lead"
+    }
   ]
 }

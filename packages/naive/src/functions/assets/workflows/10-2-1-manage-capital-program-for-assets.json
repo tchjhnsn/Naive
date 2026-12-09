@@ -4,10 +4,28 @@
   "process": "10.2.1",
   "title": "Manage capital program for assets",
   "goal": "The venture has one list of the asset purchases the next twelve months need, with the cost, month and goal behind each, what has already been spent against it, and a costed way to pay for anything the cash on hand will not cover.",
-  "measures": ["cost_or_time_saved", "compliance_met"],
-  "trigger": { "kind": "request" },
-  "requires": { "meetings": ["assets/intake"] },
-  "reads": ["venture", "assets/register", "assets/leases", "finance/budget", "finance/spend", "foundation/goals", "people/team-plan", "decisions"],
+  "measures": [
+    "cost_or_time_saved",
+    "compliance_met"
+  ],
+  "trigger": {
+    "kind": "request"
+  },
+  "requires": {
+    "meetings": [
+      "assets/intake"
+    ]
+  },
+  "reads": [
+    "venture",
+    "assets/register",
+    "assets/leases",
+    "finance/budget",
+    "finance/spend",
+    "foundation/goals",
+    "people/team-plan",
+    "decisions"
+  ],
   "steps": [
     {
       "id": "define-capital-investment-plan",
@@ -15,7 +33,9 @@
       "engine": "person",
       "skill": "design-and-construct-assets",
       "activity": "10.2.1.1",
-      "raises": ["set-priorities"]
+      "raises": [
+        "set-priorities"
+      ]
     },
     {
       "id": "monitor-capital-program",
@@ -23,7 +43,9 @@
       "engine": "generate",
       "skill": "design-and-construct-assets",
       "activity": "10.2.1.2",
-      "raises": ["set-priorities"]
+      "raises": [
+        "set-priorities"
+      ]
     },
     {
       "id": "secure-construction-financing",
@@ -31,7 +53,10 @@
       "engine": "person",
       "skill": "design-and-construct-assets",
       "activity": "10.2.1.3",
-      "raises": ["spend-money", "legal-or-terms"],
+      "raises": [
+        "spend-money",
+        "legal-or-terms"
+      ],
       "consider": {
         "why": "Equipment finance and leases commit the venture for years and often ask a founder to guarantee them, which a cash purchase does not.",
         "when": "A planned purchase or build costs more than the cash the budget leaves for it in the month it is needed."
@@ -41,19 +66,37 @@
       "id": "feed-decisions",
       "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
       "engine": "judge",
-      "judge": { "questions": "packages/naive/src/engine/feed-decisions.questions.json", "detector": "feed-decisions" },
-      "writes": ["decisions/*"]
+      "judge": {
+        "questions": "packages/naive/src/engine/feed-decisions.questions.json",
+        "detector": "feed-decisions"
+      },
+      "writes": [
+        "decisions/*"
+      ]
     },
     {
       "id": "feed-decisions-write",
       "do": "Attach the plan, what has been spent against it and the financing options to the decisions they settle, and recommend to the finance lead which purchases to defer while runway is short and which cannot wait.",
       "engine": "generate",
-      "writes": ["decisions/*"],
-      "raises": ["set-priorities"]
+      "writes": [
+        "decisions/*"
+      ],
+      "raises": [
+        "set-priorities"
+      ]
     }
   ],
   "done_criteria": [
-    { "id": "records-valid", "kind": "conformance", "check": "node packages/naive/src/platform/check-records.ts \"$NAIVE_VENTURE\"" },
-    { "id": "every-line-serves-a-goal", "kind": "review", "check": "Does every line of the asset purchase plan name the goal it serves, its cost and the month it is needed, and is actual spend reported against each line from the spend register rather than from memory?", "reviewer": "finance-lead" }
+    {
+      "id": "records-valid",
+      "kind": "conformance",
+      "check": "node packages/naive/src/platform/check-records.ts \"$NAIVE_VENTURE\""
+    },
+    {
+      "id": "every-line-serves-a-goal",
+      "kind": "review",
+      "check": "Does every line of the asset purchase plan name the goal it serves, its cost and the month it is needed, and is actual spend reported against each line from the spend register rather than from memory?",
+      "reviewer": "finance-lead"
+    }
   ]
 }

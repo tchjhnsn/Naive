@@ -28,40 +28,40 @@
       "id": "forecast-volume",
       "do": "Count cases per week and per active customer over the last periods and forecast the next period's volume from that trend plus what is planned, a launch, a campaign or a price change, stating the assumption behind each addition and recording the forecast on the handoff.",
       "engine": "code",
-      "activity": "6.2.1.1",
-      "skill": "plan-and-manage-customer-service-contacts"
+      "skill": "plan-and-manage-customer-service-contacts",
+      "activity": "6.2.1.1"
     },
     {
       "id": "schedule-the-week",
       "do": "Propose which hours of the week each open channel is answered, and by whom, so the forecast volume can be answered inside the policy's targets, and say plainly where the hours fall short.",
       "engine": "generate",
+      "skill": "plan-and-manage-customer-service-contacts",
       "activity": "6.2.1.2",
       "raises": [
         "set-priorities"
-      ],
-      "skill": "plan-and-manage-customer-service-contacts"
+      ]
     },
     {
       "id": "track-utilization",
       "do": "Count from the cases alone how many contacts were answered per hour of support time, the share of that time spent on the top reason, and the days the queue was never emptied.",
       "engine": "code",
+      "skill": "plan-and-manage-customer-service-contacts",
       "activity": "6.2.1.3",
       "consider": {
         "why": "Hours spent on support that nobody counted are the first thing a founder loses to.",
         "when": "The venture answers more than a handful of contacts a week."
-      },
-      "skill": "plan-and-manage-customer-service-contacts"
+      }
     },
     {
       "id": "review-interaction-quality",
       "do": "Read a sample of closed cases against the policy's experience and voice and report which replies missed the target, resolved nothing or went off voice, naming the case and the line.",
       "engine": "generate",
+      "skill": "plan-and-manage-customer-service-contacts",
       "activity": "6.2.1.4",
       "consider": {
         "why": "A reply that does not resolve brings the same customer back and doubles the work.",
         "when": "Someone other than the founder answers customers, or repeat contacts are rising."
-      },
-      "skill": "plan-and-manage-customer-service-contacts"
+      }
     },
     {
       "id": "feed-decisions",

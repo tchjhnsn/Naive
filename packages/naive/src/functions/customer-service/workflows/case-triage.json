@@ -3,18 +3,88 @@
   "function": "customer-service",
   "title": "Triage each new support case",
   "goal": "The case has a kind and a contact reason, and its reply is drafted or its escalation open as a decision, inside the policy's first response target.",
-  "measures": ["usage_or_adoption"],
-  "trigger": { "kind": "event", "route": "support/cases/[id]" },
-  "reads": ["support/policy", "support/cases", "customers", "product/bugs"],
+  "measures": [
+    "usage_or_adoption"
+  ],
+  "trigger": {
+    "kind": "event",
+    "route": "support/cases/[id]"
+  },
+  "reads": [
+    "support/policy",
+    "support/cases",
+    "customers",
+    "product/bugs"
+  ],
   "steps": [
-    { "id": "classify", "do": "Run case triage (node packages/naive/src/engine/case-triage.ts <venture dir> <case id>) and write its proposed case: the contact reason from the policy's reason list, the severity, the capability or open bug it concerns, and an earlier case on the same issue. Set the kind, and any field it left, yourself.", "engine": "judge", "judge": { "questions": "packages/naive/src/engine/case-triage.questions.json", "detector": "case-triage" }, "skill": "support-triage", "writes": ["support/cases/[id]"] },
-    { "id": "check-escalation", "do": "If the case matches anything in the policy's escalate_when list, bring it to the founder at once with the case and what is known.", "engine": "person", "skill": "support-triage", "raises": ["legal-or-terms", "irreversible-data-change"] },
-    { "id": "draft-reply", "do": "Draft the reply from what the records and published help say, and raise it for the founder to send.", "engine": "generate", "skill": "support-triage", "raises": ["public-commitment"] },
-    { "id": "propose-refund", "do": "When the policy's refund rule applies, propose the refund or credit with its amount and the rule it follows.", "engine": "generate", "raises": ["spend-money"] },
-    { "id": "route", "do": "Send a reproducible defect to products and buying interest to marketing and sales as handoffs, as case triage's route answer says, and link them from the case.", "engine": "judge", "judge": { "questions": "packages/naive/src/engine/case-triage.questions.json", "detector": "case-triage" }, "writes": ["operations/handoff/[id]", "support/cases/[id]"], "raises": ["defer-or-route"] }
+    {
+      "id": "classify",
+      "do": "Run case triage (node packages/naive/src/engine/case-triage.ts <venture dir> <case id>) and write its proposed case: the contact reason from the policy's reason list, the severity, the capability or open bug it concerns, and an earlier case on the same issue. Set the kind, and any field it left, yourself.",
+      "engine": "judge",
+      "judge": {
+        "questions": "packages/naive/src/engine/case-triage.questions.json",
+        "detector": "case-triage"
+      },
+      "skill": "support-triage",
+      "writes": [
+        "support/cases/[id]"
+      ]
+    },
+    {
+      "id": "check-escalation",
+      "do": "If the case matches anything in the policy's escalate_when list, bring it to the founder at once with the case and what is known.",
+      "engine": "person",
+      "skill": "support-triage",
+      "raises": [
+        "legal-or-terms",
+        "irreversible-data-change"
+      ]
+    },
+    {
+      "id": "draft-reply",
+      "do": "Draft the reply from what the records and published help say, and raise it for the founder to send.",
+      "engine": "generate",
+      "skill": "support-triage",
+      "raises": [
+        "public-commitment"
+      ]
+    },
+    {
+      "id": "propose-refund",
+      "do": "When the policy's refund rule applies, propose the refund or credit with its amount and the rule it follows.",
+      "engine": "generate",
+      "raises": [
+        "spend-money"
+      ]
+    },
+    {
+      "id": "route",
+      "do": "Send a reproducible defect to products and buying interest to marketing and sales as handoffs, as case triage's route answer says, and link them from the case.",
+      "engine": "judge",
+      "judge": {
+        "questions": "packages/naive/src/engine/case-triage.questions.json",
+        "detector": "case-triage"
+      },
+      "writes": [
+        "operations/handoff/[id]",
+        "support/cases/[id]"
+      ],
+      "raises": [
+        "defer-or-route"
+      ]
+    }
   ],
   "done_criteria": [
-    { "id": "records-valid", "kind": "conformance", "check": "node packages/naive/src/platform/check-records.ts \"$NAIVE_VENTURE\"" },
-    { "id": "triaged", "kind": "review", "check": "Does the case have a kind and a reason, and is its reply drafted or its escalation open as a decision within the policy's first response target?", "reviewer": "growth-lead" }
+    {
+      "id": "records-valid",
+      "kind": "conformance",
+      "check": "node packages/naive/src/platform/check-records.ts \"$NAIVE_VENTURE\""
+    },
+    {
+      "id": "triaged",
+      "kind": "review",
+      "check": "Does the case have a kind and a reason, and is its reply drafted or its escalation open as a decision within the policy's first response target?",
+      "reviewer": "growth-lead"
+    }
   ]
 }

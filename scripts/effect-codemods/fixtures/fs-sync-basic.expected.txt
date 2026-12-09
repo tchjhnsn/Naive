@@ -1,0 +1,26 @@
+
+import { join } from "node:path";
+import { Effect } from "effect";
+import { VentureFs } from "../core/effect/fs.ts";
+import { runMain } from "../core/effect/run.ts";
+import { IoError, NotFound } from "../core/effect/errors.ts";
+
+/** The catalog's scopes. */
+export const catalogScopes = Effect.fnUntraced(function* (root: string): Effect.fn.Return<Set<string>, IoError | NotFound, "naive/VentureFs"> {
+  const fs = yield* VentureFs;
+  const catalog = JSON.parse(yield* fs.readText(join(root, "a.json"))) as { scopes: string[] };
+  return new Set(catalog.scopes);
+});
+
+const leanSource = Effect.fnUntraced(function* (root: string): Effect.fn.Return<string, IoError | NotFound, "naive/VentureFs"> { const fs = yield* VentureFs; return ((yield* fs.exists(root)) ? (yield* fs.readText(root)) : ""); });
+
+export const both = Effect.fnUntraced(function* (root: string): Effect.fn.Return<number, IoError | NotFound, "naive/VentureFs"> {
+  return (yield* catalogScopes(root)).size + (yield* leanSource(root)).length;
+});
+
+if (import.meta.url === `file://${process.argv[1]}`) {
+  await runMain(Effect.gen(function* () {
+    const n = yield* both(process.argv[2]);
+    console.log(n);
+  }));
+}

@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Cause, Effect, Exit, Layer } from "effect";
 import { CannotRun, IoError, NotFound, Refused } from "./errors.ts";
-import { MemoryFs, memoryFs, readJson, VentureFs, writeJson } from "./fs.ts";
+import { MemoryFs, memoryFs, nodeFs, readJson, VentureFs, writeJson } from "./fs.ts";
 import { describe, exitCode, runMain, runPromise, runSync } from "./run.ts";
 import { ventureRuntime } from "./runtime.ts";
 
@@ -106,6 +106,47 @@ await test("two ventures' runtimes stay separate: one's files are not the other'
   b.runSync(writeJson("/x.json", "written by b"));
   assert.equal(b.runSync(read("/x.json")), "written by b");
   await b.dispose();
+});
+
+
+await test("listEntries says which direct children are folders, sorted by name", () => {
+  const program = Effect.gen(function* () { const fs = yield* VentureFs; return yield* fs.listEntries("/v"); });
+  assert.deepEqual(Effect.runSync(Effect.provide(program, MemoryFs({ "/v/b/c.json": "2", "/v/a.json": "1" }))), [
+    { name: "a.json", isDirectory: false },
+    { name: "b", isDirectory: true },
+  ]);
+});
+
+await test("listTree gives every path under a folder, folders included, sorted", () => {
+  const program = Effect.gen(function* () { const fs = yield* VentureFs; return yield* fs.listTree("/v"); });
+  assert.deepEqual(Effect.runSync(Effect.provide(program, MemoryFs({ "/v/b/c/d.json": "2", "/v/a.json": "1" }))), ["a.json", "b", "b/c", "b/c/d.json"]);
+});
+
+await test("listEntries and listTree give nothing for a folder that is not there", () => {
+  const program = Effect.gen(function* () { const fs = yield* VentureFs; return [yield* fs.listEntries("/gone"), yield* fs.listTree("/gone")] as const; });
+  assert.deepEqual(Effect.runSync(Effect.provide(program, MemoryFs({ "/v/a.json": "1" }))), [[], []]);
+});
+
+await test("makeDirectory and makeTempDirectory work on disk and in memory", () => {
+  const memory = Effect.gen(function* () {
+    const fs = yield* VentureFs;
+    yield* fs.makeDirectory("/v/deep/down");
+    const temp = yield* fs.makeTempDirectory("codemod-");
+    return temp.includes("codemod-");
+  });
+  assert.equal(Effect.runSync(Effect.provide(memory, MemoryFs())), true);
+  const dir = mkdtempSync(join(tmpdir(), "fs-extra-"));
+  try {
+    const onDisk = Effect.gen(function* () {
+      const fs = yield* VentureFs;
+      yield* fs.makeDirectory(join(dir, "a/b"));
+      yield* fs.writeText(join(dir, "a/b/x.txt"), "x");
+      return [yield* fs.listEntries(join(dir, "a")), yield* fs.listTree(join(dir, "a"))] as const;
+    });
+    const [entries, tree] = Effect.runSync(Effect.provide(onDisk, Layer.succeed(VentureFs, nodeFs)));
+    assert.deepEqual(entries, [{ name: "b", isDirectory: true }]);
+    assert.deepEqual(tree, ["b", "b/x.txt"]);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 
 for (const [name, ok] of results) console.log(`${ok ? "ok  " : "FAIL"} ${name}`);

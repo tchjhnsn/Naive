@@ -36,8 +36,8 @@
       "do": "Draft the rule for where spare cash may sit, what may be held, the longest it may be tied up, the most in any one institution and how much must stay reachable within a week, and bring it to the founder.",
       "engine": "person",
       "skill": "manage-treasury-operations",
-      "ask": true,
       "activity": "9.7.4.1",
+      "ask": true,
       "raises": [
         "legal-or-terms"
       ]
@@ -47,8 +47,8 @@
       "do": "Prepare the comparison and the questions for each bank, broker, lender or platform, what it charges, what it requires and what it would hold, and leave the conversation and the agreement to the founder.",
       "engine": "person",
       "skill": "manage-treasury-operations",
-      "ask": true,
       "activity": "9.7.4.2",
+      "ask": true,
       "raises": [
         "legal-or-terms"
       ],
@@ -80,8 +80,8 @@
       "do": "Record each loan, note, deposit and investment with its amount, rate, dates, security and covenants taken from the signed document, hand the founder every term that binds the venture, and prepare the entry the books need.",
       "engine": "person",
       "skill": "manage-treasury-operations",
-      "ask": true,
       "activity": "9.7.4.5",
+      "ask": true,
       "writes": [
         "money/[id]"
       ],

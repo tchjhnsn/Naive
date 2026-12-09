@@ -4,10 +4,17 @@
   "process": "1.2.2",
   "title": "Define and evaluate strategic options to achieve the mission",
   "goal": "Every way the venture could reach its mission stands on one decision as a named option, each with what it would cost, what it would need to be true and what would rule it out, so the founder chooses between written options rather than moods.",
-  "measures": ["learning", "impact"],
-  "trigger": { "kind": "request" },
+  "measures": [
+    "learning",
+    "impact"
+  ],
+  "trigger": {
+    "kind": "request"
+  },
   "requires": {
-    "meetings": ["strategy/intake"]
+    "meetings": [
+      "strategy/intake"
+    ]
   },
   "reads": [
     "foundation/telos",
@@ -33,7 +40,9 @@
       "engine": "generate",
       "skill": "develop-business-strategy",
       "activity": "1.2.2.1",
-      "writes": ["decisions/*"]
+      "writes": [
+        "decisions/*"
+      ]
     },
     {
       "id": "assess-and-analyze-impact-of-each-option",
@@ -41,7 +50,9 @@
       "engine": "generate",
       "skill": "develop-business-strategy",
       "activity": "1.2.2.2",
-      "writes": ["decisions/*"]
+      "writes": [
+        "decisions/*"
+      ]
     },
     {
       "id": "evaluate-b2b-options",
@@ -58,9 +69,17 @@
       "id": "evaluate-b2b-options-check-citations",
       "do": "Check that each record the words before cite supports the sentence that cites it, and send back as an open decision any sentence a cited record contradicts or does not hold.",
       "engine": "judge",
-      "judge": { "questions": "packages/naive/src/engine/citation-check.questions.json", "detector": "citation-check" },
-      "consider": { "why": "Selling to an organisation and selling to a person need different products, prices and channels, and choosing late wastes both.", "when": "The customer profiles name both an organisation and an individual buyer, or the founder is weighing the two." },
-      "writes": ["decisions/*"]
+      "judge": {
+        "questions": "packages/naive/src/engine/citation-check.questions.json",
+        "detector": "citation-check"
+      },
+      "writes": [
+        "decisions/*"
+      ],
+      "consider": {
+        "why": "Selling to an organisation and selling to a person need different products, prices and channels, and choosing late wastes both.",
+        "when": "The customer profiles name both an organisation and an individual buyer, or the founder is weighing the two."
+      }
     },
     {
       "id": "evaluate-b2c-options",
@@ -77,9 +96,17 @@
       "id": "evaluate-b2c-options-check-citations",
       "do": "Check that each record the words before cite supports the sentence that cites it, and send back as an open decision any sentence a cited record contradicts or does not hold.",
       "engine": "judge",
-      "judge": { "questions": "packages/naive/src/engine/citation-check.questions.json", "detector": "citation-check" },
-      "consider": { "why": "A consumer offering lives or dies on reach and repeat, which an organisation sale does not need.", "when": "The customer profiles name an individual buyer, or the founder is weighing the two." },
-      "writes": ["decisions/*"]
+      "judge": {
+        "questions": "packages/naive/src/engine/citation-check.questions.json",
+        "detector": "citation-check"
+      },
+      "writes": [
+        "decisions/*"
+      ],
+      "consider": {
+        "why": "A consumer offering lives or dies on reach and repeat, which an organisation sale does not need.",
+        "when": "The customer profiles name an individual buyer, or the founder is weighing the two."
+      }
     },
     {
       "id": "evaluate-partner-alliance-options",
@@ -129,9 +156,17 @@
       "id": "evaluate-sustainability-options-check-citations",
       "do": "Check that each record the words before cite supports the sentence that cites it, and send back as an open decision any sentence a cited record contradicts or does not hold.",
       "engine": "judge",
-      "judge": { "questions": "packages/naive/src/engine/citation-check.questions.json", "detector": "citation-check" },
-      "consider": { "why": "In some industries an answer here is a condition of sale or of lending.", "when": "The industry record's regulation cell is licensed or heavy, or a customer has asked." },
-      "writes": ["decisions/*"]
+      "judge": {
+        "questions": "packages/naive/src/engine/citation-check.questions.json",
+        "detector": "citation-check"
+      },
+      "writes": [
+        "decisions/*"
+      ],
+      "consider": {
+        "why": "In some industries an answer here is a condition of sale or of lending.",
+        "when": "The industry record's regulation cell is licensed or heavy, or a customer has asked."
+      }
     },
     {
       "id": "evaluate-global-support-options",
@@ -170,15 +205,26 @@
       "id": "feed-decisions",
       "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
       "engine": "judge",
-      "judge": { "questions": "packages/naive/src/engine/feed-decisions.questions.json", "detector": "feed-decisions" },
-      "writes": ["decisions/*"]
+      "judge": {
+        "questions": "packages/naive/src/engine/feed-decisions.questions.json",
+        "detector": "feed-decisions"
+      },
+      "writes": [
+        "decisions/*"
+      ]
     },
     {
       "id": "feed-decisions-write",
       "do": "Put every surviving option on one decision with its costs, its sinking assumption and your recommendation, name the ones you ruled out and why, and hand the founder's chosen option to the bet review so its claim is written and tested rather than assumed.",
       "engine": "generate",
-      "writes": ["decisions/*", "operations/handoff/[id]"],
-      "raises": ["strategy-or-constitution", "set-priorities"]
+      "writes": [
+        "decisions/*",
+        "operations/handoff/[id]"
+      ],
+      "raises": [
+        "strategy-or-constitution",
+        "set-priorities"
+      ]
     }
   ],
   "done_criteria": [

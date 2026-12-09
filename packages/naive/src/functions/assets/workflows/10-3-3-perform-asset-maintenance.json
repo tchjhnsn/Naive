@@ -4,10 +4,27 @@
   "process": "10.3.3",
   "title": "Perform asset maintenance",
   "goal": "Every due service has been done or carries a date, every reported fault is fixed or open as a decision with its cost, and each item's record shows its current status and what the work cost.",
-  "measures": ["cost_or_time_saved", "compliance_met"],
-  "trigger": { "kind": "request" },
-  "requires": { "meetings": ["assets/intake"] },
-  "reads": ["venture", "assets/register", "assets/leases", "finance/spend", "people", "supply-chain/suppliers", "decisions"],
+  "measures": [
+    "cost_or_time_saved",
+    "compliance_met"
+  ],
+  "trigger": {
+    "kind": "request"
+  },
+  "requires": {
+    "meetings": [
+      "assets/intake"
+    ]
+  },
+  "reads": [
+    "venture",
+    "assets/register",
+    "assets/leases",
+    "finance/spend",
+    "people",
+    "supply-chain/suppliers",
+    "decisions"
+  ],
   "steps": [
     {
       "id": "perform-preventative-asset-maintenance",
@@ -15,7 +32,9 @@
       "engine": "generate",
       "skill": "maintain-assets",
       "activity": "10.3.3.1",
-      "writes": ["assets/register/[id]"]
+      "writes": [
+        "assets/register/[id]"
+      ]
     },
     {
       "id": "perform-routine-asset-maintenance",
@@ -30,8 +49,12 @@
       "engine": "generate",
       "skill": "maintain-assets",
       "activity": "10.3.3.3",
-      "writes": ["assets/register/[id]"],
-      "raises": ["spend-money"]
+      "writes": [
+        "assets/register/[id]"
+      ],
+      "raises": [
+        "spend-money"
+      ]
     },
     {
       "id": "identify-unplanned-maintenance-requirements",
@@ -46,26 +69,48 @@
       "engine": "generate",
       "skill": "maintain-assets",
       "activity": "10.3.3.5",
-      "writes": ["assets/register/[id]"],
-      "raises": ["spend-money"]
+      "writes": [
+        "assets/register/[id]"
+      ],
+      "raises": [
+        "spend-money"
+      ]
     },
     {
       "id": "feed-decisions",
       "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
       "engine": "judge",
-      "judge": { "questions": "packages/naive/src/engine/feed-decisions.questions.json", "detector": "feed-decisions" },
-      "writes": ["decisions/*"]
+      "judge": {
+        "questions": "packages/naive/src/engine/feed-decisions.questions.json",
+        "detector": "feed-decisions"
+      },
+      "writes": [
+        "decisions/*"
+      ]
     },
     {
       "id": "feed-decisions-write",
       "do": "Attach each repair's cost and downtime to the decision it bears on, and recommend to the finance lead which open faults to fix now and which to leave until the item is replaced.",
       "engine": "generate",
-      "writes": ["decisions/*"],
-      "raises": ["set-priorities"]
+      "writes": [
+        "decisions/*"
+      ],
+      "raises": [
+        "set-priorities"
+      ]
     }
   ],
   "done_criteria": [
-    { "id": "records-valid", "kind": "conformance", "check": "node packages/naive/src/platform/check-records.ts \"$NAIVE_VENTURE\"" },
-    { "id": "no-silent-faults", "kind": "review", "check": "Is every fault found or reported in this run either fixed with its cost recorded on the item or open as a decision for the founder, and does every item away for repair show status in-repair?", "reviewer": "finance-lead" }
+    {
+      "id": "records-valid",
+      "kind": "conformance",
+      "check": "node packages/naive/src/platform/check-records.ts \"$NAIVE_VENTURE\""
+    },
+    {
+      "id": "no-silent-faults",
+      "kind": "review",
+      "check": "Is every fault found or reported in this run either fixed with its cost recorded on the item or open as a decision for the founder, and does every item away for repair show status in-repair?",
+      "reviewer": "finance-lead"
+    }
   ]
 }

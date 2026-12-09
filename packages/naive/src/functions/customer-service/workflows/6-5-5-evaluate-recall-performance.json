@@ -40,10 +40,10 @@
       "id": "name-the-change",
       "do": "Name the one change in how the venture records, reaches or supports its customers that would most shorten the next recall, with the number from this one that justifies it.",
       "engine": "generate",
+      "skill": "evaluate-customer-service-operations-and-customer",
       "raises": [
         "set-priorities"
-      ],
-      "skill": "evaluate-customer-service-operations-and-customer"
+      ]
     },
     {
       "id": "feed-decisions",

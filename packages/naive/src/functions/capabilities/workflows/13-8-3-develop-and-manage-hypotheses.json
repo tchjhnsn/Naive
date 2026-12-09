@@ -4,9 +4,17 @@
   "process": "13.8.3",
   "title": "Develop and manage hypotheses",
   "goal": "Each hypothesis behind the analysis is written so it can fail: what is claimed, the measure and the line that would settle it, what would show it wrong, and which are already registered as the venture's bets rather than restated here.",
-  "measures": ["cost_or_time_saved"],
-  "trigger": { "kind": "request" },
-  "requires": { "meetings": ["capabilities/intake"] },
+  "measures": [
+    "cost_or_time_saved"
+  ],
+  "trigger": {
+    "kind": "request"
+  },
+  "requires": {
+    "meetings": [
+      "capabilities/intake"
+    ]
+  },
   "reads": [
     "foundation/bets",
     "foundation/pre-registration",
@@ -20,39 +28,63 @@
       "do": "Read the venture's registered bets and pre-registrations first, and say which of them this analysis would test, so the claim is not reworded here into something easier to pass.",
       "engine": "generate",
       "skill": "develop-manage-and-deliver-analytics",
-      "writes": ["operations/handoff/[id]"]
+      "writes": [
+        "operations/handoff/[id]"
+      ]
     },
     {
       "id": "write-the-hypotheses",
       "do": "Write each remaining hypothesis as one claim with the measure, the population and the line that would settle it, and the observation that would show it wrong.",
       "engine": "generate",
       "skill": "develop-manage-and-deliver-analytics",
-      "writes": ["operations/handoff/[id]"]
+      "writes": [
+        "operations/handoff/[id]"
+      ]
     },
     {
       "id": "fix-them-before-looking",
       "do": "Fix the hypotheses and their lines on the handoff before any data is read, and when a later run changes one, append the change with its reason rather than overwriting it.",
       "engine": "generate",
       "skill": "develop-manage-and-deliver-analytics",
-      "writes": ["operations/handoff/[id]"]
+      "writes": [
+        "operations/handoff/[id]"
+      ]
     },
     {
       "id": "feed-decisions",
       "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
       "engine": "judge",
-      "judge": { "questions": "packages/naive/src/engine/feed-decisions.questions.json", "detector": "feed-decisions" },
-      "writes": ["decisions/*"]
+      "judge": {
+        "questions": "packages/naive/src/engine/feed-decisions.questions.json",
+        "detector": "feed-decisions"
+      },
+      "writes": [
+        "decisions/*"
+      ]
     },
     {
       "id": "feed-decisions-write",
       "do": "Hand the claims that belong in the venture's bet register to the strategy function as a handoff, and raise anything the analysis would settle that a decision in force already assumes.",
       "engine": "person",
-      "writes": ["decisions/*"],
-      "raises": ["contradicts-ledger"]
+      "writes": [
+        "decisions/*"
+      ],
+      "raises": [
+        "contradicts-ledger"
+      ]
     }
   ],
   "done_criteria": [
-    { "id": "records-valid", "kind": "conformance", "check": "node packages/naive/src/platform/check-records.ts \"$NAIVE_VENTURE\"" },
-    { "id": "falsifiable-and-fixed-first", "kind": "review", "check": "Does every hypothesis name the measure, the line and what would show it wrong, and were they all written down before any data was read?", "reviewer": "strategy-lead" }
+    {
+      "id": "records-valid",
+      "kind": "conformance",
+      "check": "node packages/naive/src/platform/check-records.ts \"$NAIVE_VENTURE\""
+    },
+    {
+      "id": "falsifiable-and-fixed-first",
+      "kind": "review",
+      "check": "Does every hypothesis name the measure, the line and what would show it wrong, and were they all written down before any data was read?",
+      "reviewer": "strategy-lead"
+    }
   ]
 }

@@ -4,9 +4,18 @@
   "process": "4.1.7",
   "title": "Review distribution planning policies",
   "goal": "The route goods take from maker to customer is written with its cost and time per unit, each sourcing relationship in it is named with who holds it and on what terms, and every proposed change is a decision with the alternative costed.",
-  "measures": ["cost_or_time_saved", "flow_and_lead_time"],
-  "trigger": { "kind": "request" },
-  "requires": { "meetings": ["supply-chain/intake"] },
+  "measures": [
+    "cost_or_time_saved",
+    "flow_and_lead_time"
+  ],
+  "trigger": {
+    "kind": "request"
+  },
+  "requires": {
+    "meetings": [
+      "supply-chain/intake"
+    ]
+  },
   "reads": [
     "supply-chain/suppliers",
     "supply-chain/purchase-orders",
@@ -30,8 +39,12 @@
       "engine": "person",
       "skill": "plan-for-and-align-supply-chain-resources",
       "activity": "4.1.7.2",
-      "writes": ["supply-chain/suppliers/[id]"],
-      "raises": ["legal-or-terms"]
+      "writes": [
+        "supply-chain/suppliers/[id]"
+      ],
+      "raises": [
+        "legal-or-terms"
+      ]
     },
     {
       "id": "establish-dynamic-deployment-policies",
@@ -48,15 +61,24 @@
       "id": "feed-decisions",
       "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
       "engine": "judge",
-      "judge": { "questions": "packages/naive/src/engine/feed-decisions.questions.json", "detector": "feed-decisions" },
-      "writes": ["decisions/*"]
+      "judge": {
+        "questions": "packages/naive/src/engine/feed-decisions.questions.json",
+        "detector": "feed-decisions"
+      },
+      "writes": [
+        "decisions/*"
+      ]
     },
     {
       "id": "feed-decisions-write",
       "do": "Propose each change the review argues for, drop a hop, change a partner or ship direct from the maker, as a decision with the cost per unit and the days each option gives or takes, and hand the order of that work to the product lead.",
       "engine": "generate",
-      "writes": ["decisions/*"],
-      "raises": ["set-priorities"]
+      "writes": [
+        "decisions/*"
+      ],
+      "raises": [
+        "set-priorities"
+      ]
     }
   ],
   "done_criteria": [

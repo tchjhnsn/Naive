@@ -18,7 +18,7 @@
 
 import { Effect } from "effect";
 import { join, resolve } from "node:path";
-import { CannotRun } from "../core/effect/errors.ts";
+import { CannotRun, IoError, NotFound } from "../core/effect/errors.ts";
 import { readJson, VentureFs } from "../core/effect/fs.ts";
 import { describe, runMain } from "../core/effect/run.ts";
 import { checkOntology, decidePackage } from "../terms/ontology-gate.ts";
@@ -84,7 +84,7 @@ const knownReferences = Effect.fnUntraced(function* (dir: string): Effect.fn.Ret
 });
 
 /** Every retired noun in use, every unknown reference a noun cites, and the membership rules. */
-export const checkNouns = Effect.fn("checkNouns")(function* (dir: string): Effect.fn.Return<{ errors: string[], files: number, nouns: readonly OntologyMetamodelNoun[] }, CannotRun, "naive/VentureFs"> {
+export const checkNouns = Effect.fn("checkNouns")(function* (dir: string): Effect.fn.Return<{ errors: string[], files: number, nouns: readonly OntologyMetamodelNoun[] }, CannotRun | IoError | NotFound, "naive/VentureFs"> {
   const fs = yield* VentureFs;
   const { check, nouns } = yield* ontologyAt(dir);
   const files = (yield* checkedFiles(dir, check))
@@ -105,11 +105,11 @@ export const checkNouns = Effect.fn("checkNouns")(function* (dir: string): Effec
   }
   const known = yield* knownReferences(dir);
   for (const n of nouns) for (const r of n.references ?? []) if (!known.has(r)) errors.push(`packages/naive/src/terms/ontology.json: ${n.noun} cites unknown reference ${r}`);
-  errors.push(...checkOntology(dir));
+  errors.push(...(yield* checkOntology(dir)));
   return { errors, files: files.length, nouns };
 });
 
-const program: Effect.Effect<void, CannotRun, "naive/VentureFs"> = Effect.gen(function* () {
+const program: Effect.Effect<void, CannotRun | IoError | NotFound, "naive/VentureFs"> = Effect.gen(function* () {
   if (process.argv.includes("--md")) {
     const { nouns } = yield* ontologyAt(root);
     // Stdout to a pipe is asynchronous, so process.exit right after console.log drops what the reader has not taken
@@ -127,12 +127,9 @@ const program: Effect.Effect<void, CannotRun, "naive/VentureFs"> = Effect.gen(fu
       process.exitCode = 2;
       return;
     }
-    const problems = checkOntology(root);
+    const problems = yield* checkOntology(root);
     if (problems.length) { console.error(problems.join("\n")); process.exitCode = 1; return; }
-    const verdict = yield* Effect.try({
-      try: () => decidePackage(resolve(file), functionId, { root, record: process.argv.includes("--record") }),
-      catch: (e) => new CannotRun({ message: e instanceof Error ? e.message : String(e), cause: e }),
-    });
+    const verdict = yield* decidePackage(resolve(file), functionId, { root, record: process.argv.includes("--record") });
     console.log(JSON.stringify(verdict, null, 2));
     process.exitCode = verdict.verdict === "admit" ? 0 : 1;
     return;

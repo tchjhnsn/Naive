@@ -3,9 +3,21 @@
   "function": "marketing-and-sales",
   "title": "Read the settled site copy as one document before anyone builds a page",
   "goal": "The copy records the site-copy workflow settled are gathered into one document a person has read and approved, before any page is built and before the site goes live.",
-  "measures": ["usage_or_adoption"],
-  "trigger": { "kind": "request" },
-  "reads": ["marketing/sitemap", "marketing/message/*", "purpose/foundation", "foundation/icp", "foundation/problem", "governance/publication-policy", "identity/lean-canvas"],
+  "measures": [
+    "usage_or_adoption"
+  ],
+  "trigger": {
+    "kind": "request"
+  },
+  "reads": [
+    "marketing/sitemap",
+    "marketing/message/*",
+    "purpose/foundation",
+    "foundation/icp",
+    "foundation/problem",
+    "governance/publication-policy",
+    "identity/lean-canvas"
+  ],
   "steps": [
     {
       "id": "reading-copy",
@@ -15,9 +27,14 @@
     {
       "id": "fill-the-holes",
       "do": "For each hole the reading copy shows, hand the record it names to the function that owns it (the problem and the customer profiles are strategy's, and the promise and what the venture will not claim sit in venture.json, which no route writes, so raise those for the founder) or raise the question, then render again once that record is live, so the copy is a view of records and not a draft of its own.",
-      "writes": ["operations/handoff/[id]", "decisions/*"],
       "engine": "generate",
-      "raises": ["defer-or-route"]
+      "writes": [
+        "operations/handoff/[id]",
+        "decisions/*"
+      ],
+      "raises": [
+        "defer-or-route"
+      ]
     },
     {
       "id": "hand-it-over",
@@ -37,7 +54,9 @@
       "id": "publish",
       "do": "Once a person has approved the page, publish it through the publishing gate (naive publish), which is a one-way door in public and the founder's to approve.",
       "engine": "generate",
-      "raises": ["public-commitment"],
+      "raises": [
+        "public-commitment"
+      ],
       "consider": {
         "why": "Published words cannot be unpublished, so the live site is the last rung and never the first.",
         "when": "A person approved the interactive page and the venture's publication policy names the channel."
@@ -45,8 +64,21 @@
     }
   ],
   "done_criteria": [
-    { "id": "documents-climb-in-order", "kind": "conformance", "check": "node packages/naive/src/checks/check-documents.ts \"$NAIVE_VENTURE\"" },
-    { "id": "records-valid", "kind": "conformance", "check": "node packages/naive/src/platform/check-records.ts \"$NAIVE_VENTURE\"" },
-    { "id": "every-claim-cited", "kind": "review", "check": "Does every sentence in the reading copy trace to a record it cites, with no fact the records do not hold?", "reviewer": "growth-lead" }
+    {
+      "id": "documents-climb-in-order",
+      "kind": "conformance",
+      "check": "node packages/naive/src/checks/check-documents.ts \"$NAIVE_VENTURE\""
+    },
+    {
+      "id": "records-valid",
+      "kind": "conformance",
+      "check": "node packages/naive/src/platform/check-records.ts \"$NAIVE_VENTURE\""
+    },
+    {
+      "id": "every-claim-cited",
+      "kind": "review",
+      "check": "Does every sentence in the reading copy trace to a record it cites, with no fact the records do not hold?",
+      "reviewer": "growth-lead"
+    }
   ]
 }

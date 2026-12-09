@@ -2,9 +2,10 @@
 // VentureFs instead of importing node:fs, so a test can provide an in-memory one (MemoryFs) and a
 // host can provide its own. NodeFs is the default, backed by node:fs.
 import { Context, Effect, Layer, Predicate } from "effect";
-import { appendFileSync, closeSync, existsSync, linkSync, mkdirSync, openSync, readdirSync, readFileSync, renameSync, rmdirSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { appendFileSync, closeSync, existsSync, linkSync, mkdirSync, mkdtempSync, openSync, readdirSync, readFileSync, renameSync, rmdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { chmod, mkdir, writeFile } from "node:fs/promises";
-import { dirname } from "node:path";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
 import { IoError, NotFound, ParseError } from "./errors.ts";
 
 export type VentureFsShape = {
@@ -18,6 +19,14 @@ export type VentureFsShape = {
   readonly createExclusive: (path: string) => Effect.Effect<boolean, IoError>;
   readonly stat: (path: string) => Effect.Effect<{ ino: number; mtimeMs: number; isDirectory: boolean } | null>;
   readonly list: (dir: string) => Effect.Effect<string[], IoError>;
+  /** The direct children of a folder with whether each is a folder, sorted by name. Empty when the folder is gone. */
+  readonly listEntries: (dir: string) => Effect.Effect<{ name: string; isDirectory: boolean }[], IoError>;
+  /** Every path under a folder, each relative to it, folders included, sorted. Empty when the folder is gone. */
+  readonly listTree: (dir: string) => Effect.Effect<string[], IoError>;
+  /** Makes a folder and every folder above it. Making one that is already there changes nothing. */
+  readonly makeDirectory: (path: string) => Effect.Effect<void, IoError>;
+  /** A new empty folder named after `prefix`, for work that must not touch the business. Its path is returned. */
+  readonly makeTempDirectory: (prefix: string) => Effect.Effect<string, IoError>;
   readonly isDirectory: (path: string) => Effect.Effect<boolean>;
   readonly rename: (from: string, to: string) => Effect.Effect<void, IoError>;
   readonly remove: (path: string) => Effect.Effect<void, IoError>;
@@ -31,12 +40,25 @@ export const VentureFs = Context.Service<"naive/VentureFs", VentureFsShape>("nai
 
 const io = (path: string, op: string) => (cause: unknown) => new IoError({ path, op, cause });
 
+/** Makes a folder and every folder above it. The one place this module makes one. */
+const ensureDir = (path: string): void => { mkdirSync(path, { recursive: true }); };
+
+/** The direct children of a folder with whether each is a folder, sorted by name. The one place this module reads one. */
+const entriesOf = (dir: string): { name: string; isDirectory: boolean }[] => (existsSync(dir)
+  ? readdirSync(dir, { withFileTypes: true }).map((e) => ({ name: e.name, isDirectory: e.isDirectory() })).sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0))
+  : []);
+
+/** Every path under a folder, each relative to it, folders included, sorted. */
+const treeOf = (dir: string): string[] => entriesOf(dir)
+  .flatMap((e) => (e.isDirectory ? [e.name, ...treeOf(join(dir, e.name)).map((p) => join(e.name, p))] : [e.name]))
+  .sort();
+
 export const nodeFs: VentureFsShape = {
   exists: (path) => Effect.sync(() => existsSync(path)),
   readText: (path) => Effect.suspend((): Effect.Effect<string, IoError | NotFound> => (existsSync(path)
     ? Effect.try({ try: () => readFileSync(path, "utf8"), catch: io(path, "read") })
     : Effect.fail(new NotFound({ what: "file", path })))),
-  writeText: (path, text) => Effect.try({ try: () => { mkdirSync(dirname(path), { recursive: true }); writeFileSync(path, text); }, catch: io(path, "write") }),
+  writeText: (path, text) => Effect.try({ try: () => { ensureDir(dirname(path)); writeFileSync(path, text); }, catch: io(path, "write") }),
   writePrivate: (path, text) => Effect.tryPromise({
     try: () => mkdir(dirname(path), { recursive: true, mode: 0o700 }).then(() => writeFile(path, text, { mode: 0o600 })).then(() => chmod(path, 0o600)),
     catch: io(path, "write"),
@@ -44,15 +66,19 @@ export const nodeFs: VentureFsShape = {
   readBytes: (path) => Effect.suspend((): Effect.Effect<Buffer, IoError | NotFound> => (existsSync(path)
     ? Effect.try({ try: () => readFileSync(path), catch: io(path, "read") })
     : Effect.fail(new NotFound({ what: "file", path })))),
-  append: (path, text) => Effect.try({ try: () => { mkdirSync(dirname(path), { recursive: true }); appendFileSync(path, text); }, catch: io(path, "append") }),
+  append: (path, text) => Effect.try({ try: () => { ensureDir(dirname(path)); appendFileSync(path, text); }, catch: io(path, "append") }),
   createExclusive: (path) => Effect.try({
-    try: () => { mkdirSync(dirname(path), { recursive: true }); try { closeSync(openSync(path, "wx")); return true; } catch (e) { if (Predicate.hasProperty(e, "code") && e.code === "EEXIST") return false; throw e; } },
+    try: () => { ensureDir(dirname(path)); try { closeSync(openSync(path, "wx")); return true; } catch (e) { if (Predicate.hasProperty(e, "code") && e.code === "EEXIST") return false; throw e; } },
     catch: io(path, "create"),
   }),
   stat: (path) => Effect.sync(() => { try { const s = statSync(path); return { ino: s.ino, mtimeMs: s.mtimeMs, isDirectory: s.isDirectory() }; } catch { return null; } }),
   list: (dir) => Effect.try({ try: () => (existsSync(dir) ? readdirSync(dir).sort() : []), catch: io(dir, "list") }),
+  listEntries: (dir) => Effect.try({ try: () => entriesOf(dir), catch: io(dir, "list") }),
+  listTree: (dir) => Effect.try({ try: () => treeOf(dir), catch: io(dir, "list") }),
+  makeDirectory: (path) => Effect.try({ try: () => ensureDir(path), catch: io(path, "create") }),
+  makeTempDirectory: (prefix) => Effect.try({ try: () => mkdtempSync(join(tmpdir(), prefix)), catch: io(prefix, "create") }),
   isDirectory: (path) => Effect.sync(() => existsSync(path) && statSync(path).isDirectory()),
-  rename: (from, to) => Effect.try({ try: () => { mkdirSync(dirname(to), { recursive: true }); renameSync(from, to); }, catch: io(from, "rename") }),
+  rename: (from, to) => Effect.try({ try: () => { ensureDir(dirname(to)); renameSync(from, to); }, catch: io(from, "rename") }),
   remove: (path) => Effect.try({ try: () => rmSync(path, { recursive: true, force: true }), catch: io(path, "remove") }),
   removeEmptyDir: (path) => Effect.sync(() => { try { rmdirSync(path); return true; } catch { return false; } }),
   link: (from, to) => Effect.try({ try: () => linkSync(from, to), catch: io(from, "link") }),
@@ -81,6 +107,26 @@ export const memoryFs = (files: Record<string, string> = {}): VentureFsShape & {
       ? { ino: inodes.get(path) ?? 0, mtimeMs: mtimes.get(path) ?? 0, isDirectory: false }
       : under(path).length > 0 ? { ino: 0, mtimeMs: 0, isDirectory: true } : null)),
     list: (dir) => Effect.sync(() => [...new Set(under(dir).map((k) => k.slice(dir.replace(/\/$/, "").length + 1).split("/")[0]))].sort()),
+    listEntries: (dir) => Effect.sync(() => {
+      const base = dir.replace(/\/$/, "");
+      const seen = new Map<string, boolean>();
+      for (const k of under(dir)) { const rest = k.slice(base.length + 1); const head = rest.split("/")[0]; seen.set(head, rest.includes("/")); }
+      return [...seen].map(([name, isDirectory]) => ({ name, isDirectory })).sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
+    }),
+    listTree: (dir) => Effect.sync(() => {
+      const base = dir.replace(/\/$/, "");
+      const out = new Set<string>();
+      for (const k of under(dir)) {
+        const rest = k.slice(base.length + 1);
+        const parts = rest.split("/");
+        for (let i = 1; i < parts.length; i++) out.add(parts.slice(0, i).join("/"));
+        out.add(rest);
+      }
+      return [...out].sort();
+    }),
+    // Folders are implied by the files under them, so making one writes nothing.
+    makeDirectory: () => Effect.void,
+    makeTempDirectory: (prefix) => Effect.sync(() => `/tmp/${prefix}${++inode}`),
     isDirectory: (path) => Effect.sync(() => under(path).length > 0),
     rename: (from, to) => Effect.sync(() => { const t = map.get(from); if (t !== undefined) { map.delete(from); map.set(to, t); } }),
     remove: (path) => Effect.sync(() => { map.delete(path); mtimes.delete(path); inodes.delete(path); for (const k of under(path)) map.delete(k); }),
