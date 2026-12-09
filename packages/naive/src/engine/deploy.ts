@@ -18,8 +18,9 @@
 
 import { createHash } from "node:crypto";
 import { isAbsolute, join, resolve } from "node:path";
-import { Context, Data, Effect, Layer } from "effect";
+import { Context, Effect, Layer } from "effect";
 import { FetchHttpClient, HttpClient, HttpClientRequest } from "effect/http";
+import { DeployFailed } from "../core/effect/errors.ts";
 import { VentureFs } from "../core/effect/fs.ts";
 import { isHosted } from "../core/runtime.ts";
 
@@ -29,7 +30,7 @@ export type DeployTarget =
   | { readonly adapter: "http"; readonly url: string; readonly token_env?: string };
 
 /** A deploy or a read-back that could not run. `served` is not this: a host that answers with other bytes is a failed check, not an error. */
-export class DeployFailed extends Data.TaggedError("DeployFailed")<{ readonly channel: string; readonly message: string; readonly cause?: unknown }> {}
+export { DeployFailed };
 
 export interface DeployInput { readonly dir: string; readonly channel: string; readonly target: DeployTarget; readonly bytes: Uint8Array; readonly name: string }
 export interface Deployed { readonly location: string; readonly url: string | null }

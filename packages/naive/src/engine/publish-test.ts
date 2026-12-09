@@ -14,7 +14,7 @@ import { Cause, Effect, Exit, Layer } from "effect";
 import { NodeFs } from "../core/effect/fs.ts";
 import { hasBlob } from "../core/blobs.ts";
 import { Deployer } from "./deploy.ts";
-import { build, publish as publishEffect, rollback as rollbackEffect, stale, manifest, mayApprove, Refused, PublishLock } from "./publish.ts";
+import { build, publish as publishEffect, rollback as rollbackEffect, stale, manifest, mayApprove, Refused, PublishLock, recordLive } from "./publish.ts";
 import { checkVenture } from "./check-publications.ts";
 
 const dir = mkdtempSync(join(tmpdir(), "publish-"));
@@ -157,6 +157,27 @@ const rf = await rollback(dir, "site", { by: "Torian" });
 expect("a rollback after a failed deploy puts back the version last verified live", rf.entry.sha256 === b.sha256 && rf.entry.deployment?.state === "live" && readFileSync(join(hostDir, "index.md"), "utf8").includes("they could have made"));
 expect("and leaves the earlier versions as they were", JSON.stringify(rf.entry.previous) === JSON.stringify(before?.previous));
 expect("the rollback's decision is decided for exactly those bytes, which the deploy guard read", load(rf.decision).status === "decided" && load(rf.decision).publish.sha256 === b.sha256);
+
+// A good read-back whose manifest write fails: the manifest would stay deploying, which no person's act leaves, so
+// the entry is put back as it was and moved to failed with why, and the publish is refused.
+{
+  const m0 = manifest(dir); const e0 = m0.entries.find((x) => x.channel === "site");
+  if (e0) {
+    const was = structuredClone(e0);
+    e0.deployment = { state: "deploying", target: "a".repeat(64), at: "2026-12-09T00:00:00Z" }; w("governance/publications.json", m0);
+    const throwing = () => { throw new Error("disk full"); };
+    const one = await run(recordLive(dir, "site", m0, e0, was, "a".repeat(64), "a".repeat(64), "Torian", throwing).pipe(Effect.as("wrote"), Effect.catch((x: Refused) => Effect.succeed(x.message))));
+    const after = manifest(dir).entries.find((x) => x.channel === "site");
+    expect("a failed manifest write after a good read-back is refused and says why", /could not record it live: disk full/.test(one) && /publish again or roll back/.test(one), one);
+    expect("and leaves the entry failed, with the version last verified live still named", after?.deployment?.state === "failed" && after?.sha256 === was.sha256 && /disk full/.test(after?.deployment?.why ?? ""));
+    const path = join(dir, "governance/publications.json"); const text = readFileSync(path, "utf8");
+    rmSync(path); mkdirSync(path);
+    const two = await run(recordLive(dir, "site", m0, e0, was, "a".repeat(64), null, "Torian", throwing).pipe(Effect.as("wrote"), Effect.catch((x: Refused) => Effect.succeed(x.message))));
+    rmSync(path, { recursive: true }); writeFileSync(path, text);
+    expect("when marking it failed cannot write either, the refusal says the manifest may still say deploying", /may still say deploying/.test(two), two);
+    w("governance/publications.json", { ...m0, entries: m0.entries.map((x) => x === e0 ? was : x) });
+  }
+}
 
 // Embargo
 const m = manifest(dir); const site = m.entries.find((e) => e.channel === "site"); if (site) site.not_before = "2999-01-01T00:00:00Z"; w("governance/publications.json", m);

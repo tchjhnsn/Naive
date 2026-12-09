@@ -27,6 +27,8 @@ export class SchemaInvalid extends Data.TaggedError("SchemaInvalid")<{ schema: s
 export class Refused extends Data.TaggedError("Refused")<{ rule: string; message: string; hint?: string }> {}
 /** A check or command cannot run at all (a missing tool, a module that cannot be read). Exit code 2. */
 export class CannotRun extends Data.TaggedError("CannotRun")<{ message: string; cause?: unknown }> {}
+/** A deploy host did not take the bytes, or could not be read back (`naive publish`, the Deployer service). */
+export class DeployFailed extends Data.TaggedError("DeployFailed")<{ readonly channel: string; readonly message: string; readonly cause?: unknown }> {}
 
 /**
  * A compare-on-write refused because the item moved since the writer's base (the connector contract,
@@ -39,9 +41,9 @@ export class VersionConflict extends Data.TaggedError("VersionConflict")<{ path:
   }
 }
 
-export type NaiveError = IoError | ParseError | NotFound | SchemaInvalid | Refused | CannotRun | VersionConflict;
+export type NaiveError = IoError | ParseError | NotFound | SchemaInvalid | Refused | CannotRun | DeployFailed | VersionConflict;
 
-const TAGS: ReadonlySet<string> = new Set<NaiveError["_tag"]>(["IoError", "ParseError", "NotFound", "SchemaInvalid", "Refused", "CannotRun", "VersionConflict"]);
+const TAGS: ReadonlySet<string> = new Set<NaiveError["_tag"]>(["IoError", "ParseError", "NotFound", "SchemaInvalid", "Refused", "CannotRun", "DeployFailed", "VersionConflict"]);
 
 /**
  * Whether a thrown value is one of Naive's tagged errors. An edge that lifts a Promise back into an Effect reads it,

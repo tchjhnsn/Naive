@@ -231,6 +231,12 @@
     },
     {
       "file": "AGENTS.md",
+      "anchor": "7a454e2b9021b275",
+      "owner": "F-publish",
+      "text": "Not built: a person's override of a capability lock; the lock reaching a covered workflow, which is held today by the routes its steps write, so `naive due` and `naive loop` do not read the registry; and a route lock on `naive publish`, which writes outside the router (`packages/naive/src/platform/direct-writes.json`), so `site-publish` locks no route; `naive publish` asks the registry itself instead (`PublishLock`, below) (`node packages/naive/src/interfaces/tests/capability-lock-test.ts`, `node packages/naive/src/checks/check-capabilities-test.ts`)."
+    },
+    {
+      "file": "AGENTS.md",
       "anchor": "0a2f909b3ad3c8e0",
       "owner": "V5",
       "text": "Not built: a producer that reads a venture and emits its edges, so `graphOf` is given them, and the route kind is resolved from whatever edges it gets but its `requires` edges would point at a capability and a prerequisite, neither of which is a node kind yet; the router does not move a touched node's checkpoint forward inside the append's lock, so the cache is filled by the reads that use it and there are no periodic checkpoints; and effective state is not cached, so the second and third strata run on every read (`node packages/naive/src/platform/graph/propagate-test.ts`, `node packages/naive/src/platform/graph/checkpoints-test.ts`)."
@@ -741,6 +747,12 @@
     },
     {
       "file": "packages/naive/src/engine/kinds/README.md",
+      "anchor": "3f592e3cc727afb6",
+      "owner": "V1",
+      "text": "- The target part, the gap, the route, the decision, the connection, the role, the document rung, the permission configuration, the sync copy, the loop occurrence, the start, the workflow run, the phase and the publication are built."
+    },
+    {
+      "file": "packages/naive/src/engine/kinds/README.md",
       "anchor": "a626a00e4dbe6bd0",
       "owner": "V1",
       "text": "- The worker kind's `stored.intents`, so its writes are not decoded into events the way the role's, the target part's and the permission configuration's are, and `stored.write` projects the status alone while `movePlan` still stamps who activated or ended a worker and when; the tenth unit owns both. The connection has no `stored.intents` either."
@@ -852,6 +864,12 @@
       "anchor": "f32d2f8bf1106c65",
       "owner": "F-phases-gates",
       "text": "`node packages/naive/src/engine/prerequisites-test.ts` tests the pure rules, the shipped chain, the checks, and one venture end to end: nothing live, the foundation records settling the record entries, a meeting open then closed partly then closed with its goal reached, a person's line in `naive.config.json` opening one lock, `naive blocked`, due, loop, `naive agent run` and the router refusing an agent and a person, an agent's override rejected and a person's override written and kept in provenance. Not built: a `requires` entry on a handoff, and a lock on an activity assignment."
+    },
+    {
+      "file": "packages/naive/src/engine/README.md",
+      "anchor": "3f775bc92543ec2d",
+      "owner": "F-publish",
+      "text": "`node packages/naive/src/interfaces/tests/capability-lock-test.ts` tests what covers what, a venture walked from nothing to the site build open, the refusal through the router for a person and for an agent, a read that is not refused, the offer statement site-publish needs beyond its checkpoint, a lock that fails closed, and several locks composing beside the beta gate. `node packages/naive/src/checks/check-capabilities-test.ts` breaks each rule of the check on copies. Not built: a person's override of a capability lock; the lock reaching a covered workflow, which is held today by the routes its steps write, so `naive due` and `naive loop` do not read the registry; and a route lock on the publish build."
     },
     {
       "file": "packages/naive/src/engine/README.md",
@@ -1664,6 +1682,12 @@
       "text": "pattern (`operations/skills/_patterns/gate-backfill.md`) is not built, so follow the notes below:"
     },
     {
+      "file": "packages/naive/src/functions/strategy/skills/run-experiment/SKILL.md",
+      "anchor": "f273dd6c6ea32108",
+      "owner": "F-publish",
+      "text": "4. **The page comes before a public run.** When the catalog marks the experiment public, hand the page to `marketing-and-sales/site-copy`, which has the founder approve each element's words as a record first. That approval is the gate on a public run today. The capabilities `site-build` and `site-publish` are the ones a checkpoint unlocks (`packages/naive/src/phases/discovery/phase.json`), and `naive publish` refuses a site channel while `site-publish` is locked, then deploys only what the founder decided and calls it live only once the host serves it. A route lock on the site build is not built, so the founder's approval of the words is still the gate on drafting the page. Build no page yourself."
+    },
+    {
       "file": "packages/naive/src/functions/supply-chain/skills/manage-logistics-and-warehousing/SKILL.md",
       "anchor": "150e1c44995486d2",
       "owner": "F-record-types",
@@ -2060,6 +2084,12 @@
       "text": "`service.ts` names how a venture reaches its sources as one Effect service, `Connectors` (EE-161, phase 7): `connect(source, dir)`, `connectAll(dir)` and `sourceFor(dir, recordType, context)`, and `connectorFor(dir, recordType)` for the source and connector that hold a record type. It is a `Context.Reference` whose default is the `registerConnector` registry above, so an Effect that asks for it needs no layer; a host that keeps records in Postgres or Neon provides another with `Layer.succeed(Connectors, ...)`. Its methods run over the `VentureFs` in scope. The plain `connect` and `sourceFor` in `index.ts` keep working; the router does not ask for the service yet (not built; phase 8)."
     },
     {
+      "file": "packages/naive/src/store/README.md",
+      "anchor": "e7748a23d1fb7a43",
+      "owner": "F-publish",
+      "text": "`readAsOf` answers null when the last line at or before `t` has no blob. That is every line written before the blob store existed: nothing backfills them, so a record's versions before then read null (a `baseline` or any new write stores the current version from then on). It is also every line whose caller stored no blob: a log route's append. A publish stores the bytes it deploys (`writeBlobEffect` in `packages/naive/src/engine/publish.ts`). Reading a log as of a time by its lines' own times is not built."
+    },
+    {
       "file": "packages/naive/src/terms/README.md",
       "anchor": "a831efcdf986e553",
       "owner": "F-roles",
@@ -2163,39 +2193,9 @@
     },
     {
       "file": "AGENTS.md",
-      "anchor": "7a454e2b9021b275",
+      "anchor": "d9d62a154450c2d2",
       "owner": "F-publish",
-      "text": "Not built: a person's override of a capability lock; the lock reaching a covered workflow, which is held today by the routes its steps write, so `naive due` and `naive loop` do not read the registry; and a route lock on `naive publish`, which writes outside the router (`packages/naive/src/platform/direct-writes.json`), so `site-publish` locks no route; `naive publish` asks the registry itself instead (`PublishLock`, below) (`node packages/naive/src/interfaces/tests/capability-lock-test.ts`, `node packages/naive/src/checks/check-capabilities-test.ts`)."
-    },
-    {
-      "file": "AGENTS.md",
-      "anchor": "64b80cf8e1ca6806",
-      "owner": "F-publish",
-      "text": "Not built: an adapter that runs a command or a vendor's API (the `effect/process` spawner is not installed), hosted mode, which refuses, and a route that serves publishing (`node packages/naive/src/engine/publish-test.ts`, `node packages/naive/src/engine/kinds/publication-test.ts`)."
-    },
-    {
-      "file": "packages/naive/src/engine/README.md",
-      "anchor": "3f775bc92543ec2d",
-      "owner": "F-publish",
-      "text": "`node packages/naive/src/interfaces/tests/capability-lock-test.ts` tests what covers what, a venture walked from nothing to the site build open, the refusal through the router for a person and for an agent, a read that is not refused, the offer statement site-publish needs beyond its checkpoint, a lock that fails closed, and several locks composing beside the beta gate. `node packages/naive/src/checks/check-capabilities-test.ts` breaks each rule of the check on copies. Not built: a person's override of a capability lock; the lock reaching a covered workflow, which is held today by the routes its steps write, so `naive due` and `naive loop` do not read the registry; and a route lock on the publish build."
-    },
-    {
-      "file": "packages/naive/src/engine/kinds/README.md",
-      "anchor": "3f592e3cc727afb6",
-      "owner": "V1",
-      "text": "- The target part, the gap, the route, the decision, the connection, the role, the document rung, the permission configuration, the sync copy, the loop occurrence, the start, the workflow run, the phase and the publication are built."
-    },
-    {
-      "file": "packages/naive/src/functions/strategy/skills/run-experiment/SKILL.md",
-      "anchor": "f273dd6c6ea32108",
-      "owner": "F-publish",
-      "text": "4. **The page comes before a public run.** When the catalog marks the experiment public, hand the page to `marketing-and-sales/site-copy`, which has the founder approve each element's words as a record first. That approval is the gate on a public run today. The capabilities `site-build` and `site-publish` are the ones a checkpoint unlocks (`packages/naive/src/phases/discovery/phase.json`), and `naive publish` refuses a site channel while `site-publish` is locked, then deploys only what the founder decided and calls it live only once the host serves it. A route lock on the site build is not built, so the founder's approval of the words is still the gate on drafting the page. Build no page yourself."
-    },
-    {
-      "file": "packages/naive/src/store/README.md",
-      "anchor": "e7748a23d1fb7a43",
-      "owner": "F-publish",
-      "text": "`readAsOf` answers null when the last line at or before `t` has no blob. That is every line written before the blob store existed: nothing backfills them, so a record's versions before then read null (a `baseline` or any new write stores the current version from then on). It is also every line whose caller stored no blob: a log route's append. A publish stores the bytes it deploys (`writeBlobEffect` in `packages/naive/src/engine/publish.ts`). Reading a log as of a time by its lines' own times is not built."
+      "text": "Not built: an adapter that runs a command or a vendor's API (the `effect/process` spawner is not installed), hosted mode, which refuses, a route that serves publishing, and a way out for an entry left deploying when marking it failed cannot write either (`node packages/naive/src/engine/publish-test.ts`, `node packages/naive/src/engine/kinds/publication-test.ts`)."
     }
   ]
 }
