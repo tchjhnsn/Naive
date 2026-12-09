@@ -167,19 +167,19 @@ expect("a venture overlay changes the retry and leaves the rest", resolved.rejec
 expect("a venture overlay changes a provisional threshold without dropping the decided rules", resolved.questions.standing.low === 0.5 && resolved.questions.standing.one_way_door === "never" && resolved.questions.standing.delete === "never" && resolved.questions.loss.alpha === 0.2 && resolved.questions.loss.method === "sprt" && resolved.questions.loss.p0 === rules.questions.loss.p0 && resolved.questions.routing.rules.length === 1 && resolved.questions.routing.tie === "founder");
 {
   let caught: unknown;
-  try { runSync(applyOverlay(rules, { rejection: { retry: { retries: -1 } } }, "overlay")); }
+  try { applyOverlay(rules, { rejection: { retry: { retries: -1 } } }, "overlay"); }
   catch (e) { caught = e; }
   expect("an overlay that drives the retry count negative is refused", caught instanceof OperatingRulesError && /retries/.test(caught.message));
 }
 {
-  const message = throws(() => runSync(applyOverlay(rules, { questions: { loss: { p0: 0 } } }, "overlay")));
+  const message = throws(() => applyOverlay(rules, { questions: { loss: { p0: 0 } } }, "overlay"));
   expect("an overlay cannot set SPRT p0 to 0", /p0/.test(message));
 }
 {
-  const message = throws(() => runSync(applyOverlay(rules, { questions: { routing: { rules: [
+  const message = throws(() => applyOverlay(rules, { questions: { routing: { rules: [
     { id: "same", noun: "pricing decision", to: "founder" },
     { id: "same", verb: "create", kind: "originate", to: "founder" },
-  ] } } }, "overlay")));
+  ] } } }, "overlay"));
   expect("two routing rules cannot share an id", /duplicate id same/.test(message));
 }
 

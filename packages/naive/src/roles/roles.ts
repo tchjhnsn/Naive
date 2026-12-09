@@ -36,11 +36,12 @@ const parse = (f: string): unknown => { try { return JSON.parse(readFileSync(f, 
 /** One role file as it sits on disk: its folder, its path and its parsed value (null when it is not JSON). */
 export interface RoleFile { readonly folder: string, readonly file: string, readonly value: unknown }
 
-/** Every <base>/<id>/role.json, by folder name order. A folder with no role.json is listed with value null. */
+/** Every <base>/<id>/role.json, by folder name order. A folder with no role.json is listed with value null,
+ *  which `parse` already answers for a file that is not there or is not JSON. */
 export function roleFiles(base: string): RoleFile[] {
   if (!existsSync(base)) return [];
   return readdirSync(base, { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => e.name).sort()
-    .map((folder) => { const file = join(base, folder, "role.json"); return { folder, file, value: existsSync(file) ? parse(file) : null }; });
+    .map((folder) => { const file = join(base, folder, "role.json"); return { folder, file, value: parse(file) }; });
 }
 
 /**
