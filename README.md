@@ -12,6 +12,8 @@ Naive is **a venture in a box**: one live model of a business, in which everythi
 
 [`docs/design/VENTURE_IN_A_BOX_2026-12-03.md`](./docs/design/VENTURE_IN_A_BOX_2026-12-03.md) is the full description, with the object graph, the event stream, how the four layers map onto them and how much of it stands today (EE-301).
 
+The knowledge layer is dynamic in the target design. The graph declares each place a model fills, the model fills that place once, and derivation runs until a person is needed. That design is [`docs/design/DYNAMIC_KNOWLEDGE_LAYER_2026-12-09.md`](./docs/design/DYNAMIC_KNOWLEDGE_LAYER_2026-12-09.md).
+
 **What kind of thing the box is.** A venture development framework (EE-024): the conventions, record types, routes, checks and agents a builder uses to run a venture, the way Next.js is the conventions a developer uses to build an app. A venture in a box says what it is; a framework says what kind of thing it is. This is Naive's own repository (EE-118), split out of tchjhnsn/everything-ecosystem with its history on 2026-11-05.
 
 Private for now (G-035). Which parts become public is decided later.
