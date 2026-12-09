@@ -722,7 +722,7 @@ The shipped graph has 103 role nodes, 118 `raci` edges, 49 `produces` edges, 400
 
 Practice and control come from the `element-anatomy` records under each function (`anatomyLinks`, pure). Each practice is one node keyed by the file it names, so elements that follow one framework share it, with a `follows` edge from each. Each control is one node with a `governed-by` edge from each element whose record names it, and carries `built` from the control catalog in [`element-anatomy.ts`](./element-anatomy.ts): the router is built, and the harness settings and the operating system sandbox are declared until they are enforced.
 
-Worker nodes come only from a business. `naive graph --venture <dir>` reads `operations/workers/*.json`. An active worker whose `element` names an element in the graph has a `deployed-for` edge to it. The worker schema does not have `element` yet (not built). A worker with no element, or one that is not active, is a node with no such edge.
+Worker nodes come only from a business. `naive graph --venture <dir>` reads `operations/workers/*.json`. An active worker whose `element` names an element in the graph has a `deployed-for` edge to it. A worker with no element, or one that is not active, is a node with no such edge.
 
 `elementNeighbours` lists those neighbours. `frameworkCells` reads a cell's members from this graph. The per-function roll-up reads the contains edges for each element's parent and does not read a workflow, a role or a record type again. `naive graph --element <id> --json` prints the neighbours beside the feeds. The committed neighbours of activity 3.5.1.6 are [`fixtures/graph-3.5.1.6-neighbours.json`](./fixtures/graph-3.5.1.6-neighbours.json).
 
