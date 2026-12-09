@@ -1,0 +1,6 @@
+{
+  "file": "packages/naive/src/engine/README.md",
+  "anchor": "ef3731ce1d9a998c",
+  "owner": "F-workflows",
+  "text": "| Operations | `naive runs show` (EE-227, build item 9) | [`run-show.ts`](./run-show.ts): one run shown three ways. `runChart` renders the workflow-run kind's chart as a mermaid `stateDiagram-v2` from the kind's own table ([`kinds/workflow-run.ts`](./kinds/workflow-run.ts)), every move an arrow with its guards, a move to the same state a loop, each absorbing state ending the chart, and the state the run is in marked, so a move added to the kind shows with no edit here. `runShow` lays out each step with run proof's verdict, the result the run line recorded, the engine that settled it and why, the provenance lines it wrote by hash and a judge step's answer line. `childrenOf` finds the runs started under it. All three are pure over what [`run-proof.ts`](./run-proof.ts) already reads, and nothing is written. Not built: no run log line names a parent, so a child is found by the derived id `<parent run>/<step>` and by a `parent` field for when one lands, and every venture shows no children today. Tested by [`run-show-test.ts`](./run-show-test.ts) |"
+}

@@ -1,0 +1,6 @@
+{
+  "file": "AGENTS.md",
+  "anchor": "5fc70c687c6125c7",
+  "owner": "F-workflows",
+  "text": "There is no heartbeat, so a proxy that drops a quiet connection drops this one (not built) (`node packages/naive/src/interfaces/tests/run-events-api-test.ts`)."
+}
