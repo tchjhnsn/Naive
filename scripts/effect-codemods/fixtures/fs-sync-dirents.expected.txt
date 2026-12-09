@@ -1,0 +1,9 @@
+
+import { Effect } from "effect";
+import { VentureFs } from "../core/effect/fs.ts";
+import { IoError } from "../core/effect/errors.ts";
+
+export const folders = Effect.fnUntraced(function* (base: string): Effect.fn.Return<string[], IoError, "naive/VentureFs"> {
+  const fs = yield* VentureFs;
+  return (yield* fs.listEntries(base)).filter((e) => e.isDirectory).map((e) => e.name).sort();
+});

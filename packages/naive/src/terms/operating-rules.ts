@@ -15,12 +15,15 @@
 //
 //   node packages/naive/src/terms/operating-rules-test.ts
 
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { ventureFile } from "../core/venture-paths.ts";
 import { validateFile } from "../records/validate.ts";
 import type { OperatingRules } from "../records/types/records.d.ts";
+import { Effect } from "effect";
+import { VentureFs } from "../core/effect/fs.ts";
+import { IoError, NotFound } from "../core/effect/errors.ts";
 
 export const DEFAULT_MODULE = "packages/naive/src/terms/operating-rules.json";
 export const VENTURE_MODULE = "operating-rules.json";
@@ -35,11 +38,12 @@ export class OperatingRulesError extends Error {
 const isRecord = (x: unknown): x is Record<string, unknown> => !!x && typeof x === "object" && !Array.isArray(x);
 
 /** Schema problems from packages/naive/src/records/validate.ts. Empty when the document matches. A checker that cannot run throws. */
-function schemaProblems(value: unknown): string[] {
+const schemaProblems = Effect.fnUntraced(function* (value: unknown): Effect.fn.Return<string[], IoError, "naive/VentureFs"> {
+  const fs = yield* VentureFs;
   const dir = mkdtempSync(join(tmpdir(), "operating-rules-"));
   const file = join(dir, "module.json");
   try {
-    writeFileSync(file, JSON.stringify(value));
+    yield* fs.writeText(file, JSON.stringify(value));
     const ran = validateFile("operating-rules.schema.json", file);
     const text = `${ran.stdout}\n${ran.stderr}`.split("\n").map((line) => line.trim()).filter(Boolean);
     if (ran.status === 0) return [];
@@ -47,13 +51,13 @@ function schemaProblems(value: unknown): string[] {
     if (ran.status === 1) return text.length ? text : ["the module is not valid"];
     throw new OperatingRulesError(text.join("\n") || "the schema checker could not run");
   } finally {
-    rmSync(dir, { recursive: true, force: true });
+    yield* fs.remove(dir);
   }
-}
+});
 
 /** Schema problems for one module document, plus the checks the schema does not express. */
-export function moduleProblems(value: unknown): string[] {
-  const errors = schemaProblems(value);
+export const moduleProblems = Effect.fnUntraced(function* (value: unknown): Effect.fn.Return<string[], IoError, "naive/VentureFs"> {
+  const errors = yield* schemaProblems(value);
   if (isRecord(value) && isRecord(value.jev) && typeof value.jev.yes === "number" && typeof value.jev.no === "number" && value.jev.yes <= value.jev.no) {
     errors.push("jev.yes must be above jev.no");
   }
@@ -78,15 +82,16 @@ export function moduleProblems(value: unknown): string[] {
     }
   }
   return errors;
-}
+});
 
-function readJson(file: string): unknown {
+const readJson = Effect.fnUntraced(function* (file: string): Effect.fn.Return<unknown, IoError | NotFound, "naive/VentureFs"> {
+  const fs = yield* VentureFs;
   let text: string;
-  try { text = readFileSync(file, "utf8"); }
+  try { text = yield* fs.readText(file); }
   catch (e) { throw new OperatingRulesError(`${file}: ${e instanceof Error ? e.message : "could not be read"}`); }
   try { return JSON.parse(text) as unknown; }
   catch { throw new OperatingRulesError(`${file}: not valid JSON`); }
-}
+});
 
 function merge(base: unknown, over: unknown): unknown {
   if (!isRecord(base) || !isRecord(over)) return structuredClone(over);
@@ -98,45 +103,47 @@ function merge(base: unknown, over: unknown): unknown {
   return out;
 }
 
-function parseModule(value: unknown, label: string): OperatingRules {
-  const problems = moduleProblems(value);
+const parseModule = Effect.fnUntraced(function* (value: unknown, label: string): Effect.fn.Return<OperatingRules, IoError, "naive/VentureFs"> {
+  const problems = yield* moduleProblems(value);
   if (problems.length) throw new OperatingRulesError(`${label}: ${problems.join("; ")}`);
   return value as OperatingRules;
-}
+});
 
 /** The module at `file`, checked against the schema. Throws OperatingRulesError when it is invalid. */
-export function readOperatingRules(file: string): OperatingRules {
-  return parseModule(readJson(file), file);
-}
+export const readOperatingRules = Effect.fnUntraced(function* (file: string): Effect.fn.Return<OperatingRules, IoError | NotFound, "naive/VentureFs"> {
+  return yield* parseModule(yield* readJson(file), file);
+});
 
 /** The default module with a venture overlay merged on top. The overlay is not a full module. */
-export function applyOverlay(base: OperatingRules, overlay: unknown, label: string): OperatingRules {
+export const applyOverlay = Effect.fnUntraced(function* (base: OperatingRules, overlay: unknown, label: string): Effect.fn.Return<OperatingRules, IoError, "naive/VentureFs"> {
   if (!isRecord(overlay)) throw new OperatingRulesError(`${label}: a venture module is a JSON object`);
-  return parseModule(merge(base, overlay), label);
-}
+  return yield* parseModule(merge(base, overlay), label);
+});
 
-function ventureDir(file: string): string | null {
+const ventureDir = Effect.fnUntraced(function* (file: string): Effect.fn.Return<string | null, never, "naive/VentureFs"> {
+  const fs = yield* VentureFs;
   let dir = dirname(file);
   for (;;) {
-    if (existsSync(join(dir, "venture.json"))) return dir;
+    if ((yield* fs.exists(join(dir, "venture.json")))) return dir;
     const parent = dirname(dir);
     if (parent === dir) return null;
     dir = parent;
   }
-}
+});
 
 /**
  * The operating rules for a gate run. The default module lives in the framework root.
  * When the package sits inside a venture, that venture's operating-rules.json is merged over it.
  */
-export function operatingRulesFor(root: string, packageFile?: string): OperatingRules {
-  const base = readOperatingRules(join(root, DEFAULT_MODULE));
-  const venture = packageFile ? ventureDir(resolve(packageFile)) : null;
+export const operatingRulesFor = Effect.fnUntraced(function* (root: string, packageFile?: string): Effect.fn.Return<OperatingRules, IoError | NotFound, "naive/VentureFs"> {
+  const fs = yield* VentureFs;
+  const base = yield* readOperatingRules(join(root, DEFAULT_MODULE));
+  const venture = packageFile ? (yield* ventureDir(resolve(packageFile))) : null;
   if (!venture) return base;
   const file = ventureFile(venture, VENTURE_MODULE);
-  if (!existsSync(file)) return base;
-  return applyOverlay(base, readJson(file), file);
-}
+  if (!(yield* fs.exists(file))) return base;
+  return yield* applyOverlay(base, yield* readJson(file), file);
+});
 
 /** The rejection disposition the membership gate copies onto a rejected package. */
 export function dispositionOf(rules: OperatingRules) {

@@ -1,0 +1,5 @@
+import { readdirSync } from "node:fs";
+
+export function folders(base: string): string[] {
+  return readdirSync(base, { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => e.name).sort();
+}
