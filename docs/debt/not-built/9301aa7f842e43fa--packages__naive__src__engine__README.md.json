@@ -1,0 +1,6 @@
+{
+  "file": "packages/naive/src/engine/README.md",
+  "anchor": "9301aa7f842e43fa",
+  "owner": "F-workflows",
+  "text": "A run that waits has no line in the run log, because a line is written only once every step has a result (the model's `HonestRunRecorded`), so it is read from the open run instead: `runsInFlight` gives every open run of `.naive/durable-runs/` that has written no line, with the person's steps whose decisions nobody has answered, and `inFlightChecks` in [`run-proof.ts`](./run-proof.ts) folds each through the run kind with no finish fired, so `naive runs` lists it as waiting on those steps rather than leaving it out as a run that never started. It claims no step and carries no proof: `naive runs verify <run>` and `naive due` read the log alone, and a waiting child run is left out, because a child is held under `child:<its id>`, which names no workflow (not built)."
+}
