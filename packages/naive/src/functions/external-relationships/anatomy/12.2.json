@@ -1,0 +1,61 @@
+{
+  "element": "12.2",
+  "function": "external-relationships",
+  "name": "Manage government and industry relationships",
+  "purpose": "Know which bodies can license, certify, audit or regulate the venture, and which trade groups it pays to belong to.",
+  "outcome": "Each body that can say no to the venture is named with what it decides and its dates and fees, and each rule change found is handed to risk and compliance.",
+  "practices": [
+    {
+      "name": "Manage government relations",
+      "ref": "packages/naive/src/functions/external-relationships/workflows/12-2-1-manage-government-relations.json",
+      "note": "The workflow finds who regulates the venture and what each decision costs, and the founder makes every approach."
+    },
+    {
+      "name": "Manage relations with trade or industry groups",
+      "ref": "packages/naive/src/functions/external-relationships/workflows/12-2-3-manage-relations-with-trade-or-industry-groups.json",
+      "note": "Each membership is judged on what it returns before the founder renews it."
+    }
+  ],
+  "service_offered": "A map of the regulators and trade groups that matter to the venture, which risk and compliance turns into duties.",
+  "external_links": [
+    {
+      "framework": "onet",
+      "code": "11-2032.00",
+      "name": "Public Relations Managers"
+    }
+  ],
+  "skills": [
+    {
+      "id": "manage-government-and-industry-relationships",
+      "fact": "The SKILL.md names process_group 12.2, which is the membership. This record holds that the skill covers the whole group and not one process, and that agent.md names it as the one skill for 12.2."
+    }
+  ],
+  "controls": [
+    {
+      "id": "router",
+      "engine": "code",
+      "state": "built",
+      "fact": "The router enforces this element's reach, gate, decision classes, one-writer rule and prerequisite lock. No other record says that for this element."
+    },
+    {
+      "id": "harness",
+      "engine": "code",
+      "state": "not-built",
+      "fact": "naive sandbox can print settings that deny direct writes. Installing them is not built."
+    },
+    {
+      "id": "os-sandbox",
+      "engine": "code",
+      "state": "not-built",
+      "fact": "An operating system sandbox policy generated from the element is designed and not built."
+    }
+  ],
+  "provenance": {
+    "drafted_by": {
+      "kind": "agent",
+      "id": "claude"
+    },
+    "decision": "EE-302",
+    "drafted_at": "2026-12-08"
+  }
+}
