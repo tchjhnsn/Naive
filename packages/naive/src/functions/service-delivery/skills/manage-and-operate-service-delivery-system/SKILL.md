@@ -61,11 +61,11 @@ What the client is told is the founder's, always. You prepare what happened, wha
 
 ## Records
 
-Read: `service-delivery/engagements`, `service-delivery/offers`, `operations/handoff`, `evidence`, `support/cases`, `legal/obligations`, `customers`, `it/connections`, `assets/register`, `assets/leases`, `supply-chain/suppliers`, `finance/budget`, `decisions`.
+Read: `service-delivery/engagements`, `service-delivery/offers`, `operations/handoff`, `evidence`, `support/cases`, `legal/obligations`, `customers`, `it/connections`, `assets/register`, `assets/leases`, `supply-chain/suppliers`, `finance/budget`, `service-delivery/service-levels`, `it/incidents`, `it/configuration-items`, `decisions`.
 
-Write: `operations/handoff/[id]` for the parts list, the load, the gaps, the readiness check, the exceptions and the shortfalls; `service-delivery/offers/[id]` for procedure corrections and the checks added to it; `service-delivery/engagements/[id]` for the start date and each deliverable's status; and `decisions/[id]` for purchases, the start, the reordering and what the client is told.
+Write: `operations/handoff/[id]` for the parts list, the load, the gaps, the readiness check, the exceptions and the shortfalls; `service-delivery/offers/[id]` for procedure corrections and the checks added to it; `service-delivery/engagements/[id]` for the start date and each deliverable's status; `service-delivery/service-levels/[id]` for the promise an offer or a customer is held to, which a person approves; and `decisions/[id]` for purchases, the start, the reordering and what the client is told.
 
-Naive has no record type for a service level or an availability promise, for an incident, or for the delivery system's own inventory, so a promise is read from the offer and the statement of work, an interruption is recorded on the handoff as evidence, and the parts list lives there too: not built. A customer's own report of a problem belongs to the customer service function in `support/cases`, which you read and do not write.
+A service level is its own record (`service-delivery/service-levels`), and you draft it from the offer and the statement of work. An interruption to the systems the delivery runs on is an IT incident (`it/incidents`), and the delivery system's inventory is IT's configuration items (`it/configuration-items`): you read both and ask IT through a handoff, and an interruption to the delivery itself is still recorded on the handoff as evidence, where the parts list lives too. A customer's own report of a problem belongs to the customer service function in `support/cases`, which you read and do not write.
 
 ## Standards
 
