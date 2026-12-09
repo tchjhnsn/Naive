@@ -1350,6 +1350,16 @@
       },
       "why": "Knowing who else serves the same customers shapes positioning and when to raise; most needed while the venture finds its market"
     },
+    "competitive-landscape": {
+      "base": {
+        "discovery": 0.05,
+        "validation": 0.1,
+        "beachhead": 0.2,
+        "scale": 0.3,
+        "platform": 0.3
+      },
+      "why": "Written only by the signal projector for the venture as a whole; it fills when a listener hears signals about the field"
+    },
     "competitor-signals": {
       "base": {
         "discovery": 0.1,

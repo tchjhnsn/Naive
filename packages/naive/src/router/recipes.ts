@@ -160,7 +160,7 @@ function answer(dir: string, line: Experiment, extra: Obj = {}): Answer {
 /** One action on recipes/<pattern>: read or write (see the top of this file). */
 export async function recipeAction(c: RecipeCall): Promise<Answer> {
   const { dir, pattern } = c;
-  if (!pattern || !PATTERN.test(pattern)) return { ok: false, error: `${c.route} names no recipe pattern: recipes/<pattern>, where the pattern is a route of lowercase words and [id] (recipes/competitors/[id]/signals)` };
+  if (!pattern || !PATTERN.test(pattern)) return { ok: false, error: `${c.route} names no recipe pattern: recipes/<pattern>, where the pattern is a route of lowercase words, with [id] where a collection's id sits (recipes/competitors/[id]/signals, recipes/competition/landscape)` };
   const plan = loadPlan(dir, pattern);
   if (c.action === "read") {
     const lines = logLines(dir, pattern), tip = tipOf(dir, pattern, lines);

@@ -368,6 +368,16 @@
       "expires": null
     },
     {
+      "id": "chief-of-staff-to-strategy-lead-priorities-competition",
+      "from": "chief-of-staff",
+      "to": "strategy-lead",
+      "classes": ["set-priorities"],
+      "scope": "competition/",
+      "may_redelegate": false,
+      "may_merge": false,
+      "expires": null
+    },
+    {
       "id": "chief-of-staff-to-strategy-lead-priorities-foundation",
       "from": "chief-of-staff",
       "to": "strategy-lead",

@@ -863,6 +863,28 @@ export type CapabilityRegistry = {
   }[];
 };
 
+/** What signals say about the competitive field as a whole, at <venture>/competition/landscape.json: one record for the venture, not one per competitor, rendered by the signal projector from the signals salient for it whatever company each is about (everything-ecosystem docs/design/SIGNAL_LIBRARY_2026-11-06.md). Only the projector writes it (writer projection in the data model); a person corrects what a signal says by emitting a superseding signal into the venture's local library. Each field is filled by a fold a signal type's projects names, so a type may add fields. Every entry names the signal it came from and whether that signal still stands. A recipe may render it (competition/landscape.recipe.ts), as it renders a collection's records. */
+export type CompetitiveLandscape = {
+  $schema?: string;
+  /** The earliest valid time of a salient signal (fold min over time) */
+  first_seen: string;
+  /** The latest valid time of a salient signal (fold max over time) */
+  last_seen: string;
+  /** Funding rounds raised across the field, one per company and round (fold append) */
+  rounds?: CompetitiveLandscapeEntry[];
+  /** Product launches across the field, one per company and launch (fold append) */
+  launches?: CompetitiveLandscapeEntry[];
+  [key: string]: unknown;
+};
+
+export type CompetitiveLandscapeEntry = {
+  /** The signal the entry came from */
+  signal: SignalAddress;
+  /** withdrawn once a later signal retracts or supersedes it */
+  support: "supported" | "withdrawn";
+  [key: string]: unknown;
+};
+
 /** What signals say about one competitor, at <venture>/competitors/<id>/signals.json, rendered by the signal projector from the signals salient for it (everything-ecosystem docs/design/SIGNAL_LIBRARY_2026-11-06.md). Only the projector writes it (writer projection in the data model); a person corrects what a signal says by emitting a superseding signal into the venture's local library, and corrects anything else in the master record competitors/<id>.json. Each field is filled by a fold a signal type's projects names, so a type may add fields. Every entry names the signal it came from and whether that signal still stands. Neither the projector nor the rule that refuses other writers is built yet. */
 export type CompetitorSignals = {
   $schema?: string;

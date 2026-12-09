@@ -2,7 +2,7 @@
   "name": "competitors",
   "title": "Competitors",
   "kind": "data",
-  "purpose": "Master data for competitors (Porter 1980): one competitors/<id>.json each, the person's record, and competitors/<id>/signals.json beside it, what signals say, written only by the signal projector. It needs no paid library: its signal types and listeners are open and its own, and a library such as Mentura's only feeds it more signals of the same types (Torian, 2026-11-07). Never complete. Gated by freshness.",
+  "purpose": "Master data for competitors (Porter 1980): one competitors/<id>.json each, the person's record, and competitors/<id>/signals.json beside it, what signals say, written only by the signal projector, and competition/landscape.json, what signals say about the field as a whole, written only by the projector too. It needs no paid library: its signal types and listeners are open and its own, and a library such as Mentura's only feeds it more signals of the same types (Torian, 2026-11-07). Never complete. Gated by freshness.",
   "required": [],
   "optional": [],
   "refs": [],
@@ -12,11 +12,13 @@
   "layer": "purpose",
   "records": [
     "competitor",
-    "competitor-signals"
+    "competitor-signals",
+    "competitive-landscape"
   ],
   "schemas": [
     "packages/naive/src/records/competitor.schema.json",
-    "packages/naive/src/records/competitor-signals.schema.json"
+    "packages/naive/src/records/competitor-signals.schema.json",
+    "packages/naive/src/records/competitive-landscape.schema.json"
   ],
   "templates": [],
   "checks": [

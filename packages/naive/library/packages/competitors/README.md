@@ -8,7 +8,7 @@ This package owns two node kinds of a business's graph: the competitor record, w
 
 The competitors package, a data package (signal library build item 6). It keeps master data for competitors: `competitors/<id>.json`, the person's own record for a competitor or for an alternative the customer uses in its place (what it is, whom it is for, its published price, what it does and does not do, the sources read with their dates, the basis, the stance and a predicted next move, all optional), and `competitors/<id>/signals.json` beside it, what signals say about that competitor, which only the signal projector writes. Torian decided on 2026-11-07 that it is its own package and works without a paid library: its signal types and listeners are open and ship here, and a library such as Mentura's only feeds it more signals of the same types.
 
-The package owns the `competitor` and `competitor-signals` record types. They moved here from the purpose layer's manifest, which the data model allows because the package's `layer` is purpose, and `check-data-model.ts` holds each type to one owner.
+The package owns the `competitor`, `competitor-signals` and `competitive-landscape` record types. The landscape is one record for the whole venture, the rounds and launches of every company in the field, folded from any signal type that projects to `competition/landscape`; no signal type this package ships projects there yet, so a venture's own library does. They moved here from the purpose layer's manifest, which the data model allows because the package's `layer` is purpose, and `check-data-model.ts` holds each type to one owner.
 
 ## Where things are
 
@@ -47,7 +47,7 @@ A known competitor is a subject in the `competitors` collection. A venture turns
 
 ## How it connects
 
-- Record types: [`competitor.schema.json`](../../../src/records/competitor.schema.json) and [`competitor-signals.schema.json`](../../../src/records/competitor-signals.schema.json), routes `purpose/competitor` and `purpose/competitor-signals`.
+- Record types: [`competitor.schema.json`](../../../src/records/competitor.schema.json) [`competitor-signals.schema.json`](../../../src/records/competitor-signals.schema.json) and [`competitive-landscape.schema.json`](../../../src/records/competitive-landscape.schema.json), routes `purpose/competitor`, `purpose/competitor-signals` and `purpose/competitive-landscape`.
 - The upgrade registry, [`packages/naive/src/engine/upgrades.json`](../../../src/engine/upgrades.json), lists the package at 0.1.0 on the stable channel, so `naive upgrade` pins it in every venture as it does the other data packages. The catalog's record graph and order cover core and handoff packages only, so the package is not in [`catalog.json`](../catalog.json), like customers, investors and money.
 - The router lets only the signal projector write `competitors/<id>/signals.json` (`writerRule` in [`gate.ts`](../../../src/engine/gate.ts)).
 
