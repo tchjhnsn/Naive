@@ -1,0 +1,6 @@
+{
+  "file": "packages/naive/src/phases/README.md",
+  "anchor": "227b62b96218d08a",
+  "owner": "F-phases-gates",
+  "text": "- A parallel region that the design gives one copy per thing a venture names as it goes is walked as the one region the module holds: Discovery's `d4-test-interest` and Validation's `v2-experiments` stand for one region per experiment, and Scale's `s2-scale-functions` for one per function scaling. Naming those regions at runtime is not built. Whether the Beachhead, Scale and Platform subphases themselves stand is an open question of the design, not a gap in the code."
+}
