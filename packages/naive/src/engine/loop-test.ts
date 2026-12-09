@@ -10,7 +10,7 @@ import { approve, decisionFile } from "./decisions.ts";
 import { dueFor, readRuns } from "./due.ts";
 import type { DueEntry } from "./due.ts";
 import { JOURNAL, RECOVERED_BY, beginStart, noteTick, readJournal } from "./loop-journal.ts";
-import { askId, loopProblems, modeFor, plan, planFor, retryFor, retryProblems, retrySchedule, setMode, shippedRetry, startAgent, tick, watch } from "./loop.ts";
+import { askId, ELSEWHERE, loopProblems, modeFor, plan, planFor, retryFor, retryProblems, retrySchedule, setMode, shippedRetry, startAgent, tick, watch } from "./loop.ts";
 import type { Asked, LoopConfig, LoopStep, RetryConfig } from "./loop.ts";
 
 let failed = 0;
@@ -151,6 +151,13 @@ try {
   let refused = 0;
   await runPromise(tick(dir, t4, { start: Object.assign(() => { refused++; return 3; }, { records: true }), max: 1, clock: () => t4 }));
   expect("a start that did not run (exit 3) is asked again up to the bound, and is then recorded by the loop as failed", refused === 3 && runSync(readRuns(dir)).length === runsBefore + 1 && runSync(readRuns(dir)).at(-1)?.outcome === "failed", refused);
+  // Another process already runs the workflow (a person's naive workflow run): the runner refuses the loop's start
+  // with exit 5, so the loop records nothing and reports it apart from a failed start (WorkflowRun.tla, Claim).
+  const runsElsewhere = runSync(readRuns(dir)).length;
+  const elsewhere = runSync(tick(dir, t4, { start: Object.assign(() => ELSEWHERE, { records: true }), max: 1, clock: () => t4 }));
+  expect("a start another process was already running (exit 5) is reported as started-elsewhere and records no run",
+    ELSEWHERE === 5 && elsewhere.filter((s) => s.did === "started-elsewhere").length === 1 && !elsewhere.some((s) => s.did === "started-failed") && runSync(readRuns(dir)).length === runsElsewhere,
+    elsewhere.map((s) => [s.workflow, s.did]));
 
   const cli = (...a: string[]) => spawnSync(process.execPath, ["packages/naive/src/engine/loop.ts", dir, ...a], { encoding: "utf8", env: { ...process.env } });
   const planned = cli("plan", "--at", t4, "--json");

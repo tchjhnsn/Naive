@@ -44,13 +44,20 @@
 // with --print instead. A harness that exits non-zero without writing a result fails the run, which keeps the steps
 // before it. Exit 0 when the run verifies, 1 when it does not or failed, 2 on a bad call, 3 when the run did not start
 // (a blocked workflow, no harness, an error before the run was recorded), which the loop records as a failed start,
-// and 4 when the run waits on a person, which records no run: the run stays open until it is picked up again.
+// 4 when the run waits on a person, which records no run: the run stays open until it is picked up again, and 5 when
+// another process is running this workflow for this subject, which opens and records nothing.
+//
+// One process at a time runs one workflow for one subject. The runner takes the run's claim
+// (.naive/durable-runs/workflows-<key>.lock, claimRun in packages/naive/src/core/effect/durable.ts) before it opens
+// the run and lets it go when it is done with it: recorded, waiting on a person, or failed. A second process, a
+// person's naive workflow run beside a loop tick say, is refused at once rather than queued, and a claim whose
+// process died is taken by the next one (docs/design/models/workflow-run/WorkflowRun.tla, ConcurrentClaimed.cfg).
 
 import { spawnSync } from "node:child_process";
 import { Effect } from "effect";
 import { mkdirSync } from "node:fs";
 import { join, resolve } from "node:path";
-import { activityStep, closeRun, engineLayer, openRun, openRuns, runDurable, stepBegan, type DurableEngine } from "../core/effect/durable.ts";
+import { activityStep, claimRun, closeRunEffect, engineLayer, openRunEffect, openRuns, runDurable, stepBegan, type DurableEngine } from "../core/effect/durable.ts";
 import { CannotRun, Refused, type NaiveError } from "../core/effect/errors.ts";
 import { NodeFs, VentureFs } from "../core/effect/fs.ts";
 import { runPromise, runSync } from "../core/effect/run.ts";
@@ -242,13 +249,15 @@ export async function runWorkflow(dir: string, key: string, { role, harness = en
   const toStep = await activityStep();
   // The run is keyed by the subject too, so two subjects of one workflow are two runs and never share one.
   const held = subjectKey(key, given);
-  const run = openRun(dir, "workflows", held);
+  // The run's id and the workflow's payload, set by the driver once it holds the run's claim and has opened the run,
+  // before the workflow executes, so the body and the wait points read them only after they are set.
+  let run = "";
+  let payload = { dir, workflow: held, run };
   const Flow = Workflow.make("naive/workflow-run", {
     payload: { dir: Schema.String, workflow: Schema.String, run: Schema.String },
     success: Schema.String,
     idempotencyKey: (p) => `${p.dir}#${p.workflow}#${p.run}`,
   });
-  const payload = { dir, workflow: held, run };
   // One wait point per step of this run: the run is the workflow execution, so the pair (run, step) keys it.
   const point = (id: string) => DurableDeferred.make(waitName(id), { success: Schema.Struct(answerFields) });
   // The step the run is waiting on, set by the body just before it suspends and read once it has.
@@ -312,7 +321,7 @@ export async function runWorkflow(dir: string, key: string, { role, harness = en
     yield* DurableDeferred.succeed(p, { token: yield* DurableDeferred.tokenFromPayload(p, { workflow: Flow, payload }), value: a });
   });
   // The driver answers with the recorded run as JSON, or with the person's step the run suspended on.
-  const out: string | Waiting = await runDurable(layer, Effect.gen(function* () {
+  const drive = Effect.gen(function* () {
     // The resume path: a person's answer completes its step's wait point before the run is picked up again, so a
     // run suspended in this engine carries on and a replay finds the answer recorded.
     if (wait) for (const s of personSteps(flow)) {
@@ -341,11 +350,18 @@ export async function runWorkflow(dir: string, key: string, { role, harness = en
       if (!w) return yield* new CannotRun({ message: `run ${run} of ${key} suspended and no step says why: nothing was recorded` });
       return w;
     }
-  }));
-  if (typeof out !== "string") return { waiting: out };
-  closeRun(dir, "workflows", held);
-  const recorded = JSON.parse(out) as WorkflowRun;
-  return { run: recorded, check: runSync(verifyRunById(dir, run)) };
+  });
+  // The run's claim is held from before the run is opened until the runner is done with it, recorded, waiting on a
+  // person or failed, so a second process on this workflow and subject is refused at once (rule one-run).
+  return runDurable(layer, Effect.scoped(Effect.gen(function* () {
+    yield* claimRun(dir, "workflows", held);
+    run = yield* openRunEffect(dir, "workflows", held);
+    payload = { dir, workflow: held, run };
+    const done: string | Waiting = yield* drive;
+    if (typeof done !== "string") return { waiting: done };
+    yield* closeRunEffect(dir, "workflows", held);
+    return { run: JSON.parse(done) as WorkflowRun, check: yield* verifyRunById(dir, run) };
+  })));
 }
 
 /**
@@ -423,6 +439,6 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     process.exit(r.check.verdict === "verified" ? 0 : 1);
   } catch (e) {
     console.error(e instanceof Error ? e.message : String(e));
-    process.exit(3);
+    process.exit(e instanceof Refused && e.rule === "one-run" ? 5 : 3);
   }
 }

@@ -140,10 +140,12 @@ export const stealDeadLock = (lock: string): boolean => runSync(stealDeadLockEff
 
 /**
  * The lock file as a scoped resource: acquiring creates it exclusively with this process's pid in it, waiting
- * (and stealing a dead holder's lock) for up to LOCK_WAIT_MS; the scope's end removes it, whether the work
- * inside succeeded, failed or was interrupted. The lock is a file, so it holds across processes, not just fibers.
+ * (and stealing a dead holder's lock) for up to `waitMs`, LOCK_WAIT_MS unless the caller names a shorter bound; the
+ * scope's end removes it, whether the work inside succeeded, failed or was interrupted. The lock is a file, so it
+ * holds across processes, not just fibers. A caller that must not wait (a second run of one workflow, which is
+ * refused rather than queued) passes 0: a dead holder's lock is still stolen and taken at once, and a live one fails.
  */
-export const lockFile = (lock: string): Effect.Effect<string, IoError, "naive/VentureFs" | Scope> => Effect.acquireRelease(
+export const lockFile = (lock: string, waitMs: number = LOCK_WAIT_MS): Effect.Effect<string, IoError, "naive/VentureFs" | Scope> => Effect.acquireRelease(
   Effect.gen(function* () {
     const fs = yield* VentureFs;
     const start = Date.now();
@@ -156,16 +158,16 @@ export const lockFile = (lock: string): Effect.Effect<string, IoError, "naive/Ve
         }
         return lock;
       }
-      yield* stealDeadLockEffect(lock);
-      if (Date.now() - start > LOCK_WAIT_MS) return yield* Effect.fail(new IoError({ path: lock, op: "lock", cause: "timed out waiting for the lock" }));
+      if (yield* stealDeadLockEffect(lock)) continue;
+      if (Date.now() - start >= waitMs) return yield* Effect.fail(new IoError({ path: lock, op: "lock", cause: "timed out waiting for the lock" }));
       yield* Effect.sync(() => sleepMs(5));
     }
   }),
   (held) => Effect.ignore(Effect.gen(function* () { const fs = yield* VentureFs; yield* fs.remove(held); })),
 );
 
-/** Runs `use` while this process holds the lock file. */
-export const withLockFileEffect = <A, E>(lock: string, use: Effect.Effect<A, E, "naive/VentureFs">): Effect.Effect<A, E | IoError, "naive/VentureFs"> => Effect.scoped(Effect.andThen(lockFile(lock), use));
+/** Runs `use` while this process holds the lock file, waiting for it up to `waitMs` (LOCK_WAIT_MS by default). */
+export const withLockFileEffect = <A, E>(lock: string, use: Effect.Effect<A, E, "naive/VentureFs">, waitMs?: number): Effect.Effect<A, E | IoError, "naive/VentureFs"> => Effect.scoped(Effect.andThen(lockFile(lock, waitMs), use));
 registerTimelineLock(withLockFileEffect);
 
 /** The lines of a provenance log (the venture's or a gate sidecar), or none when it is missing. */

@@ -5,15 +5,17 @@
 // The pure rules first, then three ventures: one driven in process on the memory engine (the question, the refusals,
 // one decision per run and step, the answer-first read, the wake through the deferred and the proof a person's own
 // records give their step), one restarted across processes (decided while the process was down), and one on the
-// sqlite engine, where a completed wait point outlives the process.
+// sqlite engine, where a completed wait point outlives the process. Last, two runs of one workflow and subject at
+// once (docs/design/models/workflow-run/WorkflowRun.tla, Concurrent.cfg and ConcurrentClaimed.cfg): the second
+// process is refused with exit 5 while the first holds the run's claim, and a claim whose process died is taken.
 //
 //   node packages/naive/src/engine/workflow-wait-test.ts
 
-import { spawnSync } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { openRuns } from "../core/effect/durable.ts";
+import { claimFile, openRuns } from "../core/effect/durable.ts";
 import type { NaiveError } from "../core/effect/errors.ts";
 import { describe, runPromise, runSync } from "../core/effect/run.ts";
 import { approve, propose } from "./decisions.ts";
@@ -85,6 +87,8 @@ const where = process.env.NAIVE_WAIT_COUNT;
 const seen = existsSync(where) ? JSON.parse(readFileSync(where, "utf8")) : {};
 seen[step] = (seen[step] ?? 0) + 1;
 writeFileSync(where, JSON.stringify(seen));
+// A slow first step keeps the run's process alive, so a second process can try the same run while it holds it.
+if (step === "read-what-exists" && process.env.NAIVE_WAIT_SLOW) Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, Number(process.env.NAIVE_WAIT_SLOW));
 const say = (r) => writeFileSync(process.env.NAIVE_STEP_RESULT, JSON.stringify(r));
 if (step === "read-what-exists") {
   const r = await call({ workspace: process.env.NAIVE_WAIT_WS, venture: "v", route: "foundation/pre-registration/looked", action: "write", actor: "agent", actor_id: process.env.MENTURA_ACTOR_ID, input: { id: "looked", status: "draft", thesis: { statement: "Solo founders pay for a weekly plan", falsified_if: "Fewer than two of ten pay" } } });
@@ -247,6 +251,40 @@ try {
   expect("the durable run carries on from the step it waited on and records one run, running no finished step again",
     d2.status === 1 && dlog.length === 1 && dlog[0].run === dwaits.run && (dlog[0].results?.length ?? 0) === INTAKE.steps.length && ran(durable)["read-what-exists"] === 1,
     { status: d2.status, out: d2.stdout.slice(-400) + d2.stderr.slice(-400), log: dlog.length, ran: ran(durable) });
+
+  // ---- Two runs of one workflow and subject at once: a person's naive workflow run and a loop tick. The first
+  // process is slow on its first step, so it holds the run's claim while the second starts. Before the claim both
+  // opened run 1 and both recorded it (Concurrent.cfg: OneProcessPerRun breaks).
+  const race = venture("c");
+  const env = { ...process.env, NAIVE_AGENT_CMD: cmd, NAIVE_WAIT_COUNT: count(race), NAIVE_WAIT_WS: race };
+  const slow = spawn(process.execPath, [RUNNER, race, "strategy/intake", "--json"], { env: { ...env, NAIVE_WAIT_SLOW: "3000" }, stdio: ["ignore", "pipe", "pipe"] });
+  let slowOut = "";
+  slow.stdout.on("data", (b: Buffer) => { slowOut += b.toString(); });
+  slow.stderr.on("data", (b: Buffer) => { slowOut += b.toString(); });
+  const slowDone = new Promise<number | null>((ok) => slow.on("close", ok));
+  // The stand-in agent counts its run before it sleeps, so once it has counted the first process is inside a step.
+  for (let i = 0; i < 400 && !ran(race)["read-what-exists"]; i++) await new Promise((ok) => setTimeout(ok, 25));
+  const second = spawnSync(process.execPath, [RUNNER, race, "strategy/intake", "--json"], { encoding: "utf8", env });
+  const firstCode = await slowDone;
+  const raceLog = existsSync(join(race, ".naive", "workflow-runs.jsonl")) ? readFileSync(join(race, ".naive", "workflow-runs.jsonl"), "utf8").trim().split("\n").map((l) => JSON.parse(l) as WorkflowRun) : [];
+  expect("a second run of one workflow and subject while the first is running is refused at once with exit 5, naming the run",
+    second.status === 5 && /another process is running strategy\/intake/.test(second.stderr), { status: second.status, out: second.stdout.slice(-300) + second.stderr.slice(-300) });
+  expect("the first run finishes alone: one run line, recorded by it, and every step the agent runs ran once",
+    firstCode === 1 && raceLog.length === 1 && ran(race)["read-what-exists"] === 1 && ran(race)["summarize"] === 1, { firstCode, lines: raceLog.length, ran: ran(race), out: slowOut.slice(-400) });
+  expect("the claim is let go when the run is done with, and the open run is closed",
+    !existsSync(claimFile(race, "workflows", "strategy/intake")) && runSync(openRuns(race, "workflows")).length === 0);
+
+  // The same refusal in process, with the claim held by a live process (this one), and the claim of a process that
+  // died taken by the next run, as a dead holder's lock is stolen.
+  const held = claimFile(race, "workflows", "strategy/intake");
+  writeFileSync(held, String(process.pid));
+  const refused = await runWorkflow(race, "strategy/intake", { harness: cmd, log: () => {} }).then(() => null, refusal);
+  expect("a run whose claim a live process holds is refused before it opens a run, and opens none",
+    /another process is running strategy\/intake/.test(refused ?? "") && runSync(openRuns(race, "workflows")).length === 0 && existsSync(held), refused);
+  writeFileSync(held, String(spawnSync(process.execPath, ["-e", ""]).pid));
+  const taken = await runWorkflow(race, "strategy/intake", { harness: cmd, log: () => {} });
+  expect("a claim left by a process that died is taken, and the run goes ahead and lets it go",
+    taken.run?.outcome === "done" && !existsSync(held), { outcome: taken.run?.outcome, held: existsSync(held) });
 } finally {
   rmSync(ws, { recursive: true, force: true });
 }
