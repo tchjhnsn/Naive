@@ -108,9 +108,10 @@ t("installed from the registry, the venture depends on the framework by version,
   const tgz = (n: string) => { const f = readdirSync(packs).find((x) => new RegExp(`^${n.replace(/^@/, "").replace("/", "-").replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}-\\d+\\.\\d+\\.\\d+[^/]*\\.tgz$`).test(x)); if (f === undefined) throw new TypeError(`no ${n} pack in ${packs}`); return join(packs, f); };
   writeFileSync(join(proj, "package.json"), "{}\n");
   // The framework's runtime and peer dependencies (effect, EE-125) come packed from this checkout's node_modules, so the install stays offline.
+  // Packing a directory runs its prepare script. The installed copy is already built, so the script runs through /bin/true and the files on disk are what get packed.
   const manifest = load(join(repo, "package.json"));
   const deps = installs(repo, Object.keys({ ...manifest.dependencies, ...manifest.peerDependencies }));
-  for (const d of deps) ok(spawnSync("npm", ["pack", "--pack-destination", packs], { cwd: join(repo, "node_modules", d), env, encoding: "utf8" }).status === 0, `npm pack ${d}`);
+  for (const d of deps) ok(spawnSync("npm", ["pack", "--script-shell=/bin/true", "--pack-destination", packs], { cwd: join(repo, "node_modules", d), env, encoding: "utf8" }).status === 0, `npm pack ${d}`);
   const i = spawnSync("npm", ["install", "--offline", tgz("naive-framework"), tgz("create-venture"), ...deps.map(tgz)], { cwd: proj, env, encoding: "utf8" });
   ok(i.status === 0, i.stderr);
   // Both run the installed framework's compiled copy (EE-159), so they need no type stripping at all.

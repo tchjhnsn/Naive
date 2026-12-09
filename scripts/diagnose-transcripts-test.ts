@@ -296,9 +296,10 @@ const uuid = "e087c27d-08ac-4948-ad1a-b23d923db95e";
   assert.equal(p.status, 0, p.stderr);
   writeFileSync(join(pack, "package.json"), "{}");
   // The framework's runtime and peer dependencies (effect, EE-125) come packed from this checkout's node_modules, so the install stays offline.
+  // Packing a directory runs its prepare script. The installed copy is already built, so the script runs through /bin/true and the files on disk are what get packed.
   const manifest = JSON.parse(readFileSync(join(repo, "package.json"), "utf8"));
   const deps = installs(repo, Object.keys({ ...manifest.dependencies, ...manifest.peerDependencies }))
-    .map((d) => join(pack, spawnSync("npm", ["pack", "--silent", "--pack-destination", pack], { cwd: join(repo, "node_modules", d), encoding: "utf8" }).stdout.trim()));
+    .map((d) => join(pack, spawnSync("npm", ["pack", "--script-shell=/bin/true", "--silent", "--pack-destination", pack], { cwd: join(repo, "node_modules", d), encoding: "utf8" }).stdout.trim()));
   const i = spawnSync("npm", ["install", "--offline", "--no-audit", "--no-fund", join(pack, p.stdout.trim()), ...deps], { cwd: pack, encoding: "utf8" });
   assert.equal(i.status, 0, i.stderr);
   const naive = join(pack, "node_modules/.bin/naive");
