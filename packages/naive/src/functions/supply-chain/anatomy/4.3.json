@@ -1,0 +1,56 @@
+{
+  "element": "4.3",
+  "function": "supply-chain",
+  "name": "Produce/Assemble/Test product",
+  "purpose": "Schedule, record and test production for a venture that makes or assembles goods, with every yield, defect and cost attached to a lot.",
+  "outcome": "Every lot has a recorded test result against the written standard, every failure has a cause and a fix, and the trend across lots is visible before the next order.",
+  "practices": [
+    {
+      "name": "Quality testing workflow",
+      "ref": "packages/naive/src/functions/supply-chain/workflows/4-3-3-perform-quality-testing.json",
+      "note": "Test each lot against the written standard, record the result, and run a root cause analysis on each failure."
+    }
+  ],
+  "service_offered": "Lots a person accepted, with a traceable cost per good unit that pricing and procurement can rely on.",
+  "external_links": [
+    {
+      "framework": "onet",
+      "code": "11-3051.00",
+      "name": "Industrial Production Managers"
+    }
+  ],
+  "skills": [
+    {
+      "id": "produce-assemble-test-product",
+      "fact": "The SKILL.md names process_group 4.3, which is the membership. This record holds that the skill covers the whole group and not one process."
+    }
+  ],
+  "controls": [
+    {
+      "id": "router",
+      "engine": "code",
+      "state": "built",
+      "fact": "The router enforces the reach, gate, decision classes, one-writer rule and prerequisite lock of element 4.3. No other record says that for 4.3."
+    },
+    {
+      "id": "harness",
+      "engine": "code",
+      "state": "not-built",
+      "fact": "naive sandbox can print settings that deny direct writes to the records element 4.3 writes. Installing them is not built."
+    },
+    {
+      "id": "os-sandbox",
+      "engine": "code",
+      "state": "not-built",
+      "fact": "An operating system sandbox policy generated from element 4.3 is designed and not built."
+    }
+  ],
+  "provenance": {
+    "drafted_by": {
+      "kind": "agent",
+      "id": "claude"
+    },
+    "decision": "EE-302",
+    "drafted_at": "2026-12-08"
+  }
+}
