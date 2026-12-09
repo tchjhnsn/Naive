@@ -16,8 +16,10 @@
 // an unsure field, a missing answer, a draft that fails its schema and a judge that cannot be asked all escalate.
 // With no cascade, no set_by or a draft variable that is not set, the site runs NAIVE_AGENT_CMD alone, as it did.
 //
-// Not built: running the cascade inside copy drafting (packages/naive/src/functions/marketing-and-sales/marketing/copy.ts
-// still asks NAIVE_AGENT_CMD alone), and the other sites the design names (migrate, documents, handoff evidence).
+// Copy drafting runs it (packages/naive/src/functions/marketing-and-sales/marketing/copy.ts, `naive copy draft`): the
+// cheap command drafts, this check is asked through the judge seam for each candidate, and only the elements it does
+// not keep are drafted again by the stronger command. Not built: the other sites the design names (migrate, documents,
+// handoff evidence).
 
 import { noulCall, type JudgeAnswer, type JudgeQuestion, type NoulAnswer } from "../core/judge-protocol.ts";
 import { lineOf, question, questionsBeside, type QuestionFile } from "../core/judge-questions.ts";

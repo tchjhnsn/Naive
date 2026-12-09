@@ -21,6 +21,13 @@
 //                        judge is asked only whether the ones that exist support the words. What it finds is
 //                        written into the candidate's why, and the person still chooses. With no judge only the
 //                        code check runs, and the why says so.
+//                        With a model cascade turned on (EE-263, cascade.sites.copy-draft in naive.config.json,
+//                        packages/naive/src/engine/cascade.ts), the cheap model's command drafts first and the judge
+//                        is asked, field by field, whether each candidate's words are wrong or unsupported. An
+//                        element whose every candidate passes keeps the cheap drafts; any other element (a field the
+//                        judge doubts, a draft that fails its schema, no judge, no consent or a failed judge) is
+//                        drafted again by the stronger model's command. Code decides which, and each candidate's why
+//                        says which model drafted it and, when it escalated, why. With no cascade nothing changes.
 //   naive copy one-shot  a person's choice to skip approving the text and have the pages built in one pass. It
 //                        is recorded as a decided decision (who, when, why, which elements were skipped), the
 //                        build marks its output unapproved, and no agent ever chooses it.
@@ -28,7 +35,8 @@
 // The elements come from the venture's own records, never from this file: each section the sitemap plans
 // (operations/marketing/sitemap.json, planned by site/plan.ts), plus the chrome the marketing matrix names
 // (site/matrix.json copy.chrome), which no section covers. The only models are the one the person's own harness
-// runs for the drafts and the judge the citation check asks through the seam (EE-252), with the venture's consent.
+// runs for the drafts (two of them when the venture turned the cascade on) and the judge the citation check and the
+// cascade's field check ask through the seam (EE-252), with the venture's consent.
 //
 // Every function here that reads the business folder is an Effect over VentureFs (EE-125), and an element's state is
 // the copy element kind on the venture graph (packages/naive/src/engine/kinds/copy-element.ts): this file reads the
@@ -41,14 +49,18 @@ import { Console, Effect } from "effect";
 import { VentureFs } from "../../../core/effect/fs.ts";
 import { HostRuntime } from "../../../core/effect/host-runtime.ts";
 import { NaiveProcess } from "../../../core/effect/process.ts";
-import { CannotRun, IoError, ParseError } from "../../../core/effect/errors.ts";
+import { CannotRun, IoError, ParseError, Refused } from "../../../core/effect/errors.ts";
 import { runMain } from "../../../core/effect/run.ts";
 import { blocks, decisionFor, elementStatus, transition, unapproved as unapprovedOf, type CopyStatus, type ElementDecision, type ElementFacts } from "../../../engine/kinds/copy-element.ts";
 import { addCandidate, approve, decidedPath, decisionFiles, propose, refusedPerson } from "../../../engine/decisions.ts";
 import { liveCandidates } from "../../../engine/decision-candidates.ts";
 import { agentBrief } from "../../../engine/agents/brief.ts";
-import { checkCitations, problems, type Cited, type Support } from "../../../engine/citations.ts";
+import { checkCitations, problems, readerFor, type Cited, type Support } from "../../../engine/citations.ts";
+import { AGENT_CMD, askFor, cascadeCheck, cascadePlan, SITE as CASCADE_SITE, type Check, type Plan } from "../../../engine/cascade.ts";
+import { judge, JudgeWithheld } from "../../../engine/caching.ts";
+import { inheritedConfig } from "../../../engine/naive-config.ts";
 import { agentPrompt } from "../../../engine/agents/run.ts";
+import { isHosted } from "../../../core/runtime.ts";
 import { ventureFile } from "../../../core/venture-paths.ts";
 import { elementId } from "../../../core/message-element.ts";
 import { validateValue } from "../../../records/validate.ts";
@@ -370,16 +382,16 @@ export const promptFor = Effect.fnUntraced(function* (dir: string, elements: rea
 });
 
 /**
- * Asks the person's own agent harness (NAIVE_AGENT_CMD) for the drafts, through the process service
- * (core/effect/process.ts), so a hosted run is refused there and a test stands in for it. Null when no harness is
- * set, and a harness that did not start or that failed is a CannotRun.
+ * Asks the person's own agent harness for the drafts: the command in NAIVE_AGENT_CMD, or the one in the variable a
+ * cascade names, through the process service (core/effect/process.ts), so a hosted run is refused there and a test
+ * stands in for it. Null when the variable is not set, and a harness that failed is a CannotRun.
  */
-export const askHarness = Effect.fnUntraced(function* (dir: string, prompt: string) {
-  const harness = yield* (yield* HostRuntime).envCommand("NAIVE_AGENT_CMD");
+export const askHarness = Effect.fnUntraced(function* (dir: string, prompt: string, variable: string = AGENT_CMD) {
+  const harness = yield* (yield* HostRuntime).envCommand(variable);
   if (!harness) return null;
   const [bin, ...args] = harness.trim().split(/\s+/);
   const p = yield* (yield* NaiveProcess).run({ feature: "drafting a page's words", command: bin, args, input: prompt, cwd: dir, env: { MENTURA_ACTOR_ID: ROLE } });
-  if (p.status !== 0) return yield* new CannotRun({ message: `NAIVE_AGENT_CMD failed: ${(p.stderr || p.stdout || "").trim().slice(0, 400)}` });
+  if (p.status !== 0) return yield* new CannotRun({ message: `${variable} failed: ${(p.stderr || p.stdout || "").trim().slice(0, 400)}` });
   return p.stdout;
 });
 
@@ -427,10 +439,78 @@ export function note(e: Element): string {
   ].join(" ");
 }
 
+/** Which model drafted one element's candidates under a cascade, and why: kept is the cheap draft, kept by the field check. */
+export type Cascaded = { element: string; by: string; kept: boolean; why: string; check?: Check };
+/** What the cascade did on one draft: the plan it ran and, per element, which model's candidates were taken. */
+export type CascadeResult = { plan: Extract<Plan, { kind: "cascade" }>; elements: Cascaded[] };
 /** What drafting returns: the elements it drafted for, the prompt, the harness's answer and what was filed. */
-export type DraftResult = { elements: Element[]; prompt: string; answer?: Answer; error?: string; proposed: Proposed[]; support?: Support };
+export type DraftResult = { elements: Element[]; prompt: string; answer?: Answer; error?: string; proposed: Proposed[]; support?: Support; cascade?: CascadeResult };
 /** How draft is asked: one element or every one, whether to file, and a harness or judge a test stands in for. */
 export type DraftOptions = { element?: string; propose?: boolean; ask?: (prompt: string) => string | null; print?: boolean; judge?: { cmd?: string | string[]; send?: boolean } };
+
+/** The fields of a drafted message the cascade's judge checks: the words and where they lead, never the record's ids. */
+export const CHECKED_FIELDS = ["text", "label", "destination", "cites"] as const;
+
+/** The judge's field check on one cheap candidate (EE-263): one field-wrong Noul per field that carries words, asked
+ *  through the judge seam with the text of the records it cites. A schema error is not asked about, and no judge, no
+ *  consent or a failed judge escalate with the reason, because the check passes a field only on the judge's answer. */
+const checkCandidate = Effect.fnUntraced(function* (dir: string, e: Element, body: MarketingMessage, judgeOpts: DraftOptions["judge"]) {
+  const fields = CHECKED_FIELDS.filter((f) => body[f] !== undefined);
+  const invalid = schemaError(body);
+  if (invalid) return cascadeCheck(null, fields, { schemaErrors: [invalid] });
+  const read = readerFor(dir);
+  const cited = Object.fromEntries((body.cites ?? []).map((c) => [c.record, read(c.record)?.body ?? null]));
+  const task = `The ${e.kind} "${e.label}" of this venture's public site${e.chrome ? ", on every page" : `, on ${e.page}`}: words a reader sees, resting only on the records it cites.`;
+  const asked = yield* Effect.tryPromise({
+    try: () => judge(dir, askFor(task, Object.fromEntries(fields.map((f) => [f, body[f]])), cited), { ...judgeOpts, site: CASCADE_SITE }),
+    catch: (cause) => new CannotRun({ message: cause instanceof JudgeWithheld ? `the judge was not asked (${cause.reason})` : `the judge failed (${cause instanceof Error ? cause.message : String(cause)})`, cause }),
+  }).pipe(Effect.map((j) => ({ answers: j.answers, why: null })), Effect.catchTag("CannotRun", (c) => Effect.succeed({ answers: null, why: c.message })));
+  const check = cascadeCheck(asked.answers, fields);
+  return asked.why ? { ...check, why: `${asked.why}, so the stronger model drafts` } : check;
+});
+
+/** A candidate's why with the model that drafted it, so the person sees where the words came from. Pure. */
+const drafterLine = (c: Drafted, line: string): Drafted => ({ ...c, why: [c.why, line].filter(Boolean).join(" ") });
+
+/**
+ * The model cascade on one draft (EE-263): the cheap model drafts every element, the judge checks each candidate field
+ * by field, and only the elements with a candidate that does not pass go to the stronger model, in one prompt of
+ * their own. A cheap model that fails, answers nothing or answers what does not parse escalates every element. The
+ * stronger model's answer is taken as the single path takes the one agent command's: a failure fails the draft and an
+ * answer that does not parse is the draft's error.
+ */
+const runCascade = Effect.fnUntraced(function* (dir: string, plan: CascadeResult["plan"], elements: readonly Element[], prompt: string,
+  run: (variable: string, prompt: string) => Effect.Effect<string | null, CannotRun | Refused, "naive/HostRuntime" | "naive/NaiveProcess">, judgeOpts: DraftOptions["judge"]) {
+  const cheapSaid = yield* run(plan.draft, prompt).pipe(Effect.catchTag("CannotRun", (c) => Effect.succeed(c)));
+  const cheap = typeof cheapSaid === "string" ? parseAnswer(cheapSaid) : null;
+  const allEscalate = cheapSaid instanceof CannotRun ? `the cheap model failed (${cheapSaid.message})`
+    : cheapSaid === null ? `${plan.draft} answered nothing` : cheap && !cheap.ok ? `the cheap model's answer is not read (${cheap.error})` : null;
+  const calls: Cascaded[] = [];
+  const kept: Answer["elements"] = [];
+  for (const e of elements) {
+    const drafts = cheap?.ok ? cheap.answer.elements.find((x) => x.element === e.element)?.candidates ?? [] : [];
+    if (allEscalate || !drafts.length) { calls.push({ element: e.element, by: plan.escalate, kept: false, why: `${allEscalate ?? "the cheap model drafted no candidate for it"}, so the stronger model drafts` }); continue; }
+    const checks = yield* Effect.forEach(drafts, (c) => checkCandidate(dir, e, c.body, judgeOpts));
+    const failed = checks.map((check, i) => ({ check, id: drafts[i].id })).filter((x) => !x.check.keep);
+    if (!failed.length) {
+      calls.push({ element: e.element, by: plan.draft, kept: true, why: "every field of every candidate passed the judge's check" });
+      kept.push({ element: e.element, candidates: drafts.map((c) => drafterLine(c, `Drafted by ${plan.draft}, the cheap model: the judge passed every field.`)) });
+    } else {
+      const first = failed[0];
+      calls.push({ element: e.element, by: plan.escalate, kept: false, why: `candidate ${first.id}: ${first.check.why}`, check: first.check });
+    }
+  }
+  const up = calls.filter((c) => !c.kept);
+  if (!up.length) return { answer: { elements: kept } satisfies Answer, calls };
+  const upPrompt = yield* promptFor(dir, elements.filter((e) => up.some((c) => c.element === e.element)));
+  const strongSaid = yield* run(plan.escalate, upPrompt);
+  const strong = strongSaid === null ? null : parseAnswer(strongSaid);
+  const why = new Map(up.map((c) => [c.element, c.why]));
+  const escalated = strong?.ok ? strong.answer.elements.filter((x) => why.has(x.element))
+    .map((x) => ({ element: x.element, candidates: x.candidates.map((c) => drafterLine(c, `Drafted by ${plan.escalate}, the stronger model, because ${why.get(x.element)}.`)) })) : [];
+  return { answer: { elements: [...kept, ...escalated] } satisfies Answer, calls,
+    ...(strongSaid === null ? { error: `${plan.escalate} answered nothing` } : strong && !strong.ok ? { error: strong.error } : {}) };
+});
 
 /**
  * One open decision per element to draft, with the candidates the harness drafted. The copy element kind says
@@ -453,13 +533,20 @@ export const draft = Effect.fnUntraced(function* (dir: string, opts: DraftOption
   if (!elements.length && !told.length) return { elements, prompt: "", proposed: [] } satisfies DraftResult;
   const prompt = elements.length ? yield* promptFor(dir, elements) : "";
   const ask = opts.ask;
-  const said = opts.print || !elements.length ? null
-    : ask ? yield* Effect.try({ try: () => ask(prompt), catch: (cause) => new CannotRun({ message: `the harness failed: ${String(cause)}`, cause }) })
-    : yield* askHarness(dir, prompt);
+  // A test's stand-in answers for NAIVE_AGENT_CMD wherever that command runs; every other variable is spawned.
+  const run = (variable: string, p: string) => ask && variable === AGENT_CMD
+    ? Effect.try({ try: () => ask(p), catch: (cause) => new CannotRun({ message: `the harness failed: ${String(cause)}`, cause }) })
+    : askHarness(dir, p, variable);
+  const config = yield* Effect.try({ try: () => inheritedConfig(dir), catch: (cause) => new ParseError({ path: join(dir, "naive.config.json"), cause }) });
+  const plan = cascadePlan(config, "copy-draft", isHosted() ? {} : process.env);
+  const drafting = !opts.print && elements.length > 0;
+  const cascaded = drafting && plan.kind === "cascade" ? yield* runCascade(dir, plan, elements, prompt, run, opts.judge) : null;
+  const said = !drafting || cascaded ? null : yield* run(AGENT_CMD, prompt);
   const parsed = said === null ? null : parseAnswer(said);
-  const answer = parsed?.ok ? parsed.answer : undefined;
-  const error = parsed && !parsed.ok ? parsed.error : undefined;
-  if (!opts.propose) return { elements, prompt, ...(answer ? { answer } : {}), ...(error ? { error } : {}), proposed: [] } satisfies DraftResult;
+  const answer = cascaded ? cascaded.answer : parsed?.ok ? parsed.answer : undefined;
+  const error = cascaded ? cascaded.error : parsed && !parsed.ok ? parsed.error : undefined;
+  const cascade = cascaded && plan.kind === "cascade" ? { cascade: { plan, elements: cascaded.calls } satisfies CascadeResult } : {};
+  if (!opts.propose) return { elements, prompt, ...(answer ? { answer } : {}), ...(error ? { error } : {}), proposed: [], ...cascade } satisfies DraftResult;
   // The citation check (EE-260): every cite of every candidate in one pass, code first, the judge on the rest.
   const draftsOf = (element: string) => (answer?.elements.find((x) => x.element === element)?.candidates ?? []).filter((c) => !schemaError(c.body));
   const owners: { element: string; candidate: string }[] = [];
@@ -505,7 +592,7 @@ export const draft = Effect.fnUntraced(function* (dir: string, opts: DraftOption
     proposed.push({ element: e.element, decision: id, ok: !failed, ...(failed ? { error: failed } : {}), filed: open ? "kept" : "proposed", candidates: added,
       cites: Object.fromEntries(drafts.filter((c) => c.cites.length).map((c) => [c.id, c.cites])) });
   }
-  return { elements, prompt, ...(answer ? { answer } : {}), ...(error ? { error } : {}), proposed, ...(checked ? { support: checked.support } : {}) } satisfies DraftResult;
+  return { elements, prompt, ...(answer ? { answer } : {}), ...(error ? { error } : {}), proposed, ...(checked ? { support: checked.support } : {}), ...cascade } satisfies DraftResult;
 });
 
 /** What the one-shot path returns. */
@@ -596,6 +683,7 @@ const main = Effect.fnUntraced(function* (argv: readonly string[]) {
         for (const [c, f] of Object.entries(p.cites ?? {})) for (const line of f) yield* Console.log(`       option ${c}: ${line}`);
       }
       if (r.support && !r.support.asked) yield* Console.log(`citation check: only the code check ran; ${r.support.why}`);
+      for (const c of r.cascade?.elements ?? []) yield* Console.log(`cascade: ${c.element} drafted by ${c.by}${c.kept ? "" : `, because ${c.why}`}`);
       if (r.proposed.some((p) => p.ok)) yield* Console.log("\nYou choose: mentura decide <decision> --by <your name> --answer <option>, then mentura merge <decision> writes the record.");
     }
     return r.proposed.some((p) => !p.ok) ? 1 : 0;

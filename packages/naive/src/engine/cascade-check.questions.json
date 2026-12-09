@@ -1,6 +1,6 @@
 {
   "site": "cascade-check",
-  "description": "The per-field check between the two models of a cascade (EE-263, TypeSafe's sde_cascade pattern, docs/design/JEV_IN_NAIVE_2026-11-28.md \"Model cascade\"), whose pure half is packages/naive/src/engine/cascade.ts: for each field of a cheap model's draft, one Noul, whether the field is wrong, unsupported by the records it cites or off its instructions. A field passes only at or below the no line; anything else sends the whole draft to the stronger model. Wiring the check into copy drafting is not built.",
+  "description": "The per-field check between the two models of a cascade (EE-263, TypeSafe's sde_cascade pattern, docs/design/JEV_IN_NAIVE_2026-11-28.md \"Model cascade\"), whose pure half is packages/naive/src/engine/cascade.ts: for each field of a cheap model's draft, one Noul, whether the field is wrong, unsupported by the records it cites or off its instructions. A field passes only at or below the no line; anything else sends the whole draft to the stronger model. naive copy draft (packages/naive/src/functions/marketing-and-sales/marketing/copy.ts) asks it for each candidate the cheap model drafts.",
   "module": "packages/naive/src/engine/cascade.ts",
   "detector": "cascade-check",
   "line": { "yes": 0.7, "no": 0.3 },
