@@ -56,7 +56,7 @@ import { NotFound, Refused, SchemaInvalid } from "../../core/effect/errors.ts";
 import type { NaiveError } from "../../core/effect/errors.ts";
 import { VentureFs, readJson } from "../../core/effect/fs.ts";
 import { runPromise, runSync } from "../../core/effect/run.ts";
-import { actingAgent, agentFromEnv, entriesEffect } from "../../core/provenance.ts";
+import { actingAgent, agentFromEnv, entriesEffect, withLockFileEffect } from "../../core/provenance.ts";
 import { ventureFile } from "../../core/venture-paths.ts";
 import { validateValue } from "../../records/validate.ts";
 import { writeRecordEffect } from "../../store/record-write.ts";
@@ -449,18 +449,27 @@ export const deployContext = Effect.fn("deployContext")(function* (dir: string, 
   };
 });
 
+/** The venture lock one deployment holds from its plan to its seat (docs/design/models/team-seat/). */
+export const WORKERS_LOCK = ".naive/workers.lock";
+
 /**
- * Deploys a worker: the plan's rules, then the record. A person's deployment is activated at once in their name.
- * `acting` replaces the agent this process says is acting, for an orchestration that checked who acts itself: the
- * staffing plan (EE-236) proposes each worker in the name of the lead whose portfolio bounds it.
+ * Deploys a worker: the plan's rules, then the record, then its seat on its team. A person's deployment is activated
+ * at once in their name. `acting` replaces the agent this process says is acting, for an orchestration that checked
+ * who acts itself: the staffing plan (EE-236) proposes each worker in the name of the lead whose portfolio bounds it.
+ * The plan, the record and the seat run under one venture lock, so a second deployment plans only once the first is
+ * seated: it picks another worker id and sees the seat taken, and a refused plan stores nothing. Activation takes no
+ * seat and runs after the lock is released.
  */
 export const deploy = Effect.fn("deploy")(function* (dir: string, input: DeployInput, opts: { acting?: string | null } = {}): Effect.fn.Return<Worker, NaiveError, "naive/VentureFs"> {
   const by = input.by?.trim() ?? "";
-  const plan = deployPlan(input, yield* deployContext(dir, input, opts));
-  if (!plan.ok) return yield* new Refused({ rule: plan.rule, message: plan.error, ...(plan.hint ? { hint: plan.hint } : {}) });
   const person = isPerson(dir, by);
-  const rec = yield* store(dir, plan.record, by, person, `deployed ${plan.record.id} as ${plan.record.role} (${plan.record.mode}), sponsored by ${plan.record.sponsor}; it waits for a person to activate it`);
-  if (rec.team) yield* takeSeat(dir, rec, by, person);
+  const rec = yield* withLockFileEffect(ventureFile(dir, WORKERS_LOCK), Effect.gen(function* () {
+    const plan = deployPlan(input, yield* deployContext(dir, input, opts));
+    if (!plan.ok) return yield* new Refused({ rule: plan.rule, message: plan.error, ...(plan.hint ? { hint: plan.hint } : {}) });
+    const rec = yield* store(dir, plan.record, by, person, `deployed ${plan.record.id} as ${plan.record.role} (${plan.record.mode}), sponsored by ${plan.record.sponsor}; it waits for a person to activate it`);
+    if (rec.team) yield* takeSeat(dir, rec, by, person);
+    return rec;
+  }));
   return person ? yield* move(dir, rec.id, { event: "activate", by, at: input.at }) : rec;
 });
 

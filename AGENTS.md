@@ -847,6 +847,7 @@ The agents acting in the graph, the teams they sit on and the work they hand eac
   The relay example has a platform team for the record store and a stream-aligned CLI team that uses it as x-as-a-service.
 - Workers on teams, with their own memory (EE-277): a worker may name its `team`, fixed once proposed.
   `naive workers deploy <role> --sponsor <person> --team <id>` takes the team's first vacant seat of the role (one no one holds, or an ended worker held) and writes the worker's id into it, and is refused when the team is missing or has no vacant seat (`vacantSeat` in `packages/naive/src/engine/agents/teams.ts`).
+  A deployment holds the venture lock `.naive/workers.lock` from its plan through its worker record to its seat, so two deployments at once never take one seat or one worker id, and a refused one stores nothing (the TLA+ model in `docs/design/models/team-seat/`).
   Several workers of one role may be active at once, each on its own team.
   Each worker keeps its own memory at `operations/workers/<id>/memory.json` (record type `worker-memory`, route `operations/worker-memory/[id]`, `packages/naive/src/records/worker-memory.schema.json`): dated entries, each with who wrote it and its `source`.
   The worker writes it whenever it has reach, whatever its record's globs, and a person writes it; every other agent, another worker, a lead and a function agent included, is refused before the schema (rule `worker-memory` in `packages/naive/src/engine/agents/reach.ts`).
