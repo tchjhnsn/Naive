@@ -1,0 +1,61 @@
+{
+  "element": "7.3",
+  "function": "human-capital",
+  "name": "Manage employee onboarding, training, and development",
+  "purpose": "Get someone productive, keep their objectives tied to a goal, and close the competency gaps the goals demand.",
+  "outcome": "Everyone who joins has run the same written first-week list, each person has two or three outcomes traced to a goal, and each chosen competency gap has a way to close it with its cost.",
+  "practices": [
+    {
+      "name": "Onboarding list",
+      "ref": "packages/naive/src/functions/human-capital/workflows/7-3-1-manage-employee-onboarding.json",
+      "note": "One written first-week list for everyone, with each access granted by whoever may grant it."
+    },
+    {
+      "name": "Performance against goals",
+      "ref": "packages/naive/src/functions/human-capital/workflows/7-3-2-manage-employee-performance.json",
+      "note": "Two or three outcomes per person, each traced to a goal and reviewed by the founder on evidence."
+    }
+  ],
+  "service_offered": "People who can do the work the goals need, with a record of how they got there.",
+  "external_links": [
+    {
+      "framework": "onet",
+      "code": "13-1151.00",
+      "name": "Training and Development Specialists"
+    }
+  ],
+  "skills": [
+    {
+      "id": "manage-employee-onboarding-training-and",
+      "fact": "The SKILL.md names process_group 7.3, which is the membership. This record holds that the skill covers the whole group and not one process."
+    }
+  ],
+  "controls": [
+    {
+      "id": "router",
+      "engine": "code",
+      "state": "built",
+      "fact": "The router enforces this element's reach, gate, decision classes, one-writer rule and prerequisite lock. No other record says that for this element."
+    },
+    {
+      "id": "harness",
+      "engine": "code",
+      "state": "not-built",
+      "fact": "naive sandbox can print settings that deny direct writes. Installing them is not built."
+    },
+    {
+      "id": "os-sandbox",
+      "engine": "code",
+      "state": "not-built",
+      "fact": "An operating system sandbox policy generated from the element is designed and not built."
+    }
+  ],
+  "provenance": {
+    "drafted_by": {
+      "kind": "agent",
+      "id": "claude"
+    },
+    "decision": "EE-302",
+    "drafted_at": "2026-12-08"
+  }
+}
