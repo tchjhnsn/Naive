@@ -14,6 +14,30 @@
     {
       "id": "9.7",
       "raci": "accountable"
+    },
+    {
+      "id": "9.7.1",
+      "raci": "responsible"
+    },
+    {
+      "id": "9.7.2",
+      "raci": "responsible"
+    },
+    {
+      "id": "9.7.3",
+      "raci": "responsible"
+    },
+    {
+      "id": "9.7.4",
+      "raci": "responsible"
+    },
+    {
+      "id": "9.7.5",
+      "raci": "responsible"
+    },
+    {
+      "id": "9.7.6",
+      "raci": "responsible"
     }
   ],
   "onet": [

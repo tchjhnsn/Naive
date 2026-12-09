@@ -229,6 +229,7 @@ export const steps: Step[] = [
   ["the site's marketing pages carry no internal text (Naive's terms and the frozen gate list in site/gate)", "node", ["packages/naive/src/engine/check-leaks.ts", "site/content/marketing", "--venture", "site/gate"]],
   ["the site's marketing pages carry no internal text", "node", ["packages/naive/src/engine/check-leaks.ts", "site/content/marketing"]],
   ["roles: the role library (every role file valid against role.schema.json, its id its folder, every verifier a known role and never itself, ids and aliases unique, no person role with an agent tier, every library role.ts a valid program) (EE-229, EE-237)", "node", ["packages/naive/src/checks/check-roles.ts"]],
+  ["roles: every PCF element of levels 1 to 3 has a responsible or accountable role (EE-232)", "node", ["packages/naive/src/checks/check-roles.ts", "--complete", "--level", "3"]],
   ["roles check broken on copies of the role library and on a venture's own roles (EE-229)", "node", ["packages/naive/src/checks/check-roles-test.ts"]],
   ["pcf-roles: packages/naive/src/functions/pcf-roles.json is what the role library's pcf fields generate, so the link between roles and PCF elements is held both ways (regenerate with node scripts/pcf-roles.ts) (EE-232)", "node", ["scripts/pcf-roles.ts", "--check"]],
   ["pcf-roles generator: links turned around, sorted, stale and unknown elements refused, on copies of the library (EE-232)", "node", ["packages/naive/src/engine/generators/pcf-roles-test.ts"]],

@@ -22,6 +22,26 @@
     {
       "id": "4.2",
       "raci": "accountable"
+    },
+    {
+      "id": "4.2.1",
+      "raci": "responsible"
+    },
+    {
+      "id": "4.2.2",
+      "raci": "responsible"
+    },
+    {
+      "id": "4.2.3",
+      "raci": "responsible"
+    },
+    {
+      "id": "4.2.4",
+      "raci": "responsible"
+    },
+    {
+      "id": "4.2.5",
+      "raci": "responsible"
     }
   ],
   "onet": [

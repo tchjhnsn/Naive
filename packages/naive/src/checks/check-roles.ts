@@ -38,7 +38,7 @@
 //     tool kind in packages/naive/src/functions/it/visibility-rubric.json, never a vendor, which the schema's shape
 //     already refuses;
 //   - no tool is named both required and preferred, which would say two things at once.
-// --complete also fails on each element of levels 1 to --level (2 by default) under a function the business runs
+// --complete also fails on each element of levels 1 to --level (3 by default) under a function the business runs
 // (every function in packages/naive/src/functions/departments.json, or the venture's venture.json departments) that
 // no role is responsible or accountable for, and suggests O*NET occupations for it from the reference
 // (packages/naive/src/engine/onet-match.ts) when the reference holds occupations. A suggestion is a lead, never a match.
@@ -271,7 +271,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const args = process.argv.slice(2);
   const opt = (n: string) => { const i = args.indexOf(`--${n}`); return i < 0 ? undefined : args[i + 1]; };
   const root = opt("root") ?? REPO;
-  const level = Number(opt("level") ?? 2);
+  const level = Number(opt("level") ?? 3);
   if (!Number.isInteger(level) || level < 1 || level > 5) { console.error("--level is a PCF level, 1 to 5"); process.exit(2); }
   const venture = args.find((a, i) => !a.startsWith("--") && !["--root", "--level"].includes(args[i - 1] ?? ""));
   /** A data file from the copy under --root when it has one, else from this repository. */

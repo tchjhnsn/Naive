@@ -14,6 +14,46 @@
     {
       "id": "9.11",
       "raci": "accountable"
+    },
+    {
+      "id": "9.11.1",
+      "raci": "responsible"
+    },
+    {
+      "id": "9.11.2",
+      "raci": "responsible"
+    },
+    {
+      "id": "9.11.3",
+      "raci": "responsible"
+    },
+    {
+      "id": "9.11.4",
+      "raci": "responsible"
+    },
+    {
+      "id": "9.11.5",
+      "raci": "responsible"
+    },
+    {
+      "id": "9.11.6",
+      "raci": "responsible"
+    },
+    {
+      "id": "9.11.7",
+      "raci": "responsible"
+    },
+    {
+      "id": "9.11.8",
+      "raci": "responsible"
+    },
+    {
+      "id": "9.11.9",
+      "raci": "responsible"
+    },
+    {
+      "id": "9.11.10",
+      "raci": "responsible"
     }
   ],
   "onet": [
