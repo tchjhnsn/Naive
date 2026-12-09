@@ -1,0 +1,61 @@
+{
+  "element": "5.1",
+  "function": "service-delivery",
+  "name": "Establish service delivery governance and strategies",
+  "purpose": "Write the rules delivery obeys, the few figures that say whether it works, and each offer as a scope a stranger could read.",
+  "outcome": "Every live offer has an approved scope, price model and written procedure, and this period's delivery figures cite the engagements they were counted from.",
+  "practices": [
+    {
+      "name": "Delivery governance",
+      "ref": "packages/naive/src/functions/service-delivery/workflows/5-1-1-establish-service-delivery-governance.json",
+      "note": "Four rules and four figures counted from engagement records, with the client's own words kept on the engagement."
+    },
+    {
+      "name": "Service offer definition",
+      "ref": "packages/naive/src/functions/service-delivery/workflows/5-1-2-develop-service-delivery-strategies.json",
+      "note": "Each service becomes an offer with inclusions, exclusions, prerequisites and a procedure a person approved."
+    }
+  ],
+  "service_offered": "The offers and delivery rules that sales quotes from and every engagement is run under.",
+  "external_links": [
+    {
+      "framework": "onet",
+      "code": "11-1021.00",
+      "name": "General and Operations Managers"
+    }
+  ],
+  "skills": [
+    {
+      "id": "establish-service-delivery-governance-and",
+      "fact": "The SKILL.md names process_group 5.1, which is the membership. This record holds that the skill covers the whole group and not one process."
+    }
+  ],
+  "controls": [
+    {
+      "id": "router",
+      "engine": "code",
+      "state": "built",
+      "fact": "The router enforces this element's reach, gate, decision classes, one-writer rule and prerequisite lock. No other record says that for this element."
+    },
+    {
+      "id": "harness",
+      "engine": "code",
+      "state": "not-built",
+      "fact": "naive sandbox can print settings that deny direct writes. Installing them is not built."
+    },
+    {
+      "id": "os-sandbox",
+      "engine": "code",
+      "state": "not-built",
+      "fact": "An operating system sandbox policy generated from the element is designed and not built."
+    }
+  ],
+  "provenance": {
+    "drafted_by": {
+      "kind": "agent",
+      "id": "claude"
+    },
+    "decision": "EE-302",
+    "drafted_at": "2026-12-08"
+  }
+}
