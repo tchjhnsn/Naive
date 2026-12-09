@@ -5,7 +5,10 @@
 // other's; a team with no vacant seat, or no team at all, refuses a deployment; a worker's team never changes; an ended
 // worker's seat is taken again; check-team holds the worker, its seat and its memory to one another; and two deploys
 // racing for one seat, or for one worker id, replay the bug path of docs/design/models/team-seat/Seat.tla: the
-// second plans while the first is between its plan and its record, and the workers lock makes it wait.
+// second plans while the first is between its plan and its record, and the workers lock makes it wait; two moves of
+// one worker at once replay the bug path of docs/design/models/team-seat/Move.tla (both read it active, then both
+// write), and the second is refused for the move it never saw; and a router write of a team between a seat take's read
+// and its write replays Team.tla, and the seat take is refused rather than writing the team back over it.
 //
 //   node packages/naive/src/interfaces/tests/worker-teams-test.ts
 
@@ -21,7 +24,7 @@ import { agentBrief } from "../../engine/agents/brief.ts";
 import { agentPrompt } from "../../engine/agents/run.ts";
 import { loadRoles } from "../../roles/roles.ts";
 import { readTeam } from "../../engine/agents/teams.ts";
-import { countWorkers, deploy, move, readWorkers, workerWriteRefusal, type DeployInput } from "../../engine/agents/workers.ts";
+import { countWorkers, deploy, history, move, readWorkers, workerWriteRefusal, type DeployInput, type MoveInput } from "../../engine/agents/workers.ts";
 import type { Team } from "../../records/types/records.d.ts";
 
 const repo = new URL("../../../../../", import.meta.url).pathname;
@@ -56,6 +59,40 @@ const race = (dir: string, first: DeployInput, second: DeployInput) => Effect.ge
     Effect.result(Effect.provideService(deploy(dir, second), VentureFs, secondFs)),
   ], { concurrency: 2 });
 }).pipe(Effect.provideService(References.MaxOpsBeforeYield, 16));
+
+
+// Two moves of one worker on two fibers, forced into Move.tla's bug path: the first stops just before it writes the
+// worker record until the second has written it or is waiting for its lock.
+const moveRace = (dir: string, id: string, first: MoveInput, second: MoveInput) => Effect.gen(function* () {
+  const read = yield* Deferred.make<void>();
+  const signal = Deferred.succeed(read, undefined);
+  const isThis = (p: string): boolean => p.endsWith(`operations/workers/${id}.json`);
+  const firstFs: VentureFsShape = { ...nodeFs, writeText: (p, t) => isThis(p) ? Effect.andThen(Effect.timeoutOption(Deferred.await(read), "10 seconds"), nodeFs.writeText(p, t)) : nodeFs.writeText(p, t) };
+  const secondFs: VentureFsShape = {
+    ...nodeFs,
+    writeText: (p, t) => isThis(p) ? Effect.andThen(signal, nodeFs.writeText(p, t)) : nodeFs.writeText(p, t),
+    createExclusive: (p) => Effect.tap(nodeFs.createExclusive(p), (made) => made ? Effect.void : signal),
+  };
+  return yield* Effect.all([
+    Effect.result(Effect.provideService(move(dir, id, first), VentureFs, firstFs)),
+    Effect.result(Effect.provideService(move(dir, id, second), VentureFs, secondFs)),
+  ], { concurrency: 2 });
+}).pipe(Effect.provideService(References.MaxOpsBeforeYield, 16));
+
+// A deploy onto a team, with a router write of that team landing between the seat take's read of the team and its
+// write (Team.tla): it runs once, at the seat take's read of the team, or at its second read of the workers folder,
+// whichever the code does first after it planned.
+const teamRace = (dir: string, input: DeployInput, routerWrite: () => Promise<unknown>) => {
+  let lists = 0, fired = false;
+  const once = Effect.suspend(() => { if (fired) return Effect.void; fired = true; return Effect.promise(routerWrite); });
+  const isTeam = (p: string): boolean => p.endsWith(`operations/teams/${input.team}.json`);
+  const fs: VentureFsShape = {
+    ...nodeFs,
+    list: (p) => p.endsWith("operations/workers") && ++lists >= 2 ? Effect.andThen(once, nodeFs.list(p)) : nodeFs.list(p),
+    readBytes: (p) => isTeam(p) && lists >= 1 ? Effect.tap(nodeFs.readBytes(p), () => once) : nodeFs.readBytes(p),
+  };
+  return Effect.result(Effect.provideService(deploy(dir, input), VentureFs, fs));
+};
 
 try {
   const made = spawnSync(process.execPath, [join(repo, "packages/naive/src/engine/init-venture.ts"), join(ws, "ventures/lab"), "lab", "--type", "software-startup"], { encoding: "utf8", env });
@@ -143,8 +180,32 @@ try {
   const ids = idRace.filter(Result.isSuccess).map((r) => r.success.id);
   const reviews = runSync(readWorkers(dir)).filter((w) => w.task === "Schema review");
   expect("two deploys of one task at once get two worker ids and two records", ids.length === 2 && ids[0] !== ids[1] && reviews.length === 2, { idRace, reviews: reviews.map((w) => w.id) });
+
+  // Two moves of one worker at once (Move.tla, MoveBug.cfg): both read it active, one suspends and one ends it.
+  const target = runSync(deploy(dir, { role: ROLE, by: PERSON, sponsor: PERSON, mode: "durable", task: "Move race" }));
+  const moves = await runPromise(moveRace(dir, target.id, { event: "suspend", by: PERSON }, { event: "end", by: PERSON }));
+  const landed = moves.filter(Result.isSuccess).map((r) => r.success);
+  const lost = moves.filter(Result.isFailure).map((r) => r.failure);
+  const now = runSync(readWorkers(dir)).find((w) => w.id === target.id);
+  const moveLines = runSync(history(dir, target.id)).filter((h) => /: \w+ to \w+ \(/.test(h.note) && !/proposed to active/.test(h.note));
+  expect("two moves of one worker at once: one lands and the other is refused because the worker moved", landed.length === 1 && lost.length === 1 && lost[0]._tag === "Refused" && "rule" in lost[0] && lost[0].rule === "worker-moved" && now?.status === landed[0]?.status, { moves, now });
+  expect("only the move that landed is on the record, made from the status it read", moveLines.length === 1 && moveLines[0].note.includes("active to"), moveLines);
+
+  // A router write of a team between a seat take's read and its write (Team.tla, TeamSeatOnly.cfg's seat side).
+  writeFileSync(join(dir, "operations/teams/audit.json"), JSON.stringify({ ...team("audit", "stream-aligned", "Audit the books.", { record_types: ["goal"] }), name: "Audit" }, null, 2));
+  const renamed = { ...team("audit", "stream-aligned", "Audit the books.", { record_types: ["goal"] }), name: "Audit and assurance" };
+  let routed: Reply | null = null;
+  const seatTake = await runPromise(teamRace(dir, { role: ROLE, by: PERSON, sponsor: PERSON, mode: "durable", team: "audit", task: "Audit seat" },
+    async () => { routed = await ask({ route: "operations/teams/audit", action: "write", input: renamed, actor: "person" }); }));
+  const audit = readTeam(dir, "audit");
+  const auditWorkers = runSync(readWorkers(dir)).filter((w) => w.team === "audit");
+  expect("the router write of the team landed while the seat was being taken", (routed as Reply | null)?.ok === true, routed);
+  expect("a seat take whose team moved under it is refused (team-moved) and writes neither the worker nor the seat", Result.isFailure(seatTake) && seatTake.failure._tag === "Refused" && "rule" in seatTake.failure && seatTake.failure.rule === "team-moved" && auditWorkers.length === 0 && !audit?.members[0].worker, { seatTake, auditWorkers, audit });
+  expect("the router's change to the team is kept, not written back over", audit?.name === "Audit and assurance", audit);
+  const retaken = runSync(deploy(dir, { role: ROLE, by: PERSON, sponsor: PERSON, mode: "durable", team: "audit", task: "Audit seat" }));
+  expect("deployed again, the worker takes the seat on the renamed team", readTeam(dir, "audit")?.members[0].worker === retaken.id && readTeam(dir, "audit")?.name === "Audit and assurance");
   const after = check();
-  expect("check-team passes after both races", after.status === 0, after.stderr + after.stdout);
+  expect("check-team passes after the races", after.status === 0, after.stderr + after.stdout);
 }
 catch (e) { expect("the test ran", false, e instanceof Error ? e.stack ?? e.message : String(e)); }
 finally { rmSync(ws, { recursive: true, force: true }); }

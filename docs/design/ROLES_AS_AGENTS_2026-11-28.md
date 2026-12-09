@@ -283,7 +283,7 @@ sequenceDiagram
 
 ### What the model does not cover
 
-- Two processes deploying onto the same team seat at once. `deployPlan` checks the seat is vacant, and `takeSeat` in `packages/naive/src/engine/agents/workers.ts` reads the team again and writes it, but with no lock between the read and the write two processes can each take the seat and the later write wins, leaving one worker naming a team that does not seat it. `node packages/naive/src/checks/check-team.ts` reports that afterwards. A lock on the team record is not built.
+- Two processes deploying onto the same team seat at once are held apart by the venture lock `.naive/workers.lock`, and a worker move and a seat take compare on write (`docs/design/models/team-seat/`). A router write of the team record that races a seat take sends no base, so it can still write the team back without the seat, which `node packages/naive/src/checks/check-team.ts` reports afterwards: not built.
 - A worker past its expiry that no one has swept still holds its team seat until `naive workers expire` ends it. It has no reach and its tokens do not answer in that time, so the seat is held but idle.
 - Temporary workers in a staffing plan (not built), timers that fire an expiry on their own (not built), and the sandbox each worker runs in, which `docs/design/models/hosted-worker/` models.
 
