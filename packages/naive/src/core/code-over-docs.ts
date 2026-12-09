@@ -5,3 +5,27 @@
 // reversed it. The sentence is the paper's, word for word, so the measured effect carries over.
 
 export const CODE_OVER_DOCS = "When a repository's documentation and its existing code disagree, follow the conventions used in the existing code, and in your final reply point out each inconsistency you found between the documentation and the code.";
+
+const HEADING = "## How to work here";
+const bullet = `- ${CODE_OVER_DOCS}`;
+
+/**
+ * The AGENTS.md text with the code-over-docs bullet in it, or null when the sentence is already there.
+ * A file that has "## How to work here" gains the bullet as the first item of that section. Any other
+ * file gains the section at the end. Pure: the caller reads and writes.
+ */
+export function withCodeOverDocs(text: string): string | null {
+  if (text.includes(CODE_OVER_DOCS)) return null;
+  const lines = text.replace(/\n$/, "").split("\n");
+  const at = lines.findIndex((line) => line.trim() === HEADING);
+  if (at >= 0) {
+    let i = at + 1;
+    const blank = lines[i] === "";
+    if (blank) i++;
+    lines.splice(i, 0, bullet);
+    if (!blank) lines.splice(at + 1, 0, "");
+    return `${lines.join("\n")}\n`;
+  }
+  const body = text.endsWith("\n") || text.length === 0 ? text : `${text}\n`;
+  return `${body}\n${HEADING}\n\n${bullet}\n`;
+}
