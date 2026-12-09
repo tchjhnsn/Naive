@@ -31,7 +31,7 @@ export const IDENTITY_LOCK = ".naive/identity.lock";
 export const SIGNED_ACTS = ".naive/signed-acts.jsonl";
 /** How far a signed act's time may be from the business clock, either way. */
 export const WINDOW_MS = 5 * 60 * 1000;
-export const KEY_STATUSES = ["proposed", "active", "revoked"] as const;
+export const KEY_STATUSES = ["proposed", "active", "revoked", "expired"] as const;
 export type KeyStatus = typeof KEY_STATUSES[number];
 
 export type IdentityFacts = {
@@ -72,6 +72,17 @@ export const readIdentity = Effect.fnUntraced(function* (dir: string): Effect.fn
 
 export const activePersonKeys = (facts: IdentityFacts): readonly SigningKey[] => facts.keys.filter((k) => k.status === "active" && k.holder.kind === "person");
 
+/** Whether the clock has passed a key's expiry. A key with none never expires. */
+export const pastDue = (key: SigningKey, nowMs: number): boolean => typeof key.expires === "string" && Date.parse(key.expires) <= nowMs;
+
+/**
+ * Whether an active key past its expiry still signs: only a person key, and only while no active person key is
+ * within its expiry, so the business's last person key keeps signing until a person activates its successor (the
+ * ExpiryKeepsLast guard of the model). Pure.
+ */
+export const keptAsLast = (keys: readonly SigningKey[], key: SigningKey, nowMs: number): boolean =>
+  key.holder.kind === "person" && !keys.some((k) => k.status === "active" && k.holder.kind === "person" && !pastDue(k, nowMs));
+
 /** Whether an act for this holder must carry a signature that stands (rules 1 and 2 of the design). */
 export function mustSign(facts: IdentityFacts, holder: Holder): boolean {
   if (holder.kind === "person") return activePersonKeys(facts).length > 0;
@@ -109,6 +120,8 @@ export function judgeSigned(facts: IdentityFacts, raw: unknown, call: Call, nowM
   if (key.holder.kind !== act.holder.kind || key.holder.id !== act.holder.id) return no("identity-wrong-holder", `${key.id} is held by ${key.holder.kind} ${key.holder.id}, not ${act.holder.id}`);
   if (!verifyAct(p.signed, key.public_key)) return no("identity-bad-signature", `the signature is not ${key.id}'s`);
   const own = bootstrapKey(facts, call.route, call.action) === key.id;
+  if (key.status === "expired") return no("identity-expired-key", `${key.id} expired${key.expires ? ` on ${key.expires}` : ""}, so its signatures no longer count: activate a new key (naive keys new)`);
+  if (key.status === "active" && pastDue(key, nowMs) && !keptAsLast(facts.keys, key, nowMs)) return no("identity-expired-key", `${key.id} expired on ${key.expires}, so its signatures no longer count: sign with a key within its expiry`);
   if (key.status === "revoked") return no("identity-revoked-key", `${key.id} was revoked${key.revoked ? ` on ${key.revoked.at} by ${key.revoked.person}` : ""}, so its signatures no longer count`);
   if (key.status !== "active" && !own) return no("identity-inactive-key", `${key.id} is ${key.status}: a person activates it first (naive keys activate ${key.id} --by <person>)`);
   const at = Date.parse(act.at);

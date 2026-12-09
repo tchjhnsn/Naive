@@ -59,7 +59,7 @@ So each of the three guards is necessary: only the delegation root bootstraps, t
 
 The rules: `BootstrapOnlyByRoot`, `ActivatedByAPerson` (no key is activated by a worker's key), `NeverReopens`, `ActsSignedByHolder` (no act is accepted under a key its holder does not hold).
 
-What the model leaves out: the cryptography itself (a signature is assumed unforgeable), replay inside the five minute window (the nonce ledger), and expiry, which this design does not build: a key lives until it is revoked.
+What the model leaves out: the cryptography itself (a signature is assumed unforgeable) and replay inside the five minute window (the nonce ledger). Expiry was added on 2026-12-09, section 7.
 
 ## 5. Runtime views
 
@@ -129,4 +129,63 @@ Without the lock, both writes check what they read before either wrote, and both
 | `platform/check-signatures.ts` | at rest: every signature verifies under a key active at its time, held by the person or worker the line names, and each unsigned person line after the first activation is reported as a warning (a write that skipped the router) |
 | `engine/agents/workers.ts` | ending a worker revokes its keys |
 
-Not built: keys in the operating system's keychain (the file store is the laptop default), key expiry, signing a write that skips the router (those writes are the L4 ledger, and `check-signatures.ts` reports each unsigned person line they leave), and a client library for signing over the HTTP API, which today takes a signed act in the `x-naive-signature` header that a caller builds itself with `core/signing.ts`.
+Not built: keys in the operating system's keychain (the file store is the laptop default), signing a write that skips the router (those writes are the L4 ledger, and `check-signatures.ts` reports each unsigned person line they leave), and a client library for signing over the HTTP API, which today takes a signed act in the `x-naive-signature` header that a caller builds itself with `core/signing.ts`.
+
+## 7. Addendum 2026-12-09: key expiry
+
+A key may carry `expires`, fixed once written: a key with a later expiry is a new key. Past it the key's signatures no longer count, and `naive keys expire`, the clock's sweep, moves it to `expired`, which is absorbing like `revoked`. Expiring is a timer: the clock's event whoever runs the sweep, refused for a person and an agent alike (`wrong-party`), and only once business time has passed the key's `expires` (`due`).
+
+The one hard case is the business's last active person key. If the clock could expire it, nobody could sign, the business would have no active person key, and the unsigned door would open again on a clock. So the last active person key does not expire (`keep-last-expiry`): it keeps signing past its expiry, `naive keys list` reports it `PAST ITS EXPIRY`, and the sweep keeps it until a person activates its successor, which that key itself signs. Rotation is therefore: make a new key, activate it with the old one, and let the sweep expire the old one.
+
+```mermaid
+stateDiagram-v2
+  [*] --> proposed: propose (anyone)
+  proposed --> active: activate (a person) [vouched]
+  proposed --> revoked: revoke (a person)
+  proposed --> expired: expire (the clock) [due]
+  active --> revoked: revoke (a person) [not the last active person key]
+  active --> expired: expire (the clock) [due, not the last active person key]
+  revoked --> [*]
+  expired --> [*]
+```
+
+### 7.1 The model
+
+`SigningKey.tla` gains `Pass(k)` (the clock passes a key's expiry), `Expire(k)` (the sweep, under the lock) and the constant `ExpiryKeepsLast`, with the rule `ExpiredOnlyWhenDue`. TLC, same bounds:
+
+| Config | Result |
+|---|---|
+| `SigningKey.cfg` (all guards) | no error, 13,549,440 distinct states |
+| `NoExpiryKeepsLast.cfg` (the clock may expire the last key) | `NeverReopens` violated in 6 steps: the root proposes key k3, starts the bootstrap, the clock passes k3's expiry, the bootstrap activates k3, and the sweep expires it: no person key is active and person acts go unsigned again |
+| `NoKeepLast.cfg`, `NoLock.cfg`, `NoRootGuard.cfg` | still violated as in section 4 |
+
+The door (`signingKeyAdmission`) reads the keys and business time under `.naive/identity.lock`, so a sweep and a revoke never both pass on what each read. `judgeSigned` refuses a key whose status is `expired`, and an active key past its expiry unless no active person key is within its expiry (`keptAsLast`). `check-signatures.ts` fails on an act signed past its key's expiry while another person key within its expiry was active (`lastAt`).
+
+### 7.2 Runtime view: rotating a key that is about to expire
+
+The founder holds key-1, the only active person key, with `expires` 2027-12-08.
+
+```mermaid
+sequenceDiagram
+  actor P as Founder
+  participant CLI as naive CLI (laptop)
+  participant R as router door
+  participant K as signing-key kind (governance/keys)
+  participant C as the clock's sweep (naive keys expire)
+  Note over K: key-1 active, past due on 2027-12-08
+  C->>R: governance/keys/key-1 write status expired (as the clock)
+  R->>K: re-reads under the lock: key-1 is the last active person key
+  R-->>C: refused (keep-last-expiry): key-1 keeps signing, reported past its expiry
+  P->>CLI: naive keys new --by founder --expires 2028-12-08
+  CLI->>R: governance/keys/key-2 write (proposed)
+  P->>CLI: naive keys activate key-2 --by founder
+  CLI->>R: write key-2 active, signed by key-1 (kept as the last key, so it still signs)
+  R->>K: key-2 proposed to active [vouched]
+  C->>R: governance/keys/key-1 write status expired (as the clock)
+  R->>K: re-reads: key-2 is active and within its expiry, so key-1 is not the last
+  R->>K: key-1 active to expired; from now on only key-2 signs
+```
+
+The failure scenario is the TLC bug path above: without `keep-last-expiry` the first sweep would have expired key-1, the business would hold no active person key, and every person act would pass unsigned. End state: key-2 active, key-1 expired, its private key still in the founder's key store, where it signs nothing that counts.
+
+Not built: a timer that runs the sweep on its own (the kind declares no `timers`, as the worker kind declares none), so a key past its expiry that is not the last one stops signing at once, because `judgeSigned` reads its expiry, but its record says `active` until someone runs `naive keys expire`.

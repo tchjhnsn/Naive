@@ -9,7 +9,8 @@
 // It fails on a kept signature that does not parse, names a key the business does not have, a key whose id is not its
 // public key, a holder that is not the key's or not the line's agent, a route that is not the line's, a signature that
 // does not verify, and an act signed while its key was not active (before its activation, or after its revocation,
-// save the key's own bootstrap and revocation). It warns, and does not fail, on each person line written after the
+// save the key's own bootstrap and revocation), and an act signed past its key's expiry while another person key
+// within its expiry was active (the last person key keeps signing past its expiry, keep-last-expiry). It warns, and does not fail, on each person line written after the
 // business's first person key was activated that carries no signature: those are writes that skip the router
 // (packages/naive/src/platform/direct-writes.json), which signed identity does not reach yet.
 
@@ -32,12 +33,18 @@ export function identitySince(keys: readonly SigningKey[]): string | null {
   return at[0] ?? null;
 }
 
+/** Whether a key was signing at a moment: activated by then, and neither revoked nor expired by then. Pure. */
+const liveAt = (k: SigningKey, at: number): boolean => t(k.activated?.at) <= at && !(k.revoked && t(k.revoked.at) <= at) && !(k.expired && t(k.expired.at) <= at);
+/** Whether a person key past its expiry was the business's last person key at a moment, so it still signed (keep-last-expiry). Pure. */
+export const lastAt = (keys: readonly SigningKey[], key: SigningKey, at: number): boolean =>
+  key.holder.kind === "person" && !keys.some((k) => k.id !== key.id && k.holder.kind === "person" && liveAt(k, at) && !(k.expires && t(k.expires) <= at));
+
 /** Whether a line had to carry a signature that stands: a person line once a person key was active, a worker line while that worker held an active key. Pure. */
 export function mustHaveSigned(line: Entry, keys: readonly SigningKey[]): boolean {
   if (line.entity === "venture.json") return false;
   const kind = line.agent?.kind, id = line.agent?.id, at = t(line.at);
   if (kind === "person") { const since = identitySince(keys); return since !== null && line.at >= since; }
-  return keys.some((k) => k.holder.kind === "worker" && k.holder.id === id && t(k.activated?.at) <= at && !(k.revoked && t(k.revoked.at) <= at));
+  return keys.some((k) => k.holder.kind === "worker" && k.holder.id === id && liveAt(k, at));
 }
 
 /** What one line's kept signature says: whether it carries one, and every problem with it. Pure. */
@@ -60,6 +67,7 @@ export function lineSignature(line: Entry, keys: readonly SigningKey[], business
   const at = t(act.at);
   if (!own && !(t(key.activated?.at) <= at)) problems.push(`signed with ${key.id} at ${act.at}, before it was activated${key.activated ? ` (${key.activated.at})` : ""}`);
   if (!own && key.revoked && at >= t(key.revoked.at)) problems.push(`signed with ${key.id} at ${act.at}, after it was revoked (${key.revoked.at})`);
+  if (!own && key.expires && at >= t(key.expires) && !lastAt(keys, key, at)) problems.push(`signed with ${key.id} at ${act.at}, after it expired (${key.expires}), while another person key within its expiry was active`);
   return { signed: true, problems };
 }
 

@@ -6,22 +6,26 @@
 // lock and the provenance line all apply.
 //
 //   node packages/naive/src/router/orchestration/keys.ts <venture dir> list [--json]
-//   node packages/naive/src/router/orchestration/keys.ts <venture dir> new (--by <person> | --worker <id> --by <person>) [--label <text>]
+//   node packages/naive/src/router/orchestration/keys.ts <venture dir> new (--by <person> | --worker <id> --by <person>) [--label <text>] [--expires <iso>]
 //   node packages/naive/src/router/orchestration/keys.ts <venture dir> bootstrap <key> --by <root person>
 //   node packages/naive/src/router/orchestration/keys.ts <venture dir> activate <key> --by <person>
 //   node packages/naive/src/router/orchestration/keys.ts <venture dir> revoke <key> --by <person> --why <text>
+//   node packages/naive/src/router/orchestration/keys.ts <venture dir> expire
 //
 // new proposes a key: anyone may, because a public key alone grants nothing. bootstrap activates the business's first
 // person key, the root's own, signed with that key. activate and revoke are a person's acts signed with an active key
 // that person holds on this laptop, which this command picks and names in the record before it signs, so the act it
-// signs is the write it sends. A revocation while no person key is active needs no signature.
+// signs is the write it sends. A revocation while no person key is active needs no signature. expire is the clock's
+// sweep: it moves every key whose expires business time has passed to expired, through the router as the clock's
+// event, and leaves the business's last active person key active, reported past its expiry, until its successor is
+// active (keep-last-expiry).
 
 import { fileURLToPath } from "node:url";
 import { Effect } from "effect";
 import { Refused, type NaiveError } from "../../core/effect/errors.ts";
 import type { VentureServices } from "../../core/effect/runtime.ts";
 import { runVenture } from "../../core/effect/run.ts";
-import { activePersonKeys, KEYS, readIdentity } from "../../core/identity.ts";
+import { activePersonKeys, KEYS, pastDue, readIdentity } from "../../core/identity.ts";
 import { actOf, newKeyPair, type Holder, type SignedAct } from "../../core/signing.ts";
 import { nowIso } from "../../platform/clock.ts";
 import { heldKeys, saveKey, signWith } from "../../platform/key-store.ts";
@@ -68,20 +72,23 @@ const keyOf = Effect.fnUntraced(function* (dir: string, id: string): Effect.fn.R
   return k;
 });
 
-export type KeyRow = { id: string; holder: string; status: string; label: string | null; held_here: boolean };
+export type KeyRow = { id: string; holder: string; status: string; label: string | null; held_here: boolean; expires: string | null; past_due: boolean };
 
 export const list = Effect.fnUntraced(function* (dir: string): Effect.fn.Return<KeyRow[], NaiveError, VentureServices> {
   const facts = yield* readIdentity(dir);
   const held = new Set(yield* heldKeys());
-  return facts.keys.map((k) => ({ id: k.id, holder: `${k.holder.kind} ${k.holder.id}`, status: k.status, label: k.label ?? null, held_here: held.has(k.id) }));
+  const now = Date.parse(nowIso());
+  return facts.keys.map((k) => ({ id: k.id, holder: `${k.holder.kind} ${k.holder.id}`, status: k.status, label: k.label ?? null, held_here: held.has(k.id),
+    expires: k.expires ?? null, past_due: (k.status === "active" || k.status === "proposed") && pastDue(k, now) }));
 });
 
 /** Makes a key pair, proposes its public key for the holder, and files the private key in this laptop's store. */
-export const create = Effect.fnUntraced(function* (dir: string, o: { by: string; worker?: string; label?: string }): Effect.fn.Return<{ id: string; holder: Holder; stored: string }, NaiveError, VentureServices> {
+export const create = Effect.fnUntraced(function* (dir: string, o: { by: string; worker?: string; label?: string; expires?: string }): Effect.fn.Return<{ id: string; holder: Holder; stored: string }, NaiveError, VentureServices> {
   if (!o.by) return yield* refuse("keys-by", "naive keys new names the person who proposes it: --by <person>");
   const holder: Holder = o.worker ? { kind: "worker", id: o.worker } : { kind: "person", id: o.by };
+  if (o.expires !== undefined && !(Date.parse(o.expires) > Date.parse(nowIso()))) return yield* refuse("keys-expires", `--expires ${o.expires} is not a time after now`, "give an ISO 8601 time, such as 2027-12-31T00:00:00Z");
   const pair = newKeyPair();
-  const drafted = draftSigningKey({ holder, public_key: pair.publicKey, proposed_at: nowIso(), ...(o.label ? { label: o.label } : {}) });
+  const drafted = draftSigningKey({ holder, public_key: pair.publicKey, proposed_at: nowIso(), ...(o.label ? { label: o.label } : {}), ...(o.expires ? { expires: new Date(Date.parse(o.expires)).toISOString() } : {}) });
   if (!drafted.ok || !drafted.draft) return yield* refuse("keys-schema", (drafted.errors ?? []).join("; ") || "the key record does not match its schema");
   yield* writeKey(dir, drafted.draft, o.by, null, `naive keys new: ${o.by} proposed ${drafted.draft.id} for ${holder.kind} ${holder.id}`);
   const saved = yield* saveKey({ holder, publicKey: pair.publicKey, privateKeyPem: pair.privateKeyPem });
@@ -117,6 +124,28 @@ export const revoke = Effect.fnUntraced(function* (dir: string, id: string, by: 
   return { id, signed_by: signer };
 });
 
+/** The clock's sweep: expires every key past its expiry, as the clock, save the last active person key. */
+export const expire = Effect.fnUntraced(function* (dir: string): Effect.fn.Return<{ expired: string[]; kept: string[] }, NaiveError, VentureServices> {
+  const expired: string[] = [], kept: string[] = [];
+  const now = nowIso();
+  for (const k of (yield* readIdentity(dir)).keys) {
+    if ((k.status !== "active" && k.status !== "proposed") || !pastDue(k, Date.parse(now))) continue;
+    // Read again: an earlier expiry in this sweep may have made this key the last active person key.
+    const facts = yield* readIdentity(dir);
+    const live = activePersonKeys(facts);
+    if (k.status === "active" && k.holder.kind === "person" && live.length === 1 && live[0]!.id === k.id) { kept.push(k.id); continue; }
+    const next: SigningKey = { ...k, status: "expired", expired: { at: now } };
+    const args: CallArgs = {
+      venture: facts.business, workspace: dir, route: `${KEYS}/${k.id}`, action: "write", input: next, actor: "agent", actor_id: "naive-keys", via: "cli",
+      provenance: { note: `naive keys expire: ${k.id} passed its expiry (${k.expires})`, agent: { id: "naive-keys" } },
+    };
+    const answer = yield* callEffect(args);
+    if (!answer.ok) return yield* refuse(String((answer as { gate_rule?: string }).gate_rule ?? "keys"), String(answer.error ?? `the expiry of ${k.id} was refused`));
+    expired.push(k.id);
+  }
+  return { expired, kept };
+});
+
 const flag = (args: readonly string[], name: string): string | undefined => {
   const i = args.indexOf(name);
   return i >= 0 ? args[i + 1] : undefined;
@@ -129,17 +158,21 @@ export const main = Effect.fnUntraced(function* (dir: string, args: readonly str
   if (cmd === "list") {
     const rows = yield* list(dir);
     if (args.includes("--json")) return JSON.stringify(rows, null, 2);
-    return rows.length ? rows.map((r) => `${r.id}  ${r.status.padEnd(8)}  ${r.holder}${r.label ? `  (${r.label})` : ""}${r.held_here ? "  held here" : ""}`).join("\n") : "no signing keys yet: naive keys new --by <person>";
+    return rows.length ? rows.map((r) => `${r.id}  ${r.status.padEnd(8)}  ${r.holder}${r.label ? `  (${r.label})` : ""}${r.held_here ? "  held here" : ""}${r.expires ? `  ${r.past_due ? "PAST ITS EXPIRY" : "expires"} ${r.expires}` : ""}`).join("\n") : "no signing keys yet: naive keys new --by <person>";
   }
   if (cmd === "new") {
-    const worker = flag(args, "--worker"), label = flag(args, "--label");
-    const made = yield* create(dir, { by, ...(worker ? { worker } : {}), ...(label ? { label } : {}) });
+    const worker = flag(args, "--worker"), label = flag(args, "--label"), expires = flag(args, "--expires");
+    const made = yield* create(dir, { by, ...(worker ? { worker } : {}), ...(label ? { label } : {}), ...(expires ? { expires } : {}) });
     return `proposed ${made.id} for ${made.holder.kind} ${made.holder.id}; the private key is in ${made.stored}\nnext: naive keys ${made.holder.kind === "person" ? "bootstrap (the first person key, by the root) or activate" : "activate"} ${made.id} --by <person>`;
   }
   if (cmd === "bootstrap") { const r = yield* bootstrap(dir, id, by); return `activated ${r.id} at ${r.activated}: from now on every person act in this business is signed`; }
   if (cmd === "activate") { const r = yield* activate(dir, id, by); return `activated ${r.id}, signed with ${r.signed_by}`; }
   if (cmd === "revoke") { const r = yield* revoke(dir, id, by, flag(args, "--why") ?? ""); return `revoked ${r.id}${r.signed_by ? `, signed with ${r.signed_by}` : ""}`; }
-  return yield* refuse("keys-usage", `naive keys ${cmd} is not a command`, "naive keys list | new | bootstrap | activate | revoke");
+  if (cmd === "expire") {
+    const r = yield* expire(dir);
+    return [r.expired.length ? `expired ${r.expired.join(", ")}` : "no key has passed its expiry", ...r.kept.map((k) => `kept ${k}: it is the business's last active person key, so it keeps signing past its expiry until a person activates its successor (naive keys new, then naive keys activate)`)].join("\n");
+  }
+  return yield* refuse("keys-usage", `naive keys ${cmd} is not a command`, "naive keys list | new | bootstrap | activate | revoke | expire");
 });
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {

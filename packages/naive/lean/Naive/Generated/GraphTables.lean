@@ -317,18 +317,22 @@ def signing_key : Table := {
     { name := "absent", stage := .absent, absorbing := false },
     { name := "proposed", stage := .proposed, absorbing := false },
     { name := "active", stage := .done, absorbing := false },
-    { name := "revoked", stage := .gone, absorbing := true }
+    { name := "revoked", stage := .gone, absorbing := true },
+    { name := "expired", stage := .gone, absorbing := true }
   ],
   events := [
     { kind := "propose", cls := .act, fire := .anyone, agent := .hold, overridable := false },
     { kind := "activate", cls := .act, fire := .person, agent := .refuse, overridable := false },
-    { kind := "revoke", cls := .act, fire := .person, agent := .refuse, overridable := false }
+    { kind := "revoke", cls := .act, fire := .person, agent := .refuse, overridable := false },
+    { kind := "expire", cls := .timer, fire := .system "clock", agent := .refuse, overridable := false }
   ],
   moves := [
     { src := "absent", event := "propose", to := some "proposed", guards := [] },
     { src := "proposed", event := "activate", to := some "active", guards := ["vouched"] },
     { src := "proposed", event := "revoke", to := some "revoked", guards := [] },
-    { src := "active", event := "revoke", to := some "revoked", guards := ["keep-last"] }
+    { src := "active", event := "revoke", to := some "revoked", guards := ["keep-last"] },
+    { src := "proposed", event := "expire", to := some "expired", guards := ["due"] },
+    { src := "active", event := "expire", to := some "expired", guards := ["due", "keep-last-expiry"] }
   ]
 }
 /-- The start kind's table, as describe in machine.ts gives it. -/

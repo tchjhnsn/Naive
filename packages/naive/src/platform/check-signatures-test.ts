@@ -39,6 +39,13 @@ expect("an act signed before its key was activated does not", /before it was act
 const late = "2026-12-08T14:00:00.000Z";
 expect("an act signed after its key was revoked does not", /after it was revoked/.test(unsignedWhy(line(late, worker, { signature: signedBy(late, { kind: "worker", id: "w1" }, w) }), keys, "v") ?? ""));
 expect("a signature for another business does not", /business v, not x|not x/.test(unsignedWhy(good, keys, "x") ?? ""));
+const timed: SigningKey[] = [{ ...keys[0]!, expires: "2026-12-08T12:00:00.000Z" } as SigningKey];
+const past = "2026-12-08T12:30:00.000Z";
+const pastLine = line(past, person, { signature: signedBy(past, { kind: "person", id: "p1" }) });
+expect("the last person key keeps signing past its expiry (keep-last-expiry)", unsignedWhy(pastLine, timed, "v") === null);
+const q = newKeyPair();
+const second = { id: keyIdOf(q.publicKey), holder: { kind: "person", id: "p2" }, alg: "ed25519", public_key: q.publicKey, status: "active", proposed_at: "2026-12-08T09:00:00.000Z", activated: { at: "2026-12-08T11:00:00.000Z", person: "p1" } } as SigningKey;
+expect("but not once another person key within its expiry is active", /after it expired/.test(unsignedWhy(pastLine, [...timed, second], "v") ?? ""));
 const report = signatureProblems([good, line(at, person)], keys, "v");
 expect("signatureProblems counts one signed line and warns on the unsigned one", report.signed === 1 && report.unsigned_after === 1 && report.errors.length === 0, report);
 

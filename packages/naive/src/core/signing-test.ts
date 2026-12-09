@@ -5,7 +5,7 @@
 //   node packages/naive/src/core/signing-test.ts
 
 import { actDigest, actOf, canonical, inputDigest, keyIdOf, newKeyPair, parseSigned, signAct, verifyAct } from "./signing.ts";
-import { judgeSigned, mustSign, type IdentityFacts } from "./identity.ts";
+import { judgeSigned, keptAsLast, mustSign, pastDue, type IdentityFacts } from "./identity.ts";
 import type { SigningKey } from "../records/types/records.d.ts";
 
 let failed = 0;
@@ -47,5 +47,11 @@ expect("an act more than five minutes off the clock is stale", rule(facts([key("
 expect("a person must sign once any person key is active, and not before", mustSign(facts([key("active")]), call.holder) && !mustSign(facts([key("proposed")]), call.holder));
 expect("a worker must sign once it holds an active key", mustSign(facts([key("active", { holder: { kind: "worker", id: "w1" } })]), { kind: "worker", id: "w1" }) && !mustSign(facts([]), { kind: "worker", id: "w1" }));
 
+const timedKey = key("active", { expires: "2026-12-08T11:00:00.000Z" });
+expect("pastDue reads expires against the clock, and a key with none never expires", pastDue(timedKey, now) && !pastDue(key("active"), now));
+expect("the last person key keeps signing past its expiry (keep-last-expiry)", keptAsLast([timedKey], timedKey, now) && rule(facts([timedKey]), signed) === "ok");
+const fresh: SigningKey = { ...key("active"), id: keyIdOf(other.publicKey), public_key: other.publicKey, holder: { kind: "person", id: "p2" } };
+expect("past its expiry it no longer signs once a person key within its expiry is active", rule(facts([timedKey, fresh]), signed) === "identity-expired-key");
+expect("an expired key never signs", rule(facts([key("expired")]), signed) === "identity-expired-key");
 console.log(failed ? `\n${failed} failing` : "\nall passing");
 process.exit(failed ? 1 : 0);

@@ -6601,6 +6601,27 @@
           "expect": "exists"
         }
       ]
+    },
+    {
+      "id": "EE-314",
+      "date": "2026-12-09",
+      "decision": "Signing keys expire. A signing-key record may carry `expires`, fixed once written; past it the key's signatures no longer count, and `naive keys expire`, the clock's sweep, moves it to the absorbing state `expired` as a timer the clock fires whoever runs it, only once business time has passed it (guard `due`). The business's last active person key is never expired (guard `keep-last-expiry`): it keeps signing past its expiry, reported as such, until a person activates its successor. judgeSigned refuses an expired key and an active key past its expiry unless it is kept as the last; check-signatures fails on an act signed past expiry while another person key within its expiry was active.",
+      "why": "Key expiry was a not-built line of EE-313 owned by F-identity in the debt program Torian approved on 2026-12-08. TLC on docs/design/models/identity/SigningKey.tla with expiry passes with all guards (13.5M states) and, with keep-last-expiry removed, finds NeverReopens violated in 6 steps: the clock expires the only person key and person acts go unsigned again.",
+      "status": "in-force",
+      "affects": [
+        {
+          "kind": "path",
+          "target": "packages/naive/src/engine/kinds/signing-key.ts",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "docs/design/models/identity/NoExpiryKeepsLast.cfg",
+          "root": "repo",
+          "expect": "exists"
+        }
+      ]
     }
   ]
 }

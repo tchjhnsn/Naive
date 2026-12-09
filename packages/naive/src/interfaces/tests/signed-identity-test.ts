@@ -117,6 +117,23 @@ try {
   const lastKey = keys("revoke", tk, "--by", "torian", "--why", "testing");
   expect("the last active person key is never revoked", lastKey.status !== 0 && /last active person key/.test(lastKey.stderr) && keyRecord(tk).status === "active", lastKey.stdout + lastKey.stderr);
 
+  const soon = new Date(Date.now() + 2 * 60_000).toISOString();
+  const badExpiry = keys("new", "--by", "torian", "--expires", "2020-01-01T00:00:00Z");
+  expect("a key's expiry must be after now", badExpiry.status !== 0 && /after now/.test(badExpiry.stderr), badExpiry.stderr);
+  const made = keys("new", "--by", "torian", "--label", "short lived", "--expires", soon);
+  const ek = /proposed (key-[0-9a-f]{16})/.exec(made.stdout)?.[1] ?? "";
+  expect("naive keys new --expires writes the key's expiry", made.status === 0 && keyRecord(ek).expires === new Date(soon).toISOString(), made.stdout + made.stderr);
+  const actE = keys("activate", ek, "--by", "torian");
+  expect("torian activates the short-lived key", actE.status === 0 && keyRecord(ek).status === "active", actE.stdout + actE.stderr);
+  const early = keys("expire");
+  expect("the sweep expires nothing before its time", early.status === 0 && /no key has passed/.test(early.stdout) && keyRecord(ek).status === "active", early.stdout + early.stderr);
+  const later = new Date(Date.now() + 10 * 60_000).toISOString();
+  const swept = spawnSync(process.execPath, [join(src, "router/orchestration/keys.ts"), dir, "expire"], { encoding: "utf8", env: { ...process.env, NAIVE_NOW: later } });
+  expect("past its expiry the sweep expires it, as the clock's event, and torian's key without one stays active", swept.status === 0 && keyRecord(ek).status === "expired" && keyRecord(ek).expired?.at === later && keyRecord(tk).status === "active", swept.stdout + swept.stderr);
+  const revive = await call({ venture: "v", workspace: ws, route: `governance/keys/${ek}`, action: "write", actor: "person", provenance: { agent: { id: "torian" } },
+    input: { ...keyRecord(ek), status: "active" } }) as Result;
+  expect("an expired key stays expired, for a person too", revive.ok === false && keyRecord(ek).status === "expired", revive);
+
   const list = keys("list");
   expect("naive keys list names each key, its status and whether this laptop holds it", list.status === 0 && list.stdout.includes(`${tk}  active`) && list.stdout.includes("held here"), list.stdout);
 
@@ -132,7 +149,7 @@ try {
   writeFileSync(log, `${text.join("\n")}\n`);
   const forgedCheck = spawnSync(process.execPath, [join(src, "platform", "check-signatures.ts"), dir], { encoding: "utf8" });
   expect("check-signatures fails on a line whose signed act was edited", forgedCheck.status === 1 && /not torian's|held by person torian|signature is not/.test(forgedCheck.stderr), forgedCheck.stdout + forgedCheck.stderr);
-  expect("the key store holds both private keys and nothing else", readdirSync(join(home, "keys")).sort().join(",") === [dk, tk].sort().map((k) => `${k}.json`).join(","), readdirSync(join(home, "keys")));
+  expect("the key store holds the three private keys and nothing else", readdirSync(join(home, "keys")).sort().join(",") === [dk, tk, ek].sort().map((k) => `${k}.json`).join(","), readdirSync(join(home, "keys")));
 } finally {
   rmSync(ws, { recursive: true, force: true });
   rmSync(home, { recursive: true, force: true });

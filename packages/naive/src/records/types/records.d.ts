@@ -8017,7 +8017,7 @@ export type SignedAct = {
   sig: string;
 };
 
-/** One public key a person of the business, or a digital worker, signs its acts with (docs/design/SIGNED_IDENTITY_2026-12-08.md), at governance/keys/<id>.json (route governance/keys/[id]). The private key never enters the business: its holder keeps it in a key store outside the business folder (packages/naive/src/platform/key-store.ts) or with a host that registers the signer hook. Once a business has an active person key, every act as a person must be signed by an active key the person it names holds, and a worker with an active key must sign its own. Its status follows the signing-key kind in packages/naive/src/engine/kinds/signing-key.ts, model-checked in docs/design/models/identity/SigningKey.tla: proposed, then active once a person activates it signing with an active person key (or, for the first person key, once the delegation root activates their own key signing with it), and revoked for good. The last active person key is never revoked. */
+/** One public key a person of the business, or a digital worker, signs its acts with (docs/design/SIGNED_IDENTITY_2026-12-08.md), at governance/keys/<id>.json (route governance/keys/[id]). The private key never enters the business: its holder keeps it in a key store outside the business folder (packages/naive/src/platform/key-store.ts) or with a host that registers the signer hook. Once a business has an active person key, every act as a person must be signed by an active key the person it names holds, and a worker with an active key must sign its own. Its status follows the signing-key kind in packages/naive/src/engine/kinds/signing-key.ts, model-checked in docs/design/models/identity/SigningKey.tla: proposed, then active once a person activates it signing with an active person key (or, for the first person key, once the delegation root activates their own key signing with it), and revoked for good, or expired once the clock passes its expires. The last active person key is never revoked and never expired. */
 export type SigningKey = {
   /** key- and the first 16 hex characters of the sha256 of the public key's DER bytes, so a record's id is its key's */
   id: string;
@@ -8031,12 +8031,17 @@ export type SigningKey = {
   public_key: string;
   /** Where the private key lives, in its holder's words (this laptop, a phone), so a person knows which key to revoke */
   label?: string;
-  /** proposed: written, signs nothing yet. active: its signatures count. revoked: for good; a new key replaces it */
-  status: "proposed" | "active" | "revoked";
+  /** proposed: written, signs nothing yet. active: its signatures count. revoked: for good; a new key replaces it. expired: the clock passed its expires and the sweep (naive keys expire) moved it, for good; a new key replaces it */
+  status: "proposed" | "active" | "revoked" | "expired";
   /**
    * @format date-time
    */
   proposed_at: string;
+  /**
+   * When the key stops signing, fixed once written: a key with a later expiry is a new key. Past it the key's signatures no longer count, save the business's last active person key, which keeps signing, reported past its expiry, until a person activates its successor, so person acts never go unsigned again
+   * @format date-time
+   */
+  expires?: string;
   /** Who activated it: the key that signed the activation, or bootstrap for the business's first person key, activated by the delegation root signing with this key itself */
   activated?: {
     by: string;
@@ -8056,6 +8061,13 @@ export type SigningKey = {
      */
     at: string;
     why: string;
+  };
+  /** When the sweep moved the key to expired: the clock's event, run by naive keys expire */
+  expired?: {
+    /**
+     * @format date-time
+     */
+    at: string;
   };
 };
 
