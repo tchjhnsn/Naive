@@ -61,7 +61,7 @@
     {
       "id": "D3",
       "name": "Business model canvas",
-      "kind": null,
+      "kind": "business-model-canvas",
       "why": "The founders checking how the parts of the business fit",
       "elements": [
         "E5",
@@ -97,7 +97,7 @@
     {
       "id": "D5",
       "name": "Annual plan and OKRs",
-      "kind": null,
+      "kind": "annual-plan",
       "why": "The team, for this year's objectives and key results",
       "elements": [
         "E26",
@@ -133,7 +133,7 @@
     {
       "id": "D8",
       "name": "Market analysis",
-      "kind": null,
+      "kind": "market-analysis",
       "why": "An investor or a lender checking the market is real",
       "elements": [
         "E5",

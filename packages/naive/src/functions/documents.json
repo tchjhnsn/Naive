@@ -197,7 +197,7 @@
       "id": "one-pager",
       "title": "One-pager",
       "function": "strategy",
-      "purpose": "Let someone who has never heard of the venture say what it is, who it is for and why now, after one page",
+      "purpose": "Let someone who has never heard of the venture say what it is, who it is for, what it offers them and why it will win, after one page",
       "audience": [
         "investor",
         "partner"
@@ -239,16 +239,32 @@
       ],
       "sections": [
         {
+          "id": "business",
+          "title": "The business",
+          "from": "venture.json",
+          "field": "name"
+        },
+        {
           "id": "promise",
           "title": "What it is",
-          "from": "venture.json",
-          "field": "core.promise"
+          "from": "foundation/mission.json",
+          "field": "statement"
         },
         {
           "id": "for-whom",
           "title": "Who it is for",
-          "from": "venture.json",
-          "field": "core.promised_to"
+          "from": "foundation/icp/*.json",
+          "as": "table",
+          "columns": [
+            {
+              "title": "Who they are",
+              "field": "who"
+            },
+            {
+              "title": "Customer",
+              "field": "customer"
+            }
+          ]
         },
         {
           "id": "problem",
@@ -263,16 +279,86 @@
           "field": "cost"
         },
         {
-          "id": "why-now",
-          "title": "Why now",
-          "from": "foundation/problem.json",
-          "field": "why_now"
+          "id": "value",
+          "title": "What it offers them",
+          "from": "foundation/value-proposition.json",
+          "field": "statement"
         },
         {
           "id": "competence",
           "title": "Why us",
-          "from": "venture.json",
-          "field": "core.competence"
+          "from": "foundation/value-proposition.json",
+          "field": "advantage"
+        },
+        {
+          "id": "market",
+          "title": "How big the market is",
+          "from": "foundation/market-analysis.json",
+          "as": "table",
+          "columns": [
+            {
+              "title": "Currency",
+              "field": "currency"
+            },
+            {
+              "title": "Total market (TAM)",
+              "field": "tam.value"
+            },
+            {
+              "title": "Serviceable market (SAM)",
+              "field": "sam.value"
+            },
+            {
+              "title": "Obtainable market (SOM)",
+              "field": "som.value"
+            }
+          ]
+        },
+        {
+          "id": "revenue",
+          "title": "How it earns",
+          "from": "foundation/business-model.json",
+          "as": "table",
+          "items": "revenue_streams",
+          "columns": [
+            {
+              "title": "Stream",
+              "field": "name"
+            },
+            {
+              "title": "Pricing model",
+              "field": "pricing_model"
+            },
+            {
+              "title": "Price",
+              "field": "price"
+            }
+          ]
+        },
+        {
+          "id": "next",
+          "title": "What comes next",
+          "from": "foundation/initiatives/*.json",
+          "as": "table",
+          "items": "milestones",
+          "columns": [
+            {
+              "title": "Initiative",
+              "field": "^name"
+            },
+            {
+              "title": "Milestone",
+              "field": "name"
+            },
+            {
+              "title": "Due",
+              "field": "due"
+            },
+            {
+              "title": "Status",
+              "field": "status"
+            }
+          ]
         }
       ]
     },
@@ -1402,22 +1488,78 @@
           "write": "Write, in a few paragraphs and last of all, what the business is, who it serves, why it will succeed and what it asks of the reader."
         },
         {
-          "id": "promise",
-          "title": "Company description: what the business does",
+          "id": "business",
+          "title": "Company description: the business",
           "from": "venture.json",
-          "field": "core.promise"
+          "field": "name"
+        },
+        {
+          "id": "location",
+          "title": "Company description: where it is based",
+          "from": "venture.json",
+          "as": "table",
+          "columns": [
+            {
+              "title": "City",
+              "field": "location.city"
+            },
+            {
+              "title": "Region",
+              "field": "location.region"
+            },
+            {
+              "title": "Country",
+              "field": "location.country"
+            }
+          ]
+        },
+        {
+          "id": "promise",
+          "title": "Company description: mission",
+          "from": "foundation/mission.json",
+          "field": "statement"
         },
         {
           "id": "promised-to",
           "title": "Company description: who it serves",
-          "from": "venture.json",
-          "field": "core.promised_to"
+          "from": "foundation/mission.json",
+          "field": "serves"
+        },
+        {
+          "id": "vision",
+          "title": "Company description: vision",
+          "from": "foundation/vision.json",
+          "field": "statement"
+        },
+        {
+          "id": "values",
+          "title": "Company description: values",
+          "from": "foundation/values.json",
+          "as": "table",
+          "items": "values",
+          "columns": [
+            {
+              "title": "Value",
+              "field": "name"
+            },
+            {
+              "title": "What it means",
+              "field": "meaning"
+            }
+          ]
+        },
+        {
+          "id": "will-not",
+          "title": "Company description: what it will not do",
+          "from": "foundation/values.json",
+          "field": "will_not",
+          "as": "list"
         },
         {
           "id": "competence",
           "title": "Company description: what it does better than others",
-          "from": "venture.json",
-          "field": "core.competence"
+          "from": "foundation/value-proposition.json",
+          "field": "advantage"
         },
         {
           "id": "industry",
@@ -1431,10 +1573,6 @@
           "from": "foundation/icp/*.json",
           "as": "table",
           "columns": [
-            {
-              "title": "Profile",
-              "field": "short"
-            },
             {
               "title": "Who they are",
               "field": "who"
@@ -1458,34 +1596,78 @@
           "field": "cost"
         },
         {
-          "id": "why-now",
-          "title": "Market analysis: why now",
+          "id": "alternatives",
+          "title": "Market analysis: what they do instead today",
           "from": "foundation/problem.json",
-          "field": "why_now"
+          "field": "workarounds",
+          "as": "list"
         },
         {
-          "id": "markets",
+          "id": "why-now",
+          "title": "Market analysis: why now",
+          "from": "foundation/market-analysis.json",
+          "as": "table",
+          "items": "trends",
+          "columns": [
+            {
+              "title": "Trend",
+              "field": "trend"
+            },
+            {
+              "title": "Why now",
+              "field": "why_now"
+            },
+            {
+              "title": "Source",
+              "field": "source"
+            }
+          ]
+        },
+        {
+          "id": "market-size",
           "title": "Market analysis: market size",
-          "from": "markets/*.json",
+          "from": "foundation/market-analysis.json",
           "as": "table",
           "columns": [
             {
-              "title": "Segment",
-              "field": "segment"
+              "title": "Currency",
+              "field": "currency"
             },
             {
-              "title": "Reachable buyers",
-              "field": "cells.reachable_buyers.value"
+              "title": "Total market (TAM)",
+              "field": "tam.value"
             },
             {
-              "title": "Serviceable market (USD a year)",
-              "field": "cells.serviceable_market_usd.value"
+              "title": "Serviceable market (SAM)",
+              "field": "sam.value"
             },
             {
-              "title": "Deal size (USD)",
-              "field": "cells.deal_size_usd.value"
+              "title": "Obtainable market (SOM)",
+              "field": "som.value"
             }
           ]
+        },
+        {
+          "id": "segments",
+          "title": "Market analysis: segments",
+          "from": "foundation/market-analysis.json",
+          "as": "table",
+          "items": "segments",
+          "columns": [
+            {
+              "title": "Segment",
+              "field": "name"
+            },
+            {
+              "title": "Customer profile",
+              "field": "icp"
+            },
+            {
+              "title": "Size",
+              "field": "size.value"
+            }
+          ],
+          "optional": true
         },
         {
           "id": "competitors",
@@ -1498,10 +1680,6 @@
               "field": "name"
             },
             {
-              "title": "Kind",
-              "field": "kind"
-            },
-            {
               "title": "What they offer",
               "field": "offering"
             },
@@ -1512,6 +1690,74 @@
             {
               "title": "Our stance",
               "field": "stance"
+            }
+          ]
+        },
+        {
+          "id": "strengths",
+          "title": "Market analysis: Strengths",
+          "from": "foundation/swot.json",
+          "as": "table",
+          "items": "strengths",
+          "columns": [
+            {
+              "title": "Item",
+              "field": "item"
+            },
+            {
+              "title": "What to do about it",
+              "field": "action"
+            }
+          ]
+        },
+        {
+          "id": "weaknesses",
+          "title": "Market analysis: Weaknesses",
+          "from": "foundation/swot.json",
+          "as": "table",
+          "items": "weaknesses",
+          "columns": [
+            {
+              "title": "Item",
+              "field": "item"
+            },
+            {
+              "title": "What to do about it",
+              "field": "action"
+            }
+          ]
+        },
+        {
+          "id": "opportunities",
+          "title": "Market analysis: Opportunities",
+          "from": "foundation/swot.json",
+          "as": "table",
+          "items": "opportunities",
+          "columns": [
+            {
+              "title": "Item",
+              "field": "item"
+            },
+            {
+              "title": "What to do about it",
+              "field": "action"
+            }
+          ]
+        },
+        {
+          "id": "threats",
+          "title": "Market analysis: Threats",
+          "from": "foundation/swot.json",
+          "as": "table",
+          "items": "threats",
+          "columns": [
+            {
+              "title": "Item",
+              "field": "item"
+            },
+            {
+              "title": "What to do about it",
+              "field": "action"
             }
           ]
         },
@@ -1597,6 +1843,30 @@
           ]
         },
         {
+          "id": "value",
+          "title": "Service or product line: value proposition",
+          "from": "foundation/value-proposition.json",
+          "field": "statement"
+        },
+        {
+          "id": "proof-points",
+          "title": "Service or product line: why a customer believes it",
+          "from": "foundation/value-proposition.json",
+          "as": "table",
+          "items": "proof_points",
+          "columns": [
+            {
+              "title": "Claim",
+              "field": "claim"
+            },
+            {
+              "title": "Source",
+              "field": "source"
+            }
+          ],
+          "optional": true
+        },
+        {
           "id": "products",
           "title": "Service or product line: products",
           "from": "products/*.json",
@@ -1653,6 +1923,27 @@
           ]
         },
         {
+          "id": "revenue-streams",
+          "title": "Service or product line: revenue streams",
+          "from": "foundation/business-model.json",
+          "as": "table",
+          "items": "revenue_streams",
+          "columns": [
+            {
+              "title": "Stream",
+              "field": "name"
+            },
+            {
+              "title": "Pricing model",
+              "field": "pricing_model"
+            },
+            {
+              "title": "Price",
+              "field": "price"
+            }
+          ]
+        },
+        {
           "id": "motion",
           "title": "Marketing and sales: how customers are won",
           "from": "validation/go-to-market.json",
@@ -1661,37 +1952,22 @@
         {
           "id": "channels",
           "title": "Marketing and sales: channels",
-          "from": "validation/go-to-market.json",
-          "as": "table",
-          "items": "channels",
-          "columns": [
-            {
-              "title": "Channel",
-              "field": "id"
-            },
-            {
-              "title": "Kind",
-              "field": "kind"
-            },
-            {
-              "title": "Cost per customer",
-              "field": "cost_per_customer"
-            },
-            {
-              "title": "Currency",
-              "field": "currency"
-            },
-            {
-              "title": "Conversion",
-              "field": "conversion"
-            }
-          ]
+          "from": "foundation/business-model.json",
+          "field": "channels",
+          "as": "list"
         },
         {
           "id": "where-to-find",
           "title": "Marketing and sales: where the customers are",
           "from": "foundation/icp/*.json",
           "field": "where_to_find",
+          "as": "list"
+        },
+        {
+          "id": "customer-relationships",
+          "title": "Marketing and sales: customer relationships",
+          "from": "foundation/business-model.json",
+          "field": "customer_relationships",
           "as": "list"
         },
         {
@@ -1724,6 +2000,27 @@
           ]
         },
         {
+          "id": "key-activities",
+          "title": "Operations: key activities",
+          "from": "foundation/business-model.json",
+          "field": "key_activities",
+          "as": "list"
+        },
+        {
+          "id": "key-resources",
+          "title": "Operations: key resources",
+          "from": "foundation/business-model.json",
+          "field": "key_resources",
+          "as": "list"
+        },
+        {
+          "id": "key-partners",
+          "title": "Operations: key partners",
+          "from": "foundation/business-model.json",
+          "field": "key_partners",
+          "as": "list"
+        },
+        {
           "id": "funding-request",
           "title": "Funding request",
           "from": "investor-relations/raises/*.json",
@@ -1750,6 +2047,13 @@
               "field": "milestone"
             }
           ]
+        },
+        {
+          "id": "cost-structure",
+          "title": "Financial projections: what drives cost",
+          "from": "foundation/business-model.json",
+          "field": "cost_structure.drivers",
+          "as": "list"
         },
         {
           "id": "budget",
@@ -1814,14 +2118,18 @@
           "hole": "A projected income statement, balance sheet and cash flow statement for the next three to five years, which no record type holds yet; a finance projection record would hold them."
         },
         {
-          "id": "milestones",
-          "title": "Milestones",
+          "id": "goals",
+          "title": "Milestones: goals",
           "from": "foundation/goals/*.json",
           "as": "table",
           "columns": [
             {
               "title": "Goal",
               "field": "statement"
+            },
+            {
+              "title": "Horizon",
+              "field": "horizon"
             },
             {
               "title": "Status",
@@ -1836,6 +2144,112 @@
               "field": "owner"
             }
           ]
+        },
+        {
+          "id": "objectives",
+          "title": "Milestones: this year's objectives",
+          "from": "foundation/goals/*.json",
+          "as": "table",
+          "columns": [
+            {
+              "title": "Objective",
+              "field": "statement"
+            },
+            {
+              "title": "Cycle",
+              "field": "cycle"
+            },
+            {
+              "title": "Status",
+              "field": "status"
+            },
+            {
+              "title": "Owner",
+              "field": "owner"
+            }
+          ]
+        },
+        {
+          "id": "key-metrics",
+          "title": "Milestones: key metrics",
+          "from": "foundation/goals/*.json",
+          "as": "table",
+          "items": "measures",
+          "columns": [
+            {
+              "title": "Goal",
+              "field": "^statement"
+            },
+            {
+              "title": "Measure",
+              "field": "statement"
+            },
+            {
+              "title": "Target",
+              "field": "target"
+            },
+            {
+              "title": "Unit",
+              "field": "unit"
+            }
+          ]
+        },
+        {
+          "id": "initiatives",
+          "title": "Milestones: strategic initiatives",
+          "from": "foundation/initiatives/*.json",
+          "as": "table",
+          "columns": [
+            {
+              "title": "Initiative",
+              "field": "name"
+            },
+            {
+              "title": "Why",
+              "field": "why"
+            },
+            {
+              "title": "Owner",
+              "field": "owner"
+            },
+            {
+              "title": "Starts",
+              "field": "starts"
+            },
+            {
+              "title": "Ends",
+              "field": "ends"
+            },
+            {
+              "title": "Status",
+              "field": "status"
+            }
+          ]
+        },
+        {
+          "id": "milestones",
+          "title": "Milestones: milestones",
+          "from": "foundation/initiatives/*.json",
+          "as": "table",
+          "items": "milestones",
+          "columns": [
+            {
+              "title": "Initiative",
+              "field": "^name"
+            },
+            {
+              "title": "Milestone",
+              "field": "name"
+            },
+            {
+              "title": "Due",
+              "field": "due"
+            },
+            {
+              "title": "Status",
+              "field": "status"
+            }
+          ]
         }
       ]
     },
@@ -1843,7 +2257,7 @@
       "id": "strategic-plan",
       "title": "Strategic plan",
       "function": "strategy",
-      "purpose": "Let the founder and the team see where the business is going and how they will know it got there, in the usual order of a strategic plan: mission, vision, values, goals with their measures, then the bets the plan rests on and the limits it keeps",
+      "purpose": "Let the founder and the team see where the business is going and how they will know it got there, in the usual order of a strategic plan: mission, vision and values, the strengths, weaknesses, opportunities and threats it weighs, goals with their measures, the initiatives and milestones that reach them, then the bets the plan rests on",
       "audience": [
         "founder",
         "team",
@@ -1888,56 +2302,111 @@
         {
           "id": "mission",
           "title": "Mission",
-          "from": "venture.json",
-          "field": "core.promise"
-        },
-        {
-          "id": "purpose",
-          "title": "The end it serves",
-          "from": "foundation/telos.json",
+          "from": "foundation/mission.json",
           "field": "statement"
         },
         {
           "id": "vision",
           "title": "Vision",
-          "from": "foundation/telos.json",
-          "field": "end_state"
+          "from": "foundation/vision.json",
+          "field": "statement"
         },
         {
-          "id": "principles",
-          "title": "Values and principles",
-          "from": "foundation/alignment.json",
+          "id": "end-state",
+          "title": "Where it will stand",
+          "from": "foundation/vision.json",
+          "field": "end_state",
+          "optional": true
+        },
+        {
+          "id": "values",
+          "title": "Values",
+          "from": "foundation/values.json",
           "as": "table",
-          "items": "principles",
+          "items": "values",
           "columns": [
             {
-              "title": "Principle",
-              "field": "statement"
+              "title": "Value",
+              "field": "name"
             },
             {
-              "title": "Source",
-              "field": "source"
+              "title": "What it means",
+              "field": "meaning"
             }
           ]
         },
         {
-          "id": "long-term-measures",
-          "title": "How the end is measured",
-          "from": "foundation/telos.json",
+          "id": "will-not",
+          "title": "What it will not do",
+          "from": "foundation/values.json",
+          "field": "will_not",
+          "as": "list"
+        },
+        {
+          "id": "strengths",
+          "title": "Strengths",
+          "from": "foundation/swot.json",
           "as": "table",
-          "items": "measures",
+          "items": "strengths",
           "columns": [
             {
-              "title": "Measure",
-              "field": "statement"
+              "title": "Item",
+              "field": "item"
             },
             {
-              "title": "Target",
-              "field": "target"
+              "title": "What to do about it",
+              "field": "action"
+            }
+          ]
+        },
+        {
+          "id": "weaknesses",
+          "title": "Weaknesses",
+          "from": "foundation/swot.json",
+          "as": "table",
+          "items": "weaknesses",
+          "columns": [
+            {
+              "title": "Item",
+              "field": "item"
             },
             {
-              "title": "Kind",
-              "field": "kind"
+              "title": "What to do about it",
+              "field": "action"
+            }
+          ]
+        },
+        {
+          "id": "opportunities",
+          "title": "Opportunities",
+          "from": "foundation/swot.json",
+          "as": "table",
+          "items": "opportunities",
+          "columns": [
+            {
+              "title": "Item",
+              "field": "item"
+            },
+            {
+              "title": "What to do about it",
+              "field": "action"
+            }
+          ]
+        },
+        {
+          "id": "threats",
+          "title": "Threats",
+          "from": "foundation/swot.json",
+          "as": "table",
+          "items": "threats",
+          "columns": [
+            {
+              "title": "Item",
+              "field": "item"
+            },
+            {
+              "title": "What to do about it",
+              "field": "action"
             }
           ]
         },
@@ -1952,6 +2421,10 @@
               "field": "statement"
             },
             {
+              "title": "Horizon",
+              "field": "horizon"
+            },
+            {
               "title": "Status",
               "field": "status"
             },
@@ -1962,20 +2435,20 @@
             {
               "title": "Owner",
               "field": "owner"
-            },
-            {
-              "title": "Why",
-              "field": "why"
             }
           ]
         },
         {
           "id": "goal-measures",
-          "title": "Goal measures",
+          "title": "How each goal is measured",
           "from": "foundation/goals/*.json",
           "as": "table",
           "items": "measures",
           "columns": [
+            {
+              "title": "Goal",
+              "field": "^statement"
+            },
             {
               "title": "Measure",
               "field": "statement"
@@ -1989,6 +2462,68 @@
               "field": "unit"
             }
           ]
+        },
+        {
+          "id": "initiatives",
+          "title": "Strategic initiatives",
+          "from": "foundation/initiatives/*.json",
+          "as": "table",
+          "columns": [
+            {
+              "title": "Initiative",
+              "field": "name"
+            },
+            {
+              "title": "Why",
+              "field": "why"
+            },
+            {
+              "title": "Owner",
+              "field": "owner"
+            },
+            {
+              "title": "Starts",
+              "field": "starts"
+            },
+            {
+              "title": "Ends",
+              "field": "ends"
+            },
+            {
+              "title": "Status",
+              "field": "status"
+            }
+          ]
+        },
+        {
+          "id": "milestones",
+          "title": "Milestones",
+          "from": "foundation/initiatives/*.json",
+          "as": "table",
+          "items": "milestones",
+          "columns": [
+            {
+              "title": "Initiative",
+              "field": "^name"
+            },
+            {
+              "title": "Milestone",
+              "field": "name"
+            },
+            {
+              "title": "Due",
+              "field": "due"
+            },
+            {
+              "title": "Status",
+              "field": "status"
+            }
+          ]
+        },
+        {
+          "id": "strategies",
+          "title": "How the goals will be reached",
+          "write": "Write the few choices the business has made about how it will reach its goals: where it will compete, how it will win and what it will stop doing."
         },
         {
           "id": "bets",
@@ -2013,28 +2548,6 @@
               "field": "falsified_by"
             }
           ]
-        },
-        {
-          "id": "constraints",
-          "title": "Limits the plan keeps",
-          "from": "foundation/constraints.json",
-          "as": "table",
-          "items": "must_not",
-          "columns": [
-            {
-              "title": "Never",
-              "field": "statement"
-            },
-            {
-              "title": "Why",
-              "field": "why"
-            }
-          ]
-        },
-        {
-          "id": "strategies",
-          "title": "How the goals will be reached",
-          "write": "Write the few choices the business has made about how it will reach its goals: where it will compete, how it will win and what it will stop doing."
         }
       ]
     },
@@ -2095,10 +2608,6 @@
               "field": "name"
             },
             {
-              "title": "Kind",
-              "field": "kind"
-            },
-            {
               "title": "What they offer",
               "field": "offering"
             },
@@ -2147,23 +2656,23 @@
           ]
         },
         {
-          "id": "solution",
-          "title": "Our answer",
-          "from": "validation/solution.json",
-          "field": "statement"
+          "id": "alternatives",
+          "title": "What the customer does instead today",
+          "from": "foundation/problem.json",
+          "field": "workarounds",
+          "as": "list"
         },
         {
-          "id": "alternatives",
-          "title": "What the customer would do instead",
-          "from": "validation/solution.json",
-          "field": "alternatives",
-          "as": "list"
+          "id": "value",
+          "title": "Our answer",
+          "from": "foundation/value-proposition.json",
+          "field": "statement"
         },
         {
           "id": "positioning",
           "title": "How we differ",
-          "from": "validation/solution.json",
-          "field": "difference"
+          "from": "foundation/value-proposition.json",
+          "field": "advantage"
         }
       ]
     },
@@ -2171,7 +2680,7 @@
       "id": "swot",
       "title": "SWOT analysis",
       "function": "strategy",
-      "purpose": "Let the founder weigh the business's strengths and weaknesses against the opportunities and threats outside it, in the four quadrants of the SWOT matrix",
+      "purpose": "Let the founder weigh the business's strengths and weaknesses against the opportunities and threats outside it, in the four quadrants of the SWOT matrix, each item with what the business will do about it",
       "audience": [
         "founder",
         "team",
@@ -2214,61 +2723,213 @@
       ],
       "sections": [
         {
-          "id": "strength-competence",
-          "title": "Strengths: what the business does well",
-          "from": "venture.json",
-          "field": "core.competence"
-        },
-        {
-          "id": "strength-difference",
-          "title": "Strengths: how it differs from the alternatives",
-          "from": "validation/solution.json",
-          "field": "difference"
-        },
-        {
-          "id": "strengths-other",
-          "title": "Strengths: other",
-          "write": "Write any other strength the records above do not show, such as a relationship, a skill or an asset."
-        },
-        {
-          "id": "weaknesses",
-          "title": "Weaknesses",
-          "write": "Write what the business does badly or lacks today, inside its own control, such as a single point of failure or a missing skill."
-        },
-        {
-          "id": "opportunity-why-now",
-          "title": "Opportunities: why now",
-          "from": "foundation/problem.json",
-          "field": "why_now"
-        },
-        {
-          "id": "opportunity-markets",
-          "title": "Opportunities: markets",
-          "from": "markets/*.json",
+          "id": "strengths",
+          "title": "Strengths",
+          "from": "foundation/swot.json",
           "as": "table",
+          "items": "strengths",
           "columns": [
             {
-              "title": "Segment",
-              "field": "segment"
+              "title": "Item",
+              "field": "item"
             },
             {
-              "title": "Reachable buyers",
-              "field": "cells.reachable_buyers.value"
-            },
-            {
-              "title": "Serviceable market (USD a year)",
-              "field": "cells.serviceable_market_usd.value"
+              "title": "What to do about it",
+              "field": "action"
             }
           ]
         },
         {
-          "id": "opportunities-other",
-          "title": "Opportunities: other",
-          "write": "Write any other change outside the business it could use, such as a new channel, a law or a shift in what customers want."
+          "id": "weaknesses",
+          "title": "Weaknesses",
+          "from": "foundation/swot.json",
+          "as": "table",
+          "items": "weaknesses",
+          "columns": [
+            {
+              "title": "Item",
+              "field": "item"
+            },
+            {
+              "title": "What to do about it",
+              "field": "action"
+            }
+          ]
         },
         {
-          "id": "threat-competitors",
-          "title": "Threats: competitors",
+          "id": "opportunities",
+          "title": "Opportunities",
+          "from": "foundation/swot.json",
+          "as": "table",
+          "items": "opportunities",
+          "columns": [
+            {
+              "title": "Item",
+              "field": "item"
+            },
+            {
+              "title": "What to do about it",
+              "field": "action"
+            }
+          ]
+        },
+        {
+          "id": "threats",
+          "title": "Threats",
+          "from": "foundation/swot.json",
+          "as": "table",
+          "items": "threats",
+          "columns": [
+            {
+              "title": "Item",
+              "field": "item"
+            },
+            {
+              "title": "What to do about it",
+              "field": "action"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "market-analysis",
+      "title": "Market analysis",
+      "function": "strategy",
+      "purpose": "Let the founder or an investor see the industry, the customers, how big the market is, what is changing and who else serves it",
+      "audience": [
+        "founder",
+        "team",
+        "investor"
+      ],
+      "artifact_kind": "document",
+      "highest_rung": "reading-copy",
+      "formats": [
+        "md",
+        "pdf"
+      ],
+      "why_format": "It is read alone and in order, and its tables must keep their columns, so it is a document and never slides.",
+      "words_per_page": 400,
+      "pages": 4,
+      "style": [
+        {
+          "record_type": "marketing-brand",
+          "field": "name"
+        },
+        {
+          "record_type": "marketing-brand",
+          "field": "voice"
+        },
+        {
+          "record_type": "marketing-brand",
+          "field": "fonts"
+        },
+        {
+          "record_type": "marketing-brand",
+          "field": "typefaces"
+        },
+        {
+          "record_type": "marketing-brand",
+          "field": "colors"
+        },
+        {
+          "record_type": "marketing-brand",
+          "field": "marks"
+        }
+      ],
+      "sections": [
+        {
+          "id": "industry",
+          "title": "Industry",
+          "from": "venture.json",
+          "field": "industry.label"
+        },
+        {
+          "id": "customers",
+          "title": "The customers",
+          "from": "foundation/icp/*.json",
+          "as": "table",
+          "columns": [
+            {
+              "title": "Who they are",
+              "field": "who"
+            },
+            {
+              "title": "Customer",
+              "field": "customer"
+            }
+          ]
+        },
+        {
+          "id": "size",
+          "title": "Market size",
+          "from": "foundation/market-analysis.json",
+          "as": "table",
+          "columns": [
+            {
+              "title": "Currency",
+              "field": "currency"
+            },
+            {
+              "title": "Total market (TAM)",
+              "field": "tam.value"
+            },
+            {
+              "title": "Serviceable market (SAM)",
+              "field": "sam.value"
+            },
+            {
+              "title": "Obtainable market (SOM)",
+              "field": "som.value"
+            }
+          ]
+        },
+        {
+          "id": "segments",
+          "title": "Segments",
+          "from": "foundation/market-analysis.json",
+          "as": "table",
+          "items": "segments",
+          "columns": [
+            {
+              "title": "Segment",
+              "field": "name"
+            },
+            {
+              "title": "Customer profile",
+              "field": "icp"
+            },
+            {
+              "title": "Size",
+              "field": "size.value"
+            }
+          ],
+          "optional": true
+        },
+        {
+          "id": "trends",
+          "title": "Trends and why now",
+          "from": "foundation/market-analysis.json",
+          "as": "table",
+          "items": "trends",
+          "columns": [
+            {
+              "title": "Trend",
+              "field": "trend"
+            },
+            {
+              "title": "Why now",
+              "field": "why_now"
+            },
+            {
+              "title": "Source",
+              "field": "source"
+            }
+          ]
+        },
+        {
+          "id": "competitors",
+          "title": "Competitors",
           "from": "competitors/*.json",
           "as": "table",
           "columns": [
@@ -2281,32 +2942,297 @@
               "field": "offering"
             },
             {
+              "title": "Price",
+              "field": "price.text"
+            },
+            {
               "title": "Our stance",
               "field": "stance"
             }
           ]
+        }
+      ]
+    },
+    {
+      "id": "annual-plan",
+      "title": "Annual plan and OKRs",
+      "function": "strategy",
+      "purpose": "Let the team see this year's objectives, the key results each is measured by, and the initiatives and milestones that reach them; an objective is a goal with a cycle and its measures are its key results (EE-283)",
+      "audience": [
+        "founder",
+        "team"
+      ],
+      "artifact_kind": "document",
+      "highest_rung": "reading-copy",
+      "formats": [
+        "md",
+        "pdf"
+      ],
+      "why_format": "It is read alone and returned to at each review in the year, so it is a document and never slides.",
+      "words_per_page": 400,
+      "pages": 3,
+      "style": [
+        {
+          "record_type": "marketing-brand",
+          "field": "name"
         },
         {
-          "id": "threat-risks",
-          "title": "Threats: risks",
-          "from": "legal/risks/*.json",
+          "record_type": "marketing-brand",
+          "field": "voice"
+        },
+        {
+          "record_type": "marketing-brand",
+          "field": "fonts"
+        },
+        {
+          "record_type": "marketing-brand",
+          "field": "typefaces"
+        },
+        {
+          "record_type": "marketing-brand",
+          "field": "colors"
+        },
+        {
+          "record_type": "marketing-brand",
+          "field": "marks"
+        }
+      ],
+      "sections": [
+        {
+          "id": "objectives",
+          "title": "Objectives",
+          "from": "foundation/goals/*.json",
           "as": "table",
           "columns": [
             {
-              "title": "Risk",
-              "field": "title"
+              "title": "Objective",
+              "field": "statement"
             },
             {
-              "title": "Category",
-              "field": "category"
-            },
-            {
-              "title": "Treatment",
-              "field": "treatment"
+              "title": "Cycle",
+              "field": "cycle"
             },
             {
               "title": "Status",
               "field": "status"
+            },
+            {
+              "title": "Owner",
+              "field": "owner"
+            }
+          ]
+        },
+        {
+          "id": "key-results",
+          "title": "Key results",
+          "from": "foundation/goals/*.json",
+          "as": "table",
+          "items": "measures",
+          "columns": [
+            {
+              "title": "Goal",
+              "field": "^statement"
+            },
+            {
+              "title": "Measure",
+              "field": "statement"
+            },
+            {
+              "title": "Target",
+              "field": "target"
+            },
+            {
+              "title": "Unit",
+              "field": "unit"
+            }
+          ]
+        },
+        {
+          "id": "initiatives",
+          "title": "Initiatives",
+          "from": "foundation/initiatives/*.json",
+          "as": "table",
+          "columns": [
+            {
+              "title": "Initiative",
+              "field": "name"
+            },
+            {
+              "title": "Why",
+              "field": "why"
+            },
+            {
+              "title": "Owner",
+              "field": "owner"
+            },
+            {
+              "title": "Starts",
+              "field": "starts"
+            },
+            {
+              "title": "Ends",
+              "field": "ends"
+            },
+            {
+              "title": "Status",
+              "field": "status"
+            }
+          ]
+        },
+        {
+          "id": "milestones",
+          "title": "Milestones",
+          "from": "foundation/initiatives/*.json",
+          "as": "table",
+          "items": "milestones",
+          "columns": [
+            {
+              "title": "Initiative",
+              "field": "^name"
+            },
+            {
+              "title": "Milestone",
+              "field": "name"
+            },
+            {
+              "title": "Due",
+              "field": "due"
+            },
+            {
+              "title": "Status",
+              "field": "status"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "business-model-canvas",
+      "title": "Business model canvas",
+      "function": "strategy",
+      "purpose": "Let the founders check how the parts of the business fit, in the nine blocks of Osterwalder and Pigneur's business model canvas",
+      "audience": [
+        "founder",
+        "team"
+      ],
+      "artifact_kind": "document",
+      "highest_rung": "reading-copy",
+      "formats": [
+        "md",
+        "pdf"
+      ],
+      "why_format": "It is read on one or two pages and kept beside the strategic plan, so it is a short document and never slides.",
+      "words_per_page": 400,
+      "pages": 2,
+      "style": [
+        {
+          "record_type": "marketing-brand",
+          "field": "name"
+        },
+        {
+          "record_type": "marketing-brand",
+          "field": "voice"
+        },
+        {
+          "record_type": "marketing-brand",
+          "field": "fonts"
+        },
+        {
+          "record_type": "marketing-brand",
+          "field": "typefaces"
+        },
+        {
+          "record_type": "marketing-brand",
+          "field": "colors"
+        },
+        {
+          "record_type": "marketing-brand",
+          "field": "marks"
+        }
+      ],
+      "sections": [
+        {
+          "id": "key-partners",
+          "title": "Key partners",
+          "from": "foundation/business-model.json",
+          "field": "key_partners",
+          "as": "list"
+        },
+        {
+          "id": "key-activities",
+          "title": "Key activities",
+          "from": "foundation/business-model.json",
+          "field": "key_activities",
+          "as": "list"
+        },
+        {
+          "id": "key-resources",
+          "title": "Key resources",
+          "from": "foundation/business-model.json",
+          "field": "key_resources",
+          "as": "list"
+        },
+        {
+          "id": "value-propositions",
+          "title": "Value propositions",
+          "from": "foundation/value-proposition.json",
+          "field": "statement"
+        },
+        {
+          "id": "customer-relationships",
+          "title": "Customer relationships",
+          "from": "foundation/business-model.json",
+          "field": "customer_relationships",
+          "as": "list"
+        },
+        {
+          "id": "channels",
+          "title": "Channels",
+          "from": "foundation/business-model.json",
+          "field": "channels",
+          "as": "list"
+        },
+        {
+          "id": "customer-segments",
+          "title": "Customer segments",
+          "from": "foundation/icp/*.json",
+          "as": "table",
+          "columns": [
+            {
+              "title": "Who they are",
+              "field": "who"
+            },
+            {
+              "title": "Customer",
+              "field": "customer"
+            }
+          ]
+        },
+        {
+          "id": "cost-structure",
+          "title": "Cost structure",
+          "from": "foundation/business-model.json",
+          "field": "cost_structure.drivers",
+          "as": "list"
+        },
+        {
+          "id": "revenue-streams",
+          "title": "Revenue streams",
+          "from": "foundation/business-model.json",
+          "as": "table",
+          "items": "revenue_streams",
+          "columns": [
+            {
+              "title": "Stream",
+              "field": "name"
+            },
+            {
+              "title": "Pricing model",
+              "field": "pricing_model"
+            },
+            {
+              "title": "Price",
+              "field": "price"
             }
           ]
         }
