@@ -13,16 +13,20 @@
 // list) while it compares and writes, so two processes cannot both pass the check. A lock older
 // than LOCK_STALE_MS is taken to be left by a process that died, and is removed.
 
-// The connector is written as Effects over VentureFs (EE-125): connectEffects(options) gives the connector
-// whose five methods return Effects, for code that composes them; connect(options) gives the same
-// connector with each method run as a Promise, the contract every caller and app uses.
+// The connector is written as Effects over VentureFs (EE-125). effectConnector(options) is the whole of it, total:
+// the connector whose five methods return Effects, or the Refused its options earn. connectEffects(options) is that
+// as an Effect, for code that composes them, and connect(options) is the same connector with each method run as a
+// Promise, the contract every caller and app uses. The five runs in connect are that one boundary: the contract is
+// an object of Promise methods whatever module makes it, and the registry loads this connector by module path like
+// an app's, so the shape cannot be Effects until the contract itself is, which is a change to what an app
+// implements (EE-037, EE-041) and not this module's to make.
 
 import { basename, dirname, join } from "node:path";
 import { Effect } from "effect";
 import { blobSha, checkWriteEffect, isText, matches, safePathEffect, type Connector, type Item, type Listed, type WriteOptions } from "./contract.ts";
 import { Refused, type NaiveError } from "../../core/effect/errors.ts";
 import { VentureFs } from "../../core/effect/fs.ts";
-import { runPromise, runSync } from "../../core/effect/run.ts";
+import { runPromise } from "../../core/effect/run.ts";
 import { layoutOf, logicalFiles, ventureFile } from "../../core/venture-paths.ts";
 import { git as runGit } from "../../core/runtime.ts";
 
@@ -62,10 +66,14 @@ const withLock = Effect.fnUntraced(function*<A, E>(f: string, use: Effect.Effect
   return yield* Effect.ensuring(use, Effect.ignore(fs.remove(lock)));
 });
 
-/** The filesystem connector, its methods written as Effects. */
-export const connectEffects = ({ id = "venture", root, writes = "direct", venture = false }: FilesystemOptions = {}): Effect.Effect<EffectConnector, Refused> => Effect.suspend((): Effect.Effect<EffectConnector, Refused> => {
-  if (!root) return Effect.fail(new Refused({ rule: "filesystem-options", message: "the filesystem connector needs a root folder" }));
-  if (writes === "pull-request") return Effect.fail(new Refused({ rule: "filesystem-options", message: "the filesystem connector writes direct or none" }));
+/**
+ * The connector its options describe, or the Refused they earn. Total: it builds the five Effects and runs none of
+ * them, so the only file it touches is through `layoutOf`, core's plain reader of a business's layout. Both shapes
+ * below answer from this one, which is why neither has to run an Effect to say the options are wrong.
+ */
+const effectConnector = ({ id = "venture", root, writes = "direct", venture = false }: FilesystemOptions = {}): EffectConnector | Refused => {
+  if (!root) return new Refused({ rule: "filesystem-options", message: "the filesystem connector needs a root folder" });
+  if (writes === "pull-request") return new Refused({ rule: "filesystem-options", message: "the filesystem connector writes direct or none" });
   const top = root;
 
   const walk = Effect.fnUntraced(function* (d: string, rel: string = ""): Effect.fn.Return<string[], NaiveError, "naive/VentureFs"> {
@@ -159,12 +167,23 @@ export const connectEffects = ({ id = "venture", root, writes = "direct", ventur
       }));
     }),
   };
-  return Effect.succeed(c);
+  return c;
+};
+
+/** The filesystem connector, its methods written as Effects. */
+export const connectEffects = (opts: FilesystemOptions = {}): Effect.Effect<EffectConnector, Refused> => Effect.suspend((): Effect.Effect<EffectConnector, Refused> => {
+  const c = effectConnector(opts);
+  return c instanceof Refused ? Effect.fail(c) : Effect.succeed(c);
 });
 
-/** The filesystem connector as the contract has it: each method returns a Promise. */
+/**
+ * The filesystem connector as the contract has it: each method returns a Promise, because that is the shape every
+ * connector gives, whichever module made it, and the registry loads this one by module path like any other. The
+ * five runs here are that boundary and nothing else; options it refuses throw the same Refused as the Effect.
+ */
 export function connect(opts: FilesystemOptions = {}): FilesystemConnector {
-  const c = runSync(connectEffects(opts));
+  const c = effectConnector(opts);
+  if (c instanceof Refused) throw c;
   return {
     id: c.id, kind: c.kind, writes: c.writes, root: c.root,
     list: (prefix) => runPromise(c.list(prefix)),

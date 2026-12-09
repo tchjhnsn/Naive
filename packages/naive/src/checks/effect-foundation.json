@@ -301,7 +301,7 @@
     "packages/naive/src/router/vitals.ts": { "fs-sync": 5 },
     "packages/naive/src/router/write-check.ts": { "fs-sync": 1, "async-fn": 1 },
     "packages/naive/src/router/writes.ts": { "async-fn": 7 },
-    "packages/naive/src/store/connectors/filesystem.ts": { "run-effect": 6 },
+    "packages/naive/src/store/connectors/filesystem.ts": { "run-effect": 5 },
     "packages/naive/src/store/connectors/index.ts": { "run-effect": 5 },
     "packages/naive/src/store/record-write.ts": { "run-effect": 1 },
     "scripts/build.ts": { "fs-sync": 25, "throw-error": 4, "spawn-sync": 2 },
