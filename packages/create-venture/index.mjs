@@ -158,9 +158,14 @@ const startKind = existsSync(fwModule("packages/naive/src/engine/kinds/start.ts"
 const claimApi = startKind ? await import(fwModule("packages/naive/src/engine/start-claim.ts")) : null;
 const kindApi = startKind ? await import(fwModule("packages/naive/src/engine/kinds/start.ts")) : null;
 const { runSync: runEffect } = startKind ? await import(fwModule("packages/naive/src/core/effect/run.ts")) : { runSync: null };
-const seen = claimApi ? runEffect(claimApi.observe(dir)) : (existsSync(dir) && readdirSync(dir).length ? "filled" : "unclaimed");
+// A framework with the stale claim asks checkFolder, which lets a folder whose lock names a run that is gone, and that
+// holds nothing else, through to init-venture, which takes it over; an older one is asked as before.
+const checked = claimApi?.checkFolder ? runEffect(claimApi.checkFolder(dir))
+  : claimApi ? { from: runEffect(claimApi.observe(dir)), refused: null } : { from: existsSync(dir) && readdirSync(dir).length ? "filled" : "unclaimed", refused: null };
+const seen = checked.from;
 if (seen === "filled") fail(`${dir} already exists and is not empty. create-venture only creates new ventures; to bring an existing project in, create one here and run naive port or naive migrate.`);
-if (seen !== "unclaimed") fail(`${dir} ${kindApi.transition(seen, "claim", { owner: true, entries: [] }).refused}`);
+if (checked.refused) fail(`${dir} ${checked.refused}`);
+if (seen !== "unclaimed" && seen !== "stale") fail(`${dir} ${kindApi.transition(seen, "claim", { owner: true, entries: [] }).refused}`);
 // The folders missing on the way to dir before this run, the deepest first: dir itself when it is missing, then its parents.
 const missing = [];
 for (let p = dir; !existsSync(p) && dirname(p) !== p; p = dirname(p)) missing.push(p);
