@@ -88,7 +88,7 @@ flowchart TD
 - `node packages/naive/src/terms/gen-concepts.ts --check` fails when the generated Lean concepts are stale.
 - `node test.ts` runs all of them.
 
-The operating-rules loader and the ontology gate check a module or a handoff against its schema with `validateFile` from [`packages/naive/src/records/validate.ts`](../records/README.md). A checker that cannot run is still a tool error, never a verdict; the tests prove it with a validator that has no schemas (`useValidator`).
+The operating-rules loader and the ontology gate check a module or a handoff against its schema with [`packages/naive/src/records/validate.ts`](../records/README.md). The loader has the merged module in memory, so it calls `validateValue` and writes no file; the gate is given a handoff's path, so it calls `validateFile`. A checker that cannot run is still a tool error, never a verdict; the tests prove it with a validator that has no schemas (`useValidator`).
 
 ## Effect
 

@@ -15,11 +15,9 @@
 //
 //   node packages/naive/src/terms/operating-rules-test.ts
 
-import { mkdtempSync } from "node:fs";
-import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { ventureFile } from "../core/venture-paths.ts";
-import { validateFile } from "../records/validate.ts";
+import { validateValue } from "../records/validate.ts";
 import type { OperatingRules } from "../records/types/records.d.ts";
 import { Effect } from "effect";
 import { VentureFs } from "../core/effect/fs.ts";
@@ -37,22 +35,16 @@ export class OperatingRulesError extends Error {
 
 const isRecord = (x: unknown): x is Record<string, unknown> => !!x && typeof x === "object" && !Array.isArray(x);
 
-/** Schema problems from packages/naive/src/records/validate.ts. Empty when the document matches. A checker that cannot run throws. */
-const schemaProblems = Effect.fnUntraced(function* (value: unknown): Effect.fn.Return<string[], IoError, "naive/VentureFs"> {
-  const fs = yield* VentureFs;
-  const dir = mkdtempSync(join(tmpdir(), "operating-rules-"));
-  const file = join(dir, "module.json");
-  try {
-    yield* fs.writeText(file, JSON.stringify(value));
-    const ran = validateFile("operating-rules.schema.json", file);
-    const text = `${ran.stdout}\n${ran.stderr}`.split("\n").map((line) => line.trim()).filter(Boolean);
-    if (ran.status === 0) return [];
-    // Exit 1 is the checker reporting that this module failed its schema. Every other exit is the tool.
-    if (ran.status === 1) return text.length ? text : ["the module is not valid"];
-    throw new OperatingRulesError(text.join("\n") || "the schema checker could not run");
-  } finally {
-    yield* fs.remove(dir);
-  }
+/** Schema problems from packages/naive/src/records/validate.ts, checked in this process. Empty when the document
+ *  matches. A checker that cannot run throws. The module is held in memory, so no file is written: validateValue
+ *  gives the same result shape as the file checker. */
+const schemaProblems = Effect.fnUntraced(function* (value: unknown): Effect.fn.Return<string[], never, never> {
+  const ran = validateValue("operating-rules.schema.json", value);
+  const text = `${ran.stdout}\n${ran.stderr}`.split("\n").map((line) => line.trim()).filter(Boolean);
+  if (ran.status === 0) return [];
+  // Exit 1 is the checker reporting that this module failed its schema. Every other exit is the tool.
+  if (ran.status === 1) return text.length ? text : ["the module is not valid"];
+  throw new OperatingRulesError(text.join("\n") || "the schema checker could not run");
 });
 
 /** Schema problems for one module document, plus the checks the schema does not express. */
