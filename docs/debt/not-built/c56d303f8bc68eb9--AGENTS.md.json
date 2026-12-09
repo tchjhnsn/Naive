@@ -1,6 +1,0 @@
-{
-  "file": "AGENTS.md",
-  "anchor": "c56d303f8bc68eb9",
-  "owner": "F-workflows",
-  "text": "Freshness on the document is not built (`node packages/naive/src/engine/retrieval-export-test.ts`)."
-}

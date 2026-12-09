@@ -1,0 +1,6 @@
+{
+  "file": "packages/naive/src/engine/README.md",
+  "anchor": "e88b42185abc20ce",
+  "owner": "F-workflows",
+  "text": "| Operations | Memory search across runs | [`memory-search.ts`](./memory-search.ts), `naive memory search \"<query>\" [--worker <id>] [--meeting <id>]` and the MCP tool `mentura_memory_search`: the memory a business holds, every digital worker's own entries (EE-277) and every closed meeting's takeaways (EE-263), matched on plain terms with `words` from [`../store/connectors/contract.ts`](../store/connectors/contract.ts) (a term matches a word that is it or starts with it) and ranked by distinct terms matched, then words matched, then the newer entry. Each hit cites the record path and the entry inside it. A person sees every memory; an agent sees only its own worker memory and the takeaways addressed to its role, which is the rule its brief follows ([`agents/reach.ts`](./agents/reach.ts)), and a private or sensitive record never reaches an agent. Vector search is not built, and neither is a router route: the router tells a command script nothing about who is asking. Tested by [`memory-search-test.ts`](./memory-search-test.ts) |"
+}

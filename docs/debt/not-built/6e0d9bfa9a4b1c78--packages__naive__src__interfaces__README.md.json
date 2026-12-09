@@ -1,0 +1,6 @@
+{
+  "file": "packages/naive/src/interfaces/README.md",
+  "anchor": "6e0d9bfa9a4b1c78",
+  "owner": "F-workflows",
+  "text": "- `naive memory search \"<query>\" [--worker <id>] [--meeting <id>] [--json]` runs [`memory-search.ts`](../engine/memory-search.ts): plain term matching over the worker memories (EE-277) and the takeaways of closed meetings (EE-263), each hit citing its record path and its entry. A person sees every memory and an agent only the entries addressed to it, the reach rule of the brief, and a private or sensitive record never reaches an agent. The MCP tool is `mentura_memory_search`, which reads the acting role from `agent_id` or the environment. Vector search is not built, and no router route serves it, because a command route's script is run with the venture folder, the input value and `--json` alone and carries nothing about who is asking."
+}
