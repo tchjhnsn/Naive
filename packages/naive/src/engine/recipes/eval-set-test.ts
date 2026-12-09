@@ -1,7 +1,9 @@
 // Tests eval plans and scoring on a venture (packages/naive/src/engine/recipes/eval-set.ts), the verifier of
 // autoresearch build plan item 5: the windows are purged, an agent's write resolves nothing, and the verdict is the
-// same over two runs. Also: naive recipes plan refuses an agent, check reports noise disagreements, and a recipe that
-// throws fails its experiment. Every venture is a temporary folder.
+// same over two runs. Also: naive recipes plan refuses an agent, check reports noise disagreements, a recipe that
+// throws fails its experiment, and a signal library behind a connector other than the filesystem (a stand-in
+// registered with registerConnector) is read only once a person confirmed it, screened as the pull screens it, and
+// frozen into the plan as the same library on the filesystem would be. Every venture is a temporary folder.
 //
 //   node packages/naive/src/engine/recipes/eval-set-test.ts
 
@@ -15,7 +17,8 @@ import { signalId } from "../../core/signal-id.ts";
 import { windowProblems } from "../generators/eval-plan.ts";
 import { writeRecord } from "../../store/record-write.ts";
 import { forecastOutcomes, settledRecord, timeMs } from "./outcomes.ts";
-import { checkRecipe, decisionsFor, drawWindows, loadEvalSet, loadPlan, planRecipe, recordTypeFor, scoreExperiment } from "./eval-set.ts";
+import { registerConnector } from "../../store/connectors/index.ts";
+import { checkRecipe, decisionsFor, drawWindows, loadEvalSet, loadPlan, loadSignals, planRecipe, recordTypeFor, scoreExperiment } from "./eval-set.ts";
 import type { Settles } from "./scoring.ts";
 import type { EvalSet } from "./eval-set.ts";
 import type { EvalPlan } from "../../records/types/records.d.ts";
@@ -152,6 +155,51 @@ try {
   expect("agent: naive recipes plan refuses an agent", cli.status === 1 && /agent \(research-agent\) is acting/.test(cli.stderr), [cli.status, cli.stderr, cli.stdout]);
   const noBy = await planRecipe(none, PATTERN, {});
   expect("agent: a plan names the person who made it", !noBy.ok && /--by/.test(noBy.errors[0]));
+
+  // ---- A library behind another connector: read as the pull reads it, confirmed and screened, then frozen ----
+  // The stand-in serves a folder through the connector contract under its own id, so the filesystem connector is not
+  // the one reading it. It holds lib-b's files, and one more signal whose words hold a secret-shaped string.
+  const standIn = join(tmp, "stand-in-connector.ts");
+  writeFileSync(standIn, [
+    "import { createHash } from \"node:crypto\";",
+    "import { existsSync, readdirSync, readFileSync, statSync } from \"node:fs\";",
+    "import { join } from \"node:path\";",
+    "const version = (c: string): string => createHash(\"sha1\").update(`blob ${Buffer.byteLength(c)}\\0`).update(c).digest(\"hex\");",
+    "export function connect(opts: { id: string; root: string }) {",
+    "  const walk = (d: string): string[] => (existsSync(d) && statSync(d).isDirectory() ? readdirSync(d).flatMap((e) => walk(join(d, e))) : existsSync(d) ? [d] : []);",
+    "  const read = async (p: string) => { const f = join(opts.root, p); if (!existsSync(f) || statSync(f).isDirectory()) return null; const content = readFileSync(f, \"utf8\"); return { path: p, content, version: version(content) }; };",
+    "  return { id: opts.id, writes: \"none\", read,",
+    "    list: async (prefix = \"\") => walk(join(opts.root, prefix)).map((f) => f.slice(opts.root.length + 1)).sort().map((path) => ({ path, version: version(readFileSync(join(opts.root, path), \"utf8\")) })),",
+    "    version: async (p: string) => (await read(p))?.version ?? null, search: async () => [], write: async () => { throw new Error(\"read-only\"); } };",
+    "}",
+  ].join("\n") + "\n");
+  registerConnector("stand-in", { module: standIn, writes: ["none"] });
+  const remote = venture("remote", "none");
+  const secret = { ...signal("beta-labs", { producer: "lib-b/news", series: "series-c", time: "2025-10-06", lag: 20 }) };
+  const leaky = { ...secret, props: { ...secret.props, org: { name: `beta-labs ${"AKIA"}${"ABCDEFGHIJKLMNOP"}` } } };
+  const leakyBody = { type: leaky.type, producer: leaky.producer, subject: leaky.subject, time: leaky.time, observed: leaky.observed, props: leaky.props, rating: leaky.rating, cites: leaky.cites };
+  const leakyId = signalId(leakyBody);
+  mkdirSync(join(remote, "libs/b/signals/competitor-funding/beta-labs"), { recursive: true });
+  writeFileSync(join(remote, "libs/b/signals/competitor-funding/beta-labs", `${leaky.time}-${leakyId}.json`), JSON.stringify({ ...leakyBody, id: leakyId }, null, 2) + "\n");
+  const sourcesWith = (confirmed: boolean) => writeFileSync(join(remote, "knowledge/sources.json"), JSON.stringify({ sources: [
+    { id: "lib-a", connector: "filesystem", root: "libs/a", writes: "none", carries: "signals" },
+    { id: "lib-r", connector: "stand-in", root: join(remote, "libs/b"), writes: "none", carries: "signals", ...(confirmed ? { confirmed_by: { person: "founder", at: "2026-05-01T00:00:00Z" } } : {}) },
+  ], records: {} }, null, 2));
+  sourcesWith(false);
+  const unconfirmed = await loadSignals(remote);
+  expect("connector: a library behind another connector is not read until a person confirms it, and the reason is listed",
+    !unconfirmed.known.some((k) => k.library === "lib-r" || k.signal.producer === "lib-b/news") && unconfirmed.problems.some((x) => /lib-r is not read/.test(x)), unconfirmed.problems);
+  sourcesWith(true);
+  const confirmed = await loadSignals(remote);
+  const fromR = confirmed.known.filter((k) => k.library === "lib-r");
+  expect("connector: once confirmed its signals are read through the stand-in as a producer's", fromR.length > 0 && fromR.every((k) => k.by === "producer" && k.signal.producer === "lib-b/news"), fromR.length);
+  expect("connector: a signal from it holding a secret-shaped string is left out, as the pull leaves it out, and said so",
+    !confirmed.known.some((k) => k.signal.id === leakyId) && confirmed.problems.some((x) => x.includes(leakyId) && /left out/.test(x)), confirmed.problems);
+  const rr = await planRecipe(remote, PATTERN, { by: "founder", made: MADE });
+  if (!rr.ok) throw new Error(`the stand-in plan failed: ${rr.errors.join("; ")}`);
+  const setRemote = loadEvalSet(remote, rr.plan.sha) as EvalSet;
+  expect("connector: the plan freezes what it read from the stand-in into the index", setRemote.index.some((k) => k.library === "lib-r") && !setRemote.index.some((k) => k.signal.id === leakyId));
+  expect("connector: every settled record and outcome is the one the same files give on the filesystem", outcomes(setRemote) === outcomes(setNone));
 
   // ---- Decisions a forecast resolves by: frozen at plan time, a person's decided records only ----
   // A provenance line is stamped with the time it was logged, so the plan's cut here is the moment before the late one.

@@ -1,0 +1,6 @@
+{
+  "file": "packages/naive/src/engine/recipes/README.md",
+  "anchor": "e444cbab2954e1d3",
+  "owner": "F-research-engine",
+  "text": "- No record type in the data model declares a decision forecast yet, so a plan that freezes decisions and hindsight that reads them are tested through `decisionsFor` and `hindsightDoc` directly, and never through a pull. Who ran `naive signals emit` is not checked, so a `probe-outcome` an agent emits that way is logged as a person's. The recipe, plan, experiment and reception schemas exist (item 3, `packages/naive/src/records/recipe.schema.json`, `eval-plan.schema.json`, `experiment.schema.json` and `reception.schema.json`), and the data model's recipe record type covers this folder's fixture."
+}

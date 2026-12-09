@@ -26,13 +26,13 @@ import { actingAgent, agentFromEnv } from "../../core/provenance.ts";
 import { ventureFile } from "../../core/venture-paths.ts";
 import { nowIso } from "../../platform/clock.ts";
 import { writeRecordEffect } from "../../store/record-write.ts";
-import { buildSignal, LOCAL_ROOT, slug, withdraw } from "../signals.ts";
+import { buildSignal, fill, LOCAL_ROOT, slug, withdraw } from "../signals.ts";
 import { loadSignals } from "./eval-set.ts";
 import type { Known } from "./outcomes.ts";
-import { recipeInput, timeMs } from "./outcomes.ts";
+import { WHOLE, lintSubjects, recipeInput, timeMs } from "./outcomes.ts";
 import { ipwEstimate, propensity } from "./probes.ts";
 import type { Estimate, Logged } from "./probes.ts";
-import { factsAsOf, projectedPatterns, subjectIn } from "./render.ts";
+import { collectionOf, factsAsOf, projectedPatterns, subjectIn } from "./render.ts";
 import { recipeExports, runRecipes } from "./sandbox.ts";
 import type { Reception, SignalType } from "../../records/types/records.d.ts";
 
@@ -109,9 +109,13 @@ export const recordOutcome = Effect.fn("recordOutcome")(function* (dir: string, 
   const type = (yield* readJson(TYPE_FILE)) as SignalType;
   const { known } = yield* loadKnown(dir);
   const standing = standingOutcomes(known).get(keyOf(o.record, o.signal)) ?? null;
+  // The outcome is filed under the record's subject; a record of a pattern with no [id] folds every subject, so it
+  // is filed under the surfaced signal's own.
+  const about = subject === WHOLE ? known.find((k) => k.signal.id === o.signal)?.signal.subject : subject;
+  if (!about) return yield* new Refused({ rule: "not-surfaced", message: `${o.signal} is in no library this venture reads` });
   const now = o.now ?? nowIso();
   const built = buildSignal(type, {
-    props: { record: o.record, signal: o.signal, outcome: o.outcome }, subject, time: now.slice(0, 10), observed: now, producer: `local/${slug(o.by) || "person"}`,
+    props: { record: o.record, signal: o.signal, outcome: o.outcome }, subject: about, time: now.slice(0, 10), observed: now, producer: `local/${slug(o.by) || "person"}`,
     rating: { reliability: "C", credibility: 3 }, ...(standing ? { supersedes: standing.id } : {}),
   });
   if (built.ok === false) return yield* new Refused({ rule: "invalid-signal", message: built.error });
@@ -120,7 +124,7 @@ export const recordOutcome = Effect.fn("recordOutcome")(function* (dir: string, 
   yield* writeRecordEffect(dir, file, built.signal, { route: "knowledge/signal", activity: "create", agent: person, note: `outcome ${o.outcome} for signal ${o.signal} at ${o.record}` });
   const log = ventureFile(dir, `${LOCAL_ROOT}/log/${OUTCOME_TYPE}/${now.slice(0, 10)}.jsonl`);
   const before = (yield* fs.exists(log)) ? yield* fs.readText(log) : "";
-  const line = JSON.stringify({ id: built.signal.id, subject, path: built.path, published: now });
+  const line = JSON.stringify({ id: built.signal.id, subject: about, path: built.path, published: now });
   yield* writeRecordEffect(dir, `${LOCAL_ROOT}/log/${OUTCOME_TYPE}/${now.slice(0, 10)}.jsonl`, `${before}${line}\n`, { route: "knowledge/signal-log", activity: "write", agent: person, note: `published signal ${built.signal.id} in the local library` });
   return { signal: built.signal.id, file, supersedes: standing?.id ?? null };
 });
@@ -144,7 +148,7 @@ const surfacedBy = Effect.fn("surfacedBy")(function* (source: string, which: str
   const ranges = ex.output.hears.signals as string[];
   const facts = Object.fromEntries(Object.entries(ex.output.hears.facts ?? {}).filter((e): e is [string, string] => typeof e[1] === "string"));
   const inputs = docs.map(({ doc, subject }) => { const t = Date.parse(doc.as_of); return recipeInput(known, ranges, pattern, subject, t, factsAsOf(dir, facts, t)); });
-  const results = yield* Effect.tryPromise({ try: () => runRecipes(source, inputs.map((input) => ({ input, knobs: null })), { subjects: docs.map((d) => d.subject), signals: [...new Set(inputs.flatMap((i) => i.signals.map((s) => s.id)))] }), catch: (cause) => new CannotRun({ message: `the ${which} recipe cannot run`, cause }) });
+  const results = yield* Effect.tryPromise({ try: () => runRecipes(source, inputs.map((input) => ({ input, knobs: null })), { subjects: lintSubjects(docs.map((d) => d.subject), inputs), signals: [...new Set(inputs.flatMap((i) => i.signals.map((s) => s.id)))] }), catch: (cause) => new CannotRun({ message: `the ${which} recipe cannot run`, cause }) });
   const out = new Set<string>();
   for (const [i, r] of results.entries()) {
     if (!r.ok) return yield* new Refused({ rule: "recipe-failed", message: `the ${which} recipe failed for ${docs[i].doc.record}: ${r.reason}` });
@@ -160,17 +164,17 @@ const surfacedBy = Effect.fn("surfacedBy")(function* (source: string, which: str
  * as of then), and surfaces what it calls salient there. A recipe that does not run refuses the estimate.
  */
 export const estimateProbes = Effect.fn("estimateProbes")(function* (dir: string, pattern: string, candidate: string): Effect.fn.Return<ProbeEstimate, NaiveError, "naive/VentureFs"> {
-  const [before, after] = pattern.split("[id]");
-  if (after === undefined) return yield* new Refused({ rule: "pattern", message: `${pattern} has no [id]: an estimate over one record is not built` });
   const fs = yield* VentureFs;
   const liveFile = ventureFile(dir, `${pattern}.recipe.ts`);
   if (!(yield* fs.exists(liveFile))) return yield* new NotFound({ what: "live recipe", path: `${pattern}.recipe.ts` });
   const live = yield* fs.readText(liveFile);
-  const folder = ventureFile(dir, before);
-  const ids = (yield* fs.isDirectory(folder)) ? (yield* fs.list(folder)).filter((x) => /^[a-z0-9][a-z0-9-]*$/.test(x)).sort() : [];
+  // A collection's receptions sit at each subject's record; a pattern with no [id] has one, at the pattern itself.
+  const collection = collectionOf(pattern);
+  const folder = collection === null ? null : ventureFile(dir, collection);
+  const ids = folder === null ? [WHOLE] : (yield* fs.isDirectory(folder)) ? (yield* fs.list(folder)).filter((x) => /^[a-z0-9][a-z0-9-]*$/.test(x)).sort() : [];
   const docs: { doc: Reception; subject: string }[] = [];
   for (const subject of ids) {
-    const f = ventureFile(dir, `${before}${subject}${after}.reception.json`);
+    const f = ventureFile(dir, `${fill(pattern, subject)}.reception.json`);
     if (yield* fs.exists(f)) docs.push({ doc: (yield* readJson(f)) as Reception, subject });
   }
   const { known } = yield* loadKnown(dir);

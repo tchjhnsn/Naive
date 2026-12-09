@@ -48,8 +48,9 @@ import * as S from "../../engine/signals.ts";
 import { quarantineWhy, screenText } from "../../engine/screen.ts";
 import type { Change, Facts, Library, Merged, ProvLine, Pulled, Rendered, Typed } from "../../engine/signals.ts";
 import { receptionPath } from "../../engine/generators/reception.ts";
-import { loadSignals } from "../../engine/recipes/eval-set.ts";
-import { factsAsOf, hindsightDoc, hindsightDue, liveRecipes, rangeIds, receptionOf, receptionsDoc, renderSubjects, sameReceptions, subjectIn } from "../../engine/recipes/render.ts";
+import { decisionsFor, loadSignals } from "../../engine/recipes/eval-set.ts";
+import { collectionOf, factsAsOf, hindsightDoc, hindsightDue, liveRecipes, rangeIds, receptionOf, receptionsDoc, renderSubjects, sameReceptions, subjectIn, subjectsOf } from "../../engine/recipes/render.ts";
+import { WHOLE } from "../../engine/recipes/outcomes.ts";
 import { probeRate } from "../../engine/recipes/probes.ts";
 import type { LiveRecipe, SubjectRender } from "../../engine/recipes/render.ts";
 import { recipeExports } from "../../engine/recipes/sandbox.ts";
@@ -121,7 +122,7 @@ export async function screenRemoteSignals(dir: string, libs: readonly Library[],
   const kept: Pulled[] = [], quarantined: { signal: string; library: string; why: string }[] = [], problems: string[] = [];
   for (const sig of signals) {
     if (!remote.has(sig.library)) { kept.push(sig); continue; }
-    const s = await screenText(dir, JSON.stringify({ subject: sig.signal.subject, props: sig.signal.props ?? null }), { site: "signals", topic: `a ${sig.signal.type} signal about ${sig.signal.subject}` });
+    const s = await screenText(dir, ...S.screenArgs(sig.signal));
     if (s.note && !problems.includes(`${sig.library}: ${s.note}`)) problems.push(`${sig.library}: ${s.note}`);
     if (!s.quarantined) { kept.push(sig); continue; }
     quarantined.push({ signal: sig.address, library: sig.library, why: quarantineWhy(s) });
@@ -193,8 +194,9 @@ async function throughRecipes(dir: string, v: Venture, listeners: readonly Merge
   for (const recipe of recipes) {
     const f = await recipeFacts(dir, v, recipe);
     problems.push(...f.problems);
-    const lint = await S.idsIn(dir, recipe.pattern.split("/[id]")[0]);
-    const r = await renderSubjects(recipe, subjects, all.known, f.values, Date.parse(now), lint);
+    const collection = collectionOf(recipe.pattern);
+    const lint = collection === null ? [] : await S.idsIn(dir, collection);
+    const r = await renderSubjects(recipe, subjectsOf(recipe.pattern, subjects), all.known, f.values, Date.parse(now), lint);
     if (!r.ok) return { ok: false, error: r.reason };
     for (const x of r.rendered) rendered.push({ recipe, render: x });
   }
@@ -249,7 +251,8 @@ async function hindsightList(dir: string, store: Store, recipes: readonly LiveRe
     const settles = recipe.type.settles;
     if (!settles) continue;
     const h = durationMs(settles.horizon);
-    for (const id of await S.idsIn(dir, recipe.pattern.split("/[id]")[0])) {
+    const collection = collectionOf(recipe.pattern);
+    for (const id of collection === null ? [WHOLE] : await S.idsIn(dir, collection)) {
       const file = receptionPath(S.recordFile(S.fill(recipe.pattern, id)));
       const held = await store.read(file);
       if (!held) continue;
@@ -263,7 +266,8 @@ async function hindsightList(dir: string, store: Store, recipes: readonly LiveRe
 
 /**
  * Hindsight for one receptions file: the recipe that rendered it (the live one, or its source from the blob store)
- * runs again at the render's as-of point with and without each signal, scored against the settled record. A file it
+ * runs again at the render's as-of point with and without each signal, scored against the settled record, each
+ * forecast resolved by its settled signals or by a person deciding its decision as the log knows it now. A file it
  * cannot label is named in problem and left as it is. On a durable run a file no longer due was labelled by this run
  * before a crash, so it counts as written and is not written again.
  */
@@ -288,7 +292,8 @@ async function labelHindsight(dir: string, store: Store, recipe: LiveRecipe, id:
   }
   if (source === null) return { written: false, problem: `${file}: the recipe ${doc.recipe} that rendered it is neither live nor in the blob store: no hindsight` };
   const all = await signals();
-  const hd = await hindsightDoc({ doc, source, ranges, pattern: recipe.pattern, subject: id, schema: recipe.type.schema, known: all.known, types: all.types, settles, facts: factsAsOf(dir, facts, Date.parse(doc.as_of)), now: Date.parse(now) });
+  const decided = decisionsFor(dir, settles, [id], Date.parse(now));
+  const hd = await hindsightDoc({ doc, source, ranges, pattern: recipe.pattern, subject: id, schema: recipe.type.schema, known: all.known, types: all.types, settles, facts: factsAsOf(dir, facts, Date.parse(doc.as_of)), now: Date.parse(now), decided });
   if (!hd.ok) return { written: false, problem: `${file}: no hindsight: ${hd.reason}` };
   await writeProjected(dir, store, file, hd.doc, held.version, { route: "knowledge/reception", derived_from: [recordFile], note: `signal pull: hindsight for the receptions as of ${doc.as_of}` });
   return { written: true };

@@ -5,14 +5,20 @@
 // the pull writes, as the projector.
 //
 //   projectedPatterns(), patternType(pattern)    the projected record types' route patterns, and one pattern's type
+//   subjectIn(pattern, route), subjectsOf(...)   the subject a route names under a pattern, and the subjects to render
 //   liveRecipes(read)                            the venture's live recipes: <pattern>.recipe.ts beside its records
 //   renderSubjects(recipe, subjects, known, facts, asOf)   each subject's record and receptions, in one sandbox child
 //   receptionsDoc(...)                           <record>.reception.json for one render, with the engine's factors
 //   producerShares(known, types, signal, t, horizon)   the producer's confirmed and withdrawn shares as of t
 //   uptake(log, file, t)                         the share of the record's earlier versions a person acted on, as of t
 //   sameReceptions(a, b)                         whether two reception files say the same apart from when they were made
-//   hindsightDoc(...)                            the receptions with each label: the loss without the signal against with it
+//   hindsightDoc(...)                            the receptions with each label: the loss without the signal against with it,
+//                                                each forecast resolved by its signals or by a person's decision as of the render
 //   receptionOf(doc, signal)                     what one receptions file says of one signal, for explain
+//
+// A pattern with no [id] (competition/landscape) is one record, rendered like any other: its one subject is WHOLE
+// (outcomes.ts), which folds every heard signal whatever its subject, at the route and receptions path the pattern
+// names as it is (competition/landscape.reception.json).
 //
 // Nothing here calls a model or a clock: every time is an argument.
 import { createHash } from "node:crypto";
@@ -21,8 +27,8 @@ import { validateValue } from "../../records/validate.ts";
 import { readAsOf } from "../../store/as-of.ts";
 import { draft as draftReceptions } from "../generators/reception.ts";
 import { fill, withdraw } from "../signals.ts";
-import { forecastOutcome, recipeInput, settledRecord, settledSignals, timeMs } from "./outcomes.ts";
-import type { Known, RecipeInput } from "./outcomes.ts";
+import { WHOLE, about, forecastOutcomes, isWhole, lintSubjects, recipeInput, settledRecord, settledSignals, timeMs } from "./outcomes.ts";
+import type { Decided, Known, RecipeInput } from "./outcomes.ts";
 import { recipeExports, runRecipes } from "./sandbox.ts";
 import type { JsonObject, RecipeCall, SandboxOptions } from "./sandbox.ts";
 import { markProbes } from "./probes.ts";
@@ -38,28 +44,32 @@ export const sha256 = (text: string): string => createHash("sha256").update(text
 
 type ModelRecord = { id: string; schema: string; writer?: string; paths?: string[]; settles?: Settles };
 
-/** The route pattern of each projected record type with one collection id: the path competitors/<id>/signals.json
- *  is the pattern competitors/[id]/signals. A pattern with no [id] is left out: rendering one record through a recipe is not built. */
+/** The route pattern of each projected record type with at most one collection id: the path
+ *  competitors/<id>/signals.json is the pattern competitors/[id]/signals, and competition/landscape.json, one record,
+ *  is the pattern competition/landscape. */
 export function projectedPatterns(): string[] {
   const model = readDataModel() as { records: ModelRecord[] };
   const out = new Set<string>();
   for (const r of model.records.filter((x) => x.writer === "projection")) {
-    for (const p of venturePaths(r) as string[]) if (!p.includes("**") && (p.match(/\*/g) ?? []).length === 1 && p.endsWith(".json")) out.add(p.replace("*", "[id]").replace(/\.json$/, ""));
+    for (const p of venturePaths(r) as string[]) if (!p.includes("**") && (p.match(/\*/g) ?? []).length <= 1 && p.endsWith(".json")) out.add(p.replace("*", "[id]").replace(/\.json$/, ""));
   }
   return [...out].sort();
 }
 
-/** The projected record type a pattern names: its id, schema file name, settles (or null) and whether any projection
- *  to the pattern writes it once. */
+/** The projected record type a pattern names: its id, schema file name and settles (or null). Null for a route that
+ *  is not one of projectedPatterns, so competitors/acme/signals names no pattern though a record lives there. */
 export function patternType(pattern: string): { id: string; schema: string; settles: Settles | null } | null {
+  if (!projectedPatterns().includes(pattern)) return null;
   const file = `${fill(pattern, "x")}.json`;
   const model = readDataModel() as { records: ModelRecord[] };
   const r = model.records.find((x) => x.writer === "projection" && (venturePaths(x) as string[]).some((p) => globRegExp(p).test(file)));
   return r ? { id: r.id, schema: r.schema.split("/").at(-1) as string, settles: r.settles ?? null } : null;
 }
 
-/** The subject a rendered route names under a pattern, or null: competitors/acme/signals is acme under competitors/[id]/signals. */
+/** The subject a rendered route names under a pattern, or null: competitors/acme/signals is acme under
+ *  competitors/[id]/signals, and competition/landscape is WHOLE under competition/landscape. */
 export function subjectIn(pattern: string, route: string): string | null {
+  if (isWhole(pattern)) return route === pattern ? WHOLE : null;
   const [before, after] = pattern.split("[id]");
   if (after === undefined || !route.startsWith(before) || !route.endsWith(after)) return null;
   const id = route.slice(before.length, route.length - after.length);
@@ -96,14 +106,21 @@ export async function liveRecipes(read: (_path: string) => Promise<string | null
   return { recipes, failures };
 }
 
+/** The subjects a pull renders at a pattern: the subjects it touched, or WHOLE for a pattern with no [id] once it
+ *  touched any, since that one record folds every subject's signals. */
+export const subjectsOf = (pattern: string, touched: readonly string[]): string[] => (isWhole(pattern) ? (touched.length ? [WHOLE] : []) : [...touched]);
+
+/** The collection a pattern's [id] sits in (competitors for competitors/[id]/signals), or null for a pattern with no [id]. */
+export const collectionOf = (pattern: string): string | null => (isWhole(pattern) ? null : pattern.split("/[id]")[0]);
+
 /** The type ids a recipe hears: competitor-funding@^1 is competitor-funding. */
 export const rangeIds = (ranges: readonly string[]) => [...new Set(ranges.map((r) => r.slice(0, r.indexOf("@"))))].sort();
 
 export type Heard = Pick<Known, "signal" | "library">;
 export type SubjectRender = { subject: string; route: string; input: RecipeInput; record: Obj | null; receptions: Obj[] };
 
-/** The sandbox options a render uses: no literal may hold a subject id or a signal address it is given, and the
- *  record must pass its record type's schema. */
+/** The sandbox options a render uses: no literal may hold a subject id (lintSubjects) or a signal address it is
+ *  given, and the record must pass its record type's schema. */
 function options(recipe: LiveRecipe, subjects: readonly string[], signals: readonly string[]): SandboxOptions {
   return {
     subjects, signals,
@@ -120,7 +137,7 @@ function options(recipe: LiveRecipe, subjects: readonly string[], signals: reado
 export async function renderSubjects(recipe: LiveRecipe, subjects: readonly string[], known: readonly Heard[], facts: Record<string, unknown>, asOf: number, lint: readonly string[] = []): Promise<{ ok: true; rendered: SubjectRender[]; reason?: undefined } | { ok: false; reason: string }> {
   const inputs = subjects.map((s) => recipeInput(known, recipe.ranges, recipe.pattern, s, asOf, facts));
   if (!inputs.length) return { ok: true, rendered: [] };
-  const opts = options(recipe, [...new Set([...lint, ...subjects])], [...new Set(inputs.flatMap((i) => i.signals.map((s) => s.id)))]);
+  const opts = options(recipe, lintSubjects([...lint, ...subjects], inputs), [...new Set(inputs.flatMap((i) => i.signals.map((s) => s.id)))]);
   const results = await runRecipes(recipe.source, inputs.map((input): RecipeCall => ({ input, knobs: null })), opts);
   const rendered: SubjectRender[] = [];
   for (const [i, input] of inputs.entries()) {
@@ -175,7 +192,7 @@ export function uptake(log: readonly UptakeLine[], file: string, t: number): num
  *  from the provenance log. Each noise reception the record's path draws below the probe rate is marked as a probe
  *  (probes.ts); at rate 0 nothing is marked. */
 export function receptionsDoc(a: { record: string; recipe: string; asOf: number; rendered: SubjectRender; known: readonly Known[]; types: readonly SignalType[]; horizon: number | null; probeRate?: number; log?: readonly UptakeLine[] }): { ok: true; doc: Reception; errors?: undefined } | { ok: false; errors: string[] } {
-  const seen = a.known.filter((k) => k.signal.subject === a.rendered.subject && timeMs(k.signal.observed) <= a.asOf);
+  const seen = a.known.filter((k) => about(k.signal, a.rendered.subject) && timeMs(k.signal.observed) <= a.asOf);
   const withdrawn = withdraw(seen.map((k) => ({ signal: k.signal, library: k.library }))).withdrawn;
   const byId = new Map(a.known.map((k) => [k.signal.id, k.signal]));
   const taken = uptake(a.log ?? [], a.record, a.asOf);
@@ -222,20 +239,21 @@ export const hindsightDue = (doc: Reception, horizon: number, now: number) => do
 /**
  * Hindsight for one receptions file: the recipe that rendered it runs again at its as-of point, once with every
  * signal and once without each one, and each record is scored against the settled record at that point (only people
- * and producers settle a claim). A signal is helpful when the loss without it is higher, harmful when lower, and
- * inert when the same. A reception that already has a label keeps it.
+ * and producers settle a claim). Each forecast is resolved as the plan resolves it (forecastOutcomes): by the settled
+ * signals of its resolving types, or by a person deciding its decision, read from decided (personDecisions, logged by
+ * now). A signal is helpful when the loss without it is higher, harmful when lower, and inert when the same. A
+ * reception that already has a label keeps it.
  */
-export async function hindsightDoc(a: { doc: Reception; source: string; ranges: readonly string[]; pattern: string; subject: string; schema: string; known: readonly Known[]; types: readonly SignalType[]; settles: Settles; facts: Record<string, unknown>; now: number }): Promise<{ ok: true; doc: Reception; reason?: undefined } | { ok: false; reason: string }> {
+export async function hindsightDoc(a: { doc: Reception; source: string; ranges: readonly string[]; pattern: string; subject: string; schema: string; known: readonly Known[]; types: readonly SignalType[]; settles: Settles; facts: Record<string, unknown>; now: number; decided?: readonly Decided[] }): Promise<{ ok: true; doc: Reception; reason?: undefined } | { ok: false; reason: string }> {
   const t = Date.parse(a.doc.as_of), h = durationMs(a.settles.horizon);
   const without = a.doc.receptions.filter((r) => !r.hindsight).map((r) => r.signal);
   const inputs = [recipeInput(a.known, a.ranges, a.pattern, a.subject, t, a.facts), ...without.map((id) => recipeInput(a.known.filter((k) => k.signal.id !== id), a.ranges, a.pattern, a.subject, t, a.facts))];
-  const opts: SandboxOptions = { subjects: [a.subject], signals: inputs[0].signals.map((s) => s.id) };
+  const opts: SandboxOptions = { subjects: lintSubjects([a.subject], inputs), signals: inputs[0].signals.map((s) => s.id) };
   const results = await runRecipes(a.source, inputs.map((input): RecipeCall => ({ input, knobs: null })), opts);
   const bad = results.find((r) => !r.ok);
   if (bad && !bad.ok) return { ok: false, reason: bad.reason };
   const settled = settledRecord(a.known, a.types, a.pattern, a.subject, t, h);
-  const outcomes: Record<string, 0 | 1 | null> = {};
-  for (const [f, spec] of Object.entries(a.settles.forecasts ?? {})) outcomes[f] = spec.resolved_by.signals?.length ? forecastOutcome(a.known, a.types, spec.resolved_by.signals, a.subject, t, durationMs(spec.window), h) : null;
+  const outcomes = forecastOutcomes(a.settles, a.known, a.decided ?? [], a.types, a.subject, t);
   const loss = (r: (typeof results)[number]) => round(rowLoss(a.settles, r.ok ? (r.output.record as JsonObject | null) : null, settled, outcomes));
   const withLoss = loss(results[0]);
   const at = iso(a.now);

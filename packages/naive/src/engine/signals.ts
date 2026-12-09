@@ -36,6 +36,7 @@ import { kitEffect, kits } from "./kits.ts";
 import { namedPerson, packageDefs, readConfig } from "./naive-config.ts";
 import { fill, hears, isEdge, receive, resolveType, satisfies, splitRange, typeOfView, viewsOf, withdraw } from "./signals/render.ts";
 import type { Facts, Received, Reception, View } from "./signals/render.ts";
+import type { ScreenOptions } from "./screen.ts";
 import type { Listener, ListenerPredicate, Signal, SignalType } from "../records/types/records.d.ts";
 
 export { diff, fill, hears, render, renderCase, resolveType, satisfies, splitRange, timeThenId, typeOfView, viewsOf, withdraw } from "./signals/render.ts";
@@ -99,6 +100,11 @@ export async function libraries(dir: string): Promise<Library[]> {
   out.push({ id: NAIVE_LIBRARY, kind: "naive", store: null, prefix: "", sourceId: NAIVE_LIBRARY });
   return out;
 }
+
+/** What the guardrail screen (engine/screen.ts, EE-259) reads of a signal from a source that is not a folder, and
+ *  how it is asked: its subject and props, at the signals site. The pull and the eval sets screen alike. */
+export const screenArgs = (signal: Signal): [string, ScreenOptions] =>
+  [JSON.stringify({ subject: signal.subject, props: signal.props ?? null }), { site: "signals", topic: `a ${signal.type} signal about ${signal.subject}` }];
 
 /** A signal's address in a library, for derived_from: venture://raw/signals/signals/... for the local library. */
 export const addressOf = (lib: Library, path: string) => address(lib.sourceId, `${lib.prefix}${path}`);

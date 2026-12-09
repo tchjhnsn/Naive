@@ -3,7 +3,10 @@
 // build plan item 5). The arithmetic is pure and lives in outcomes.ts and scoring.ts; this file reads the venture and
 // runs the sandbox.
 //
-//   loadSignals(dir)                         every signal the venture reads, with its library and who stands behind it
+//   loadSignals(dir)                         every signal the venture reads, through each library's connector, as the
+//                                            pull reads it (another connector only once confirmed, its signals screened):
+//                                            with its library and who stands behind it
+//   scopeOf(pattern, types, seen)            a pattern's subjects (WHOLE for a pattern with no [id]) and the index frozen
 //   drawWindows(start, end, cadence, gap)    training, dev and holdout as-of points on a cadence grid, purged
 //   planRecipe(dir, pattern, opts)           a person's plan: writes <pattern>.plan.json and freezes _eval/<sha>/
 //   loadPlan(dir, pattern), loadEvalSet(dir, sha)
@@ -26,9 +29,11 @@ import { validateValue } from "../../records/validate.ts";
 import { readAsOf } from "../../store/as-of.ts";
 import { writeRecord } from "../../store/record-write.ts";
 import { draft as draftPlan } from "../generators/eval-plan.ts";
-import { LOCAL_LIBRARY, LOCAL_ROOT, dedupeSignals, fill, libraries, mergeTypes, resolveType, signalsOf, splitRange, typesIn } from "../signals.ts";
+import { LOCAL_LIBRARY, LOCAL_ROOT, dedupeSignals, fill, libraries, mergeTypes, resolveType, screenArgs, signalsOf, splitRange, typesIn } from "../signals.ts";
+import type { Pulled } from "../signals.ts";
+import { quarantineWhy, screenText } from "../screen.ts";
 import { readBlob } from "../../core/blobs.ts";
-import { baselineRecord, forecastOutcomes, personDecisions, recipeInput, settledRecord, timeMs } from "./outcomes.ts";
+import { WHOLE, about, baselineRecord, decisionId, forecastOutcomes, isWhole, lintSubjects, personDecisions, recipeInput, settledRecord, timeMs } from "./outcomes.ts";
 import type { Author, Decided, Known } from "./outcomes.ts";
 import { recipeExports, runRecipes, scan, stripTypes } from "./sandbox.ts";
 import type { JsonObject, RecipeCall, SandboxOptions } from "./sandbox.ts";
@@ -58,11 +63,16 @@ const readJson = (file: string): unknown => JSON.parse(readFileSync(file, "utf8"
 const isObj = (v: unknown): v is Obj => v !== null && typeof v === "object" && !Array.isArray(v);
 
 /**
- * Every signal the venture reads, through the signal engine's libraries (its local raw/signals/ and each source that
- * carries signals; a library that is not a folder is read once a person confirmed it), and every signal type they
- * and Naive's packages define. A local signal is a person's when a provenance line for its file names agent.kind
- * person and none names anyone else, and "other" otherwise (an agent's, or no line at all); a signal in another
- * library is its producer's. A signal file that fails its checks is left out and named in problems.
+ * Every signal the venture reads, through the signal engine's libraries, which the pull reads too: its local
+ * raw/signals/ and each source in knowledge/sources.json that carries signals, each through its own connector
+ * (store/connectors/), where a source whose connector is not the filesystem is read only once a person confirmed it
+ * by name (confirmed_by) and is otherwise listed in problems and never connected. Every signal type they and Naive's
+ * packages define comes with them. A signal from a source that is not a folder is untrusted text and meets the
+ * guardrail screen the pull runs (engine/screen.ts, EE-259): a quarantined one is left out and named in problems, so
+ * an eval set and a recipe's render read what the pull renders. A local signal is a person's when a provenance line
+ * for its file names agent.kind person and none names anyone else, and "other" otherwise (an agent's, or no line at
+ * all); a signal in another library is its producer's. A signal file that fails its checks is left out and named in
+ * problems.
  */
 export async function loadSignals(dir: string): Promise<{ known: Known[]; types: SignalType[]; problems: string[] }> {
   const people = new Set<string>(), others = new Set<string>();
@@ -73,12 +83,20 @@ export async function loadSignals(dir: string): Promise<{ known: Known[]; types:
   const types: SignalType[] = merged.types;
   const ids = [...new Set(types.map((t) => t.id))];
   const sets = await Promise.all(libs.map((l) => signalsOf(l, ids, null, types)));
-  const known: Known[] = dedupeSignals(sets.map((x) => x.signals)).map((p) => {
+  const remote = new Set(libs.filter((l) => l.remote).map((l) => l.id));
+  const kept: Pulled[] = [], screened: string[] = [];
+  for (const p of dedupeSignals(sets.map((x) => x.signals))) {
+    if (!remote.has(p.library)) { kept.push(p); continue; }
+    const sc = await screenText(dir, ...screenArgs(p.signal));
+    if (sc.note && !screened.includes(`${p.library}: ${sc.note}`)) screened.push(`${p.library}: ${sc.note}`);
+    if (sc.quarantined) screened.push(`${p.address} was left out: ${quarantineWhy(sc)}`); else kept.push(p);
+  }
+  const known: Known[] = kept.map((p) => {
     if (p.library !== LOCAL_LIBRARY) return { signal: p.signal, library: p.library, by: "producer" as Author };
     const rel = `${LOCAL_ROOT}/${p.path}`;
     return { signal: p.signal, library: p.library, by: (people.has(rel) && !others.has(rel) ? "person" : "other") as Author };
   }).sort((a, b) => (a.signal.id < b.signal.id ? -1 : a.signal.id > b.signal.id ? 1 : 0));
-  return { known, types, problems: [...typeSets.flatMap((t) => t.problems), ...merged.problems, ...sets.flatMap((x) => x.problems), ...libs.flatMap((l) => (l.problem ? [l.problem] : []))] };
+  return { known, types, problems: [...typeSets.flatMap((t) => t.problems), ...merged.problems, ...sets.flatMap((x) => x.problems), ...libs.flatMap((l) => (l.problem ? [l.problem] : [])), ...screened] };
 }
 
 /** The record type a pattern names: the data model type whose venture path matches the pattern's file. */
@@ -152,15 +170,27 @@ async function freezeFacts(dir: string, sources: readonly string[], points: read
 }
 
 /**
- * The decisions a pattern's forecasts resolve by (<proposal>-<subject> for each subject), each time a person decided
+ * The decisions a pattern's forecasts resolve by (<proposal>-<subject> for each subject, <proposal> for WHOLE), each time a person decided
  * one as the provenance log knew it by until. A plan freezes them beside the signal index, so a decision decided or
  * reopened after the plan was made cannot change its rows.
  */
 export function decisionsFor(dir: string, s: Settles, subjects: readonly string[], until: number): Decided[] {
   const proposals = Object.values(s.forecasts ?? {}).flatMap((f) => (f.resolved_by.decision === "decided-or-dismissed" && f.resolved_by.proposal ? [f.resolved_by.proposal] : []));
   if (!proposals.length) return [];
-  const ids = new Set(proposals.flatMap((p) => subjects.map((sub) => `${p}-${sub}`)));
+  const ids = new Set(proposals.flatMap((p) => subjects.map((sub) => decisionId(p, sub))));
   return personDecisions(entries(dir), (sha) => readBlob(dir, sha)?.toString("utf8") ?? null, until).filter((d) => ids.has(d.id));
+}
+
+/**
+ * The subjects of a pattern among the signals seen, and the index a plan freezes: every signal about them. A
+ * collection's subjects are those of the signals whose type projects to the pattern; a pattern with no [id] has the
+ * one subject WHOLE once any such signal was seen, and every signal is about it. Pure.
+ */
+export function scopeOf(pattern: string, types: readonly SignalType[], seen: readonly Known[]): { subjects: string[]; index: Known[]; projecting: Known[] } {
+  const projects = (sig: Signal) => { const [id, v] = splitRange(sig.type); return resolveType(types, id, v)?.projects.some((p) => p.route === pattern) ?? false; };
+  const projecting = seen.filter((k) => projects(k.signal));
+  const subjects = isWhole(pattern) ? (projecting.length ? [WHOLE] : []) : [...new Set(projecting.map((k) => k.signal.subject))].sort();
+  return { subjects, index: seen.filter((k) => subjects.some((s) => about(k.signal, s))), projecting };
 }
 
 /** One row per subject and point where the settled record or the plain fold is not null, with each forecast's outcome. */
@@ -194,7 +224,6 @@ export async function planRecipe(dir: string, pattern: string, o: PlanOptions = 
   if (!o.by) return { ok: false, errors: ["a plan is a person's: name them with --by <person>"] };
   const agent = actingAgent(o.by);
   if (agent) return { ok: false, errors: [`an agent (${agent}) is acting: only a person makes an eval plan`] };
-  if (!pattern.includes("[id]")) return { ok: false, errors: [`${pattern} has no [id]: a plan for a pattern with one record is not built`] };
   const rt = recordTypeFor(pattern);
   if (!rt) return { ok: false, errors: [`no record type at ${pattern} declares settles in the data model`] };
   const s = rt.settles, h = durationMs(s.horizon), cadence = durationMs(s.cadence), gap = durationMs(o.gap ?? s.horizon);
@@ -203,11 +232,8 @@ export async function planRecipe(dir: string, pattern: string, o: PlanOptions = 
   const made = Date.parse(o.made ?? iso(nowMs()));
 
   const { known: all, types, problems } = await loadSignals(dir);
-  const projects = (sig: Signal) => { const [id, v] = splitRange(sig.type); return resolveType(types, id, v)?.projects.some((p) => p.route === pattern) ?? false; };
-  const seen = all.filter((k) => timeMs(k.signal.observed) <= made);
-  const subjects = [...new Set(seen.filter((k) => projects(k.signal)).map((k) => k.signal.subject))].sort();
-  const index = seen.filter((k) => subjects.includes(k.signal.subject));
-  const firstSeen = Math.min(...index.filter((k) => projects(k.signal)).map((k) => timeMs(k.signal.observed)));
+  const { subjects, index, projecting } = scopeOf(pattern, types, all.filter((k) => timeMs(k.signal.observed) <= made));
+  const firstSeen = Math.min(...projecting.map((k) => timeMs(k.signal.observed)));
   if (!Number.isFinite(firstSeen)) return { ok: false, errors: [`no signal about any subject of ${pattern} was observed by ${iso(made)}`] };
   const day = 86_400_000, start = Math.ceil(firstSeen / day) * day;
   const drawn = drawWindows(start, made - h, cadence, gap, h);
@@ -267,7 +293,7 @@ const failed = (e: Evaluation): e is { ok: false; reason: string } => !e.ok;
 /** The sandbox options for a plan: its limits, the lint's subjects and signal addresses, and the record's schema. */
 function sandboxOptions(set: EvalSet, plan: Pick<EvalPlan, "limits">): SandboxOptions {
   return {
-    subjects: set.subjects, signals: set.index.map((k) => k.signal.id),
+    subjects: lintSubjects(set.subjects, [{ signals: set.index.map((k) => k.signal) }]), signals: set.index.map((k) => k.signal.id),
     callMs: plan.limits?.call_ms, wallMs: plan.limits?.wall_ms, memoryMb: plan.limits?.memory_mb,
     validateRecord: (rec) => { if (rec === null) return null; const v = validateValue(set.schema, rec); return v.status === 0 ? null : `the record fails ${set.schema}: ${(v.stdout || v.stderr).trim()}`; },
   };
@@ -407,10 +433,7 @@ export async function forwardSet(dir: string, pattern: string, plan: EvalPlan, s
   if (!rt) return { ok: false, reason: `no record type at ${pattern} declares settles in the data model` };
   const s = rt.settles, h = durationMs(s.horizon), cadence = durationMs(s.cadence);
   const { known: all, types } = await loadSignals(dir);
-  const projects = (sig: Signal) => { const [id, v] = splitRange(sig.type); return resolveType(types, id, v)?.projects.some((p) => p.route === pattern) ?? false; };
-  const seen = all.filter((k) => timeMs(k.signal.observed) <= now);
-  const subjects = [...new Set(seen.filter((k) => projects(k.signal)).map((k) => k.signal.subject))].sort();
-  const index = seen.filter((k) => subjects.includes(k.signal.subject));
+  const { subjects, index } = scopeOf(pattern, types, all.filter((k) => timeMs(k.signal.observed) <= now));
   const day = 86_400_000, points: string[] = [];
   for (let t = Math.floor(since / day) * day + cadence; t + h <= now; t += cadence) points.push(iso(t));
   const facts = await freezeFacts(dir, sources, points);
