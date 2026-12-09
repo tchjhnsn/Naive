@@ -32,13 +32,14 @@ The knowledge layer is where every record is stored and found. It does not copy 
 
 The connectors are written as Effects (EE-125): they reach files through `VentureFs` and fail with Naive's tagged errors (`packages/naive/src/core/effect/errors.ts`). The plain exports keep their old names and shapes, so the router, the checks and an app's `registerConnector` calls do not change. The naming is fixed once:
 
-- Every exported function `name` that reads files or can fail has an Effect version `nameEffect` with the same arguments, which succeeds with what `name` returns or resolves to: `sourcesOfEffect`, `sourceForEffect`, `attributeSourcesEffect`, `registryEffect`, `registerConnectorEffect`, `connectEffect` and `connectAllEffect` in `index.ts`; `safePathEffect` and `checkWriteEffect` in `contract.ts`; `loadEffect`, `buildEffect` and `searchLiveEffect` in `catalog.ts`. `name` runs it with `runSync` or `runPromise`.
+- Every exported function `name` that reads files or can fail has an Effect version `nameEffect` with the same arguments, which succeeds with what `name` returns or resolves to: `sourcesOfEffect`, `sourceForEffect`, `attributeSourcesEffect`, `registryEffect`, `registerConnectorEffect`, `connectEffect` and `connectAllEffect` in `index.ts`; `safePathEffect` and `checkWriteEffect` in `contract.ts`; `loadEffect`, `buildEffect` and `searchLiveEffect` in `catalog.ts`.
+- A plain `name` beside one is an edge adapter that runs it with `runSync` or `runPromise`, and it stands only while a caller that is not an Effect needs it. `catalog.ts` has none: its callers are its own command line, which runs the Effect at the edge, and a test, which runs it with `runSync` or `runPromise` of its own.
 - A connector's own methods are the one exception, because the contract is an object: `connectEffects(options)` in `filesystem.ts` gives the filesystem connector whose five methods return Effects, and `connect(options)` gives the same connector with each method run as a Promise.
 - Pure functions stay plain: `resolve.ts` whole, `search`, `blobSha`, `address`, `words`, `matches`, `isText` and `conformance`.
 
 ```mermaid
 flowchart LR
-  R["router, checks, apps"] -->|"connect, sourceFor, build ..."| P["plain exports"]
+  R["router, checks, apps"] -->|"connect, sourceFor ..."| P["plain exports"]
   P -->|runSync / runPromise| E["nameEffect, connectEffects"]
   M["code moved to Effect"] -->|yield*| E
   E -->|yield* VentureFs| FS{{VentureFs}}
