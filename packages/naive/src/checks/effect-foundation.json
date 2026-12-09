@@ -271,7 +271,7 @@
     "packages/naive/src/records/research-methods.ts": { "throw-error": 1 },
     "packages/naive/src/records/routes/routes.ts": { "fs-sync": 18 },
     "packages/naive/src/records/validate.ts": { "fs-sync": 6, "throw-error": 6, "console": 5 },
-    "packages/naive/src/roles/roles.ts": { "fs-sync": 5 },
+    "packages/naive/src/roles/roles.ts": { "fs-sync": 4 },
     "packages/naive/src/router/acting.ts": { "async-fn": 1 },
     "packages/naive/src/router/agent-files.ts": { "fs-sync": 1, "async-fn": 14 },
     "packages/naive/src/router/boundaries.ts": { "fs-sync": 17, "async-fn": 1, "spawn-sync": 1 },
