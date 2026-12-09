@@ -1,6 +1,0 @@
-{
-  "file": "packages/naive/src/engine/recipes/README.md",
-  "anchor": "6d8705bb894cf213",
-  "owner": "F-research-engine",
-  "text": "- Record and reception types generated from JSON Schema through `naive typegen`; the fixture and the example recipe in `packages/naive/src/records/examples/signals/` declare their own types."
-}
