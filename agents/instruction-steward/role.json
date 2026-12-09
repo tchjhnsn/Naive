@@ -22,6 +22,9 @@
   "artifacts": [
     {
       "record_type": "decision-record"
+    },
+    {
+      "record_type": "instruction-file"
     }
   ],
   "standards": [

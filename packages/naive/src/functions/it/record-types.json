@@ -319,6 +319,41 @@
       "refs": [{ "field": "systems[]", "to": "configuration-item" }],
       "need_now": { "discovery": 0.0, "validation": 0.5, "beachhead": 0.6, "scale": 0.6, "platform": 0.7 },
       "why": "Before anything is built, the business has to say what it stores and what rules bind it, which is the question the 1B staffing gate asks and no other record answers"
+    },
+    {
+      "id": "instruction-file",
+      "title": "Instruction file",
+      "description": "One file of instructions agents read in the business (an AGENTS.md, a CLAUDE.md, a SKILL.md or a harness rule file): where it is, whether Naive generates it, who keeps it, and when the instruction steward last checked it against the code. Only a person activates one or retires an active one, so an agent can propose a stale instruction for deletion and never delete one.",
+      "folder": "it/instruction-files",
+      "data": "master",
+      "lifecycle": "register",
+      "standard": "AGENTS.md convention (agents.md); ISO/IEC/IEEE 26514:2022 information for users",
+      "required": ["path", "kind"],
+      "properties": {
+        "path": { "type": "string", "minLength": 1, "description": "The file's path from the top of the business folder, such as Strategy/AGENTS.md" },
+        "kind": { "enum": ["agents-md", "claude-md", "skill-md", "cursor-rule", "other"], "description": "Which convention the file follows, which says which harness reads it" },
+        "generated": { "type": "boolean", "description": "True when Naive writes it (naive render folders, the agent rules install), so a person's edit to it is kept and reported rather than written over" },
+        "owner": { "type": "string", "description": "The person or role who keeps it true" },
+        "checked_at": { "type": "string", "format": "date-time", "description": "When the instruction steward last read it against the code" },
+        "stale": {
+          "type": "array",
+          "description": "The instructions in it the last check found no code supports, each with the decision that proposes what to do about it",
+          "items": {
+            "type": "object", "required": ["instruction"], "additionalProperties": false,
+            "properties": {
+              "instruction": { "type": "string", "minLength": 1, "description": "The instruction, quoted as it is written" },
+              "why": { "type": "string", "description": "What in the code it no longer matches" },
+              "decision": { "type": "string", "description": "The open decision that proposes deleting or rewording it" }
+            }
+          }
+        },
+        "retired_reason": { "type": "string", "description": "Why a person retired it, when they did" }
+      },
+      "refs": [
+        { "field": "stale[].decision", "to": "decision-record" }
+      ],
+      "need_now": { "discovery": 0.0, "validation": 0.1, "beachhead": 0.3, "scale": 0.5, "platform": 0.6 },
+      "why": "Agents follow a stale instruction over the code, so each instruction file is kept as a record the steward checks and only a person retires"
     }
   ]
 }

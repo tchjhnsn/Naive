@@ -5533,6 +5533,44 @@ export type Inspection = {
   updated?: string;
 };
 
+/** One file of instructions agents read in the business (an AGENTS.md, a CLAUDE.md, a SKILL.md or a harness rule file): where it is, whether Naive generates it, who keeps it, and when the instruction steward last checked it against the code. Only a person activates one or retires an active one, so an agent can propose a stale instruction for deletion and never delete one. At <business>/it/instruction-files/<id>.json (AGENTS.md convention (agents.md); ISO/IEC/IEEE 26514:2022 information for users). */
+export type InstructionFile = {
+  /** The business this record belongs to */
+  venture?: string;
+  id: string;
+  /** Where it stands in the register lifecycle; it starts proposed and moves only along that lifecycle's rows */
+  status?: "proposed" | "active" | "retired";
+  /** The file's path from the top of the business folder, such as Strategy/AGENTS.md */
+  path: string;
+  /** Which convention the file follows, which says which harness reads it */
+  kind: "agents-md" | "claude-md" | "skill-md" | "cursor-rule" | "other";
+  /** True when Naive writes it (naive render folders, the agent rules install), so a person's edit to it is kept and reported rather than written over */
+  generated?: boolean;
+  /** The person or role who keeps it true */
+  owner?: string;
+  /**
+   * When the instruction steward last read it against the code
+   * @format date-time
+   */
+  checked_at?: string;
+  /** The instructions in it the last check found no code supports, each with the decision that proposes what to do about it */
+  stale?: {
+    /** The instruction, quoted as it is written */
+    instruction: string;
+    /** What in the code it no longer matches */
+    why?: string;
+    /** The open decision that proposes deleting or rewording it */
+    decision?: string;
+  }[];
+  /** Why a person retired it, when they did */
+  retired_reason?: string;
+  /**
+   * When it last changed
+   * @format date
+   */
+  updated?: string;
+};
+
 /** One tool or service a layer can use. Each layer lists its integrations in <layer>/tooling/integrations.json. Credentials are named, never stored. Entries under interface/ are interfaces, not integrations: they must reach at least three of the five other layers (EE-038) (packages/naive/src/checks/check-integrations.ts). Knowledge integrations with a connector are the connector registry (EE-037): a venture's knowledge/sources.json names them by id. */
 export type Integration = {
   id: string;

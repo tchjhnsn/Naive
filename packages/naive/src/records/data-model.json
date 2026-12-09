@@ -7710,6 +7710,29 @@
       ],
       "refs": [],
       "note": "A person's choice to stop performing one APQC element in this business: which element, why, and the date it stops. Once a person approves it and that date has come, the element is derived retired, which is absorbing, and every element it feeds is degraded by it."
+    },
+    {
+      "id": "instruction-file",
+      "layer": "operations",
+      "function": "it",
+      "level": "venture",
+      "data": "master",
+      "schema": "packages/naive/src/records/instruction-file.schema.json",
+      "generator": "packages/naive/src/engine/generators/instruction-file.ts",
+      "route": "it/instruction-files",
+      "catalog": "packages/naive/src/functions/it/record-types.json",
+      "paths": [
+        "instance/**/it/instruction-files/*.json",
+        "packages/naive/src/records/examples/**/it/instruction-files/*.json"
+      ],
+      "refs": [
+        {
+          "field": "stale[].decision",
+          "to": "decision-record",
+          "checked_by": null
+        }
+      ],
+      "note": "One file of instructions agents read in the business (an AGENTS.md, a CLAUDE.md, a SKILL.md or a harness rule file): where it is, whether Naive generates it, who keeps it, and when the instruction steward last checked it against the code. Only a person activates one or retires an active one, so an agent can propose a stale instruction for deletion and never delete one."
     }
   ],
   "ignore": [
