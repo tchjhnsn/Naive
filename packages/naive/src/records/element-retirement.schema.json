@@ -1,0 +1,176 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "element-retirement.schema.json",
+  "title": "Element retirement",
+  "description": "A person's choice to stop performing one APQC element in this business: which element, why, and the date it stops. Once a person approves it and that date has come, the element is derived retired, which is absorbing, and every element it feeds is degraded by it. At <business>/capabilities/element-retirements/<id>.json (APQC Process Classification Framework 8.0, 13.2 Manage business processes).",
+  "type": "object",
+  "required": [
+    "id",
+    "element",
+    "reason",
+    "effective"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "venture": {
+      "type": "string",
+      "description": "The business this record belongs to"
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9-]+$"
+    },
+    "status": {
+      "enum": [
+        "draft",
+        "submitted",
+        "approved",
+        "rejected",
+        "fulfilled",
+        "cancelled"
+      ],
+      "description": "Where it stands in the request lifecycle; it starts draft and moves only along that lifecycle's rows"
+    },
+    "element": {
+      "type": "string",
+      "pattern": "^[0-9]+(\\.[0-9]+)*$",
+      "description": "The APQC hierarchy id of the element retired, such as 3.5.1.6"
+    },
+    "reason": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Why the business stops performing it, in plain words"
+    },
+    "effective": {
+      "type": "string",
+      "format": "date",
+      "description": "The date it stops; the element is retired from the start of that day"
+    },
+    "replaced_by": {
+      "type": "string",
+      "pattern": "^[0-9]+(\\.[0-9]+)*$",
+      "description": "The element that takes its work over, when one does"
+    },
+    "decided_by": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The person who approved the retirement"
+    },
+    "updated": {
+      "type": "string",
+      "format": "date",
+      "description": "When it last changed"
+    }
+  },
+  "transitions": [
+    {
+      "field": "status",
+      "says": "Element retirement follows the request lifecycle",
+      "default": "draft",
+      "states": {
+        "draft": {
+          "stage": "proposed"
+        },
+        "submitted": {
+          "stage": "open"
+        },
+        "approved": {
+          "stage": "open"
+        },
+        "rejected": {
+          "stage": "gone",
+          "absorbing": true
+        },
+        "fulfilled": {
+          "stage": "done",
+          "absorbing": true
+        },
+        "cancelled": {
+          "stage": "gone",
+          "absorbing": true
+        }
+      },
+      "events": {
+        "create": {
+          "class": "act",
+          "by": "anyone",
+          "agent": "hold",
+          "why": "anyone writes {id} first as draft"
+        },
+        "submit": {
+          "class": "act",
+          "by": "anyone",
+          "agent": "hold",
+          "why": "Anyone puts {id} forward for a person to look at."
+        },
+        "approve": {
+          "class": "act",
+          "by": "person",
+          "agent": "hold",
+          "why": "Only a person approves {id}, because approving is the business standing behind it."
+        },
+        "reject": {
+          "class": "act",
+          "by": "person",
+          "agent": "hold",
+          "why": "Only a person turns {id} down."
+        },
+        "fulfil": {
+          "class": "act",
+          "by": "anyone",
+          "agent": "hold",
+          "why": "Anyone records that an approved {id} was carried out."
+        },
+        "cancel": {
+          "class": "act",
+          "by": "person",
+          "agent": "hold",
+          "why": "Only a person cancels {id} once it is past a draft; anyone may drop a draft."
+        },
+        "cancel-draft": {
+          "class": "act",
+          "by": "anyone",
+          "agent": "hold",
+          "why": "Only a person cancels {id} once it is past a draft; anyone may drop a draft."
+        }
+      },
+      "moves": [
+        {
+          "from": "absent",
+          "on": "create",
+          "to": "draft"
+        },
+        {
+          "from": "draft",
+          "on": "submit",
+          "to": "submitted"
+        },
+        {
+          "from": "submitted",
+          "on": "approve",
+          "to": "approved"
+        },
+        {
+          "from": "submitted",
+          "on": "reject",
+          "to": "rejected"
+        },
+        {
+          "from": "approved",
+          "on": "fulfil",
+          "to": "fulfilled"
+        },
+        {
+          "from": "approved",
+          "on": "cancel",
+          "to": "cancelled"
+        },
+        {
+          "from": "draft",
+          "on": "cancel-draft",
+          "to": "cancelled"
+        }
+      ]
+    }
+  ]
+}

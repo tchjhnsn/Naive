@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { spawnSync } from "node:child_process";
 import { runPromise, runSync } from "../core/effect/run.ts";
-import { attachments, effectsGraph, evidenceOf, report } from "./element-effects.ts";
+import { attachments, effectsGraph, evidenceOf, report, retirementsOf } from "./element-effects.ts";
 import type { ElementReport } from "./element-effects.ts";
 import { buildGraph, shippedInput, toJson } from "./element-graph.ts";
 import { causeKey } from "./element-state.ts";
@@ -96,6 +96,22 @@ try {
   expect("effects leave roles out: no role node and no element only a role reaches, and every report as without the role", !toJson(effectsGraph(withRole)).nodes.some((n) => n.kind === "role" || n.key === `element:${loose.id}`)
     && ids(report(effectsGraph(withRole), evidence, at(6))) === ids(report(buildGraph({ ...rolesIn, roles: [] }), evidence, at(6))));
   expect("an unknown element or a stray argument cannot run", naive("99.9").status === 2 && naive("1.0", "extra").status === 2 && naive("--bogus").status === 2);
+
+  // A person's approved retirement retires the element from its effective date; one still submitted retires nothing.
+  expect("only an approved or fulfilled retirement counts, from the start of its effective date", JSON.stringify(retirementsOf([
+    { path: "a.json", record: { element: "1.1", effective: "2026-06-09", status: "approved", decided_by: "torian" } },
+    { path: "b.json", record: { element: "1.2", effective: "2026-06-09", status: "submitted" } },
+    { path: "c.json", record: { element: "1.3", effective: "2026-06-09", status: "fulfilled" } },
+    { path: "d.json", record: { element: "1.4", effective: "2026-06-09", status: "rejected" } },
+  ])) === JSON.stringify([{ element: "1.1", at: "2026-06-09T00:00:00.000Z", by: "torian", path: "a.json" }, { element: "1.3", at: "2026-06-09T00:00:00.000Z", by: "person", path: "c.json" }]));
+  mkdirSync(join(dir, "capabilities/element-retirements"), { recursive: true });
+  writeFileSync(join(dir, "capabilities/element-retirements/competitors.json"), JSON.stringify({ venture: "v", id: "competitors", element: "1.1.1.1", reason: "A partner tracks competitors for us", effective: "2026-06-09", status: "approved", decided_by: "torian" }));
+  writeFileSync(join(dir, "capabilities/element-retirements/pipeline.json"), JSON.stringify({ venture: "v", id: "pipeline", element: "3.5.1.6", reason: "Not yet", effective: "2026-06-09", status: "submitted" }));
+  const before = await by(at(8));
+  const after = await by(at(10));
+  expect("an approved retirement leaves the element as it was before its effective date", before["1.1.1.1"].effective.own.tag !== "retired", before["1.1.1.1"].effective.own);
+  expect("from its effective date the element is retired, says who retired it, and degrades the pipeline it feeds", after["1.1.1.1"].effective.own.tag === "retired" && after["1.1.1.1"].why.some((w) => /Retired on 2026-06-09 by torian/.test(w)) && keys(after["3.5.1.6"].effective.state).includes("upstream:1.1.1.1"), after["1.1.1.1"]);
+  expect("a retirement still submitted retires nothing", after["3.5.1.6"].effective.own.tag !== "retired", after["3.5.1.6"].effective.own);
 } finally {
   rmSync(dir, { recursive: true, force: true });
 }

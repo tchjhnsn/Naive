@@ -22,7 +22,8 @@
     "benchmark-comparison",
     "knowledge-article",
     "project",
-    "stakeholder"
+    "stakeholder",
+    "element-retirement"
   ],
   "schemas": [
     "packages/naive/src/records/process.schema.json",
@@ -32,7 +33,8 @@
     "packages/naive/src/records/benchmark-comparison.schema.json",
     "packages/naive/src/records/knowledge-article.schema.json",
     "packages/naive/src/records/project.schema.json",
-    "packages/naive/src/records/stakeholder.schema.json"
+    "packages/naive/src/records/stakeholder.schema.json",
+    "packages/naive/src/records/element-retirement.schema.json"
   ],
   "templates": [],
   "checks": [],

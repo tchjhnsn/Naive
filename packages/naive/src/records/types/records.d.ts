@@ -3278,6 +3278,33 @@ export type ElementOwners = {
   };
 };
 
+/** A person's choice to stop performing one APQC element in this business: which element, why, and the date it stops. Once a person approves it and that date has come, the element is derived retired, which is absorbing, and every element it feeds is degraded by it. At <business>/capabilities/element-retirements/<id>.json (APQC Process Classification Framework 8.0, 13.2 Manage business processes). */
+export type ElementRetirement = {
+  /** The business this record belongs to */
+  venture?: string;
+  id: string;
+  /** Where it stands in the request lifecycle; it starts draft and moves only along that lifecycle's rows */
+  status?: "draft" | "submitted" | "approved" | "rejected" | "fulfilled" | "cancelled";
+  /** The APQC hierarchy id of the element retired, such as 3.5.1.6 */
+  element: string;
+  /** Why the business stops performing it, in plain words */
+  reason: string;
+  /**
+   * The date it stops; the element is retired from the start of that day
+   * @format date
+   */
+  effective: string;
+  /** The element that takes its work over, when one does */
+  replaced_by?: string;
+  /** The person who approved the retirement */
+  decided_by?: string;
+  /**
+   * When it last changed
+   * @format date
+   */
+  updated?: string;
+};
+
 /** One client engagement, at service-delivery/engagements/<id>.json (route service-delivery/engagements/[id]): the client, the offer it delivers, each deliverable with its acceptance criteria and due date, approved and pending change requests, the budget and the status. It follows APQC PCF 5.3 (deliver service to customer: initiate, execute and complete service delivery). The work itself runs as handoffs, which the engagement lists by id. The service-delivery function owns it, and only the service-delivery agent (role service-delivery-agent) or a person writes it. Signing the statement of work is a legal-or-terms decision, and the engagement only records that it was signed. */
 export type Engagement = {
   /** The engagement's id, the file name without .json */

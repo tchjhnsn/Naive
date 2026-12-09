@@ -7693,6 +7693,23 @@
         }
       ],
       "note": "One check performed against a named acceptance standard: what was inspected, the procedure followed, the sample taken, the verdict and the certificate behind it. It covers an incoming or final quality check, a commissioning check and an equipment calibration. It is appended once and never edited."
+    },
+    {
+      "id": "element-retirement",
+      "layer": "operations",
+      "function": "capabilities",
+      "level": "venture",
+      "data": "transactional",
+      "schema": "packages/naive/src/records/element-retirement.schema.json",
+      "generator": "packages/naive/src/engine/generators/element-retirement.ts",
+      "route": "capabilities/element-retirements",
+      "catalog": "packages/naive/src/functions/capabilities/record-types.json",
+      "paths": [
+        "instance/**/capabilities/element-retirements/*.json",
+        "packages/naive/src/records/examples/**/capabilities/element-retirements/*.json"
+      ],
+      "refs": [],
+      "note": "A person's choice to stop performing one APQC element in this business: which element, why, and the date it stops. Once a person approves it and that date has come, the element is derived retired, which is absorbing, and every element it feeds is degraded by it."
     }
   ],
   "ignore": [

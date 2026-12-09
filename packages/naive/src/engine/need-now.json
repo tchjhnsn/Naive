@@ -2547,6 +2547,16 @@
         "platform": 0.6
       },
       "why": "A business holding a supplier to a standard, or releasing a lot to customers, needs the check written down with the sample and the line it was judged against"
+    },
+    "element-retirement": {
+      "base": {
+        "discovery": 0,
+        "validation": 0,
+        "beachhead": 0.1,
+        "scale": 0.3,
+        "platform": 0.4
+      },
+      "why": "Work a business has chosen to stop doing must read as retired, not absent or failing, so it is not flagged as a gap and what it fed is warned"
     }
   }
 }
