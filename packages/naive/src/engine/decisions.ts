@@ -455,6 +455,11 @@ const schemaErrors = (d: unknown, schema: string): string[] | null => {
 const fileOf = (dir: string, id: string): string | undefined => decisionFiles(dir).find((f) => load(ventureFile(dir, f)).id === id);
 /** The venture-relative file of a decision record, by id. */
 export const decisionFile = fileOf;
+/** A decision record's status by id, or null when no record has that id. */
+export const decisionStatus = (dir: string, id: string): string | null => {
+  const f = fileOf(dir, id);
+  return f ? (load(ventureFile(dir, f)) as { status?: string }).status ?? null : null;
+};
 
 /** Whether an applies_to file is a relative path that stays inside the venture (no ".", "..", or empty segment, not absolute), so it has one spelling. */
 const inside = (f: unknown) => typeof f === "string" && f !== "" && !isAbsolute(f) && !/^[a-zA-Z]:/.test(f) && !f.split(/[\\/]/).some((x) => ["", ".", ".."].includes(x));

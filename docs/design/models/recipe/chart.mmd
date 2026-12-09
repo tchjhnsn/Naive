@@ -1,0 +1,17 @@
+---
+title: "Recipe: one pattern on the route recipes/pattern"
+---
+stateDiagram-v2
+  s0: None
+  s1: Live
+  s2: Held for a person
+  s3: Rollback proposed
+  [*] --> s0
+  [*] --> s1
+  s0 --> s2: the evaluator keeps an agent's write, held for a person or the evaluator keeps a masked call's write, held for a person
+  s0 --> s1: a person writes it live
+  s1 --> s2: the evaluator keeps an agent's write, held for a person or the evaluator keeps a masked call's write, held for a person
+  s2 --> s1: a person accepts [the holdout check passes] or a person writes it live or a person accepts over a failed holdout check or the evaluator keeps an agent's write, held for a person or the evaluator keeps a masked call's write, held for a person
+  s1 --> s3: the monitor files a rollback question
+  s3 --> s1: a person answers the rollback question or a person writes it live
+  s3 --> s2: the evaluator keeps an agent's write, held for a person or the evaluator keeps a masked call's write, held for a person
