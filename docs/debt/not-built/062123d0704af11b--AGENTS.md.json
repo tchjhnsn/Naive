@@ -1,6 +1,0 @@
-{
-  "file": "AGENTS.md",
-  "anchor": "062123d0704af11b",
-  "owner": "F-anatomy",
-  "text": "The business layer, `naive anatomy count` and `naive anatomy gaps` are built from assignments, workers, runs, connections and provenance, the routes `system/anatomy` and `system/anatomy/[element]` read those cells and write nothing, and a function roll-up command and business cells for goals, owners, role overlays, decision rights, artifacts and element effects are not built."
-}
