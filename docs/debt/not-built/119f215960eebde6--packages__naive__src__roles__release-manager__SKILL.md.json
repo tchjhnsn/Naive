@@ -1,6 +1,0 @@
-{
-  "file": "packages/naive/src/roles/release-manager/SKILL.md",
-  "anchor": "119f215960eebde6",
-  "owner": "F-roles",
-  "text": "When the business keeps code in repositories, a change is a pull request and going out is a merge. Order them the same way: parallel pull requests stay drafts, one is made ready only when it is next, the main branch is brought into it once, and it merges when its checks pass, so each change costs one full run of the checks. A code-only digital worker of this role that does this on its own is not built."
-}

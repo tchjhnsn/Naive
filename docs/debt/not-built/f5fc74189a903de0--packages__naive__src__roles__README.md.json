@@ -1,6 +1,0 @@
-{
-  "file": "packages/naive/src/roles/README.md",
-  "anchor": "f5fc74189a903de0",
-  "owner": "F-roles",
-  "text": "- Setting a role program's own design rules (`reads-present`, a `role.ts` warning) off, warn or error is not built: they always warn. The artifact lint's design rules follow `artifact_lint.rules`, and a lint suite's findings follow that suite's own rule modes."
-}

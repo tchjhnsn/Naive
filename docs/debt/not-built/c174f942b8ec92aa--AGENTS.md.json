@@ -1,0 +1,6 @@
+{
+  "file": "AGENTS.md",
+  "anchor": "c174f942b8ec92aa",
+  "owner": "F-roles",
+  "text": "Not built: an entry names a cluster or a kind and no action, so nothing holds an action to an approval class; and the generated plugin listing (`node packages/naive/src/engine/role-tools-test.ts`)."
+}
