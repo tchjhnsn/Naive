@@ -50,7 +50,7 @@ export const person = (id: string, fields: Fields): BuiltStep => ({ definition: 
  * the work and its evidence are the child's own run (packages/naive/src/engine/workflow-run.ts, `callChild`).
  */
 export const calls = (id: string, fields: Fields, workflow: string): BuiltStep =>
-  ({ definition: { id, ...pick(fields), engine: "code", calls: workflow } });
+  ({ definition: { ...made(id, "code", fields), calls: workflow } });
 
 /**
  * A parallel step group: the steps run side by side, and the step after them starts only when every one of them has
