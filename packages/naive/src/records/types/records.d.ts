@@ -3203,7 +3203,7 @@ export type DocumentElements = {
   }[];
 };
 
-/** One APQC element's home for the seven anatomy parts no other record holds (EE-302): purpose, outcome, practices, service offered, external links, and the skill and control facts that no SKILL.md or control record holds. One record per element, keyed by hierarchy id, under the function that owns the element, at packages/naive/src/functions/<function>/anatomy/<element>.json. An agent drafts it and the provenance says so; a person has not approved the wording. This is not anatomy-cell.schema.json, which is one cell of the Venture Anatomy Matrix (EE-157). packages/naive/src/checks/check-element-anatomy.ts holds each record to the PCF, the function, the skill files, the O*NET catalog and the control catalog. The other twelve functions are not built. */
+/** One APQC element's home for the seven anatomy parts no other record holds (EE-302): purpose, outcome, practices, service offered, external links, and the skill and control facts that no SKILL.md or control record holds. One record per element, keyed by hierarchy id, under the function that owns the element, at packages/naive/src/functions/<function>/anatomy/<element>.json. An agent drafts it and the provenance says so; a person has not approved the wording. This is not anatomy-cell.schema.json, which is one cell of the Venture Anatomy Matrix (EE-157). packages/naive/src/checks/check-element-anatomy.ts holds each record to the PCF, the function, the skill files, the O*NET catalog and the control catalog. */
 export type ElementAnatomy = {
   /** The APQC hierarchy id, which is also the file name */
   element: string;

@@ -2,7 +2,7 @@
 // seven parts, and each new edge of a cell breaks on a copy.
 //   node packages/naive/src/checks/check-element-anatomy-test.ts
 import { runSync } from "../core/effect/run.ts";
-import { cellsOf, loadAnatomy, recordErrors, type AnatomyRow, type CellWorld } from "../engine/element-anatomy.ts";
+import { cellsOf, loadAnatomy, missingRecords, recordErrors, type AnatomyRow, type CellWorld } from "../engine/element-anatomy.ts";
 import { checkElementAnatomy, schemaErrors } from "./check-element-anatomy.ts";
 import type { ElementAnatomy } from "../records/types/records.d.ts";
 
@@ -69,5 +69,11 @@ t("a draft that does not cite EE-302 fails", has(errorsOf(rec), "not EE-302"));
 const extra: ElementAnatomy = copy("1.2");
 t("the same element in two files fails", has(recordErrors([row("1.2"), { path: "packages/naive/src/functions/strategy/anatomy/also.json", record: extra }], loaded.pcf, loaded.departments, world), "is also in"));
 
+t("every function's category and process groups have a record", missingRecords(loaded.rows, loaded.pcf, loaded.departments).length === 0);
+const without = loaded.rows.filter((r) => r.record.element !== "9.3");
+const gone = missingRecords(without, loaded.pcf, loaded.departments);
+t("a missing process group record is named", gone.length === 1 && gone[0].includes("has no element-anatomy record for 9.3"));
+t("a function with no records is named element by element", missingRecords([], loaded.pcf, loaded.departments).length === loaded.rows.length);
+
 if (fails) { console.error(`${fails} failed`); process.exit(1); }
-console.log("element anatomy records: strategy's seven cells read built, and each broken copy fails.");
+console.log("element anatomy records: every function's records read built, and each broken copy fails.");

@@ -103,6 +103,25 @@ export function recordErrors(
   return out;
 }
 
+/**
+ * The elements every function must carry a record for: its APQC category and each process group under it.
+ * Returns one finding per element with no record, so a function that ships none is named element by element.
+ */
+export const missingRecords = (
+  rows: readonly AnatomyRow[],
+  pcf: ReadonlyMap<string, string>,
+  departments: readonly { id: string; apqc: { id: string } }[],
+): string[] => {
+  const have = new Set(rows.map((r) => r.record.element));
+  const out: string[] = [];
+  for (const d of departments) {
+    const n = d.apqc.id.split(".")[0];
+    const wanted = [d.apqc.id, ...[...pcf.keys()].filter((id) => new RegExp(`^${n}\\.[1-9]\\d*$`).test(id))];
+    for (const id of wanted) if (!have.has(id)) out.push(`packages/naive/src/functions/${d.id}/anatomy/${id}.json: ${d.id} has no element-anatomy record for ${id} ${pcf.get(id) ?? ""}`.trimEnd());
+  }
+  return out;
+};
+
 const root = () => process.env.EE_ROOT?.replace(/\/?$/, "/") ?? new URL("../../../..", import.meta.url).pathname;
 
 type PcfFile = { elements: { id: string; name: string }[] };

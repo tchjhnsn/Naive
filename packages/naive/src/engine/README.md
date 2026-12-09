@@ -21,7 +21,7 @@ What a venture's records mean and do: the lifecycle, need-now, decisions, freshn
 |---|---|
 | [`agents/`](./agents/README.md) | The function and lead agents derived from Naive's data, the role briefs, write reach and the digital workers (EE-124, EE-235). |
 | [`anatomy/`](./anatomy/README.md) | The overlap rule (EE-302): one accountable element per record type, and one open decision for each overlap the data model and the source map do not settle. |
-| [`element-anatomy.ts`](./element-anatomy.ts) | The seven cells of an element-anatomy record (EE-302): purpose, outcome, practices, service offered, external links, skills and controls, each built or absent. Pure `cellsOf`. The route is `system/element-anatomy`. Strategy's category and process groups read built. The other functions are not built. |
+| [`element-anatomy.ts`](./element-anatomy.ts) | The seven cells of an element-anatomy record (EE-302): purpose, outcome, practices, service offered, external links, skills and controls, each built or absent. Pure `cellsOf`. The route is `system/element-anatomy`. `missingRecords` names each function's category or process group that has no record. Every function's category and process groups read built. |
 | `features/` | Feature flags for work behind a switch. |
 | [`library/`](./library/README.md) | The reference library: observed companies from public filings, imported into one queryable index behind the `LibraryStore` port, SQLite today, and shown as data rooms by the 13 functions (EE-285). |
 | `generators/` | One generator per framework file, each writing the file this repository commits. |
