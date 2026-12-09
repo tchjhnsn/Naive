@@ -1,0 +1,78 @@
+{
+  "element": "11.0",
+  "function": "risk-and-compliance",
+  "name": "Manage Enterprise Risk, Compliance, Remediation, and Resiliency",
+  "purpose": "Know every legal deadline the venture must meet and the few risks that could hurt it most, so the founder can act on each before it is too late.",
+  "outcome": "The obligations register lists every known duty with a due date and a cited rule, and the risk register holds the venture's top risks ranked by expected loss, each with a person owner.",
+  "practices": [
+    {
+      "name": "Risk register after ISO 31000",
+      "ref": "packages/naive/src/functions/risk-and-compliance/skills/risk-register/SKILL.md",
+      "note": "Each risk is identified, analysed, treated and reviewed as ISO 31000:2018 clauses 6.4 to 6.6 describe, with likelihood and impact as 90% ranges rather than ordinal scores."
+    },
+    {
+      "name": "Compliance calendar after ISO 37301",
+      "ref": "packages/naive/src/functions/risk-and-compliance/skills/compliance-calendar/SKILL.md",
+      "note": "Each legal duty becomes one obligation with a cited basis, raised at twice its preparation days before the due date."
+    }
+  ],
+  "service_offered": "A dated account of what the venture owes and what could hurt it, which the founder and the finance lead read before they file, sign, spend or commit.",
+  "external_links": [
+    {
+      "framework": "onet",
+      "code": "11-3031.00",
+      "name": "Financial Managers"
+    },
+    {
+      "framework": "onet",
+      "code": "23-1011.00",
+      "name": "Lawyers"
+    }
+  ],
+  "skills": [
+    {
+      "id": "manage-enterprise-risk",
+      "fact": "Category 11.0 has no SKILL.md of its own. This skill is how process group 11.1 is done inside it, and no SKILL.md names the category."
+    },
+    {
+      "id": "manage-compliance",
+      "fact": "Category 11.0 has no SKILL.md of its own. This skill is how process group 11.2 is done inside it, and no SKILL.md names the category."
+    },
+    {
+      "id": "manage-remediation-efforts",
+      "fact": "Category 11.0 has no SKILL.md of its own. This skill is how process group 11.3 is done inside it, and no SKILL.md names the category."
+    },
+    {
+      "id": "manage-business-resiliency",
+      "fact": "Category 11.0 has no SKILL.md of its own. This skill is how process group 11.4 is done inside it, and no SKILL.md names the category."
+    }
+  ],
+  "controls": [
+    {
+      "id": "router",
+      "engine": "code",
+      "state": "built",
+      "fact": "The router enforces this element's reach, gate, decision classes, one-writer rule and prerequisite lock. No other record says that for this element."
+    },
+    {
+      "id": "harness",
+      "engine": "code",
+      "state": "not-built",
+      "fact": "naive sandbox can print settings that deny direct writes. Installing them is not built."
+    },
+    {
+      "id": "os-sandbox",
+      "engine": "code",
+      "state": "not-built",
+      "fact": "An operating system sandbox policy generated from the element is designed and not built."
+    }
+  ],
+  "provenance": {
+    "drafted_by": {
+      "kind": "agent",
+      "id": "claude"
+    },
+    "decision": "EE-302",
+    "drafted_at": "2026-12-08"
+  }
+}

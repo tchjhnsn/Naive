@@ -1,0 +1,61 @@
+{
+  "element": "11.2",
+  "function": "risk-and-compliance",
+  "name": "Manage compliance",
+  "purpose": "Turn each rule that applies to the venture into a dated duty with an owner and proof, and test that duties marked met really were.",
+  "outcome": "Every obligation past its alert date is either met with evidence that proves it or open as a decision for the founder.",
+  "practices": [
+    {
+      "name": "Weekly compliance check",
+      "ref": "packages/naive/src/functions/risk-and-compliance/workflows/weekly-compliance-check.json",
+      "note": "Each week the register is read for duties past their alert date and for new grants or leases that create duties."
+    },
+    {
+      "name": "Compliance calendar after ISO 37301",
+      "ref": "packages/naive/src/functions/risk-and-compliance/skills/compliance-calendar/SKILL.md",
+      "note": "Each duty cites its rule in its basis, and a duty that cannot be cured if missed is marked so and raised first."
+    }
+  ],
+  "service_offered": "Each filing, signature and notice the venture owes, prepared and brought to the founder in time to act.",
+  "external_links": [
+    {
+      "framework": "onet",
+      "code": "11-9199.02",
+      "name": "Compliance Managers"
+    }
+  ],
+  "skills": [
+    {
+      "id": "manage-compliance",
+      "fact": "The SKILL.md names process_group 11.2, which is the membership. This record holds that the skill covers the whole group and not one process, and that agent.md names it as the one skill for 11.2."
+    }
+  ],
+  "controls": [
+    {
+      "id": "router",
+      "engine": "code",
+      "state": "built",
+      "fact": "The router enforces this element's reach, gate, decision classes, one-writer rule and prerequisite lock. No other record says that for this element."
+    },
+    {
+      "id": "harness",
+      "engine": "code",
+      "state": "not-built",
+      "fact": "naive sandbox can print settings that deny direct writes. Installing them is not built."
+    },
+    {
+      "id": "os-sandbox",
+      "engine": "code",
+      "state": "not-built",
+      "fact": "An operating system sandbox policy generated from the element is designed and not built."
+    }
+  ],
+  "provenance": {
+    "drafted_by": {
+      "kind": "agent",
+      "id": "claude"
+    },
+    "decision": "EE-302",
+    "drafted_at": "2026-12-08"
+  }
+}
