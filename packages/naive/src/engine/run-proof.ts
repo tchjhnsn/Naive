@@ -69,6 +69,7 @@ import type { FunctionWorkflow } from "../records/types/records.d.ts";
 import type { Instant } from "../platform/graph/machine.ts";
 import { runStateOf, type RunSeen, type RunState } from "./kinds/workflow-run.ts";
 import { joinsOf } from "./workflow-group.ts";
+import { runsInFlight } from "./workflow-wait.ts";
 
 export type Step = FunctionWorkflow["steps"][number];
 export type StepStatus = "done" | "not-needed" | "nothing-to-record" | "skipped";
@@ -156,6 +157,8 @@ export const childRunId = (run: string, step: string): string => `${run}/${step}
 /** The provenance activities that put work down: a held draft counts as work done, marked held. */
 export const WORK = new Set(["write", "draft", "accept", "merge", "rollback", "confirm"]);
 const OK: ReadonlySet<StepVerdict> = new Set(["proven", "considered", "reasoned"]);
+/** The time an open run opened before `opened` was kept, so a state is still folded for it. */
+const EPOCH = "1970-01-01T00:00:00.000Z";
 const zero = (): Record<StepVerdict, number> => ({ proven: 0, considered: 0, reasoned: 0, unproven: 0, skipped: 0, missing: 0, "not-allowed": 0 });
 
 /**
@@ -345,6 +348,40 @@ export const verifyRunById = Effect.fnUntraced(function* (dir: string, id: strin
   return hit[hit.length - 1];
 });
 
+/**
+ * The venture's runs in flight as checks: a run still open in `.naive/durable-runs/` that has written no line yet.
+ * It claims no step, because a line is written only once every step has a result (the model's HonestRunRecorded in
+ * docs/design/models/workflow-run/WorkflowWait.tla), and its state is the run kind's own: waiting on the person's
+ * steps whose decisions nobody has answered, else running. So a run that waits on a person reads as waiting in
+ * `naive runs`, and not as a run that never started.
+ */
+export const inFlightChecks = Effect.fnUntraced(function* (dir: string, workflow?: string): Effect.fn.Return<RunCheck[], NaiveError, "naive/VentureFs"> {
+  const flight = yield* runsInFlight(dir);
+  if (!flight.length) return [];
+  const recorded = new Set((yield* readRuns(dir)).map((r) => r.run).filter((r): r is string => typeof r === "string"));
+  const out: RunCheck[] = [];
+  for (const r of flight) {
+    if (recorded.has(r.run) || (workflow !== undefined && r.workflow !== workflow)) continue;
+    const state = runStateOf({ outcome: "done", open: true, at: (r.opened || EPOCH) as Instant, steps: r.waiting.map((w) => ({ step: w.step, verdict: "skipped" as StepVerdict, person: true })) });
+    out.push({
+      run: r.run,
+      workflow: r.workflow,
+      ...(r.for ? { for: r.for } : {}),
+      at: r.opened,
+      by: r.by || "the runner",
+      observed: true,
+      verdict: "not-finished",
+      steps: [],
+      counts: zero(),
+      problems: [r.waiting.length
+        ? `the run ${r.waiting.map((w) => `waits on ${w.step} (answer ${w.decision}, ${w.status})`).join(", ")}, and records no line until every step has a result`
+        : "the run is open and has recorded no line yet"],
+      state: { s: state.s, waiting: state.data.waiting, failed: state.data.failed },
+    });
+  }
+  return out;
+});
+
 /** A record with what may not reach a model kept out: none for a private or sensitive record, else its private fields dropped. Pure. */
 export function shareable(record: unknown): unknown {
   if (!record || typeof record !== "object" || Array.isArray(record)) return record;
@@ -442,9 +479,9 @@ if (import.meta.url === `file://${process.argv[1]}`) {
       if (r.verdict !== "verified" && r.verdict !== "elsewhere") process.exitCode = 1;
       return;
     }
-    const all = yield* verifyRuns(dir, flag("--workflow"));
+    const all = [...yield* verifyRuns(dir, flag("--workflow")), ...yield* inFlightChecks(dir, flag("--workflow"))];
     if (json) { console.log(JSON.stringify(all, null, 2)); return; }
-    if (!all.length) { console.log("no runs recorded"); return; }
+    if (!all.length) { console.log("no runs recorded and none in flight"); return; }
     for (const r of all) console.log(runText(r));
   }).pipe(Effect.catchTag("ParseError", (e) => Effect.fail(new CannotRun({ message: `the venture's run log or provenance log cannot be read: ${e.message}`, cause: e })))));
 }

@@ -111,6 +111,15 @@ expect("a run whose calling step's child finished folds to finished, with the ch
 const failedChild = runStateOf({ outcome: "failed", steps: [{ step: "c", verdict: "unproven", person: false, child: { run: "r1/c", end: "failed" } }], at });
 expect("a run whose child failed fails on that step", failedChild.s === "failed" && failedChild.data.failed === "c", failedChild);
 
+// ---- A run still open, with no line of its own (WaitingRunIsFindable in docs/design/models/workflow-run/WorkflowWait.tla).
+const inFlight = runStateOf({ outcome: "done", open: true, steps: [{ step: "a", verdict: "proven", person: false }, { step: "ask", verdict: "skipped", person: true }], at });
+expect("a run still open that waits on a person reads as waiting, not as a run that never started",
+  inFlight.s === "waiting" && inFlight.data.waiting.join() === "ask", inFlight);
+expect("a run still open that waits on nobody reads as running",
+  runStateOf({ outcome: "done", open: true, steps: [{ step: "a", verdict: "proven", person: false }], at }).s === "running");
+expect("an open run fires no finish, because a run line is written only once every step has a result",
+  !runEvents({ outcome: "done", open: true, steps: [{ step: "a", verdict: "proven", person: false }] }).some((e) => e.event.kind === "finish"));
+
 // ---- A rerun from a step: RerunCarriesOnlyProven in RunPlus.tla.
 const reran: EventOf<RunEvents> = { kind: "rerun", payload: { from: "9f1e", step: "q", carried: ["a", "p"], proven: ["a", "p"] } };
 const begun = fire(state("absent"), reran, PERSON);

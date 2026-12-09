@@ -20,7 +20,7 @@ import type { NaiveError } from "../core/effect/errors.ts";
 import { describe, runPromise, runSync } from "../core/effect/run.ts";
 import { approve, propose } from "./decisions.ts";
 import { workflowsOf, type DueWorkflow, type WorkflowRun } from "./due.ts";
-import { sessionOf, type Step, type StepResult } from "./run-proof.ts";
+import { inFlightChecks, sessionOf, type Step, type StepResult } from "./run-proof.ts";
 import { skippedFor } from "./skipped.ts";
 import type { Handoff } from "./step-judge.ts";
 import { answerStatus, askPerson, personSteps, waitDecisionId, waitName, waitOptions, waitQuestion, type Answered, type Waiting } from "./workflow-wait.ts";
@@ -135,6 +135,13 @@ try {
   const open = runSync(openRuns(dir, "workflows"));
   expect("the run stays open under the name it is held by, so a later process picks up the same run",
     open.length === 1 && open[0].id === asked.run && open[0].name === "strategy/intake", open);
+  const flight = runSync(inFlightChecks(dir));
+  expect("naive runs shows the waiting run, read from the open run, as waiting on that step rather than as a run that never started",
+    flight.length === 1 && flight[0]?.run === asked.run && flight[0]?.workflow === "strategy/intake" && flight[0]?.state.s === "waiting"
+    && flight[0]?.state.waiting.join() === FIRST && flight[0]?.verdict === "not-finished" && flight[0]?.by === "strategy-agent", flight);
+  expect("it claims no step, and says what it waits on and why it has no line",
+    flight[0]?.steps.length === 0 && new RegExp(`waits on ${FIRST} \\(answer step-`).test(flight[0]?.problems.join() ?? "")
+    && /records no line until every step has a result/.test(flight[0]?.problems.join() ?? ""), flight[0]?.problems);
   const filed = JSON.parse(readFileSync(join(dir, "decisions", `${asked.decision}.decision.json`), "utf8")) as { status: string; options: string[]; question: string; provenance?: { drafted_by?: { kind: string; id?: string } } };
   expect("the decision is filed through the decision door as the runner's role, open, with the step's options and question",
     filed.status === "open" && filed.options.join() === "done,skip" && /is yours/.test(filed.question) && filed.provenance?.drafted_by?.id === "strategy-agent", { status: filed.status, options: filed.options, drafted_by: filed.provenance?.drafted_by });
@@ -199,6 +206,7 @@ try {
   expect("the citation check is settled by code, with no agent and no judge, because nothing the run wrote cites a record",
     !ran(dir)["summarize-check-citations"] && results.get("summarize-check-citations")?.engine?.by === "rule" && results.get("summarize-check-citations")?.status === "nothing-to-record", results.get("summarize-check-citations"));
   expect("the open run is closed once it is recorded, so the next run starts afresh", runSync(openRuns(dir, "workflows")).length === 0 && !existsSync(join(dir, ".naive", "durable-runs", "workflows-strategy_intake.json")));
+  expect("a recorded run is no longer in flight: it is listed from its line, with its proof", runSync(inFlightChecks(dir)).length === 0, runSync(inFlightChecks(dir)));
   const byStep = new Map(run.check?.steps.map((s) => [s.step, s]) ?? []);
   expect("a person's step they wrote records for under its session is proven, and one they only answered is not",
     byStep.get(FIRST)?.verdict === "proven" && byStep.get(PERSON[1])?.verdict === "unproven" && run.check?.verdict === "unverified", { first: byStep.get(FIRST), second: byStep.get(PERSON[1]) });

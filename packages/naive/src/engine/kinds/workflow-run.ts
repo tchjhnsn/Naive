@@ -239,6 +239,8 @@ export interface RunSeen {
   readonly why?: string | null;
   /** For a run a person reran from a step: the run it reran and that step. Its carried steps are settled by the rerun itself. */
   readonly rerun?: { readonly from: string; readonly step: string } | null;
+  /** A run still open in `.naive/durable-runs/` with no line of its own: it has not finished, so no finish is fired. */
+  readonly open?: boolean;
 }
 /** One of a run's events, who fired it, and the state it left. */
 export interface RunMoved extends Fired { readonly to: NodeState<RunState, RunData> }
@@ -286,6 +288,9 @@ export function runEvents(opts: RunSeen): readonly Fired[] {
     out.push({ event: { kind: "step-fail", payload: { step: last, why: "the runner stopped the run" } }, actor: RUNNER });
     return out;
   }
+  // A run still open recorded no line, because a line is written only once every step has a result, so it has not
+  // finished: it is waiting when a person's step waits on them, and running otherwise.
+  if (opts.open) return out;
   out.push({ event: { kind: "finish", payload: { steps: opts.steps.map((s) => s.step) } }, actor: RUNNER });
   return out;
 }

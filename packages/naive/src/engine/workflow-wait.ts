@@ -17,11 +17,12 @@
 //                  the answer; it can never be the answer.
 
 import { Effect, Schema } from "effect";
+import { openRuns } from "../core/effect/durable.ts";
 import { CannotRun, type NaiveError } from "../core/effect/errors.ts";
 import { readJson } from "../core/effect/fs.ts";
 import { ventureFile } from "../core/venture-paths.ts";
 import { decisionFile, propose } from "./decisions.ts";
-import type { DueWorkflow } from "./due.ts";
+import { workflowsOf, type DueWorkflow } from "./due.ts";
 import type { Step, StepStatus } from "./run-proof.ts";
 
 /** A person's step the run waits on: the decision that asks it, and what it offers them. */
@@ -68,7 +69,7 @@ export function waitQuestion(flow: DueWorkflow & { goal?: string }, step: Step, 
 }
 
 /** A decision record, as far as a waiting step reads it. */
-type Asked = { status?: unknown; answer?: unknown; question?: unknown; options?: unknown; provenance?: { approved_by?: unknown; approved_at?: unknown } };
+type Asked = { status?: unknown; answer?: unknown; question?: unknown; options?: unknown; provenance?: { approved_by?: unknown; approved_at?: unknown; drafted_by?: { id?: unknown } } };
 
 /** The decision a step waits on as it stands, or null while this run has filed none. */
 const askedRecord = Effect.fnUntraced(function* (dir: string, id: string): Effect.fn.Return<Asked | null, NaiveError, "naive/VentureFs"> {
@@ -121,3 +122,48 @@ export function answerStatus(step: Step, w: Pick<Waiting, "decision">, a: Answer
   if (a.answer === "not-needed" && step.consider) return { status: "not-needed", why: `${who}: its when does not hold for this business` };
   return { status: "skipped", why: `${who}, which is not one of ${waitOptions(step).join(", ")}, so the step is left out` };
 }
+
+/** A run still open with no line of its own: what it is, who started it, and the person's steps it waits on. */
+export type RunInFlight = {
+  run: string;
+  workflow: string;
+  for?: string;
+  /** When the run was opened, as the open run file records it, or "" for one opened before that was kept. */
+  opened: string;
+  /** The role the runner acted as, read from the drafter of the first decision it filed, or "" when none is filed. */
+  by: string;
+  waiting: { step: string; decision: string; status: string }[];
+};
+
+/**
+ * The runs of this venture in flight: the open runs in `.naive/durable-runs/` that have written no run line, with
+ * the person's steps each one waits on. A waiting run has no line by design, because a line is written only once
+ * every step has a result (the model's HonestRunRecorded in docs/design/models/workflow-run/WorkflowWait.tla), so
+ * the open run is the only thing that says the run exists, which is why it is read from there.
+ *
+ * A child run is left out: it is held under `child:<its id>`, which names no workflow, and a child is picked up
+ * with its parent (reading a waiting child from its parent's run is not built).
+ */
+export const runsInFlight = Effect.fnUntraced(function* (dir: string): Effect.fn.Return<RunInFlight[], NaiveError, "naive/VentureFs"> {
+  const open = (yield* openRuns(dir, "workflows")).filter((r) => !r.name.startsWith("child:"));
+  if (!open.length) return [];
+  const flows = new Map((yield* workflowsOf(dir)).map((w) => [`${w.function}/${w.id}`, w]));
+  const out: RunInFlight[] = [];
+  for (const r of open) {
+    const [key, subject] = r.name.split("#");
+    const flow = flows.get(key as string);
+    const waiting: RunInFlight["waiting"] = [];
+    let by = "";
+    for (const s of flow ? personSteps(flow) : []) {
+      const decision = waitDecisionId(flow as DueWorkflow, s.id, r.id);
+      const asked = yield* askedRecord(dir, decision);
+      if (asked === null) continue;
+      const drafted = asked.provenance?.drafted_by?.id;
+      if (!by && typeof drafted === "string") by = drafted;
+      const status = typeof asked.status === "string" ? asked.status : "open";
+      if (status !== "decided") waiting.push({ step: s.id, decision, status });
+    }
+    out.push({ run: r.id, workflow: key as string, ...(subject ? { for: subject } : {}), opened: r.opened ?? "", by, waiting });
+  }
+  return out;
+});
