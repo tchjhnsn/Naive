@@ -14,8 +14,15 @@
 // products/kettle.json under the source's root.
 
 // Written as Effects over VentureFs (EE-125): each exported function `name` that reads files or can fail
-// has an Effect version `nameEffect` with the same arguments, and `name` runs it with runSync or
-// runPromise, keeping its old shape.
+// has an Effect version `nameEffect` with the same arguments.
+//
+// A plain `name` beside one is an edge adapter, and it stands only while a caller that is not an Effect needs it:
+// `registry` for platform/check-sources.ts; `sourcesOf` for platform/check-where-used.ts, engine/signals.ts,
+// engine/freshness.ts, engine/stale.ts and router/orchestration/signals.ts; `sourceFor` and `attributeSources`
+// for router/router.ts, platform/check-where-used.ts and router/orchestration/releases.ts; and `connect` for all
+// of those. Each of the five reads files, so there is nothing to do but run its Effect: the five go when those
+// callers become Effects, which is their own units' work. `connectAll` had no such caller and is gone, and
+// `registerConnector`, which an app calls in its own process (EE-041), needs no run at all: its rule is pure.
 
 import { isAbsolute, join, resolve } from "node:path";
 import { Effect } from "effect";
@@ -61,20 +68,32 @@ export const useFetch = (f: Fetch | null): void => { fetchImpl = f; };
 // GitHub's, reaches the network, so it lives in the app and Naive never names its module.
 const registered = new Map<string, Registered>();
 
+/** Whether an app's connector entry can be registered, as the Refused it would be refused with, or null. Pure. */
+const entryProblem = (id: string, entry: ConnectorEntry): Refused | null =>
+  (!entry || !isAbsolute(entry.module ?? "") || !Array.isArray(entry.writes) || !entry.writes.length
+    ? new Refused({ rule: "register-connector", message: `registerConnector(${id}): name an absolute module path and at least one write mode` })
+    : null);
+
+/** The registration itself: the one place the registry is changed. */
+const register = (id: string, entry: ConnectorEntry): void => { registered.set(id, { id, name: entry.name ?? id, ...entry }); };
+
 /** Registers an app's connector, failing with Refused for an entry without an absolute module or a write mode. */
 export const registerConnectorEffect = (id: string, entry: ConnectorEntry): Effect.Effect<void, Refused> => Effect.suspend(() => {
-  if (!entry || !isAbsolute(entry.module ?? "") || !Array.isArray(entry.writes) || !entry.writes.length) {
-    return Effect.fail(new Refused({ rule: "register-connector", message: `registerConnector(${id}): name an absolute module path and at least one write mode` }));
-  }
-  registered.set(id, { id, name: entry.name ?? id, ...entry });
-  return Effect.void;
+  const refusal = entryProblem(id, entry);
+  return refusal ? Effect.fail(refusal) : Effect.sync(() => register(id, entry));
 });
 
 /**
  * Registers an app's connector: id -> { module (an absolute path to a module that exports connect(options)),
- * writes, options, name }. A registered id replaces the framework's entry of the same id.
+ * writes, options, name }. A registered id replaces the framework's entry of the same id. An app calls this one in
+ * its own process (EE-041), so it stays a plain function: it reads no file and needs no service, and an entry it
+ * refuses throws the very Refused registerConnectorEffect fails with.
  */
-export function registerConnector(id: string, entry: ConnectorEntry): void { runSync(registerConnectorEffect(id, entry)); }
+export function registerConnector(id: string, entry: ConnectorEntry): void {
+  const refusal = entryProblem(id, entry);
+  if (refusal) throw refusal;
+  register(id, entry);
+}
 
 /** The connector registry as an Effect. */
 export const registryEffect = Effect.fnUntraced(function* (): Effect.fn.Return<Map<string, Registered>, NaiveError, "naive/VentureFs"> {
@@ -192,10 +211,9 @@ export const connectEffect = Effect.fnUntraced(function* (source: ConnectSource,
 });
 
 /** A connected connector for one source of one venture. A source a caller looked up and did not find is refused. */
-export async function connect(source: ConnectSource | undefined, dir: string): Promise<Connector> {
-  if (!source) throw new TypeError("connect: no source to connect");
-  return runPromise(connectEffect(source, dir));
-}
+export const connect = (source: ConnectSource | undefined, dir: string): Promise<Connector> => runPromise(source
+  ? connectEffect(source, dir)
+  : Effect.fail(new Refused({ rule: "no-source", message: "connect: no source to connect" })));
 
 /** Every source of a venture, connected, as an Effect. */
 export const connectAllEffect = Effect.fnUntraced(function* (dir: string): Effect.fn.Return<Connected[], NaiveError, "naive/VentureFs"> {
@@ -203,5 +221,5 @@ export const connectAllEffect = Effect.fnUntraced(function* (dir: string): Effec
   return yield* Effect.forEach(sources, (s) => Effect.map(connectEffect(s, dir), (connector) => ({ source: s, connector })), { concurrency: "unbounded" });
 });
 
-/** Every source of a venture, connected. */
-export async function connectAll(dir: string): Promise<Connected[]> { return runPromise(connectAllEffect(dir)); }
+// There is no plain connectAll beside connectAllEffect: the catalog and the Connectors service both yield the
+// Effect, and nothing else asks for every source at once.

@@ -3,7 +3,7 @@
 // It is a Context.Reference whose default is the registerConnector registry in index.ts (the filesystem connector
 // and any an app registers), so an Effect that asks for it needs no layer; a host that keeps records in Postgres or
 // Neon provides another with `Layer.succeed(Connectors, ...)`. Its methods run over the VentureFs in scope. The
-// plain `connect`, `connectAll` and `sourceFor` exports keep working as before; the router moves onto the service in
+// plain `connect` and `sourceFor` exports keep working as before; the router moves onto the service in
 // phase 8.
 import { Context, Effect } from "effect";
 import type { NaiveError } from "../../core/effect/errors.ts";

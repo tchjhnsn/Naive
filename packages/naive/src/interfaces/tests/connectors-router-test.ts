@@ -17,12 +17,18 @@ import { cpSync, existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { blobSha } from "../../store/connectors/contract.ts";
 import { harness } from "../../store/connectors/suite.ts";
-import { build, FILE, load, search } from "../../store/connectors/catalog.ts";
+import { buildEffect, FILE, loadEffect, search } from "../../store/connectors/catalog.ts";
+import { runPromise, runSync } from "../../core/effect/run.ts";
 import type { SourceRule } from "../../store/connectors/resolve.ts";
 
 const repo = new URL("../../../../..", import.meta.url).pathname;
-const h = harness("connectors-router");
-const { expect, write, scratch, finish } = h;
+// The contract suite's harness is one Effect (EE-125). This test is a plain script that awaits the router, so it
+// runs each of the harness's Effects at the edge, which is what a test is for.
+const h = runSync(harness("connectors-router"));
+const { scratch } = h;
+const expect = (n: string, ok: boolean, detail?: string): void => runSync(h.expect(n, ok, detail));
+const write = (root: string, files: Record<string, string>): void => runSync(h.write(root, files));
+const finish = (): never => runSync(h.finish());
 
 // ---- Router --------------------------------------------------------------------------------------
 console.log("\n# router over a mapped source");
@@ -80,8 +86,8 @@ write(tandem, { "knowledge/sources.json": JSON.stringify(map, null, 2) + "\n" })
 
 // ---- Catalog -------------------------------------------------------------------------------------
 console.log("\n# catalog");
-const { stats } = await build(tandem);
-const cat = load(tandem);
+const { stats } = await runPromise(buildEffect(tandem));
+const cat = runSync(loadEffect(tandem));
 expect("catalog: indexes every item in both sources", Boolean(cat?.items.some((x) => x.source === "shared" && x.path === "notes/launch.md") && cat?.items.some((x) => x.source === "venture" && x.path === "purpose/validation/problem.json") && stats.errors.length === 0), JSON.stringify(stats));
 expect("catalog: every item has an address and its version", Boolean(cat?.items.every((x) => x.address === `${x.source}://${x.path}` && /^[0-9a-f]{40}$/.test(x.version))));
 expect("catalog: records are tied to their routes, wherever they live", cat?.items.find((x) => x.address === "shared://products/kettle.json")?.route === "product/kettle" && cat?.items.find((x) => x.path === "purpose/validation/problem.json")?.route === "foundation/problem");
@@ -93,11 +99,11 @@ expect("catalog: search finds an item in the venture folder", search(cat, "pilot
 const raw = readFileSync(join(tandem, FILE), "utf8");
 const phrase = research.split("\n").find((l) => l.split(" ").length > 6)?.slice(0, 40);
 expect("catalog: keeps no content (no sentence of an item appears in it)", Boolean(phrase && !raw.includes(phrase) && !raw.includes("Ship the kettle subscription")), phrase ?? "");
-const again = (await build(tandem)).stats;
+const again = (await runPromise(buildEffect(tandem))).stats;
 expect("catalog: a rebuild with nothing changed reads nothing", again.read === 0 && again.reused === stats.items, JSON.stringify(again));
 write(shared, { "notes/later.md": "# Later\n\nAdded after the first build.\n" });
-const changed = (await build(tandem)).stats;
-expect("catalog: after a change, a rebuild reads only the new item", changed.read === 1 && Boolean(load(tandem)?.items.some((x) => x.address === "shared://notes/later.md")), JSON.stringify(changed));
+const changed = (await runPromise(buildEffect(tandem))).stats;
+expect("catalog: after a change, a rebuild reads only the new item", changed.read === 1 && Boolean(runSync(loadEffect(tandem))?.items.some((x) => x.address === "shared://notes/later.md")), JSON.stringify(changed));
 
 // ---- Matrix (EE-042) ------------------------------------------------------------------------------
 console.log("\n# source-of-truth matrix");

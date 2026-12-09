@@ -11,16 +11,18 @@
 // The catalog is written to <venture>/_catalog/catalog.json. It is derived, so a venture may
 // ignore it in git; the router never routes _ folders.
 
-// Written as Effects (EE-125): loadEffect, buildEffect and searchLiveEffect are the Effect versions of
-// load, build and searchLive; search is pure and stays a plain function. Connectors are the contract's,
-// with Promise methods, so their calls are wrapped with Effect.tryPromise.
+// Written as Effects (EE-125): loadEffect, buildEffect and searchLiveEffect are the whole of what this module
+// does, and `search` is pure and stays a plain function. There is no plain `load`, `build` or `searchLive` beside
+// them: the catalog's callers are this module's own command line, which runs one Effect at the edge, and a test,
+// which runs one with runSync or runPromise. Connectors are the contract's, with Promise methods, so their calls
+// are wrapped with Effect.tryPromise.
 
 import { Effect } from "effect";
 import { address, isText, words, type Connector, type Listed } from "./contract.ts";
 import { asNaive, connectAllEffect, readTyped } from "./index.ts";
 import type { NaiveError } from "../../core/effect/errors.ts";
 import { VentureFs } from "../../core/effect/fs.ts";
-import { runMain, runPromise, runSync } from "../../core/effect/run.ts";
+import { runMain } from "../../core/effect/run.ts";
 import { ventureFile } from "../../core/venture-paths.ts";
 import type { RecordRoute } from "../../records/routes/routes.ts";
 
@@ -80,9 +82,6 @@ export const loadEffect = Effect.fnUntraced(function* (dir: string): Effect.fn.R
   return (yield* fs.exists(f)) ? yield* readTyped<Catalog>(f) : null;
 });
 
-/** The venture's catalog, or null when it has none. */
-export const load = (dir: string): Catalog | null => runSync(loadEffect(dir));
-
 /** What build takes: whether to write the catalog, and the connected sources to read instead of the venture's own. */
 export type BuildOptions = { write?: boolean; sources?: CatalogSource[] };
 
@@ -115,9 +114,6 @@ export const buildEffect = Effect.fnUntraced(function* (dir: string, { write = t
   return { catalog, stats };
 });
 
-/** Builds or refreshes the catalog. Returns it with stats: items, read (items fetched), reused. */
-export async function build(dir: string, opts: BuildOptions = {}): Promise<{ catalog: Catalog; stats: BuildStats }> { return runPromise(buildEffect(dir, opts)); }
-
 /** Items holding every word of the query, best first: words in the title count double. */
 export function search(catalog: Catalog, query: string, { limit = 20 }: { limit?: number } = {}): SearchHit[] {
   const q = words(query);
@@ -140,9 +136,6 @@ export const searchLiveEffect = Effect.fnUntraced(function* (dir: string, query:
   }
   return out;
 });
-
-/** Asks each source's own search instead of the catalog. */
-export async function searchLive(dir: string, query: string, opts: { limit?: number } = {}): Promise<LiveHit[]> { return runPromise(searchLiveEffect(dir, query, opts)); }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
   const [dir] = process.argv.slice(2).filter((a, i, all) => !a.startsWith("--") && all[i - 1] !== "--search");
