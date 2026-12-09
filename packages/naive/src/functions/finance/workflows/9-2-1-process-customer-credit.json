@@ -35,8 +35,8 @@
       "do": "Draft the terms on which the venture will let a customer pay after delivery, the days to pay, the deposit, the late fee and the most it is willing to be owed by one customer, and bring them to the founder, since offering credit is a promise only they can make.",
       "engine": "person",
       "skill": "perform-revenue-accounting",
-      "ask": true,
       "activity": "9.2.1.1",
+      "ask": true,
       "raises": [
         "legal-or-terms"
       ]

@@ -4,9 +4,18 @@
   "process": "4.4.2",
   "title": "Plan and manage inbound material flow",
   "goal": "Every inbound shipment has an expected arrival date, a recorded arrival with quantity and condition, and every product that came back from a customer has a disposition and a place it ended up.",
-  "measures": ["flow_and_lead_time", "cost_or_time_saved"],
-  "trigger": { "kind": "request" },
-  "requires": { "meetings": ["supply-chain/intake"] },
+  "measures": [
+    "flow_and_lead_time",
+    "cost_or_time_saved"
+  ],
+  "trigger": {
+    "kind": "request"
+  },
+  "requires": {
+    "meetings": [
+      "supply-chain/intake"
+    ]
+  },
   "reads": [
     "supply-chain/purchase-orders",
     "supply-chain/suppliers",
@@ -28,7 +37,9 @@
       "engine": "code",
       "skill": "manage-logistics-and-warehousing",
       "activity": "4.4.2.2",
-      "writes": ["supply-chain/purchase-orders/[id]"]
+      "writes": [
+        "supply-chain/purchase-orders/[id]"
+      ]
     },
     {
       "id": "monitor-inbound-delivery-performance",
@@ -36,8 +47,12 @@
       "engine": "code",
       "skill": "manage-logistics-and-warehousing",
       "activity": "4.4.2.3",
-      "writes": ["supply-chain/suppliers/[id]"],
-      "raises": ["domain-fact"]
+      "writes": [
+        "supply-chain/suppliers/[id]"
+      ],
+      "raises": [
+        "domain-fact"
+      ]
     },
     {
       "id": "manage-flow-of-returned-products",
@@ -52,21 +67,33 @@
       "engine": "code",
       "skill": "manage-logistics-and-warehousing",
       "activity": "4.4.2.5",
-      "raises": ["domain-fact"]
+      "raises": [
+        "domain-fact"
+      ]
     },
     {
       "id": "feed-decisions",
       "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
       "engine": "judge",
-      "judge": { "questions": "packages/naive/src/engine/feed-decisions.questions.json", "detector": "feed-decisions" },
-      "writes": ["decisions/*"]
+      "judge": {
+        "questions": "packages/naive/src/engine/feed-decisions.questions.json",
+        "detector": "feed-decisions"
+      },
+      "writes": [
+        "decisions/*"
+      ]
     },
     {
       "id": "feed-decisions-write",
       "do": "Add a decision for each inbound problem that costs money or weeks, a shipment stuck in customs, a short delivery to claim for or a return rate that makes the margin wrong, each with the amount and your recommendation, and hand the order of that work to the product lead.",
       "engine": "generate",
-      "writes": ["decisions/*"],
-      "raises": ["set-priorities", "spend-money"]
+      "writes": [
+        "decisions/*"
+      ],
+      "raises": [
+        "set-priorities",
+        "spend-money"
+      ]
     }
   ],
   "done_criteria": [

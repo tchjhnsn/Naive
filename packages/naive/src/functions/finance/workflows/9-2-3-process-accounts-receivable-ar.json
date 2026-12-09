@@ -31,8 +31,8 @@
       "do": "Draft the receivable rules, how long a customer has to pay, when a reminder goes out, when work stops and what happens to a deposit, and bring them to the founder to approve before any of them is applied.",
       "engine": "person",
       "skill": "perform-revenue-accounting",
-      "ask": true,
       "activity": "9.2.3.1",
+      "ask": true,
       "raises": [
         "legal-or-terms"
       ]

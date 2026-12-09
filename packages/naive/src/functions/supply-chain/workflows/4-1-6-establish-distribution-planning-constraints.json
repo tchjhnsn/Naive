@@ -4,9 +4,18 @@
   "process": "4.1.6",
   "title": "Establish distribution planning constraints",
   "goal": "The limits every distribution plan must respect are written down with the number that binds each one: the space available, the stock the venture will hold, how it ships and how it stores.",
-  "measures": ["cost_or_time_saved", "flow_and_lead_time"],
-  "trigger": { "kind": "request" },
-  "requires": { "meetings": ["supply-chain/intake"] },
+  "measures": [
+    "cost_or_time_saved",
+    "flow_and_lead_time"
+  ],
+  "trigger": {
+    "kind": "request"
+  },
+  "requires": {
+    "meetings": [
+      "supply-chain/intake"
+    ]
+  },
   "reads": [
     "product",
     "supply-chain/suppliers",
@@ -53,15 +62,25 @@
       "id": "feed-decisions",
       "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
       "engine": "judge",
-      "judge": { "questions": "packages/naive/src/engine/feed-decisions.questions.json", "detector": "feed-decisions" },
-      "writes": ["decisions/*"]
+      "judge": {
+        "questions": "packages/naive/src/engine/feed-decisions.questions.json",
+        "detector": "feed-decisions"
+      },
+      "writes": [
+        "decisions/*"
+      ]
     },
     {
       "id": "feed-decisions-write",
       "do": "Where a constraint blocks the plan the venture wants, add a decision with the ways round it, rent more space, hold less stock, ship more often or use a fulfilment partner, each costed, and hand the order of that work to the product lead.",
       "engine": "generate",
-      "writes": ["decisions/*"],
-      "raises": ["set-priorities", "spend-money"]
+      "writes": [
+        "decisions/*"
+      ],
+      "raises": [
+        "set-priorities",
+        "spend-money"
+      ]
     }
   ],
   "done_criteria": [

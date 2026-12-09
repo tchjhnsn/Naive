@@ -3,7 +3,10 @@
   "function": "capabilities",
   "title": "Write a postmortem when work fails",
   "goal": "The failure has a blameless postmortem that names no person as a cause, every action has one owner and a due date, and the process record it touches carries the lesson.",
-  "measures": ["flow_and_lead_time", "cost_or_time_saved"],
+  "measures": [
+    "flow_and_lead_time",
+    "cost_or_time_saved"
+  ],
   "trigger": {
     "kind": "event",
     "route": "operations/handoff/[id]"
@@ -20,7 +23,10 @@
       "id": "check-trigger",
       "do": "Check whether the change meets a postmortem trigger: a handoff failed twice, a customer-visible failure, data loss, a reversed one-way door, a security event or a request.",
       "engine": "judge",
-      "judge": { "questions": "packages/naive/src/engine/postmortem-trigger.questions.json", "detector": "postmortem-trigger" }
+      "judge": {
+        "questions": "packages/naive/src/engine/postmortem-trigger.questions.json",
+        "detector": "postmortem-trigger"
+      }
     },
     {
       "id": "draft",
@@ -35,8 +41,13 @@
       "id": "draft-check-citations",
       "do": "Check that each record the words before cite supports the sentence that cites it, and send back as an open decision any sentence a cited record contradicts or does not hold.",
       "engine": "judge",
-      "judge": { "questions": "packages/naive/src/engine/citation-check.questions.json", "detector": "citation-check" },
-      "writes": ["decisions/*"]
+      "judge": {
+        "questions": "packages/naive/src/engine/citation-check.questions.json",
+        "detector": "citation-check"
+      },
+      "writes": [
+        "decisions/*"
+      ]
     },
     {
       "id": "act",

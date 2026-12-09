@@ -44,8 +44,8 @@
       "id": "set-the-thresholds",
       "do": "Ask the founder the number at which each measure should bring a customer to their attention and what they would do then, and record the threshold with the action beside it.",
       "engine": "person",
-      "ask": true,
-      "skill": "develop-sales-strategy"
+      "skill": "develop-sales-strategy",
+      "ask": true
     },
     {
       "id": "feed-decisions",

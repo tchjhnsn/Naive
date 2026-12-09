@@ -32,8 +32,8 @@
       "id": "deliver-work-life-balance-programs",
       "do": "Write how the venture actually works, the hours it expects, where people work from, how time off is taken, how flexible working is asked for and agreed, and any travel or commuting support it gives, and hand it to the founder to adopt.",
       "engine": "person",
-      "activity": "7.5.3.1",
       "skill": "reward-and-retain-employees",
+      "activity": "7.5.3.1",
       "raises": [
         "legal-or-terms"
       ]
@@ -42,8 +42,8 @@
       "id": "develop-employee-and-family-support",
       "do": "List the support the venture can honestly offer when something goes wrong in a person's life, unpaid or paid leave, an advance, a pointer to an outside service, each with its cost and its limit, and leave every offer to the founder to make.",
       "engine": "generate",
-      "activity": "7.5.3.2",
       "skill": "reward-and-retain-employees",
+      "activity": "7.5.3.2",
       "raises": [
         "spend-money"
       ],

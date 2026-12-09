@@ -4,9 +4,18 @@
   "process": "8.4.3",
   "title": "Define and execute business information lifecycle planning and control",
   "goal": "Each kind of record the venture keeps has a written rule for how long it is kept, who may reach it and how it is backed up, and that rule is in force in every system that holds a copy, with a restore tested.",
-  "measures": ["compliance_met", "cost_or_time_saved"],
-  "trigger": { "kind": "request" },
-  "requires": { "meetings": ["it/intake"] },
+  "measures": [
+    "compliance_met",
+    "cost_or_time_saved"
+  ],
+  "trigger": {
+    "kind": "request"
+  },
+  "requires": {
+    "meetings": [
+      "it/intake"
+    ]
+  },
   "reads": [
     "venture",
     "it/connections",
@@ -22,7 +31,9 @@
       "engine": "person",
       "skill": "manage-information",
       "activity": "8.4.3.1",
-      "raises": ["legal-or-terms"]
+      "raises": [
+        "legal-or-terms"
+      ]
     },
     {
       "id": "data-administration",
@@ -30,22 +41,36 @@
       "engine": "generate",
       "skill": "manage-information",
       "activity": "8.4.3.2",
-      "writes": ["it/connections/[id]"],
-      "raises": ["security-tightening"]
+      "writes": [
+        "it/connections/[id]"
+      ],
+      "raises": [
+        "security-tightening"
+      ]
     },
     {
       "id": "feed-decisions",
       "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
       "engine": "judge",
-      "judge": { "questions": "packages/naive/src/engine/feed-decisions.questions.json", "detector": "feed-decisions" },
-      "writes": ["decisions/*"]
+      "judge": {
+        "questions": "packages/naive/src/engine/feed-decisions.questions.json",
+        "detector": "feed-decisions"
+      },
+      "writes": [
+        "decisions/*"
+      ]
     },
     {
       "id": "feed-decisions-write",
       "do": "Prepare as a decision for the founder every deletion, purge or system retirement the rule now calls for, naming what would be lost and whether a copy is kept, and raise the order of the remaining lifecycle work to the product lead.",
       "engine": "person",
-      "writes": ["decisions/*"],
-      "raises": ["irreversible-data-change", "set-priorities"]
+      "writes": [
+        "decisions/*"
+      ],
+      "raises": [
+        "irreversible-data-change",
+        "set-priorities"
+      ]
     }
   ],
   "done_criteria": [

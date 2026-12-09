@@ -34,52 +34,52 @@
       "do": "Draft what a partner's people must know to sell correctly, the offering, the price, who it is for and what it does not do, the questions to pass back rather than answer, and record who has been through it and when.",
       "engine": "generate",
       "skill": "develop-and-manage-sales-plans",
+      "activity": "3.5.5.1",
       "raises": [
         "public-commitment"
       ],
       "consider": {
         "why": "A partner that sells the wrong thing creates customers the venture cannot keep.",
         "when": "A signed partner's people sell or support the offering."
-      },
-      "activity": "3.5.5.1"
+      }
     },
     {
       "id": "provide-marketing-materials-to-sales-partners-alliances",
       "do": "Prepare from the approved message records the material a partner may use, say plainly what it may not change and what it may never claim, and hand it to the founder to release.",
       "engine": "generate",
       "skill": "develop-and-manage-sales-plans",
+      "activity": "3.5.5.2",
       "raises": [
         "public-commitment"
       ],
       "consider": {
         "why": "Anything a partner publishes is the venture speaking, whoever wrote it.",
         "when": "A signed partner needs material to sell with."
-      },
-      "activity": "3.5.5.2"
+      }
     },
     {
       "id": "evaluate-partner-alliance-results",
       "do": "Count from the venture's own opportunity and money records what each partner actually brought, set it against the number the relationship is judged on, and recommend keeping, changing or ending it.",
       "engine": "code",
       "skill": "develop-and-manage-sales-plans",
+      "activity": "3.5.5.3",
       "raises": [
         "set-priorities"
       ],
       "consider": {
         "why": "A partner's own report is not evidence, and a relationship nobody counts outlives its value.",
         "when": "A signed partner has had a period long enough to produce opportunities."
-      },
-      "activity": "3.5.5.3"
+      }
     },
     {
       "id": "manage-sales-partner-alliance-master-data",
       "do": "Keep one record per partner with who it is, what it is allowed to sell and say, the agreement it signed and the accounts it holds, writing it on the customer record where the partner also buys, and record plainly when the venture has no partners.",
       "engine": "generate",
       "skill": "develop-and-manage-sales-plans",
+      "activity": "3.5.5.4",
       "writes": [
         "customers/[id]"
-      ],
-      "activity": "3.5.5.4"
+      ]
     },
     {
       "id": "feed-decisions",

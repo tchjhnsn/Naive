@@ -42,11 +42,11 @@
       "id": "put-the-decision-up",
       "do": "Put the options in front of the founder, recall, repair in place, a notice or nothing, each with who it reaches, what it costs and what it admits, with a recommendation and a draft of the first message, and leave the choice to the founder and counsel.",
       "engine": "person",
+      "skill": "manage-product-recalls-and-regulatory-audits",
       "raises": [
         "legal-or-terms",
         "public-commitment"
-      ],
-      "skill": "manage-product-recalls-and-regulatory-audits"
+      ]
     },
     {
       "id": "feed-decisions",

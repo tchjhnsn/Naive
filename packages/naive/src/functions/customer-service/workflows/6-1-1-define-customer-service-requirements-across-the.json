@@ -55,20 +55,20 @@
       "id": "ask-the-limits",
       "do": "Ask the founder how many hours a week support may take, who besides the founder may answer a customer, and what must never be promised, because no record says any of it.",
       "engine": "person",
-      "ask": true,
-      "skill": "develop-customer-service-strategy"
+      "skill": "develop-customer-service-strategy",
+      "ask": true
     },
     {
       "id": "draft-requirements",
       "do": "Draft the requirements into the support policy, each one citing the promise, the case count or the obligation behind it, and raise the draft for the founder, because the policy is what the venture tells its customers.",
       "engine": "generate",
+      "skill": "develop-customer-service-strategy",
       "writes": [
         "support/policy"
       ],
       "raises": [
         "public-commitment"
-      ],
-      "skill": "develop-customer-service-strategy"
+      ]
     },
     {
       "id": "draft-requirements-check-citations",

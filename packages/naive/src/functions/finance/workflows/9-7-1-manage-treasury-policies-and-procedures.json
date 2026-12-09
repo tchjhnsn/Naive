@@ -42,8 +42,8 @@
       "do": "Draft the treasury rules, the most that may sit in one institution, the minimum cash to hold, which currencies are held, who approves a payment at each size and what happens when the founder is unreachable, and bring them to the founder.",
       "engine": "person",
       "skill": "manage-treasury-operations",
-      "ask": true,
       "activity": "9.7.1.2",
+      "ask": true,
       "raises": [
         "legal-or-terms"
       ]

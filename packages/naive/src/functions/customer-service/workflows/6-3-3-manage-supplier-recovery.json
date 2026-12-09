@@ -38,6 +38,7 @@
         ],
         "detector": "step-criteria"
       },
+      "skill": "service-products-after-sales",
       "activity": "6.3.3.1",
       "writes": [
         "operations/handoff/[id]"
@@ -45,13 +46,13 @@
       "consider": {
         "why": "Costs the venture carried for a supplier's fault are recoverable only while the evidence is still together.",
         "when": "A warranty claim or a defect traces to a part or a service the venture bought."
-      },
-      "skill": "service-products-after-sales"
+      }
     },
     {
       "id": "negotiate-recoveries",
       "do": "Prepare the founder's position, the amount claimed, the evidence, the term relied on and what would be acceptable, and leave the conversation with the supplier and any settlement to the founder.",
       "engine": "person",
+      "skill": "service-products-after-sales",
       "activity": "6.3.3.2",
       "raises": [
         "legal-or-terms"
@@ -59,8 +60,7 @@
       "consider": {
         "why": "Talking terms with a supplier commits the venture, and only a person does that.",
         "when": "A recovery claim is ready and the founder is willing to raise it."
-      },
-      "skill": "service-products-after-sales"
+      }
     },
     {
       "id": "feed-decisions",

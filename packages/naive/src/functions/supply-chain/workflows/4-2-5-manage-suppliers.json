@@ -4,9 +4,18 @@
   "process": "4.2.5",
   "title": "Manage suppliers",
   "goal": "Every supplier record is current, each supplier has a delivery and quality score computed from what actually arrived, and any supplier whose performance has slipped has a keep, condition or suspend decision prepared for the founder.",
-  "measures": ["cost_or_time_saved", "flow_and_lead_time"],
-  "trigger": { "kind": "request" },
-  "requires": { "meetings": ["supply-chain/intake"] },
+  "measures": [
+    "cost_or_time_saved",
+    "flow_and_lead_time"
+  ],
+  "trigger": {
+    "kind": "request"
+  },
+  "requires": {
+    "meetings": [
+      "supply-chain/intake"
+    ]
+  },
   "reads": [
     "supply-chain/suppliers",
     "supply-chain/purchase-orders",
@@ -23,14 +32,21 @@
       "engine": "generate",
       "skill": "procure-materials-and-services",
       "activity": "4.2.5.1",
-      "writes": ["supply-chain/suppliers/[id]"]
+      "writes": [
+        "supply-chain/suppliers/[id]"
+      ]
     },
     {
       "id": "monitor-manage-supplier-information-check-citations",
       "do": "Check that each record the words before cite supports the sentence that cites it, and send back as an open decision any sentence a cited record contradicts or does not hold.",
       "engine": "judge",
-      "judge": { "questions": "packages/naive/src/engine/citation-check.questions.json", "detector": "citation-check" },
-      "writes": ["decisions/*"]
+      "judge": {
+        "questions": "packages/naive/src/engine/citation-check.questions.json",
+        "detector": "citation-check"
+      },
+      "writes": [
+        "decisions/*"
+      ]
     },
     {
       "id": "prepare-analyze-procurement-and-supplier-performance",
@@ -38,8 +54,12 @@
       "engine": "code",
       "skill": "procure-materials-and-services",
       "activity": "4.2.5.2",
-      "writes": ["supply-chain/suppliers/[id]"],
-      "raises": ["domain-fact"]
+      "writes": [
+        "supply-chain/suppliers/[id]"
+      ],
+      "raises": [
+        "domain-fact"
+      ]
     },
     {
       "id": "support-inventory-and-production-processes",
@@ -54,22 +74,36 @@
       "engine": "code",
       "skill": "procure-materials-and-services",
       "activity": "4.2.5.4",
-      "writes": ["supply-chain/suppliers/[id]"],
-      "raises": ["domain-fact"]
+      "writes": [
+        "supply-chain/suppliers/[id]"
+      ],
+      "raises": [
+        "domain-fact"
+      ]
     },
     {
       "id": "feed-decisions",
       "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
       "engine": "judge",
-      "judge": { "questions": "packages/naive/src/engine/feed-decisions.questions.json", "detector": "feed-decisions" },
-      "writes": ["decisions/*"]
+      "judge": {
+        "questions": "packages/naive/src/engine/feed-decisions.questions.json",
+        "detector": "feed-decisions"
+      },
+      "writes": [
+        "decisions/*"
+      ]
     },
     {
       "id": "feed-decisions-write",
       "do": "For each supplier that is due for re-evaluation or has slipped, add a keep, condition or suspend decision with its score, the orders behind it and what switching would cost in weeks and money, and hand the order of that work to the product lead.",
       "engine": "person",
-      "writes": ["decisions/*"],
-      "raises": ["legal-or-terms", "set-priorities"]
+      "writes": [
+        "decisions/*"
+      ],
+      "raises": [
+        "legal-or-terms",
+        "set-priorities"
+      ]
     }
   ],
   "done_criteria": [

@@ -43,20 +43,21 @@
       "do": "Prepare two or three packagings of the same offering with the question that tells them apart, hand them to the founder to put to buyers, and record which one buyers understood without explanation and which they asked to change.",
       "engine": "generate",
       "skill": "develop-and-manage-marketing-plans",
+      "activity": "3.3.7.2",
       "raises": [
         "public-commitment"
       ],
       "consider": {
         "why": "Buyers choose between packages before they judge the product, and only buyers can say which package reads clearly.",
         "when": "More than one packaging is on the table and buyers are reachable to ask."
-      },
-      "activity": "3.3.7.2"
+      }
     },
     {
       "id": "execute-packaging-strategy",
       "do": "Draft every place the chosen packaging appears, the plan names and what each includes in the message records, the offer records and the first-run or unboxing words, and hand them to the founder to publish.",
       "engine": "generate",
       "skill": "develop-and-manage-marketing-plans",
+      "activity": "3.3.7.3",
       "writes": [
         "marketing/message/[id]"
       ],
@@ -66,22 +67,21 @@
       "consider": {
         "why": "A package named one way on the site and another in a quote loses the sale at the worst moment.",
         "when": "The founder has approved a packaging that the public words do not yet match."
-      },
-      "activity": "3.3.7.3"
+      }
     },
     {
       "id": "refine-packaging",
       "do": "Count which package is bought, which is asked about and not bought and what support cases say buyers misread, and propose the one change with the counts behind it.",
       "engine": "code",
       "skill": "develop-and-manage-marketing-plans",
+      "activity": "3.3.7.4",
       "raises": [
         "set-priorities"
       ],
       "consider": {
         "why": "What buyers choose among packages is evidence the venture already has and rarely reads.",
         "when": "The venture has sold enough to count purchases by package."
-      },
-      "activity": "3.3.7.4"
+      }
     },
     {
       "id": "feed-decisions",

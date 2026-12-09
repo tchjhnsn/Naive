@@ -55,8 +55,8 @@
       "do": "Calculate each payroll tax due from the period's pay run, show the working, and hand the founder the amount, the payee and the deadline; the agent never pays a tax authority.",
       "engine": "person",
       "skill": "process-payroll",
-      "ask": true,
       "activity": "9.5.3.3",
+      "ask": true,
       "raises": [
         "spend-money"
       ],

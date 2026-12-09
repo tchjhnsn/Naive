@@ -34,8 +34,8 @@
       "do": "List every tax the venture is liable for by jurisdiction, income, sales or value added, payroll, property and any local one, each with its rate, payee, deadline and form, mark the ones it is not registered for, and hand it to the founder for their accountant to confirm, because none of it is tax advice.",
       "engine": "person",
       "skill": "manage-taxes",
-      "ask": true,
       "activity": "9.9.1.1",
+      "ask": true,
       "raises": [
         "legal-or-terms"
       ]

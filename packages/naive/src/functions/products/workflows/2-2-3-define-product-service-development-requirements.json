@@ -4,9 +4,18 @@
   "process": "2.2.3",
   "title": "Define product/service development requirements",
   "goal": "The concept the venture is about to build has its requirements written as testable statements, each traced to the job, interview or rule behind it, with the support the product assumes after launch and any bundle it belongs to named.",
-  "measures": ["learning", "flow_and_lead_time"],
-  "trigger": { "kind": "request" },
-  "requires": { "meetings": ["products/intake"] },
+  "measures": [
+    "learning",
+    "flow_and_lead_time"
+  ],
+  "trigger": {
+    "kind": "request"
+  },
+  "requires": {
+    "meetings": [
+      "products/intake"
+    ]
+  },
   "reads": [
     "product",
     "product/capabilities",
@@ -32,7 +41,9 @@
       "skill": "generate-and-define-new-product-service-ideas",
       "activity": "2.2.3.1",
       "ask": true,
-      "writes": ["operations/handoff/[id]"]
+      "writes": [
+        "operations/handoff/[id]"
+      ]
     },
     {
       "id": "post-launch-support-model",
@@ -40,7 +51,9 @@
       "engine": "generate",
       "skill": "generate-and-define-new-product-service-ideas",
       "activity": "2.2.3.2",
-      "writes": ["operations/handoff/[id]"],
+      "writes": [
+        "operations/handoff/[id]"
+      ],
       "consider": {
         "why": "A product whose support nobody defined is supported by the founder at every hour, which is the first thing to break.",
         "when": "The product will be used by people outside the venture."
@@ -52,7 +65,9 @@
       "engine": "generate",
       "skill": "generate-and-define-new-product-service-ideas",
       "activity": "2.2.3.3",
-      "writes": ["product/[id]"],
+      "writes": [
+        "product/[id]"
+      ],
       "consider": {
         "why": "A bundle can raise what a customer takes without new building, and the wrong bundle hides which part the customer actually wanted.",
         "when": "The venture has more than one product or kit in the lineup."
@@ -62,15 +77,24 @@
       "id": "feed-decisions",
       "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
       "engine": "judge",
-      "judge": { "questions": "packages/naive/src/engine/feed-decisions.questions.json", "detector": "feed-decisions" },
-      "writes": ["decisions/*"]
+      "judge": {
+        "questions": "packages/naive/src/engine/feed-decisions.questions.json",
+        "detector": "feed-decisions"
+      },
+      "writes": [
+        "decisions/*"
+      ]
     },
     {
       "id": "feed-decisions-write",
       "do": "Attach the requirement set to the decision it serves as evidence, list the requirements that are still assumptions with what would settle each, and raise to the product lead which requirements go into the next build and which wait.",
       "engine": "generate",
-      "writes": ["decisions/*"],
-      "raises": ["set-priorities"]
+      "writes": [
+        "decisions/*"
+      ],
+      "raises": [
+        "set-priorities"
+      ]
     }
   ],
   "done_criteria": [

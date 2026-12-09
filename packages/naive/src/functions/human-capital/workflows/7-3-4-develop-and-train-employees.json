@@ -34,15 +34,15 @@
       "id": "align-development-needs",
       "do": "Read `foundation/goals` and the workforce plan and say which capability the venture must gain in the next two quarters, then which person or agent would carry it and why that one.",
       "engine": "generate",
-      "activity": "7.3.4.1",
-      "skill": "manage-employee-onboarding-training-and"
+      "skill": "manage-employee-onboarding-training-and",
+      "activity": "7.3.4.1"
     },
     {
       "id": "define-competencies-and-skills",
       "do": "For each role, write the competencies it needs and the level of each, reusing the venture's competency list and `glossary` rather than inventing new names for the same thing.",
       "engine": "generate",
-      "activity": "7.3.4.2",
-      "skill": "manage-employee-onboarding-training-and"
+      "skill": "manage-employee-onboarding-training-and",
+      "activity": "7.3.4.2"
     },
     {
       "id": "align-learning-to-competencies",
@@ -58,22 +58,22 @@
         ],
         "detector": "step-criteria"
       },
-      "activity": "7.3.4.3",
-      "skill": "manage-employee-onboarding-training-and"
+      "skill": "manage-employee-onboarding-training-and",
+      "activity": "7.3.4.3"
     },
     {
       "id": "establish-training-needs",
       "do": "Set the needed level against the held level, competency by competency, and rank the gaps by the goal each one blocks and by what the venture loses each month it stays open.",
       "engine": "generate",
-      "activity": "7.3.4.4",
-      "skill": "manage-employee-onboarding-training-and"
+      "skill": "manage-employee-onboarding-training-and",
+      "activity": "7.3.4.4"
     },
     {
       "id": "deliver-training-programs",
       "do": "Build the small training the top gaps call for, the material, who delivers it, when, and the real task it is practised on, and put any paid course, trainer or licence to the founder before booking it.",
       "engine": "generate",
-      "activity": "7.3.4.5",
       "skill": "manage-employee-onboarding-training-and",
+      "activity": "7.3.4.5",
       "raises": [
         "spend-money"
       ],
@@ -86,8 +86,8 @@
       "id": "manage-examinations-and-certifications",
       "do": "Keep the certifications the venture's work requires: who holds which, its number, its expiry, what renewal takes and the date each was last checked, and leave every approach to a certifying body and every appraisal of experience to the founder.",
       "engine": "person",
-      "activity": "7.3.4.6",
       "skill": "manage-employee-onboarding-training-and",
+      "activity": "7.3.4.6",
       "raises": [
         "legal-or-terms",
         "spend-money"
@@ -101,8 +101,8 @@
       "id": "evaluate-learning-programs",
       "do": "Say whether each training changed the work: the measure before and after, the task it was practised on and what else changed at the same time, and recommend stopping anything that showed nothing.",
       "engine": "generate",
-      "activity": "7.3.4.7",
       "skill": "manage-employee-onboarding-training-and",
+      "activity": "7.3.4.7",
       "consider": {
         "why": "Training that changes no measure is cost with no return, and only a finished training can be judged.",
         "when": "A training has finished since the last run."

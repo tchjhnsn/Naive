@@ -31,16 +31,17 @@
       "id": "gather-post-sale-feedback",
       "do": "Collect what customers have already said about the product and the service, from the cases, the feedback and interview records and public reviews, and draft one question for the founder to send to the customers who have said nothing.",
       "engine": "generate",
+      "skill": "evaluate-customer-service-operations-and-customer",
       "activity": "6.5.3.1",
       "raises": [
         "public-commitment"
-      ],
-      "skill": "evaluate-customer-service-operations-and-customer"
+      ]
     },
     {
       "id": "ask-ad-effectiveness",
       "do": "Draft one question asking where the customer first heard of the venture and what they expected, for the founder to add to a closing reply, and pass the answers to marketing and sales.",
       "engine": "generate",
+      "skill": "evaluate-customer-service-operations-and-customer",
       "activity": "6.5.3.2",
       "raises": [
         "public-commitment"
@@ -48,13 +49,13 @@
       "consider": {
         "why": "Where a customer first heard of the venture is cheap to ask while helping them and expensive to learn later.",
         "when": "The venture is running a campaign or paying for reach."
-      },
-      "skill": "evaluate-customer-service-operations-and-customer"
+      }
     },
     {
       "id": "ask-cross-channel",
       "do": "Draft one question to the customers whose case crossed channels, asking what they had to repeat, and record their answers against those cases.",
       "engine": "generate",
+      "skill": "evaluate-customer-service-operations-and-customer",
       "activity": "6.5.3.3",
       "writes": [
         "support/cases/[id]"
@@ -65,18 +66,17 @@
       "consider": {
         "why": "A customer handed from chat to email to a call usually repeats themselves, and only they can say what was lost.",
         "when": "The venture answers customers on more than one channel."
-      },
-      "skill": "evaluate-customer-service-operations-and-customer"
+      }
     },
     {
       "id": "analyze-satisfaction",
       "do": "Read the gathered answers alongside the cases and name what customers say is missing, broken or not worth the price, with a count and one quote behind each, keeping what one customer said apart from what many did.",
       "engine": "generate",
+      "skill": "evaluate-customer-service-operations-and-customer",
       "activity": "6.5.3.4",
       "raises": [
         "set-priorities"
-      ],
-      "skill": "evaluate-customer-service-operations-and-customer"
+      ]
     },
     {
       "id": "analyze-satisfaction-check-citations",
@@ -94,14 +94,14 @@
       "id": "feed-the-teams",
       "do": "Open one handoff per receiving function, products, marketing and sales, and service delivery, each carrying only the findings that function can act on, with the counts and the quotes.",
       "engine": "generate",
+      "skill": "evaluate-customer-service-operations-and-customer",
       "activity": "6.5.3.5",
       "writes": [
         "operations/handoff/[id]"
       ],
       "raises": [
         "defer-or-route"
-      ],
-      "skill": "evaluate-customer-service-operations-and-customer"
+      ]
     },
     {
       "id": "feed-the-teams-check-citations",

@@ -4,9 +4,18 @@
   "process": "4.3.1",
   "title": "Schedule production",
   "goal": "Each production run is scheduled with its quantity, its lot, the materials that must be on hand by a date and the maintenance that must happen first, and it is released only after a person has approved what it commits.",
-  "measures": ["flow_and_lead_time", "cost_or_time_saved"],
-  "trigger": { "kind": "request" },
-  "requires": { "meetings": ["supply-chain/intake"] },
+  "measures": [
+    "flow_and_lead_time",
+    "cost_or_time_saved"
+  ],
+  "trigger": {
+    "kind": "request"
+  },
+  "requires": {
+    "meetings": [
+      "supply-chain/intake"
+    ]
+  },
   "reads": [
     "product",
     "supply-chain/suppliers",
@@ -65,7 +74,9 @@
       "engine": "generate",
       "skill": "produce-assemble-test-product",
       "activity": "4.3.1.6",
-      "raises": ["spend-money"],
+      "raises": [
+        "spend-money"
+      ],
       "consider": {
         "why": "The cost of a repair is judged against the cost of the builds it is holding up, which only the schedule shows.",
         "when": "Equipment or tooling a scheduled build depends on has failed."
@@ -75,9 +86,17 @@
       "id": "request-unplanned-maintenance-check-citations",
       "do": "Check that each record the words before cite supports the sentence that cites it, and send back as an open decision any sentence a cited record contradicts or does not hold.",
       "engine": "judge",
-      "judge": { "questions": "packages/naive/src/engine/citation-check.questions.json", "detector": "citation-check" },
-      "consider": { "why": "The cost of a repair is judged against the cost of the builds it is holding up, which only the schedule shows.", "when": "Equipment or tooling a scheduled build depends on has failed." },
-      "writes": ["decisions/*"]
+      "judge": {
+        "questions": "packages/naive/src/engine/citation-check.questions.json",
+        "detector": "citation-check"
+      },
+      "writes": [
+        "decisions/*"
+      ],
+      "consider": {
+        "why": "The cost of a repair is judged against the cost of the builds it is holding up, which only the schedule shows.",
+        "when": "Equipment or tooling a scheduled build depends on has failed."
+      }
     },
     {
       "id": "release-production-orders-and-create-lots",
@@ -85,21 +104,33 @@
       "engine": "generate",
       "skill": "produce-assemble-test-product",
       "activity": "4.3.1.7",
-      "raises": ["spend-money", "public-commitment"]
+      "raises": [
+        "spend-money",
+        "public-commitment"
+      ]
     },
     {
       "id": "feed-decisions",
       "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
       "engine": "judge",
-      "judge": { "questions": "packages/naive/src/engine/feed-decisions.questions.json", "detector": "feed-decisions" },
-      "writes": ["decisions/*"]
+      "judge": {
+        "questions": "packages/naive/src/engine/feed-decisions.questions.json",
+        "detector": "feed-decisions"
+      },
+      "writes": [
+        "decisions/*"
+      ]
     },
     {
       "id": "feed-decisions-write",
       "do": "Add a decision for each run waiting on an approval, a part or a repair, with the quantity at stake, the cost and the days the delay adds, and hand the order of that work to the product lead.",
       "engine": "generate",
-      "writes": ["decisions/*"],
-      "raises": ["set-priorities"]
+      "writes": [
+        "decisions/*"
+      ],
+      "raises": [
+        "set-priorities"
+      ]
     }
   ],
   "done_criteria": [
