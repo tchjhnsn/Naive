@@ -30,22 +30,22 @@
       "id": "define-performance-objectives",
       "do": "For each person, write the two or three outcomes the coming quarter asks of them, each traced to a goal in `foundation/goals` and each readable from a record rather than an impression, and put them to the founder to agree with the person.",
       "engine": "generate",
-      "activity": "7.3.2.1",
-      "skill": "manage-employee-onboarding-training-and"
+      "skill": "manage-employee-onboarding-training-and",
+      "activity": "7.3.2.1"
     },
     {
       "id": "review-employee-performance",
       "do": "Prepare the review: what the objectives said, what the records show happened, the gap between them and the questions to ask, and hand it to the founder, who holds the conversation and reports back what was said.",
       "engine": "generate",
-      "activity": "7.3.2.2",
-      "skill": "manage-employee-onboarding-training-and"
+      "skill": "manage-employee-onboarding-training-and",
+      "activity": "7.3.2.2"
     },
     {
       "id": "document-employee-performance",
       "do": "Record what the founder reports against each objective, with the date, the evidence behind it and anything the person disputed, and keep your own opinion of the person out of the record.",
       "engine": "generate",
-      "activity": "7.3.2.3",
       "skill": "manage-employee-onboarding-training-and",
+      "activity": "7.3.2.3",
       "writes": [
         "people"
       ]
@@ -64,8 +64,8 @@
         ],
         "detector": "step-criteria"
       },
-      "activity": "7.3.2.4",
       "skill": "manage-employee-onboarding-training-and",
+      "activity": "7.3.2.4",
       "consider": {
         "why": "The way objectives are set is worth revising only after a cycle has run.",
         "when": "At least one full review cycle has finished since the last run."

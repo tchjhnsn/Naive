@@ -4,9 +4,18 @@
   "process": "8.7.6",
   "title": "Develop and manage service delivery operations",
   "goal": "The venture's systems are watched while they run: every service and scheduled job has a current state on the record, every unplanned failure has an entry with what was done, and capacity and security signals are read rather than left in a dashboard.",
-  "measures": ["compliance_met", "cost_or_time_saved"],
-  "trigger": { "kind": "request" },
-  "requires": { "meetings": ["it/intake"] },
+  "measures": [
+    "compliance_met",
+    "cost_or_time_saved"
+  ],
+  "trigger": {
+    "kind": "request"
+  },
+  "requires": {
+    "meetings": [
+      "it/intake"
+    ]
+  },
   "reads": [
     "it/connections",
     "product",
@@ -21,10 +30,21 @@
       "id": "monitor-online-systems",
       "do": "Check each live service the venture runs against what a user would do with it, not only its health endpoint, and record on its connection when it was last seen working and what its error rate and response time were.",
       "engine": "judge",
-      "judge": { "questions": [{ "id": "meets", "type": "Noul", "criteria": "Check each live service the venture runs against what a user would do with it, not only its health endpoint, and record on its connection when it was last seen working and what its error rate and response time were." }], "detector": "step-criteria" },
+      "judge": {
+        "questions": [
+          {
+            "id": "meets",
+            "type": "Noul",
+            "criteria": "Check each live service the venture runs against what a user would do with it, not only its health endpoint, and record on its connection when it was last seen working and what its error rate and response time were."
+          }
+        ],
+        "detector": "step-criteria"
+      },
       "skill": "create-and-manage-support-services-solutions",
       "activity": "8.7.6.1",
-      "writes": ["it/connections/[id]"]
+      "writes": [
+        "it/connections/[id]"
+      ]
     },
     {
       "id": "monitor-scheduled-jobs",
@@ -32,7 +52,9 @@
       "engine": "generate",
       "skill": "create-and-manage-support-services-solutions",
       "activity": "8.7.6.2",
-      "writes": ["it/connections/[id]"]
+      "writes": [
+        "it/connections/[id]"
+      ]
     },
     {
       "id": "manage-workloads",
@@ -40,7 +62,9 @@
       "engine": "generate",
       "skill": "create-and-manage-support-services-solutions",
       "activity": "8.7.6.3",
-      "writes": ["operations/handoff/[id]"],
+      "writes": [
+        "operations/handoff/[id]"
+      ],
       "consider": {
         "why": "Reordering work matters only when more is queued than the systems can take.",
         "when": "A job queue is backing up, a quota is near its limit, or a customer is waiting on work that has not run."
@@ -52,8 +76,12 @@
       "engine": "generate",
       "skill": "create-and-manage-support-services-solutions",
       "activity": "8.7.6.4",
-      "writes": ["it/connections/[id]"],
-      "raises": ["spend-money"]
+      "writes": [
+        "it/connections/[id]"
+      ],
+      "raises": [
+        "spend-money"
+      ]
     },
     {
       "id": "respond-to-issues",
@@ -61,8 +89,12 @@
       "engine": "generate",
       "skill": "create-and-manage-support-services-solutions",
       "activity": "8.7.6.5",
-      "writes": ["operations/handoff/[id]"],
-      "raises": ["domain-fact"]
+      "writes": [
+        "operations/handoff/[id]"
+      ],
+      "raises": [
+        "domain-fact"
+      ]
     },
     {
       "id": "produce-output-media",
@@ -70,7 +102,9 @@
       "engine": "generate",
       "skill": "create-and-manage-support-services-solutions",
       "activity": "8.7.6.6",
-      "writes": ["operations/handoff/[id]"],
+      "writes": [
+        "operations/handoff/[id]"
+      ],
       "consider": {
         "why": "A scheduled output nobody checks is how a customer first learns of a figure the venture got wrong.",
         "when": "The venture owes a recurring export, invoice, statement or report to anyone outside it."
@@ -82,8 +116,13 @@
       "engine": "generate",
       "skill": "create-and-manage-support-services-solutions",
       "activity": "8.7.6.7",
-      "writes": ["it/connections/[id]"],
-      "raises": ["security-tightening", "security-loosening"]
+      "writes": [
+        "it/connections/[id]"
+      ],
+      "raises": [
+        "security-tightening",
+        "security-loosening"
+      ]
     },
     {
       "id": "manage-recovery",
@@ -91,21 +130,32 @@
       "engine": "code",
       "skill": "create-and-manage-support-services-solutions",
       "activity": "8.7.6.8",
-      "writes": ["it/connections/[id]"]
+      "writes": [
+        "it/connections/[id]"
+      ]
     },
     {
       "id": "feed-decisions",
       "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
       "engine": "judge",
-      "judge": { "questions": "packages/naive/src/engine/feed-decisions.questions.json", "detector": "feed-decisions" },
-      "writes": ["decisions/*"]
+      "judge": {
+        "questions": "packages/naive/src/engine/feed-decisions.questions.json",
+        "detector": "feed-decisions"
+      },
+      "writes": [
+        "decisions/*"
+      ]
     },
     {
       "id": "feed-decisions-write",
       "do": "Add the failures, the headroom figures and the unaccounted security signals as evidence to the decision each bears on, and raise to the product lead the order of the fixes, worst exposure and most customer harm first.",
       "engine": "generate",
-      "writes": ["decisions/*"],
-      "raises": ["set-priorities"]
+      "writes": [
+        "decisions/*"
+      ],
+      "raises": [
+        "set-priorities"
+      ]
     }
   ],
   "done_criteria": [

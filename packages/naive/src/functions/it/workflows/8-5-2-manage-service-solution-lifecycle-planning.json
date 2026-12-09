@@ -4,9 +4,18 @@
   "process": "8.5.2",
   "title": "Manage service/solution lifecycle planning",
   "goal": "Each service and solution the venture runs has a named stage, a next step and an end: what replaces it, when it is retired, and what happens to the data it holds.",
-  "measures": ["cost_or_time_saved", "compliance_met"],
-  "trigger": { "kind": "request" },
-  "requires": { "meetings": ["it/intake"] },
+  "measures": [
+    "cost_or_time_saved",
+    "compliance_met"
+  ],
+  "trigger": {
+    "kind": "request"
+  },
+  "requires": {
+    "meetings": [
+      "it/intake"
+    ]
+  },
   "reads": [
     "venture",
     "product",
@@ -23,7 +32,9 @@
       "engine": "generate",
       "skill": "develop-and-manage-services-solutions",
       "activity": "8.5.2.1",
-      "writes": ["operations/handoff/[id]"]
+      "writes": [
+        "operations/handoff/[id]"
+      ]
     },
     {
       "id": "identify-services",
@@ -31,7 +42,9 @@
       "engine": "generate",
       "skill": "develop-and-manage-services-solutions",
       "activity": "8.5.2.2",
-      "writes": ["it/connections/[id]"]
+      "writes": [
+        "it/connections/[id]"
+      ]
     },
     {
       "id": "determine-approach",
@@ -39,7 +52,9 @@
       "engine": "generate",
       "skill": "develop-and-manage-services-solutions",
       "activity": "8.5.2.3",
-      "writes": ["operations/handoff/[id]"]
+      "writes": [
+        "operations/handoff/[id]"
+      ]
     },
     {
       "id": "define-lifecycle",
@@ -47,7 +62,9 @@
       "engine": "generate",
       "skill": "develop-and-manage-services-solutions",
       "activity": "8.5.2.4",
-      "writes": ["operations/handoff/[id]"]
+      "writes": [
+        "operations/handoff/[id]"
+      ]
     },
     {
       "id": "sunset-plans",
@@ -55,22 +72,36 @@
       "engine": "person",
       "skill": "develop-and-manage-services-solutions",
       "activity": "8.5.2.5",
-      "writes": ["operations/handoff/[id]"],
-      "raises": ["irreversible-data-change", "cancel-or-downgrade"]
+      "writes": [
+        "operations/handoff/[id]"
+      ],
+      "raises": [
+        "irreversible-data-change",
+        "cancel-or-downgrade"
+      ]
     },
     {
       "id": "feed-decisions",
       "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
       "engine": "judge",
-      "judge": { "questions": "packages/naive/src/engine/feed-decisions.questions.json", "detector": "feed-decisions" },
-      "writes": ["decisions/*"]
+      "judge": {
+        "questions": "packages/naive/src/engine/feed-decisions.questions.json",
+        "detector": "feed-decisions"
+      },
+      "writes": [
+        "decisions/*"
+      ]
     },
     {
       "id": "feed-decisions-write",
       "do": "Add each keep, consolidate or retire answer as evidence to the decision it bears on, and raise to the product lead which solution to deal with first, counting cost and the risk of being left on something unmaintained.",
       "engine": "generate",
-      "writes": ["decisions/*"],
-      "raises": ["set-priorities"]
+      "writes": [
+        "decisions/*"
+      ],
+      "raises": [
+        "set-priorities"
+      ]
     }
   ],
   "done_criteria": [

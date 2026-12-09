@@ -113,6 +113,7 @@ stateDiagram-v2
   widening --> active: allow (person, within the ceiling)
   widening --> active: deny (person)
   active --> superseded: supersede
+```
 
 The phase, with each row's guards (a recycle may go back more than one phase, and an advance more than one with an override):
 

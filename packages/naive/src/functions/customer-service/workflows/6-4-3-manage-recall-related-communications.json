@@ -34,19 +34,19 @@
       "id": "draft-the-messages",
       "do": "Draft each message, what is wrong, what the customer should do now, what the venture will do and by when, in plain words with no blame and no selling, and hand them to the founder to send or hold.",
       "engine": "generate",
+      "skill": "manage-product-recalls-and-regulatory-audits",
       "raises": [
         "public-commitment"
-      ],
-      "skill": "manage-product-recalls-and-regulatory-audits"
+      ]
     },
     {
       "id": "track-replies",
       "do": "Write a case for every reply the recall brings, tagged with the recall as its reason, and report how many replied, what they asked and which question the messages failed to answer.",
       "engine": "generate",
+      "skill": "manage-product-recalls-and-regulatory-audits",
       "writes": [
         "support/cases/[id]"
-      ],
-      "skill": "manage-product-recalls-and-regulatory-audits"
+      ]
     },
     {
       "id": "feed-decisions",

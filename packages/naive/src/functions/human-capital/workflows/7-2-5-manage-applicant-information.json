@@ -29,8 +29,8 @@
       "id": "obtain-candidate-background",
       "do": "Collect only what the candidate gave you and what the role's work requires, ask the candidate directly for anything else rather than inferring it, and leave any check that needs a third party or the candidate's consent to the founder.",
       "engine": "person",
-      "activity": "7.2.5.1",
       "skill": "recruit-source-and-select-employees",
+      "activity": "7.2.5.1",
       "raises": [
         "legal-or-terms"
       ]
@@ -39,8 +39,8 @@
       "id": "create-applicant-record",
       "do": "Write one entry per applicant on the handoff, since Naive has no applicant record route: name, the role applied for, where they came from, the date of each step and the scores, and nothing about the person beyond that.",
       "engine": "generate",
-      "activity": "7.2.5.2",
-      "skill": "recruit-source-and-select-employees"
+      "skill": "recruit-source-and-select-employees",
+      "activity": "7.2.5.2"
     },
     {
       "id": "track-applicant-data",
@@ -56,15 +56,15 @@
         ],
         "detector": "step-criteria"
       },
-      "activity": "7.2.5.3",
-      "skill": "recruit-source-and-select-employees"
+      "skill": "recruit-source-and-select-employees",
+      "activity": "7.2.5.3"
     },
     {
       "id": "archive-non-hires",
       "do": "Archive each non-hire with the date the search closed and the date their record may be removed, taken from the obligation that sets it, and put every removal of a person's data to the founder.",
       "engine": "person",
-      "activity": "7.2.5.4",
       "skill": "recruit-source-and-select-employees",
+      "activity": "7.2.5.4",
       "raises": [
         "irreversible-data-change",
         "legal-or-terms"

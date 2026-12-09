@@ -40,28 +40,28 @@
       "do": "Record the request the buyer sent, whether it is a formal document or an email asking a price, against its opportunity with the date it arrived, the date it is due and what it asks for.",
       "engine": "generate",
       "skill": "develop-and-manage-sales-plans",
+      "activity": "3.5.3.1",
       "writes": [
         "sales/opportunities/[id]"
-      ],
-      "activity": "3.5.3.1"
+      ]
     },
     {
       "id": "refine-customer-requirements",
       "do": "Write each requirement the buyer stated in their own words, mark the ones that are ambiguous or missing, and give the founder the short list of questions to put back before anything is priced.",
       "engine": "person",
-      "ask": true,
       "skill": "develop-and-manage-sales-plans",
-      "activity": "3.5.3.2"
+      "activity": "3.5.3.2",
+      "ask": true
     },
     {
       "id": "review-request-for-proposal-request-for-quote-request",
       "do": "Judge whether to answer at all: what it would take to prepare, whether the venture can actually deliver it, whether the buyer has budget and a date, and recommend to bid or to decline with the reason.",
       "engine": "code",
       "skill": "develop-and-manage-sales-plans",
+      "activity": "3.5.3.3",
       "raises": [
         "set-priorities"
-      ],
-      "activity": "3.5.3.3"
+      ]
     },
     {
       "id": "perform-competitive-analysis",
@@ -111,24 +111,24 @@
       "do": "Map each requirement to a product capability or an offer that already exists, mark the ones nothing covers, and open a handoff to products or service delivery for anything the proposal would promise that is not built.",
       "engine": "generate",
       "skill": "develop-and-manage-sales-plans",
+      "activity": "3.5.3.7",
       "writes": [
         "operations/handoff/[id]"
       ],
       "raises": [
         "defer-or-route"
-      ],
-      "activity": "3.5.3.7"
+      ]
     },
     {
       "id": "identify-staffing-requirements",
       "do": "List who would have to do the work if the venture won, the hours each part takes and where that time is not available, and name the hire or the partner the proposal depends on.",
       "engine": "generate",
       "skill": "develop-and-manage-sales-plans",
+      "activity": "3.5.3.8",
       "consider": {
         "why": "A proposal the venture cannot staff is a loss that arrives after the win.",
         "when": "Delivering the work would take more hours than the team plan shows are available."
-      },
-      "activity": "3.5.3.8"
+      }
     },
     {
       "id": "develop-pricing-and-scheduling-estimates",
@@ -149,66 +149,66 @@
       "do": "Have the functions whose work the proposal commits read the parts that bind them, collect each comment with who gave it, and resolve or record every one before approval is asked for.",
       "engine": "generate",
       "skill": "develop-and-manage-sales-plans",
+      "activity": "3.5.3.11",
       "writes": [
         "operations/handoff/[id]"
       ],
       "consider": {
         "why": "A promise made in a proposal binds whoever has to deliver it.",
         "when": "Someone other than the founder would deliver part of the work."
-      },
-      "activity": "3.5.3.11"
+      }
     },
     {
       "id": "manage-internal-approvals",
       "do": "Bring the founder the proposal with the price, the margin, the terms that differ from standard and the commitments it makes, and record their approval or the change they ask for before it goes anywhere.",
       "engine": "person",
-      "ask": true,
       "skill": "develop-and-manage-sales-plans",
+      "activity": "3.5.3.12",
+      "ask": true,
       "raises": [
         "legal-or-terms"
-      ],
-      "activity": "3.5.3.12"
+      ]
     },
     {
       "id": "submit-present-bid-proposal-quote-to-customer",
       "do": "Put the approved proposal in its final form with the date it expires, hand it to the founder to send or present, and record on the opportunity what was sent, to whom and when; you send nothing.",
       "engine": "generate",
       "skill": "develop-and-manage-sales-plans",
+      "activity": "3.5.3.13",
       "writes": [
         "sales/opportunities/[id]"
       ],
       "raises": [
         "public-commitment"
-      ],
-      "activity": "3.5.3.13"
+      ]
     },
     {
       "id": "revise-bid-proposal-quote",
       "do": "Write what the buyer asked to change, prepare the revision with its effect on price, margin and dates beside the previous version, and take any discount or non-standard term back to the founder.",
       "engine": "person",
       "skill": "develop-and-manage-sales-plans",
+      "activity": "3.5.3.14",
       "raises": [
         "legal-or-terms"
       ],
       "consider": {
         "why": "A revision agreed in a conversation and never priced is how a margin disappears.",
         "when": "The buyer answered the proposal and asked for a change."
-      },
-      "activity": "3.5.3.14"
+      }
     },
     {
       "id": "manage-notification-outcome",
       "do": "Write the outcome on the opportunity, won or lost with the reason in the buyer's words, the category and who gave it, name the competitor where one won, and write the customer record on a win.",
       "engine": "generate",
       "skill": "develop-and-manage-sales-plans",
+      "activity": "3.5.3.15",
       "writes": [
         "sales/opportunities/[id]",
         "customers/[id]"
       ],
       "raises": [
         "domain-fact"
-      ],
-      "activity": "3.5.3.15"
+      ]
     },
     {
       "id": "feed-decisions",

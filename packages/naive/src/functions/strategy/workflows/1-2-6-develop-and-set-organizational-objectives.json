@@ -4,11 +4,20 @@
   "process": "1.2.6",
   "title": "Develop and set organizational objectives",
   "goal": "Each objective the venture is working toward stands as a goal record with an owner, a measure, a baseline and a date, and the observed value against each measure is written for the founder to settle the goal on.",
-  "measures": ["impact", "learning"],
-  "trigger": { "kind": "request" },
+  "measures": [
+    "impact",
+    "learning"
+  ],
+  "trigger": {
+    "kind": "request"
+  },
   "requires": {
-    "records": ["foundation/pre-registration"],
-    "meetings": ["strategy/intake"]
+    "records": [
+      "foundation/pre-registration"
+    ],
+    "meetings": [
+      "strategy/intake"
+    ]
   },
   "reads": [
     "foundation/telos",
@@ -27,7 +36,9 @@
       "engine": "generate",
       "skill": "develop-business-strategy",
       "activity": "1.2.6.1",
-      "writes": ["foundation/goals/[id]"]
+      "writes": [
+        "foundation/goals/[id]"
+      ]
     },
     {
       "id": "establish-baseline-metrics",
@@ -35,7 +46,9 @@
       "engine": "generate",
       "skill": "develop-business-strategy",
       "activity": "1.2.6.2",
-      "writes": ["foundation/goals/[id]"]
+      "writes": [
+        "foundation/goals/[id]"
+      ]
     },
     {
       "id": "monitor-performance-against-objective",
@@ -43,22 +56,36 @@
       "engine": "generate",
       "skill": "develop-business-strategy",
       "activity": "1.2.6.3",
-      "writes": ["foundation/goals/[id]"],
-      "raises": ["set-priorities"]
+      "writes": [
+        "foundation/goals/[id]"
+      ],
+      "raises": [
+        "set-priorities"
+      ]
     },
     {
       "id": "feed-decisions",
       "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
       "engine": "judge",
-      "judge": { "questions": "packages/naive/src/engine/feed-decisions.questions.json", "detector": "feed-decisions" },
-      "writes": ["decisions/*"]
+      "judge": {
+        "questions": "packages/naive/src/engine/feed-decisions.questions.json",
+        "detector": "feed-decisions"
+      },
+      "writes": [
+        "decisions/*"
+      ]
     },
     {
       "id": "feed-decisions-write",
       "do": "Attach each measured gap to the decision or bet it bears on, raise as a decision any objective that contradicts a decision in force or that no function is working on, and recommend to the strategy lead which gap to work first.",
       "engine": "person",
-      "writes": ["decisions/*"],
-      "raises": ["contradicts-ledger", "set-priorities"]
+      "writes": [
+        "decisions/*"
+      ],
+      "raises": [
+        "contradicts-ledger",
+        "set-priorities"
+      ]
     }
   ],
   "done_criteria": [

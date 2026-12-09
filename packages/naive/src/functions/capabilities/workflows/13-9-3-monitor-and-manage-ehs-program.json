@@ -4,9 +4,17 @@
   "process": "13.9.3",
   "title": "Monitor and manage EHS program",
   "goal": "The program is kept rather than written once: its cost and what it prevents are known, its measures are read on a stated frequency, and the response, prevention and training the venture's own impacts call for are in place or recorded as not needed.",
-  "measures": ["cost_or_time_saved"],
-  "trigger": { "kind": "request" },
-  "requires": { "meetings": ["capabilities/intake"] },
+  "measures": [
+    "cost_or_time_saved"
+  ],
+  "trigger": {
+    "kind": "request"
+  },
+  "requires": {
+    "meetings": [
+      "capabilities/intake"
+    ]
+  },
   "reads": [
     "capabilities/processes",
     "capabilities/postmortems",
@@ -22,7 +30,9 @@
       "engine": "code",
       "skill": "manage-environmental-health-and-safety-ehs",
       "activity": "13.9.3.1",
-      "writes": ["operations/handoff/[id]"],
+      "writes": [
+        "operations/handoff/[id]"
+      ],
       "consider": {
         "why": "A program with a cost and no measured benefit should be known as such rather than assumed to be working.",
         "when": "The venture spends money on health, safety or environmental work."
@@ -34,8 +44,12 @@
       "engine": "code",
       "skill": "manage-environmental-health-and-safety-ehs",
       "activity": "13.9.3.2",
-      "writes": ["capabilities/processes/[id]"],
-      "raises": ["domain-fact"]
+      "writes": [
+        "capabilities/processes/[id]"
+      ],
+      "raises": [
+        "domain-fact"
+      ]
     },
     {
       "id": "implement-emergency-response-program",
@@ -43,7 +57,9 @@
       "engine": "generate",
       "skill": "manage-environmental-health-and-safety-ehs",
       "activity": "13.9.3.3",
-      "writes": ["capabilities/processes/[id]"],
+      "writes": [
+        "capabilities/processes/[id]"
+      ],
       "consider": {
         "why": "A response written in advance is the difference between an hour and a day, and it is cheap to write.",
         "when": "The venture has a workplace, equipment, or a service customers depend on being available."
@@ -55,7 +71,9 @@
       "engine": "generate",
       "skill": "manage-environmental-health-and-safety-ehs",
       "activity": "13.9.3.4",
-      "writes": ["capabilities/processes/[id]"],
+      "writes": [
+        "capabilities/processes/[id]"
+      ],
       "consider": {
         "why": "Prevention is only worth a process where the venture's own operations produce something measurable.",
         "when": "The impact finding named waste, emissions or materials the venture controls."
@@ -67,7 +85,9 @@
       "engine": "generate",
       "skill": "manage-environmental-health-and-safety-ehs",
       "activity": "13.9.3.5",
-      "writes": ["capabilities/processes/[id]"],
+      "writes": [
+        "capabilities/processes/[id]"
+      ],
       "consider": {
         "why": "Training is the control that matters where people do the risky work, and it is pointless where nobody does.",
         "when": "The venture has an employee or contractor doing work the impact finding named."
@@ -79,25 +99,46 @@
       "engine": "generate",
       "skill": "manage-environmental-health-and-safety-ehs",
       "activity": "13.9.3.6",
-      "writes": ["operations/handoff/[id]"]
+      "writes": [
+        "operations/handoff/[id]"
+      ]
     },
     {
       "id": "feed-decisions",
       "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
       "engine": "judge",
-      "judge": { "questions": "packages/naive/src/engine/feed-decisions.questions.json", "detector": "feed-decisions" },
-      "writes": ["decisions/*"]
+      "judge": {
+        "questions": "packages/naive/src/engine/feed-decisions.questions.json",
+        "detector": "feed-decisions"
+      },
+      "writes": [
+        "decisions/*"
+      ]
     },
     {
       "id": "feed-decisions-write",
       "do": "Raise to the founder anything the venture is not doing that a cited duty requires, and to the strategy lead what to put in place first.",
       "engine": "person",
-      "writes": ["decisions/*"],
-      "raises": ["legal-or-terms", "set-priorities"]
+      "writes": [
+        "decisions/*"
+      ],
+      "raises": [
+        "legal-or-terms",
+        "set-priorities"
+      ]
     }
   ],
   "done_criteria": [
-    { "id": "records-valid", "kind": "conformance", "check": "node packages/naive/src/platform/check-records.ts \"$NAIVE_VENTURE\"" },
-    { "id": "read-and-not-assumed", "kind": "review", "check": "Are the EHS measures read with their window and as-of date, and is every part of the program either in place or recorded as not needed with the reason?", "reviewer": "strategy-lead" }
+    {
+      "id": "records-valid",
+      "kind": "conformance",
+      "check": "node packages/naive/src/platform/check-records.ts \"$NAIVE_VENTURE\""
+    },
+    {
+      "id": "read-and-not-assumed",
+      "kind": "review",
+      "check": "Are the EHS measures read with their window and as-of date, and is every part of the program either in place or recorded as not needed with the reason?",
+      "reviewer": "strategy-lead"
+    }
   ]
 }

@@ -4,9 +4,17 @@
   "process": "2.1.3",
   "title": "Manage patents, copyrights, and regulatory requirements",
   "goal": "Every right and rule that bears on the product is named on record: the reviews it must pass before release, the third-party work it carries with each licence, what the venture would protect and how, where its technical documentation lives, and which questions the founder must take to counsel.",
-  "measures": ["learning"],
-  "trigger": { "kind": "request" },
-  "requires": { "meetings": ["products/intake"] },
+  "measures": [
+    "learning"
+  ],
+  "trigger": {
+    "kind": "request"
+  },
+  "requires": {
+    "meetings": [
+      "products/intake"
+    ]
+  },
   "reads": [
     "product",
     "product/capabilities",
@@ -27,7 +35,9 @@
       "engine": "person",
       "skill": "govern-and-manage-product-service-development",
       "activity": "2.1.3.1",
-      "writes": ["operations/handoff/[id]"]
+      "writes": [
+        "operations/handoff/[id]"
+      ]
     },
     {
       "id": "review-infringement",
@@ -35,7 +45,9 @@
       "engine": "person",
       "skill": "govern-and-manage-product-service-development",
       "activity": "2.1.3.2",
-      "writes": ["operations/handoff/[id]"]
+      "writes": [
+        "operations/handoff/[id]"
+      ]
     },
     {
       "id": "patent-and-copyright-needs",
@@ -43,8 +55,12 @@
       "engine": "generate",
       "skill": "govern-and-manage-product-service-development",
       "activity": "2.1.3.3",
-      "writes": ["decisions/*"],
-      "raises": ["strategy-or-constitution"],
+      "writes": [
+        "decisions/*"
+      ],
+      "raises": [
+        "strategy-or-constitution"
+      ],
       "consider": {
         "why": "A name or a method the venture never protected can be taken, and a filing costs money and time the venture may not have yet.",
         "when": "The venture has published the product or its name, or a buyer or investor has asked what it owns."
@@ -56,7 +72,9 @@
       "engine": "generate",
       "skill": "govern-and-manage-product-service-development",
       "activity": "2.1.3.4",
-      "writes": ["operations/handoff/[id]"]
+      "writes": [
+        "operations/handoff/[id]"
+      ]
     },
     {
       "id": "manage-regulatory-requirements",
@@ -64,7 +82,9 @@
       "engine": "code",
       "skill": "govern-and-manage-product-service-development",
       "activity": "2.1.3.5",
-      "writes": ["operations/handoff/[id]"],
+      "writes": [
+        "operations/handoff/[id]"
+      ],
       "consider": {
         "why": "A rule the product breaks can stop a launch, and the evidence a rule is met is cheapest to keep while the work is being done.",
         "when": "The product is used by people outside the venture, or the industry or legal records name a rule that reaches it."
@@ -74,15 +94,24 @@
       "id": "feed-decisions",
       "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
       "engine": "judge",
-      "judge": { "questions": "packages/naive/src/engine/feed-decisions.questions.json", "detector": "feed-decisions" },
-      "writes": ["decisions/*"]
+      "judge": {
+        "questions": "packages/naive/src/engine/feed-decisions.questions.json",
+        "detector": "feed-decisions"
+      },
+      "writes": [
+        "decisions/*"
+      ]
     },
     {
       "id": "feed-decisions-write",
       "do": "Attach each finding to the open decision it bears on, and give the founder one list of what must be settled before release and what can wait, with the rule or licence behind each item.",
       "engine": "generate",
-      "writes": ["decisions/*"],
-      "raises": ["set-priorities"]
+      "writes": [
+        "decisions/*"
+      ],
+      "raises": [
+        "set-priorities"
+      ]
     }
   ],
   "done_criteria": [

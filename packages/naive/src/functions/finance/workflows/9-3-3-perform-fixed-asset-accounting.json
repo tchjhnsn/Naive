@@ -31,8 +31,8 @@
       "do": "Draft the rule for what counts as an asset rather than a cost of the month, the amount above which a purchase is capitalized, the useful life for each kind of thing the venture buys and the depreciation method, and ask the founder to confirm it with their accountant.",
       "engine": "person",
       "skill": "perform-general-accounting-and-reporting",
-      "ask": true,
-      "activity": "9.3.3.1"
+      "activity": "9.3.3.1",
+      "ask": true
     },
     {
       "id": "asset-master-data",

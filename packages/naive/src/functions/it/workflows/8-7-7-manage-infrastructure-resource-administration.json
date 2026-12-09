@@ -4,9 +4,18 @@
   "process": "8.7.7",
   "title": "Manage infrastructure resource administration",
   "goal": "Every machine, service, licence and domain the venture holds is on one list with its configuration, its renewal date and who holds it, the updates it owes are applied, and nothing the venture depends on is unaccounted for.",
-  "measures": ["compliance_met", "cost_or_time_saved"],
-  "trigger": { "kind": "request" },
-  "requires": { "meetings": ["it/intake"] },
+  "measures": [
+    "compliance_met",
+    "cost_or_time_saved"
+  ],
+  "trigger": {
+    "kind": "request"
+  },
+  "requires": {
+    "meetings": [
+      "it/intake"
+    ]
+  },
   "reads": [
     "it/connections",
     "assets/register",
@@ -22,7 +31,9 @@
       "engine": "generate",
       "skill": "create-and-manage-support-services-solutions",
       "activity": "8.7.7.1",
-      "writes": ["it/connections/[id]"]
+      "writes": [
+        "it/connections/[id]"
+      ]
     },
     {
       "id": "component-maintenance",
@@ -30,7 +41,9 @@
       "engine": "generate",
       "skill": "create-and-manage-support-services-solutions",
       "activity": "8.7.7.2",
-      "writes": ["it/connections/[id]"]
+      "writes": [
+        "it/connections/[id]"
+      ]
     },
     {
       "id": "install-and-upgrade",
@@ -38,7 +51,9 @@
       "engine": "generate",
       "skill": "create-and-manage-support-services-solutions",
       "activity": "8.7.7.3",
-      "writes": ["it/connections/[id]"]
+      "writes": [
+        "it/connections/[id]"
+      ]
     },
     {
       "id": "asset-records",
@@ -46,8 +61,12 @@
       "engine": "generate",
       "skill": "create-and-manage-support-services-solutions",
       "activity": "8.7.7.4",
-      "writes": ["it/connections/[id]"],
-      "raises": ["domain-fact"]
+      "writes": [
+        "it/connections/[id]"
+      ],
+      "raises": [
+        "domain-fact"
+      ]
     },
     {
       "id": "administer-licences",
@@ -55,8 +74,14 @@
       "engine": "person",
       "skill": "create-and-manage-support-services-solutions",
       "activity": "8.7.7.5",
-      "writes": ["it/connections/[id]"],
-      "raises": ["legal-or-terms", "cancel-or-downgrade", "spend-money"]
+      "writes": [
+        "it/connections/[id]"
+      ],
+      "raises": [
+        "legal-or-terms",
+        "cancel-or-downgrade",
+        "spend-money"
+      ]
     },
     {
       "id": "provide-infrastructure",
@@ -64,22 +89,36 @@
       "engine": "generate",
       "skill": "create-and-manage-support-services-solutions",
       "activity": "8.7.7.6",
-      "writes": ["it/connections/[id]"],
-      "raises": ["security-loosening", "security-tightening"]
+      "writes": [
+        "it/connections/[id]"
+      ],
+      "raises": [
+        "security-loosening",
+        "security-tightening"
+      ]
     },
     {
       "id": "feed-decisions",
       "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
       "engine": "judge",
-      "judge": { "questions": "packages/naive/src/engine/feed-decisions.questions.json", "detector": "feed-decisions" },
-      "writes": ["decisions/*"]
+      "judge": {
+        "questions": "packages/naive/src/engine/feed-decisions.questions.json",
+        "detector": "feed-decisions"
+      },
+      "writes": [
+        "decisions/*"
+      ]
     },
     {
       "id": "feed-decisions-write",
       "do": "Add the asset list, the pending updates and the renewal dates as evidence to the decision each bears on, and raise to the product lead what to renew, patch or drop first.",
       "engine": "generate",
-      "writes": ["decisions/*"],
-      "raises": ["set-priorities"]
+      "writes": [
+        "decisions/*"
+      ],
+      "raises": [
+        "set-priorities"
+      ]
     }
   ],
   "done_criteria": [

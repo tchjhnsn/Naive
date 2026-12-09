@@ -102,13 +102,13 @@
         "questions": "packages/naive/src/engine/citation-check.questions.json",
         "detector": "citation-check"
       },
+      "writes": [
+        "decisions/*"
+      ],
       "consider": {
         "why": "Serving a place the venture cannot support costs more than the revenue it brings.",
         "when": "A customer profile, a channel or a live customer sits outside the venture's own country."
-      },
-      "writes": [
-        "decisions/*"
-      ]
+      }
     },
     {
       "id": "develop-shared-services-strategy",
@@ -140,13 +140,13 @@
         "questions": "packages/naive/src/engine/citation-check.questions.json",
         "detector": "citation-check"
       },
+      "writes": [
+        "decisions/*"
+      ],
       "consider": {
         "why": "Improvement that is nobody's habit happens only after something breaks.",
         "when": "The internal assessment has written baselines the venture can be measured against."
-      },
-      "writes": [
-        "decisions/*"
-      ]
+      }
     },
     {
       "id": "feed-decisions",

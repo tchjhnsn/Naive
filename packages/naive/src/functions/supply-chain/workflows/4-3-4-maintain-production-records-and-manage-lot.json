@@ -4,9 +4,18 @@
   "process": "4.3.4",
   "title": "Maintain production records and manage lot traceability",
   "goal": "Every unit the venture ships can be traced to its lot, each lot to the materials and test results behind it, and the rule for reading a lot number is written down where anyone can apply it.",
-  "measures": ["cost_or_time_saved", "flow_and_lead_time"],
-  "trigger": { "kind": "request" },
-  "requires": { "meetings": ["supply-chain/intake"] },
+  "measures": [
+    "cost_or_time_saved",
+    "flow_and_lead_time"
+  ],
+  "trigger": {
+    "kind": "request"
+  },
+  "requires": {
+    "meetings": [
+      "supply-chain/intake"
+    ]
+  },
   "reads": [
     "product",
     "supply-chain/purchase-orders",
@@ -29,22 +38,35 @@
       "engine": "generate",
       "skill": "produce-assemble-test-product",
       "activity": "4.3.4.2",
-      "writes": ["supply-chain/purchase-orders/[id]"],
-      "raises": ["domain-fact"]
+      "writes": [
+        "supply-chain/purchase-orders/[id]"
+      ],
+      "raises": [
+        "domain-fact"
+      ]
     },
     {
       "id": "feed-decisions",
       "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
       "engine": "judge",
-      "judge": { "questions": "packages/naive/src/engine/feed-decisions.questions.json", "detector": "feed-decisions" },
-      "writes": ["decisions/*"]
+      "judge": {
+        "questions": "packages/naive/src/engine/feed-decisions.questions.json",
+        "detector": "feed-decisions"
+      },
+      "writes": [
+        "decisions/*"
+      ]
     },
     {
       "id": "feed-decisions-write",
       "do": "Name every break in the chain, a lot whose materials cannot be traced or units shipped without a lot recorded, add it as a decision with what it would cost to close the gap and what it would cost in a recall, and hand the order of that work to the product lead.",
       "engine": "generate",
-      "writes": ["decisions/*"],
-      "raises": ["set-priorities"]
+      "writes": [
+        "decisions/*"
+      ],
+      "raises": [
+        "set-priorities"
+      ]
     }
   ],
   "done_criteria": [

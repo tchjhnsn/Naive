@@ -59,8 +59,8 @@
       "do": "Hand the founder each drafted invoice to send to the customer and ask them to confirm the date it went out, since the agent never contacts a customer.",
       "engine": "person",
       "skill": "perform-revenue-accounting",
-      "ask": true,
-      "activity": "9.2.2.3"
+      "activity": "9.2.2.3",
+      "ask": true
     },
     {
       "id": "post-receivables",

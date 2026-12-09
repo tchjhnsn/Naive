@@ -4,11 +4,20 @@
   "process": "1.3.6",
   "title": "Review execution of strategic initiatives",
   "goal": "Each running initiative has its observed value against its measure written on its goal with the evidence behind it, and the ones whose evidence no longer supports continuing stand before the founder as a decision.",
-  "measures": ["learning", "impact"],
-  "trigger": { "kind": "request" },
+  "measures": [
+    "learning",
+    "impact"
+  ],
+  "trigger": {
+    "kind": "request"
+  },
   "requires": {
-    "records": ["foundation/pre-registration"],
-    "meetings": ["strategy/intake"]
+    "records": [
+      "foundation/pre-registration"
+    ],
+    "meetings": [
+      "strategy/intake"
+    ]
   },
   "reads": [
     "foundation/goals",
@@ -32,28 +41,42 @@
       "do": "Read each initiative's measure at its source again and write the observed value, its date and the gap to the target on the goal's result, saying plainly where the measure has moved for a reason the initiative cannot claim.",
       "engine": "generate",
       "skill": "develop-and-measure-strategic-initiatives",
-      "writes": ["foundation/goals/[id]"]
+      "writes": [
+        "foundation/goals/[id]"
+      ]
     },
     {
       "id": "judge-continue-or-stop",
       "do": "For each initiative say whether the evidence supports continuing, stopping or changing it, name what would show that judgement wrong, check any bet whose kill criteria this evidence meets, and bring it to the founder without deciding.",
       "engine": "person",
       "skill": "develop-and-measure-strategic-initiatives",
-      "raises": ["continue-or-stop"]
+      "raises": [
+        "continue-or-stop"
+      ]
     },
     {
       "id": "feed-decisions",
       "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
       "engine": "judge",
-      "judge": { "questions": "packages/naive/src/engine/feed-decisions.questions.json", "detector": "feed-decisions" },
-      "writes": ["decisions/*"]
+      "judge": {
+        "questions": "packages/naive/src/engine/feed-decisions.questions.json",
+        "detector": "feed-decisions"
+      },
+      "writes": [
+        "decisions/*"
+      ]
     },
     {
       "id": "feed-decisions-write",
       "do": "Open one decision per initiative whose future is in question with the evidence for each option, raise a change of direction where the evidence contradicts the strategy rather than the plan, and recommend to the strategy lead what to review next.",
       "engine": "person",
-      "writes": ["decisions/*"],
-      "raises": ["change-direction", "set-priorities"]
+      "writes": [
+        "decisions/*"
+      ],
+      "raises": [
+        "change-direction",
+        "set-priorities"
+      ]
     }
   ],
   "done_criteria": [

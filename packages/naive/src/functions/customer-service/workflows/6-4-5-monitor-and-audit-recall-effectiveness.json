@@ -33,19 +33,19 @@
       "id": "find-the-unreached",
       "do": "Name every affected customer who has not replied or acted, draft a second message for the founder on another channel where the records allow one, and say which holders cannot be reached at all.",
       "engine": "generate",
+      "skill": "manage-product-recalls-and-regulatory-audits",
       "raises": [
         "public-commitment"
-      ],
-      "skill": "manage-product-recalls-and-regulatory-audits"
+      ]
     },
     {
       "id": "report-the-numbers",
       "do": "Hand the week's numbers, reached, acted, outstanding and unreachable, to the founder and risk and compliance on the handoff, each count citing the cases and customer records behind it.",
       "engine": "generate",
+      "skill": "manage-product-recalls-and-regulatory-audits",
       "writes": [
         "operations/handoff/[id]"
-      ],
-      "skill": "manage-product-recalls-and-regulatory-audits"
+      ]
     },
     {
       "id": "report-the-numbers-check-citations",

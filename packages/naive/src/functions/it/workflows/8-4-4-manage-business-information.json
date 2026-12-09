@@ -4,9 +4,18 @@
   "process": "8.4.4",
   "title": "Manage business information",
   "goal": "Every feed into the venture's records is running and current, every reader holds only the access the rule allows, and every stale feed, broken export and unused permission is named with its fix.",
-  "measures": ["compliance_met", "cost_or_time_saved"],
-  "trigger": { "kind": "request" },
-  "requires": { "meetings": ["it/intake"] },
+  "measures": [
+    "compliance_met",
+    "cost_or_time_saved"
+  ],
+  "trigger": {
+    "kind": "request"
+  },
+  "requires": {
+    "meetings": [
+      "it/intake"
+    ]
+  },
   "reads": [
     "it/connections",
     "knowledge/knowledge-sources",
@@ -23,7 +32,9 @@
       "engine": "code",
       "skill": "manage-information",
       "activity": "8.4.4.1",
-      "writes": ["operations/handoff/[id]"]
+      "writes": [
+        "operations/handoff/[id]"
+      ]
     },
     {
       "id": "maintain-feeds",
@@ -31,8 +42,12 @@
       "engine": "generate",
       "skill": "manage-information",
       "activity": "8.4.4.2",
-      "writes": ["it/connections/[id]"],
-      "raises": ["domain-fact"]
+      "writes": [
+        "it/connections/[id]"
+      ],
+      "raises": [
+        "domain-fact"
+      ]
     },
     {
       "id": "usage-audits",
@@ -40,7 +55,9 @@
       "engine": "generate",
       "skill": "manage-information",
       "activity": "8.4.4.3",
-      "writes": ["operations/handoff/[id]"],
+      "writes": [
+        "operations/handoff/[id]"
+      ],
       "consider": {
         "why": "An access rule nobody audits is a rule in writing only, and an unexpected read is the first sign of a leak.",
         "when": "A connection exposes an access log, or the venture holds a customer's or an employee's personal data."
@@ -52,22 +69,36 @@
       "engine": "generate",
       "skill": "manage-information",
       "activity": "8.4.4.4",
-      "writes": ["it/connections/[id]"],
-      "raises": ["security-tightening", "security-loosening"]
+      "writes": [
+        "it/connections/[id]"
+      ],
+      "raises": [
+        "security-tightening",
+        "security-loosening"
+      ]
     },
     {
       "id": "feed-decisions",
       "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
       "engine": "judge",
-      "judge": { "questions": "packages/naive/src/engine/feed-decisions.questions.json", "detector": "feed-decisions" },
-      "writes": ["decisions/*"]
+      "judge": {
+        "questions": "packages/naive/src/engine/feed-decisions.questions.json",
+        "detector": "feed-decisions"
+      },
+      "writes": [
+        "decisions/*"
+      ]
     },
     {
       "id": "feed-decisions-write",
       "do": "Add each unrepaired feed and each unexpected read as evidence to the decision it bears on, and raise to the product lead the order of the fixes, worst exposure and most-used record first.",
       "engine": "generate",
-      "writes": ["decisions/*"],
-      "raises": ["set-priorities"]
+      "writes": [
+        "decisions/*"
+      ],
+      "raises": [
+        "set-priorities"
+      ]
     }
   ],
   "done_criteria": [

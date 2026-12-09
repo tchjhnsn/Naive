@@ -86,8 +86,8 @@
       "do": "Hand the founder the pay run to approve and pay, gross, deductions and net per person with the total leaving the account, and once they have paid record the payment in the spend register and the new balance from the statement; the agent never pays anyone.",
       "engine": "person",
       "skill": "process-payroll",
-      "ask": true,
       "activity": "9.5.2.5",
+      "ask": true,
       "writes": [
         "money/[id]",
         "finance/spend/[id]"

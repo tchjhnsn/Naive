@@ -10,6 +10,10 @@ The marketing and sales function (APQC 3.0, Market and Sell Products and Service
 
 ## Where things are
 
+Every workflow listed below has a TypeScript module beside its JSON, `workflows/<id>.ts`, which is the source the JSON is
+generated from (`node scripts/workflow-json.ts`, [`../../engine/workflow-module.ts`](../../engine/workflow-module.ts)). `node scripts/workflow-module.ts` wrote the ones
+that were JSON alone, and those carry no code body and no test yet, so each of their steps goes to its engine as before.
+
 | Path | Holds |
 |---|---|
 | [function.json](./function.json) | The manifest: purpose, intake, measures, capability clusters |
@@ -187,7 +191,7 @@ sequenceDiagram
   end
 ```
 
-What the model does not cover, and what is not built:
+What the model does not cover, and what the code does not do yet:
 
 - A decision reopened over an element whose record is live leaves the element live, so the gate still passes on the earlier words; the code says so on purpose (`stateOf`), and the model checks no rule against it.
 - A change after the second gate run and before the record is written is not caught; the window is the time it takes to write one file.

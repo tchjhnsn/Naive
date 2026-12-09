@@ -10,7 +10,7 @@ Naive is **a venture in a box**: one live model of a business, in which everythi
 6. **Authority is part of the model.** Some moves are a person's alone: decide a decision, accept a target part, register a bet or a pre-registration, settle a goal, activate a worker. Agents do the rest under the gate, and the router refuses, or holds as a draft, a write that is not theirs to make.
 7. **Every surface is a view of the one graph.** The CLI, the MCP server, the local HTTP API, the Obsidian mirror and Mentura's screens all go through one router, and the version-controlled record store sits underneath.
 
-[`docs/design/VENTURE_IN_A_BOX_2026-12-03.md`](./docs/design/VENTURE_IN_A_BOX_2026-12-03.md) is the full description, with the object graph, the event stream, how the four layers map onto them and what is built and not built (EE-301).
+[`docs/design/VENTURE_IN_A_BOX_2026-12-03.md`](./docs/design/VENTURE_IN_A_BOX_2026-12-03.md) is the full description, with the object graph, the event stream, how the four layers map onto them and how much of it stands today (EE-301).
 
 **What kind of thing the box is.** A venture development framework (EE-024): the conventions, record types, routes, checks and agents a builder uses to run a venture, the way Next.js is the conventions a developer uses to build an app. A venture in a box says what it is; a framework says what kind of thing it is. This is Naive's own repository (EE-118), split out of tchjhnsn/everything-ecosystem with its history on 2026-11-05.
 

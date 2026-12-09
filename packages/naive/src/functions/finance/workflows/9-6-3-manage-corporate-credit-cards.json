@@ -32,8 +32,8 @@
       "do": "Draft the card rule, who may hold one, what it may be used for, the per-transaction and monthly limits and how a receipt is submitted, and bring it to the founder to set.",
       "engine": "person",
       "skill": "process-accounts-payable-and-expense",
-      "ask": true,
       "activity": "9.6.3.1",
+      "ask": true,
       "raises": [
         "spend-money"
       ]
@@ -54,8 +54,8 @@
       "do": "Prepare everything the bank's application needs and hand it to the founder, who applies; the agent never opens an account or orders a card.",
       "engine": "person",
       "skill": "process-accounts-payable-and-expense",
-      "ask": true,
       "activity": "9.6.3.3",
+      "ask": true,
       "raises": [
         "move-payment-method"
       ],
@@ -93,8 +93,8 @@
       "do": "Prepare the case for each limit change, what the card carries now, what the change would allow and what it exposes if the card is lost, and leave asking the bank to the founder.",
       "engine": "person",
       "skill": "process-accounts-payable-and-expense",
-      "ask": true,
       "activity": "9.6.3.5",
+      "ask": true,
       "raises": [
         "move-payment-method"
       ]

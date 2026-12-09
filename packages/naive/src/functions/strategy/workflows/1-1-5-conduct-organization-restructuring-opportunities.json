@@ -4,10 +4,16 @@
   "process": "1.1.5",
   "title": "Conduct organization restructuring opportunities",
   "goal": "Every restructuring option on the table is written up with what it would cost, what it would give up and what the records cannot say, so the founder has one decision to make rather than a pile of options.",
-  "measures": ["learning"],
-  "trigger": { "kind": "request" },
+  "measures": [
+    "learning"
+  ],
+  "trigger": {
+    "kind": "request"
+  },
   "requires": {
-    "meetings": ["strategy/intake"]
+    "meetings": [
+      "strategy/intake"
+    ]
   },
   "reads": [
     "venture",
@@ -51,7 +57,9 @@
       "engine": "generate",
       "skill": "define-the-business-concept-and-long-term-vision",
       "activity": "1.1.5.3",
-      "raises": ["strategy-or-constitution"],
+      "raises": [
+        "strategy-or-constitution"
+      ],
       "consider": {
         "why": "A deal is a one-way door, and the comparison is worth writing only once a real option exists.",
         "when": "At least two options survived the public due diligence."
@@ -61,15 +69,26 @@
       "id": "feed-decisions",
       "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
       "engine": "judge",
-      "judge": { "questions": "packages/naive/src/engine/feed-decisions.questions.json", "detector": "feed-decisions" },
-      "writes": ["decisions/*"]
+      "judge": {
+        "questions": "packages/naive/src/engine/feed-decisions.questions.json",
+        "detector": "feed-decisions"
+      },
+      "writes": [
+        "decisions/*"
+      ]
     },
     {
       "id": "feed-decisions-write",
       "do": "Open one decision carrying every surviving option with its evidence, say plainly what the records cannot answer and who would have to be asked, and hand any question of terms, tax or title to counsel through a handoff.",
       "engine": "generate",
-      "writes": ["decisions/*", "operations/handoff/[id]"],
-      "raises": ["strategy-or-constitution", "defer-or-route"]
+      "writes": [
+        "decisions/*",
+        "operations/handoff/[id]"
+      ],
+      "raises": [
+        "strategy-or-constitution",
+        "defer-or-route"
+      ]
     }
   ],
   "done_criteria": [

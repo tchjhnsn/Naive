@@ -4,9 +4,18 @@
   "process": "8.4.1",
   "title": "Define business information and analytics strategy",
   "goal": "Every question the venture must be able to look up names the record type or outside system that answers it, each kind of record has a read and write rule the founder has seen, and each question with no answer today is either a gap or a decision.",
-  "measures": ["compliance_met", "cost_or_time_saved"],
-  "trigger": { "kind": "request" },
-  "requires": { "meetings": ["it/intake"] },
+  "measures": [
+    "compliance_met",
+    "cost_or_time_saved"
+  ],
+  "trigger": {
+    "kind": "request"
+  },
+  "requires": {
+    "meetings": [
+      "it/intake"
+    ]
+  },
   "reads": [
     "venture",
     "foundation/telos",
@@ -24,7 +33,9 @@
       "engine": "generate",
       "skill": "manage-information",
       "activity": "8.4.1.1",
-      "writes": ["operations/handoff/[id]"]
+      "writes": [
+        "operations/handoff/[id]"
+      ]
     },
     {
       "id": "establish-governance",
@@ -32,7 +43,10 @@
       "engine": "generate",
       "skill": "manage-information",
       "activity": "8.4.1.2",
-      "raises": ["security-loosening", "security-tightening"]
+      "raises": [
+        "security-loosening",
+        "security-tightening"
+      ]
     },
     {
       "id": "assess-capabilities",
@@ -40,21 +54,33 @@
       "engine": "generate",
       "skill": "manage-information",
       "activity": "8.4.1.3",
-      "writes": ["it/connections/[id]"]
+      "writes": [
+        "it/connections/[id]"
+      ]
     },
     {
       "id": "feed-decisions",
       "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
       "engine": "judge",
-      "judge": { "questions": "packages/naive/src/engine/feed-decisions.questions.json", "detector": "feed-decisions" },
-      "writes": ["decisions/*"]
+      "judge": {
+        "questions": "packages/naive/src/engine/feed-decisions.questions.json",
+        "detector": "feed-decisions"
+      },
+      "writes": [
+        "decisions/*"
+      ]
     },
     {
       "id": "feed-decisions-write",
       "do": "For each question with no answer today, name the open decision it bears on and add the gap there as evidence, propose a free tool or an export where one would close it, and raise the order of the work to the product lead.",
       "engine": "generate",
-      "writes": ["decisions/*"],
-      "raises": ["set-priorities", "new-dependency-free"]
+      "writes": [
+        "decisions/*"
+      ],
+      "raises": [
+        "set-priorities",
+        "new-dependency-free"
+      ]
     }
   ],
   "done_criteria": [

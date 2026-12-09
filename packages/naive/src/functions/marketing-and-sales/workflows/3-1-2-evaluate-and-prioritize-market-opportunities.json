@@ -49,22 +49,22 @@
       "id": "prioritize-opportunities",
       "do": "Bring the founder two or three opportunities in ranked order, each with the capability it needs from the product and team records, the evidence behind its numbers and what the venture would give up by taking it, and record the choice they make as the decision.",
       "engine": "person",
-      "ask": true,
       "skill": "understand-markets-customers-and-capabilities",
+      "activity": "3.1.2.3",
+      "ask": true,
       "raises": [
         "strategy-or-constitution"
-      ],
-      "activity": "3.1.2.3"
+      ]
     },
     {
       "id": "validate-opportunities",
       "do": "Write the questions that would show the chosen opportunity false and hand them to the founder to put to real buyers, check the capabilities it needs against the product capabilities and the team plan, and record on the handoff which assumption each answer confirmed and which it broke.",
       "engine": "generate",
       "skill": "understand-markets-customers-and-capabilities",
+      "activity": "3.1.2.4",
       "raises": [
         "public-commitment"
-      ],
-      "activity": "3.1.2.4"
+      ]
     },
     {
       "id": "feed-decisions",

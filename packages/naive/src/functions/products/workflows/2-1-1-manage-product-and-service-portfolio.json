@@ -4,9 +4,18 @@
   "process": "2.1.1",
   "title": "Manage product and service portfolio",
   "goal": "Every product card says how the product performs against the opportunity it was built for and which live goal it serves, the concepts worth building are ranked for the founder with their evidence, and the cost, quality and timing targets the founder set are on record.",
-  "measures": ["usage_or_adoption", "learning"],
-  "trigger": { "kind": "request" },
-  "requires": { "meetings": ["products/intake"] },
+  "measures": [
+    "usage_or_adoption",
+    "learning"
+  ],
+  "trigger": {
+    "kind": "request"
+  },
+  "requires": {
+    "meetings": [
+      "products/intake"
+    ]
+  },
   "reads": [
     "product",
     "product/bugs",
@@ -30,16 +39,29 @@
       "engine": "generate",
       "skill": "govern-and-manage-product-service-development",
       "activity": "2.1.1.1",
-      "writes": ["product/[id]"]
+      "writes": [
+        "product/[id]"
+      ]
     },
     {
       "id": "confirm-strategy-alignment",
       "do": "Check each product and each candidate concept against the telos, the live goals and the ICP profiles it is offered to, and list on the handoff the ones that serve no live goal, no profile or no form of the primary problem, with the record that shows the gap.",
       "engine": "judge",
-      "judge": { "questions": [{ "id": "meets", "type": "Noul", "criteria": "Check each product and each candidate concept against the telos, the live goals and the ICP profiles it is offered to, and list on the handoff the ones that serve no live goal, no profile or no form of the primary problem, with the record that shows the gap." }], "detector": "step-criteria" },
+      "judge": {
+        "questions": [
+          {
+            "id": "meets",
+            "type": "Noul",
+            "criteria": "Check each product and each candidate concept against the telos, the live goals and the ICP profiles it is offered to, and list on the handoff the ones that serve no live goal, no profile or no form of the primary problem, with the record that shows the gap."
+          }
+        ],
+        "detector": "step-criteria"
+      },
       "skill": "govern-and-manage-product-service-development",
       "activity": "2.1.1.2",
-      "writes": ["operations/handoff/[id]"]
+      "writes": [
+        "operations/handoff/[id]"
+      ]
     },
     {
       "id": "prioritize-and-select-concepts",
@@ -47,8 +69,12 @@
       "engine": "person",
       "skill": "govern-and-manage-product-service-development",
       "activity": "2.1.1.3",
-      "writes": ["decisions/*"],
-      "raises": ["strategy-or-constitution"]
+      "writes": [
+        "decisions/*"
+      ],
+      "raises": [
+        "strategy-or-constitution"
+      ]
     },
     {
       "id": "cost-and-quality-targets",
@@ -57,7 +83,9 @@
       "skill": "govern-and-manage-product-service-development",
       "activity": "2.1.1.4",
       "ask": true,
-      "writes": ["operations/handoff/[id]"]
+      "writes": [
+        "operations/handoff/[id]"
+      ]
     },
     {
       "id": "development-timing-targets",
@@ -65,8 +93,12 @@
       "engine": "person",
       "skill": "govern-and-manage-product-service-development",
       "activity": "2.1.1.5",
-      "writes": ["decisions/*"],
-      "raises": ["set-priorities"]
+      "writes": [
+        "decisions/*"
+      ],
+      "raises": [
+        "set-priorities"
+      ]
     },
     {
       "id": "plan-offering-modifications",
@@ -74,21 +106,32 @@
       "engine": "generate",
       "skill": "govern-and-manage-product-service-development",
       "activity": "2.1.1.6",
-      "writes": ["product/[id]"]
+      "writes": [
+        "product/[id]"
+      ]
     },
     {
       "id": "feed-decisions",
       "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
       "engine": "judge",
-      "judge": { "questions": "packages/naive/src/engine/feed-decisions.questions.json", "detector": "feed-decisions" },
-      "writes": ["decisions/*"]
+      "judge": {
+        "questions": "packages/naive/src/engine/feed-decisions.questions.json",
+        "detector": "feed-decisions"
+      },
+      "writes": [
+        "decisions/*"
+      ]
     },
     {
       "id": "feed-decisions-write",
       "do": "For each finding in this review, name the open decision it confirms or changes and add it there as evidence, and raise the order of the portfolio's work to the product lead with the goal each item serves.",
       "engine": "generate",
-      "writes": ["decisions/*"],
-      "raises": ["set-priorities"]
+      "writes": [
+        "decisions/*"
+      ],
+      "raises": [
+        "set-priorities"
+      ]
     }
   ],
   "done_criteria": [

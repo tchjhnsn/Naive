@@ -90,7 +90,6 @@ The signal pull ([`packages/naive/src/router/orchestration/signals.ts`](../../ro
 ## Not built
 
 - Running monitor on each signal pull is not built: monitor runs when called (build plan item 8). Marking probes in the reception files the pull writes, rendering a pattern without `[id]` through a recipe, uptake, and `explain` showing a recipe's receptions are not built.
-- The cross-file check of what exists, `packages/naive/src/checks/check-recipes.ts`, is built (item 11).
 - Forecasts resolved by a person's decision have outcome null, a plan for a pattern without `[id]`, and libraries in connectors other than filesystem are not built. Their schemas exist (item 3, `packages/naive/src/records/recipe.schema.json`, `eval-plan.schema.json`, `experiment.schema.json` and `reception.schema.json`), and the data model's recipe record type covers this folder's fixture.
 - Record and reception types generated from JSON Schema through `naive typegen`; the fixture and the example recipe in `packages/naive/src/records/examples/signals/` declare their own types.
 - Type stripping needs Node 22.13 or later. On an older Node every recipe fails closed with that reason.

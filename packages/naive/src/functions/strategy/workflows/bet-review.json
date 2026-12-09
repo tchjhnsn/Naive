@@ -65,7 +65,10 @@
       "id": "screen-evidence",
       "do": "Screen each evidence item the search appended to a bet in this run: does it bear on the claim, does it support it, contradict it or say nothing, and does a registered exclusion rule it out.",
       "engine": "judge",
-      "judge": { "questions": "packages/naive/src/engine/bet-screen.questions.json", "detector": "bet-screen" }
+      "judge": {
+        "questions": "packages/naive/src/engine/bet-screen.questions.json",
+        "detector": "bet-screen"
+      }
     },
     {
       "id": "screen-evidence-write",

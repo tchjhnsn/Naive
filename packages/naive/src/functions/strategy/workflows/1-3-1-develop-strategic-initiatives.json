@@ -4,11 +4,20 @@
   "process": "1.3.1",
   "title": "Develop strategic initiatives",
   "goal": "The few pieces of work that would move the venture's goals this phase are written as goal records with their measure, their owner and what they would cost, and everyone who must carry one has seen it before it is chosen.",
-  "measures": ["impact", "learning"],
-  "trigger": { "kind": "request" },
+  "measures": [
+    "impact",
+    "learning"
+  ],
+  "trigger": {
+    "kind": "request"
+  },
   "requires": {
-    "records": ["foundation/pre-registration"],
-    "meetings": ["strategy/intake"]
+    "records": [
+      "foundation/pre-registration"
+    ],
+    "meetings": [
+      "strategy/intake"
+    ]
   },
   "reads": [
     "foundation/telos",
@@ -30,7 +39,9 @@
       "engine": "generate",
       "skill": "develop-and-measure-strategic-initiatives",
       "activity": "1.3.1.1",
-      "writes": ["foundation/goals/[id]"]
+      "writes": [
+        "foundation/goals/[id]"
+      ]
     },
     {
       "id": "develop-strategic-initiatives-based-on-value",
@@ -38,7 +49,9 @@
       "engine": "generate",
       "skill": "develop-and-measure-strategic-initiatives",
       "activity": "1.3.1.2",
-      "writes": ["foundation/goals/[id]"]
+      "writes": [
+        "foundation/goals/[id]"
+      ]
     },
     {
       "id": "review-with-stakeholders",
@@ -46,21 +59,33 @@
       "engine": "generate",
       "skill": "develop-and-measure-strategic-initiatives",
       "activity": "1.3.1.3",
-      "writes": ["operations/handoff/[id]"]
+      "writes": [
+        "operations/handoff/[id]"
+      ]
     },
     {
       "id": "feed-decisions",
       "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
       "engine": "judge",
-      "judge": { "questions": "packages/naive/src/engine/feed-decisions.questions.json", "detector": "feed-decisions" },
-      "writes": ["decisions/*"]
+      "judge": {
+        "questions": "packages/naive/src/engine/feed-decisions.questions.json",
+        "detector": "feed-decisions"
+      },
+      "writes": [
+        "decisions/*"
+      ]
     },
     {
       "id": "feed-decisions-write",
       "do": "Open one decision carrying the initiative set with each one's measure, cost and reviewer's answer, name any priority no initiative covers, and recommend to the strategy lead the order to work them in.",
       "engine": "generate",
-      "writes": ["decisions/*"],
-      "raises": ["set-priorities", "strategy-or-constitution"]
+      "writes": [
+        "decisions/*"
+      ],
+      "raises": [
+        "set-priorities",
+        "strategy-or-constitution"
+      ]
     }
   ],
   "done_criteria": [
