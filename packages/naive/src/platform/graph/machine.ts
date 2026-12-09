@@ -16,9 +16,9 @@
 //
 // What this file is not. It holds no node's own kind: those are layer B, one file per kind under
 // packages/naive/src/engine/kinds/, and nothing here imports them. It reads and writes nothing. The door that
-// admits a write is packages/naive/src/platform/graph/admit.ts. The timeline, propagation over edges and the
-// checkpoint cache are the files beside this one, and none of them is built yet. `describe` is the pure half every
-// test and generator uses. `register` and `kinds()` hold the kinds the door reads.
+// admits a write is packages/naive/src/platform/graph/admit.ts. The timeline is timeline.ts, propagation over edges
+// is propagate.ts, and the replay over every node with its checkpoint cache is checkpoints.ts, all beside this one.
+// `describe` is the pure half every test and generator uses. `register` and `kinds()` hold the kinds the door reads.
 //
 // Correspondence with the Lean model, which the generated cases check: `Table` is `MachineTable`, `Act` is the part
 // of an actor authority reads (its principal, the system it is, whether it is the party a field names and whether it
@@ -132,7 +132,7 @@ export const standingOf = (causes: readonly Cause[]): Standing =>
 
 /** A node's own state: its status, its data and the causes its own events raised. Replay gives it. */
 export interface NodeState<S extends string, D> { readonly s: S; readonly data: D; readonly causes: readonly Cause[] }
-/** A node's effective state: its own state and what its edges bring. Propagation gives it; not built. */
+/** A node's effective state: its own state and what its edges bring. `propagate.ts` gives it. */
 export interface Effective<S extends string = string, D = unknown> {
   readonly id: NodeId;
   readonly own: NodeState<S, D>;
@@ -145,8 +145,8 @@ export interface Effective<S extends string = string, D = unknown> {
 
 /**
  * The edges of the graph. `dependent` depends on `on`, and harm flows from `on` to the dependent, whatever the kind.
- * The rules over them, and propagation itself, are `propagate.ts`, which is not built; the machine names the kinds
- * because a guard reads what its node depends on.
+ * The rules over them, and propagation itself, are `propagate.ts`; the machine names the kinds because a guard
+ * reads what its node depends on.
  */
 export type EdgeKind =
   | "contains" | "instance-of" | "feeds" | "requires" | "derives" | "cites" | "binds"
@@ -366,6 +366,12 @@ export interface Replayed<S extends string, D> {
   readonly state: NodeState<S, D>;
   /** The earliest timer the state still waits for. The state is good for every clock before it. */
   readonly next_timer: Instant | null;
+  /**
+   * The earliest timer any state along the fold still owed when the clock stopped it, the final state's
+   * included. A later clock at or past it fires a timer this fold did not, so it is the top of the interval a
+   * checkpoint of this fold may be read in: `owed` is at or before `next_timer`, and `checkpoints.ts` keys by it.
+   */
+  readonly owed: Instant | null;
   /** Logged events the table has no row for. Replay keeps going and reports them. */
   readonly anomalies: readonly { readonly at: Instant; readonly kind: string; readonly refusal: Refusal }[];
 }
@@ -385,10 +391,17 @@ export function replay<S extends string, D, M extends Record<string, unknown>>(
   const ctx = (actor: Actor, at: Instant, override: string | null): StepCtx =>
     ({ actor, at, depends: () => [], override, party: () => false, admitted: true });
   const clock: Actor = { kind: "system", id: "clock" };
+  let owed: Instant | null = null;
+  /** Every timer this state names that no clock at `on` fires: what bounds a checkpoint of this fold. */
+  const note = (timers: readonly { readonly at: Instant }[]): void => {
+    for (const t of timers) if (t.at > on && (owed === null || t.at < owed)) owed = t.at;
+  };
   /** Fires every timer the state names that is due by `bound`, earliest first. */
   const fireTimers = (bound: Instant): void => {
     for (let i = 0; i < TIMER_BOUND; i++) {
-      const due = (kind.timers?.(state) ?? []).filter((t) => t.at <= bound).sort((a, b) => (a.at < b.at ? -1 : a.at > b.at ? 1 : 0));
+      const timers = kind.timers?.(state) ?? [];
+      note(timers);
+      const due = timers.filter((t) => t.at <= bound).sort((a, b) => (a.at < b.at ? -1 : a.at > b.at ? 1 : 0));
       const next = due[0];
       if (!next) return;
       const out = step(kind, state, next.fire, ctx(clock, next.at, null));
@@ -405,7 +418,7 @@ export function replay<S extends string, D, M extends Record<string, unknown>>(
   }
   fireTimers(on);
   const waiting = (kind.timers?.(state) ?? []).map((t) => t.at).sort();
-  return { state, next_timer: waiting[0] ?? null, anomalies };
+  return { state, next_timer: waiting[0] ?? null, owed, anomalies };
 }
 
 /** The table as data: what the authority table prints and what the Lean generator reads. One row per `from`. */
@@ -437,8 +450,24 @@ export interface RegisteredKind {
    */
   readonly stepByGuards: (holds: readonly string[]) => (state: NodeState<string, unknown>, kind: string, payload: unknown, ctx: StepCtx) => Outcome<string, unknown>;
   readonly table: MachineTable;
+  /** The state a node of this kind is in before its first event. A derived kind has none. */
+  readonly initial: NodeState<string, unknown> | null;
+  /**
+   * `replay` with the types erased, so one pass folds every node of every kind. Null for a derived kind, whose
+   * state comes from `derive` once the kinds before it have settled.
+   */
+  readonly replayRaw:
+    | ((events: readonly Occurrence[], on: Instant, from?: NodeState<string, unknown>) => Replayed<string, unknown>)
+    | null;
   /** The kinds whose derived pass runs before this one. Empty for a kind with events. */
   readonly after: readonly KindId[];
+  /** The edge kinds a derived kind reads. Empty for a kind with events. */
+  readonly reads: readonly EdgeKind[];
+  /**
+   * A derived kind's own state from what it depends on, with the types erased, so the derived pass runs any of
+   * them. Null for a kind with events, whose state comes from `replay`.
+   */
+  readonly derive: ((depends: (edge: EdgeKind) => readonly Effective[], on: Instant) => NodeState<string, unknown>) | null;
   readonly stored: { readonly record: string; readonly parts: FieldPath | null; readonly names_events: boolean } | null;
 }
 
@@ -492,7 +521,26 @@ export function describe<S extends string, D, M extends Record<string, unknown>>
   const stored = kind.source === "events" && kind.stored
     ? { record: kind.stored.record, parts: kind.stored.parts ?? null, names_events: kind.stored.intents !== undefined }
     : null;
-  return { id: kind.id, source: kind.source, machine: shaOf(table), stageOf, stepRaw, stepByGuards, table, after: kind.source === "edges" ? kind.after : [], stored };
+  const derive = kind.source === "edges"
+    ? (depends: (edge: EdgeKind) => readonly Effective[], on: Instant): NodeState<string, unknown> => {
+      const out = kind.derive(depends, on);
+      return { s: out.s as string, data: out.data as unknown, causes: [] };
+    }
+    : null;
+  const initial: NodeState<string, unknown> | null = kind.source === "events"
+    ? { s: kind.initial.s as string, data: kind.initial.data as unknown, causes: [] }
+    : null;
+  const replayRaw = kind.source === "events"
+    ? (events: readonly Occurrence[], on: Instant, from?: NodeState<string, unknown>): Replayed<string, unknown> =>
+      replay(
+        kind as NodeKind<string, unknown, Record<string, unknown>>, events, on,
+        from as NodeState<string, unknown> | undefined,
+      )
+    : null;
+  return {
+    id: kind.id, source: kind.source, machine: shaOf(table), stageOf, stepRaw, stepByGuards, table, initial, replayRaw,
+    after: kind.source === "edges" ? kind.after : [], reads: kind.source === "edges" ? kind.reads : [], derive, stored,
+  };
 }
 
 const REGISTRY = new Map<KindId, RegisteredKind>();

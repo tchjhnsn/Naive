@@ -8,7 +8,8 @@
 //   transition("drafted", "approve", "agent")       // { to: "drafted", held: true }: a draft for a person
 //   rungStates(catalog, "product-roadmap", read)   each rung of one kind with its state
 //   claimedStatus(artifact)                        what one artifact's own bytes claim: missing, drafted, approved, published
-//   changedRecords(artifact, hashes)               the bound records whose bytes moved since the rung was built
+//   rungEdges(catalog, "product-roadmap", read)    the binds and requires edges its rungs hang on
+//   boundViews(catalog, "product-roadmap", read)   the records those edges depend on, with the hash each has now
 //   unmetStatus(section, bound)                    the records a section binds that its requires.status does not allow
 //
 // Five states, after the TLC-checked model of the plugin setup thread (docs/design/models/plugin-setup/document/
@@ -33,18 +34,26 @@
 // `clears` is given the event and the target state and never the state, so a cause raised for a record a section no
 // longer binds could never be cleared, while the data is read fresh from the artifact's `built_from` every time.
 //
-// Not built. Nothing feeds the guards their edges at runtime: propagation over edges is the unit after this one, so
-// `rungStates` answers the guards from the rungs it has already read, which is the same shape the route kind uses
-// (engine/kinds/route.ts). The door does not admit an artifact write through this kind yet, so `stored.intents` is
-// not built and `check-documents.ts` still holds the ladder at rest. A `superseded` state, for a rung a newer
-// document replaces, is not built. Nothing reads `requires.status` at a write: `unmetStatus` is the rule, written
-// once, and a venture's section requirements are checked at rest by `check-documents.ts`.
+// Which records have moved, and whether the rung below has gone stale, now come from propagation over the rung's
+// own edges (platform/graph/propagate.ts) and not from a rule written here. `rungEdges` hangs each rung on the
+// records it was built from with a `binds` edge pinned to the hash it was built against, and on the rung below it
+// with a `requires` edge; `boundViews` gives each record the hash it has now. `EDGE_RULES.binds` raises `stale`
+// when the two differ and `EDGE_RULES.requires` raises `blocked` once the rung below is no longer done, and
+// `rungStates` fires `bound-record-changed` for each. The guards `below-approved` and `publicly-committed` are
+// still answered from the rungs pass one already read, because a rung's own status is the first stratum and
+// propagation is the third.
+//
+// Not built. The door does not admit an artifact write through this kind yet, so `stored.intents` is not built and
+// `check-documents.ts` still holds the ladder at rest. A `superseded` state, for a rung a newer document replaces,
+// is not built. Nothing reads `requires.status` at a write: `unmetStatus` is the rule, written once, and a
+// venture's section requirements are checked at rest by `check-documents.ts`.
 
 import type {
   Actor, EdgeKind, Effective, EventOf, EventSpec, Instant, KindId, NodeId, NodeKind, NodeState, Parsed,
-  RegisteredKind, StepCtx,
+  RegisteredKind, Sha, StepCtx,
 } from "../../platform/graph/machine.ts";
 import { describe, nodeId, step } from "../../platform/graph/machine.ts";
+import { EDGE_RULES, propagate, type Edge, type OwnView } from "../../platform/graph/propagate.ts";
 import { climbTo, kind as documentKind, type Kind, type Section } from "../documents.ts";
 import { artifactPath } from "../documents.ts";
 import type { DocumentCatalog } from "../../records/types/records.d.ts";
@@ -197,18 +206,6 @@ export function claimedStatus(artifact: ArtifactFacts | null): RungStatus {
   return document.stored?.read(artifact)?.s ?? "drafted";
 }
 
-/**
- * The records a rung binds whose bytes have moved since it was built: a `built_from` entry whose hash is not the one
- * the record has now, and one whose record is gone. An entry with no hash is not checked, because nothing recorded
- * what it was. Pure.
- */
-export function changedRecords(artifact: ArtifactFacts | null, hashes: ReadonlyMap<string, string>): string[] {
-  return (artifact?.built_from ?? []).flatMap((b) => {
-    if (typeof b.sha256 !== "string") return [];
-    return hashes.get(b.record) === b.sha256 ? [] : [b.record];
-  });
-}
-
 /** What one rung of a document kind looks like now, as a caller that reads the business folder gathers it. */
 export interface RungInput {
   /** The rung's artifact record, or null when nothing was rendered. */
@@ -282,19 +279,84 @@ export function rungStates(c: DocumentCatalog, kindId: string, read: (_rung: str
     own.set(r.id, state);
     claimed.set(r.id, state.s);
   }
-  // Pass two: staleness, each rung's own bound records first, then the rung below it going stale.
+  // Pass two: staleness, from propagation over the rungs' own edges. A `binds` edge pinned to the hash the rung
+  // was built against raises `stale` once the record's bytes have moved, and a `requires` edge to the rung below
+  // raises `blocked` once that rung has gone stale, both by `EDGE_RULES` in platform/graph/propagate.ts and not
+  // by a rule written here. The walk goes up the ladder, settling each rung before the rung above reads it,
+  // because a rung going stale is a change to its own state and not a cause, so the round after it is the one
+  // that sees it; the rungs are a chain, so one pass up is the whole fixpoint.
+  const edges = rungEdges(c, kindId, read);
+  const views = new Map<NodeId, OwnView>(boundViews(c, kindId, read).map((v) => [v.id, v]));
   const out = new Map<string, NodeState<RungStatus, RungData>>();
   for (const r of rungs) {
+    const node = rungNode(kindId, r.id);
     let state = own.get(r.id) as NodeState<RungStatus, RungData>;
+    const settle = (): NodeState<RungStatus, RungData> => {
+      views.set(node, { id: node, own: state, stage: described.stageOf(state.s), level: null, version: null });
+      return state;
+    };
+    settle();
+    const seen = propagate([...views.values()], edges, EDGE_RULES, NO_CLOCK).get(node);
     const stale = (record: string): void => {
       state = step(document, state, { kind: "bound-record-changed", payload: { record } }, ctxOf(PROJECTOR, () => [])).to;
     };
-    for (const record of changedRecords(read(r.id).artifact, read(r.id).hashes)) stale(record);
-    const below = r.after === null ? null : out.get(r.after);
-    if (below && below.s === "stale") stale(artifactPath(kindId, r.after as string));
-    out.set(r.id, state);
+    for (const cause of seen?.causes ?? []) {
+      if (cause.kind === "stale" && cause.about.startsWith("binds:")) stale(recordOf(cause.about));
+      if (cause.kind === "blocked" && cause.about.startsWith("requires:")) stale(artifactPath(kindId, r.after as string));
+    }
+    out.set(r.id, settle());
   }
   return out;
+}
+
+/** The node of a record a rung binds, as `platform/graph/timeline.ts` names one. */
+const recordNode = (path: string): NodeId => nodeId(id("record"), path);
+/** The logical path a `binds:record/<path>` cause was raised about. */
+const recordOf = (about: string): string => about.slice("binds:record/".length);
+
+/**
+ * The edges one document kind's rungs hang on, as data: a `binds` edge to each record a rung was built from,
+ * pinned to the hash it was built against, and a `requires` edge to the rung below it. These are the rung's
+ * guard inputs and its staleness, in the one shape propagation reads. Pure.
+ */
+export function rungEdges(c: DocumentCatalog, kindId: string, read: (_rung: string) => RungInput): readonly Edge[] {
+  const k: Kind | null = documentKind(c, kindId);
+  if (!k) return [];
+  const out: Edge[] = [];
+  for (const r of climbTo(c, k.highest_rung)) {
+    const at = artifactPath(kindId, r.id);
+    const dependent = rungNode(kindId, r.id);
+    for (const b of read(r.id).artifact?.built_from ?? []) {
+      if (typeof b.sha256 !== "string") continue;
+      out.push({ kind: "binds", dependent, on: recordNode(b.record), pin: b.sha256 as Sha, valid: null, source: { from: "catalog", at } });
+    }
+    if (r.after !== null) {
+      out.push({ kind: "requires", dependent, on: rungNode(kindId, r.after), pin: null, valid: null, source: { from: "catalog", at } });
+    }
+  }
+  return out;
+}
+
+/**
+ * The records a kind's rungs bind, as the graph sees them: present with the hash they have now, or gone. A record
+ * with no hash is gone, which a `binds` edge reads as moved past its pin. Pure.
+ */
+export function boundViews(c: DocumentCatalog, kindId: string, read: (_rung: string) => RungInput): readonly OwnView[] {
+  const k: Kind | null = documentKind(c, kindId);
+  if (!k) return [];
+  const out = new Map<NodeId, OwnView>();
+  for (const r of climbTo(c, k.highest_rung)) {
+    const input = read(r.id);
+    for (const b of input.artifact?.built_from ?? []) {
+      const now = input.hashes.get(b.record) ?? null;
+      const id_ = recordNode(b.record);
+      out.set(id_, {
+        id: id_, own: { s: now === null ? "gone" : "live", data: {}, causes: [] },
+        stage: now === null ? "gone" : "done", level: null, version: now as Sha | null,
+      });
+    }
+  }
+  return [...out.values()];
 }
 
 /** The public-commitment decision a rung's publication waits on, as the graph would hand it to the guard. */

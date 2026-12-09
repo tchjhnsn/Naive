@@ -10,10 +10,12 @@
 //   a person to accept or reject.
 // - open: nothing it requires is undone and nothing it contains is held.
 //
-// The capability and the prerequisite are not node kinds yet, and propagation over edges is not built, so nothing
-// feeds `derive` its edges at runtime today; the router still asks the locks and the gate directly. `routeState`
-// is the rule those three already follow, written once, so a runtime view can name the state and so the coming
-// propagation pass has a kind to fill.
+// Propagation resolves it: `graphStates` in platform/graph/propagate.ts calls `derive` with the edges it is given,
+// in `after` order, before the causes and levels settle, so a route read through `graphOf` comes out of the graph
+// and not out of what the caller already knew. What is not built is a producer for those edges: a route's
+// `requires` edges would point at a capability and a prerequisite, and neither is a node kind yet, so nothing can
+// honestly emit them from a venture and the router still asks the locks and the gate directly. `routeState` is the
+// rule those three already follow, written once.
 
 import type { DerivedKind, EdgeKind, Effective, KindId, NodeId, RegisteredKind } from "../../platform/graph/machine.ts";
 import { describe } from "../../platform/graph/machine.ts";

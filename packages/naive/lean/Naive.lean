@@ -12,8 +12,10 @@ import Naive.Generated.GraphCases
 import Naive.Generated.GraphTables
 import Naive.Generated.SubphaseCases
 import Naive.Generated.Ontology
+import Naive.Graph.Cache
 import Naive.Graph.Causes
 import Naive.Graph.Machine
+import Naive.Graph.Propagate
 import Naive.Labels
 import Naive.Layer
 import Naive.Org
