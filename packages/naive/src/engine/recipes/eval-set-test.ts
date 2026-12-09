@@ -13,8 +13,10 @@ import { fileURLToPath } from "node:url";
 import { record } from "../../core/provenance.ts";
 import { signalId } from "../../core/signal-id.ts";
 import { windowProblems } from "../generators/eval-plan.ts";
-import { settledRecord, timeMs } from "./outcomes.ts";
-import { checkRecipe, drawWindows, loadEvalSet, loadPlan, planRecipe, scoreExperiment } from "./eval-set.ts";
+import { writeRecord } from "../../store/record-write.ts";
+import { forecastOutcomes, settledRecord, timeMs } from "./outcomes.ts";
+import { checkRecipe, decisionsFor, drawWindows, loadEvalSet, loadPlan, planRecipe, recordTypeFor, scoreExperiment } from "./eval-set.ts";
+import type { Settles } from "./scoring.ts";
 import type { EvalSet } from "./eval-set.ts";
 import type { EvalPlan } from "../../records/types/records.d.ts";
 
@@ -150,6 +152,34 @@ try {
   expect("agent: naive recipes plan refuses an agent", cli.status === 1 && /agent \(research-agent\) is acting/.test(cli.stderr), [cli.status, cli.stderr, cli.stdout]);
   const noBy = await planRecipe(none, PATTERN, {});
   expect("agent: a plan names the person who made it", !noBy.ok && /--by/.test(noBy.errors[0]));
+
+  // ---- Decisions a forecast resolves by: frozen at plan time, a person's decided records only ----
+  // A provenance line is stamped with the time it was logged, so the plan's cut here is the moment before the late one.
+  const ddir = venture("decisions", "none");
+  const decided = iso(Date.now() - 10 * DAY);
+  const decide = (id: string, status: string, kind: "person" | "agent", decided_at?: string) =>
+    writeRecord(ddir, `decisions/${id}.decision.json`, { id, question: `Act on ${id}?`, status, ...(decided_at ? { decided_at } : {}) },
+      { agent: kind === "person" ? { kind: "person", via: "cli", id: "founder" } : { kind: "agent", via: "mcp", id: "strategy-agent" } });
+  decide("act-alpha-robotics", "decided", "person", decided);
+  decide("act-beta-labs", "decided", "agent", decided);
+  decide("act-delta-works", "open", "person");
+  decide("other-alpha-robotics", "decided", "person", decided);
+  const planCut = Date.now();
+  while (Date.now() <= planCut + 5) { /* the late decision is logged after the cut */ }
+  decide("act-gamma-ai", "decided", "person", decided);
+  const base = recordTypeFor(PATTERN)?.settles as Settles;
+  const ds: Settles = { ...base, forecasts: { acts: { resolved_by: { decision: "decided-or-dismissed", proposal: "act" }, window: "30d" } } };
+  const frozen = decisionsFor(ddir, ds, Object.keys(ROUNDS), planCut);
+  expect("decisions: only a person's decided record, logged by the plan's cut, on the forecast's proposal, is frozen",
+    frozen.length === 1 && frozen[0].id === "act-alpha-robotics" && frozen[0].decided_at === decided, frozen);
+  expect("decisions: a decision logged after the cut joins only a later freeze", decisionsFor(ddir, ds, Object.keys(ROUNDS), Date.now()).map((d) => d.id).join() === "act-alpha-robotics,act-gamma-ai");
+  expect("decisions: a forecast with no decision resolver freezes nothing", decisionsFor(ddir, base, Object.keys(ROUNDS), Date.now()).length === 0);
+  const tBefore = Date.parse(decided) - 20 * DAY;
+  expect("decisions: the outcome is 1 when the decided time falls within the window after the point, 0 for a point after it or another subject",
+    forecastOutcomes(ds, [], frozen, [], "alpha-robotics", tBefore).acts === 1
+    && forecastOutcomes(ds, [], frozen, [], "alpha-robotics", Date.parse(decided)).acts === 0
+    && forecastOutcomes(ds, [], frozen, [], "beta-labs", tBefore).acts === 0);
+  expect("decisions: a plan freezes the decisions it read beside the index", Array.isArray(set.decisions) && set.decisions.length === 0, set.decisions);
 
   // ---- Verifier 3: the same verdict over two runs ----
   const first = await scoreExperiment(set, plan, tuned, example), second = await scoreExperiment(set, plan, tuned, example);

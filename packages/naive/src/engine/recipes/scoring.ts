@@ -16,7 +16,8 @@ import { canonicalJson } from "../../core/signal-id.ts";
 
 export type LossFn = "exact" | "set-jaccard" | "abs-scaled";
 export type FieldLossSpec = { readonly fn: LossFn; readonly scale?: number; readonly weight?: number };
-export type ForecastSpec = { readonly resolved_by: { readonly signals?: readonly string[]; readonly decision?: string }; readonly window: number | string };
+/** What resolves a forecast: settled signals of these types, or a person deciding the decision <proposal>-<subject>. */
+export type ForecastSpec = { readonly resolved_by: { readonly signals?: readonly string[]; readonly decision?: "decided-or-dismissed"; readonly proposal?: string }; readonly window: number | string };
 export type Settles = {
   readonly horizon: number | string;
   readonly cadence: number | string;
