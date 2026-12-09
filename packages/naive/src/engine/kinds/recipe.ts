@@ -31,7 +31,7 @@
 // answers the question and a question no longer open is simply not read; and the recipe's events on the timeline.
 
 import type { Actor, EventOf, Instant, KindId, NodeKind, NodeState, Parsed, StepCtx } from "../../platform/graph/machine.ts";
-import { describe, mayFire, step } from "../../platform/graph/machine.ts";
+import { describe, step } from "../../platform/graph/machine.ts";
 
 /** The four states of a recipe. */
 export type RecipeState = "none" | "held" | "live" | "rollback-proposed";
@@ -204,8 +204,30 @@ export function askRecipe<K extends RecipeEvent>(state: NodeState<RecipeState, R
 }
 
 /**
- * Whether an actor may fire an event at all, read from the table's authority column before any row or guard, so an
- * agent's accept is refused as an agent's and never answered with a guard about the tip. Pure.
+ * A state and an event the table has a row for, whose guards pass, so `step` reaches the authority column instead of
+ * stopping at no row or a guard. One per event.
  */
-export const mayAct = (kind: RecipeEvent, by: "person" | "agent"): boolean =>
-  mayFire(recipe.events[kind].by, { actor: by === "person" ? PERSON : AGENT, party: () => false });
+const AUTHORITY_AT: Instant = "2026-01-01T00:00:00.000Z";
+const authorityProbe = (kind: RecipeEvent): { readonly state: NodeState<RecipeState, RecipeData>; readonly event: EventOf<RecipeEvents> } => {
+  const blank: RecipeData = { live: null, held: null, previous: null, rollback: null };
+  const none: NodeState<RecipeState, RecipeData> = { s: "none", data: blank, causes: [] };
+  switch (kind) {
+    case "keep": return { state: none, event: { kind, payload: { candidate: "c" } } };
+    case "own-write": return { state: none, event: { kind, payload: { candidate: "c" } } };
+    case "accept": return { state: { s: "held", data: { ...blank, live: "a", held: "b" }, causes: [] }, event: { kind, payload: { candidate: "b", result: "pass", over: false } } };
+    case "propose-rollback": return { state: { s: "live", data: { ...blank, live: "a" }, causes: [] }, event: { kind, payload: { decision: "r1" } } };
+    case "decide-rollback": return { state: { s: "rollback-proposed", data: { ...blank, live: "a", rollback: "r1" }, causes: [] }, event: { kind, payload: { decision: "r1" } } };
+  }
+};
+
+/**
+ * Whether an actor may fire an event at all. `step` answers, on a row whose guards pass, so an agent's accept is
+ * refused as an agent's and never answered with a guard about the tip. Pure.
+ */
+export const mayAct = (kind: RecipeEvent, by: "person" | "agent"): boolean => {
+  const probe = authorityProbe(kind);
+  const out = step(recipe, probe.state, probe.event, ctxOf(by === "person" ? PERSON : AGENT, AUTHORITY_AT));
+  if (out.moved) return true;
+  if (out.held) return false;
+  return out.refused?.rule !== "authority";
+};
