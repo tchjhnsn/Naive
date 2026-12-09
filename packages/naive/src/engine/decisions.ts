@@ -159,7 +159,16 @@ function writeBack(dir: string, file: string, id: string, out: unknown, input: W
 
 const repo = new URL("../../../..", import.meta.url).pathname;
 /** A record as read, with the blob sha of the bytes it was parsed from: the base its door compares when it writes back. */
-function loaded(f: string) { const text = readFileSync(f, "utf8"); return { value: JSON.parse(text), base: blobSha(text) }; }
+function loaded(f: string, loose = false) {
+  const text = readFileSync(f, "utf8");
+  if (!loose) return { value: JSON.parse(text), base: blobSha(text) };
+  // A text record is not JSON. The bytes still name the base a merge compares, and the value is unused.
+  try {
+    const parsed = JSON.parse(text);
+    if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) return { value: parsed as Fields, base: blobSha(text) };
+  } catch { /* the file is text */ }
+  return { value: {} as Fields, base: blobSha(text) };
+}
 const load = (f: string) => loaded(f).value;
 const MODEL: DataModel = readDataModel();
 export const PHASES = ["discovery", "validation", "beachhead", "scale", "platform"];
@@ -571,11 +580,11 @@ export function merge(dir: string, id: string, { by, role, via = "cli", note, to
   // merge of another decision that wrote the same target in between makes this one write nothing.
   const recs = new Map<string, Fields>();
   const read = new Map<string, { value: Fields; base: string | null }>();
-  const readTarget = (rel: string): { value: Fields; base: string | null } => {
+  const readTarget = (rel: string, loose = false): { value: Fields; base: string | null } => {
     const seen = read.get(rel);
     if (seen) return seen;
     const f = ventureFile(dir, rel);
-    const got = existsSync(f) ? loaded(f) : { value: {}, base: null };
+    const got = existsSync(f) ? loaded(f, loose) : { value: {}, base: null };
     read.set(rel, got);
     return got;
   };
@@ -598,9 +607,7 @@ export function merge(dir: string, id: string, { by, role, via = "cli", note, to
     if (!picked.ok) return { ok: false, error: `${id}: ${picked.error}` };
     if (sc.path.length === 0) {
       const w = wholeRecord(picked.value);
-      const f = ventureFile(dir, sc.file);
-      const prior = existsSync(f) ? readFileSync(f, "utf8") : null;
-      rawBase.set(sc.file, prior === null ? null : blobSha(prior));
+      rawBase.set(sc.file, readTarget(sc.file, true).base);
       if (w.remove) raw.set(sc.file, null);
       else if (!sc.file.endsWith(".json")) raw.set(sc.file, typeof w.value === "string" ? w.value : JSON.stringify(w.value, null, 2) + "\n");
       else if (typeof w.value === "object" && w.value !== null && !Array.isArray(w.value)) recs.set(sc.file, w.value as Fields);
