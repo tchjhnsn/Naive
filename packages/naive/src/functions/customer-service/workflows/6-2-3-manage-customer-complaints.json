@@ -30,19 +30,20 @@
       "id": "receive-complaints",
       "do": "Write each complaint as a case of kind complaint with what happened, what the customer says it cost them and what they are asking for, and draft a short acknowledgement naming when they will hear back.",
       "engine": "generate",
+      "skill": "plan-and-manage-customer-service-contacts",
       "activity": "6.2.3.1",
       "writes": [
         "support/cases/[id]"
       ],
       "raises": [
         "public-commitment"
-      ],
-      "skill": "plan-and-manage-customer-service-contacts"
+      ]
     },
     {
       "id": "route-complaints",
       "do": "Check the complaint against the policy's escalation list, take anything carrying a legal threat, a chargeback or a risk to a person straight to the founder with the facts, and open a handoff to the function that owns the cause.",
       "engine": "person",
+      "skill": "plan-and-manage-customer-service-contacts",
       "activity": "6.2.3.2",
       "writes": [
         "operations/handoff/[id]"
@@ -50,38 +51,37 @@
       "raises": [
         "legal-or-terms",
         "defer-or-route"
-      ],
-      "skill": "plan-and-manage-customer-service-contacts"
+      ]
     },
     {
       "id": "resolve-complaints",
       "do": "Assemble what the records say happened, with dates, and put the redress options in front of the founder: what each costs, what the refund rule allows, and what was given in the nearest earlier complaint.",
       "engine": "generate",
+      "skill": "plan-and-manage-customer-service-contacts",
       "activity": "6.2.3.3",
       "raises": [
         "spend-money"
-      ],
-      "skill": "plan-and-manage-customer-service-contacts"
+      ]
     },
     {
       "id": "respond-to-complaints",
       "do": "Draft the reply from the facts and the redress the founder chose, with no admission of fault the records do not support and no selling, and record the outcome on the case once the founder has sent it.",
       "engine": "generate",
+      "skill": "plan-and-manage-customer-service-contacts",
       "activity": "6.2.3.4",
       "writes": [
         "support/cases/[id]"
       ],
       "raises": [
         "public-commitment"
-      ],
-      "skill": "plan-and-manage-customer-service-contacts"
+      ]
     },
     {
       "id": "analyze-complaints",
       "do": "Count the complaints by cause, the days from complaint to redress and how many customers accepted the redress, and name every cause that produced more than one complaint.",
       "engine": "code",
-      "activity": "6.2.3.5",
-      "skill": "plan-and-manage-customer-service-contacts"
+      "skill": "plan-and-manage-customer-service-contacts",
+      "activity": "6.2.3.5"
     },
     {
       "id": "feed-decisions",

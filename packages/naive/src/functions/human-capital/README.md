@@ -10,6 +10,10 @@ The human capital (HR) function (APQC 7.0, Develop and Manage Human Resources, e
 
 ## Where things are
 
+Every workflow listed below has a TypeScript module beside its JSON, `workflows/<id>.ts`, which is the source the JSON is
+generated from (`node scripts/workflow-json.ts`, [`../../engine/workflow-module.ts`](../../engine/workflow-module.ts)). `node scripts/workflow-module.ts` wrote the ones
+that were JSON alone, and those carry no code body and no test yet, so each of their steps goes to its engine as before.
+
 | Path | Holds |
 |---|---|
 | [function.json](./function.json) | The manifest: purpose, intake, measures, capability clusters |

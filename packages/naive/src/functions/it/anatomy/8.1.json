@@ -1,0 +1,56 @@
+{
+  "element": "8.1",
+  "function": "it",
+  "name": "Develop and manage IT customer relationships",
+  "purpose": "Find out what the founder, the venture's functions and its agent roles need from each system, and say plainly what they can rely on.",
+  "outcome": "Each function's needs are written as activities and the scopes that would let it perform them, and every promised service level has a number, a window and a consequence.",
+  "practices": [
+    {
+      "name": "ITIL 4 service level management",
+      "ref": "packages/naive/src/functions/it/workflows/8-1-5-develop-and-manage-it-service-levels.json",
+      "note": "The skill takes ITIL 4's shape for a level: agree what is measured, then measure what happened, and bring any promise to the founder."
+    }
+  ],
+  "service_offered": "A written account of what each internal user can rely on from the venture's systems, which the founder uses before promising anything to a customer.",
+  "external_links": [
+    {
+      "framework": "onet",
+      "code": "15-1211.00",
+      "name": "Computer Systems Analysts"
+    }
+  ],
+  "skills": [
+    {
+      "id": "develop-and-manage-it-customer-relationships",
+      "fact": "The SKILL.md names process_group 8.1, which is the membership. This record holds that the skill covers the whole group and not one process."
+    }
+  ],
+  "controls": [
+    {
+      "id": "router",
+      "engine": "code",
+      "state": "built",
+      "fact": "The router enforces this element's reach, gate, decision classes, one-writer rule and prerequisite lock. No other record says that for this element."
+    },
+    {
+      "id": "harness",
+      "engine": "code",
+      "state": "not-built",
+      "fact": "naive sandbox can print settings that deny direct writes. Installing them is not built."
+    },
+    {
+      "id": "os-sandbox",
+      "engine": "code",
+      "state": "not-built",
+      "fact": "An operating system sandbox policy generated from the element is designed and not built."
+    }
+  ],
+  "provenance": {
+    "drafted_by": {
+      "kind": "agent",
+      "id": "claude"
+    },
+    "decision": "EE-302",
+    "drafted_at": "2026-12-08"
+  }
+}

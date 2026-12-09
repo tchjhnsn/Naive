@@ -29,37 +29,37 @@
       "id": "solicit-feedback",
       "do": "Draft one short question to ask a customer just after their case closes, name the customers to ask this period, hand both to the founder to send, and record each answer against its case.",
       "engine": "generate",
+      "skill": "evaluate-customer-service-operations-and-customer",
       "activity": "6.5.1.1",
       "writes": [
         "support/cases/[id]"
       ],
       "raises": [
         "public-commitment"
-      ],
-      "skill": "evaluate-customer-service-operations-and-customer"
+      ]
     },
     {
       "id": "analyze-service-data",
       "do": "Count first response and resolution times, repeat contacts inside seven days and contacts per active customer by reason, and name the two changes that would remove the most contacts, each with its count.",
       "engine": "code",
+      "skill": "evaluate-customer-service-operations-and-customer",
       "activity": "6.5.1.2",
       "raises": [
         "set-priorities"
-      ],
-      "skill": "evaluate-customer-service-operations-and-customer"
+      ]
     },
     {
       "id": "feed-product",
       "do": "Hand products the top contact reasons with their counts, the cases behind them and what customers said in their own words, as a handoff products can answer.",
       "engine": "generate",
+      "skill": "evaluate-customer-service-operations-and-customer",
       "activity": "6.5.1.3",
       "writes": [
         "operations/handoff/[id]"
       ],
       "raises": [
         "defer-or-route"
-      ],
-      "skill": "evaluate-customer-service-operations-and-customer"
+      ]
     },
     {
       "id": "feed-decisions",

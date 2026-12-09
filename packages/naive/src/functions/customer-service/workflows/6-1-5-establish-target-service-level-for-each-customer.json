@@ -41,13 +41,13 @@
       "id": "propose-targets",
       "do": "Propose a first response and a resolution target per segment with what meeting it would cost in the founder's hours, and raise it for the founder, because a target told to customers is a promise.",
       "engine": "generate",
+      "skill": "develop-customer-service-strategy",
       "writes": [
         "support/policy"
       ],
       "raises": [
         "public-commitment"
-      ],
-      "skill": "develop-customer-service-strategy"
+      ]
     },
     {
       "id": "feed-decisions",

@@ -4,9 +4,17 @@
   "process": "2.2.1",
   "title": "Perform discovery research",
   "goal": "The technologies that could change what this product does or what it costs to run are named with their sources and dates, the one or two that would matter most have a recorded trial or the reason none was run, and every concept that depends on a technology has a feasibility verdict with the open question named.",
-  "measures": ["learning"],
-  "trigger": { "kind": "request" },
-  "requires": { "meetings": ["products/intake"] },
+  "measures": [
+    "learning"
+  ],
+  "trigger": {
+    "kind": "request"
+  },
+  "requires": {
+    "meetings": [
+      "products/intake"
+    ]
+  },
   "reads": [
     "product",
     "product/capabilities",
@@ -28,7 +36,9 @@
       "engine": "code",
       "skill": "generate-and-define-new-product-service-ideas",
       "activity": "2.2.1.1",
-      "writes": ["operations/handoff/[id]"]
+      "writes": [
+        "operations/handoff/[id]"
+      ]
     },
     {
       "id": "develop-new-technologies",
@@ -36,7 +46,9 @@
       "engine": "generate",
       "skill": "generate-and-define-new-product-service-ideas",
       "activity": "2.2.1.2",
-      "writes": ["operations/handoff/[id]"],
+      "writes": [
+        "operations/handoff/[id]"
+      ],
       "consider": {
         "why": "A vendor's page says what a technology claims, and a small trial is the only thing that shows whether it works for this product's job.",
         "when": "A concept the founder is weighing depends on a technology the venture has never run."
@@ -48,21 +60,32 @@
       "engine": "generate",
       "skill": "generate-and-define-new-product-service-ideas",
       "activity": "2.2.1.3",
-      "writes": ["product/[id]"]
+      "writes": [
+        "product/[id]"
+      ]
     },
     {
       "id": "feed-decisions",
       "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
       "engine": "judge",
-      "judge": { "questions": "packages/naive/src/engine/feed-decisions.questions.json", "detector": "feed-decisions" },
-      "writes": ["decisions/*"]
+      "judge": {
+        "questions": "packages/naive/src/engine/feed-decisions.questions.json",
+        "detector": "feed-decisions"
+      },
+      "writes": [
+        "decisions/*"
+      ]
     },
     {
       "id": "feed-decisions-write",
       "do": "Attach each verdict to the decision it bears on, say plainly which concepts are not feasible today and why, and raise to the product lead which trial to run next and what it would cost.",
       "engine": "generate",
-      "writes": ["decisions/*"],
-      "raises": ["set-priorities"]
+      "writes": [
+        "decisions/*"
+      ],
+      "raises": [
+        "set-priorities"
+      ]
     }
   ],
   "done_criteria": [

@@ -10,6 +10,10 @@ The assets and facilities function (APQC 10.0, Acquire, Construct, and Manage As
 
 ## Where things are
 
+Every workflow listed below has a TypeScript module beside its JSON, `workflows/<id>.ts`, which is the source the JSON is
+generated from (`node scripts/workflow-json.ts`, [`../../engine/workflow-module.ts`](../../engine/workflow-module.ts)). `node scripts/workflow-module.ts` wrote the ones
+that were JSON alone, and those carry no code body and no test yet, so each of their steps goes to its engine as before.
+
 | Path | Holds |
 |---|---|
 | [function.json](./function.json) | The function's manifest: purpose, intake workflow, measures and capability clusters |

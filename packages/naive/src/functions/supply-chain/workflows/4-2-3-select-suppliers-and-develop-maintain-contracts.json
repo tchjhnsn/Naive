@@ -4,9 +4,18 @@
   "process": "4.2.3",
   "title": "Select suppliers and develop/maintain contracts",
   "goal": "Each item the venture buys has a chosen supplier with the comparison behind the choice on its record, an approval by a person, and the agreed terms and dates written where the next order can read them.",
-  "measures": ["cost_or_time_saved", "flow_and_lead_time"],
-  "trigger": { "kind": "request" },
-  "requires": { "meetings": ["supply-chain/intake"] },
+  "measures": [
+    "cost_or_time_saved",
+    "flow_and_lead_time"
+  ],
+  "trigger": {
+    "kind": "request"
+  },
+  "requires": {
+    "meetings": [
+      "supply-chain/intake"
+    ]
+  },
   "reads": [
     "supply-chain/suppliers",
     "supply-chain/purchase-orders",
@@ -23,8 +32,12 @@
       "engine": "person",
       "skill": "procure-materials-and-services",
       "activity": "4.2.3.1",
-      "writes": ["supply-chain/suppliers/[id]"],
-      "raises": ["legal-or-terms"]
+      "writes": [
+        "supply-chain/suppliers/[id]"
+      ],
+      "raises": [
+        "legal-or-terms"
+      ]
     },
     {
       "id": "certify-and-validate-suppliers",
@@ -32,7 +45,9 @@
       "engine": "code",
       "skill": "procure-materials-and-services",
       "activity": "4.2.3.2",
-      "writes": ["supply-chain/suppliers/[id]"]
+      "writes": [
+        "supply-chain/suppliers/[id]"
+      ]
     },
     {
       "id": "negotiate-and-establish-contracts",
@@ -40,8 +55,12 @@
       "engine": "person",
       "skill": "procure-materials-and-services",
       "activity": "4.2.3.3",
-      "writes": ["supply-chain/suppliers/[id]"],
-      "raises": ["legal-or-terms"]
+      "writes": [
+        "supply-chain/suppliers/[id]"
+      ],
+      "raises": [
+        "legal-or-terms"
+      ]
     },
     {
       "id": "manage-contracts",
@@ -49,21 +68,33 @@
       "engine": "code",
       "skill": "procure-materials-and-services",
       "activity": "4.2.3.4",
-      "writes": ["supply-chain/suppliers/[id]"]
+      "writes": [
+        "supply-chain/suppliers/[id]"
+      ]
     },
     {
       "id": "feed-decisions",
       "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
       "engine": "judge",
-      "judge": { "questions": "packages/naive/src/engine/feed-decisions.questions.json", "detector": "feed-decisions" },
-      "writes": ["decisions/*"]
+      "judge": {
+        "questions": "packages/naive/src/engine/feed-decisions.questions.json",
+        "detector": "feed-decisions"
+      },
+      "writes": [
+        "decisions/*"
+      ]
     },
     {
       "id": "feed-decisions-write",
       "do": "Add a decision for every supplier awaiting approval and every term the founder must accept, each with the comparison, the evidence collected and what the venture gives up by choosing it, and hand the order of that work to the product lead.",
       "engine": "person",
-      "writes": ["decisions/*"],
-      "raises": ["legal-or-terms", "set-priorities"]
+      "writes": [
+        "decisions/*"
+      ],
+      "raises": [
+        "legal-or-terms",
+        "set-priorities"
+      ]
     }
   ],
   "done_criteria": [

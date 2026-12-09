@@ -4,9 +4,18 @@
   "process": "8.7.1",
   "title": "Define and establish service delivery strategy",
   "goal": "The venture knows which IT services it has to keep running, what each one promises, how and where each is run, and which of them it runs itself rather than buys.",
-  "measures": ["cost_or_time_saved", "compliance_met"],
-  "trigger": { "kind": "request" },
-  "requires": { "meetings": ["it/intake"] },
+  "measures": [
+    "cost_or_time_saved",
+    "compliance_met"
+  ],
+  "trigger": {
+    "kind": "request"
+  },
+  "requires": {
+    "meetings": [
+      "it/intake"
+    ]
+  },
   "reads": [
     "venture",
     "foundation/telos",
@@ -25,7 +34,9 @@
       "engine": "generate",
       "skill": "create-and-manage-support-services-solutions",
       "activity": "8.7.1.1",
-      "writes": ["operations/handoff/[id]"]
+      "writes": [
+        "operations/handoff/[id]"
+      ]
     },
     {
       "id": "delivery-portfolio",
@@ -33,7 +44,9 @@
       "engine": "generate",
       "skill": "create-and-manage-support-services-solutions",
       "activity": "8.7.1.2",
-      "writes": ["operations/handoff/[id]"]
+      "writes": [
+        "operations/handoff/[id]"
+      ]
     },
     {
       "id": "delivery-model",
@@ -41,7 +54,9 @@
       "engine": "generate",
       "skill": "create-and-manage-support-services-solutions",
       "activity": "8.7.1.3",
-      "writes": ["it/connections/[id]"]
+      "writes": [
+        "it/connections/[id]"
+      ]
     },
     {
       "id": "delivery-locations",
@@ -49,8 +64,12 @@
       "engine": "person",
       "skill": "create-and-manage-support-services-solutions",
       "activity": "8.7.1.4",
-      "writes": ["it/connections/[id]"],
-      "raises": ["legal-or-terms"]
+      "writes": [
+        "it/connections/[id]"
+      ],
+      "raises": [
+        "legal-or-terms"
+      ]
     },
     {
       "id": "sourcing-strategy",
@@ -58,22 +77,37 @@
       "engine": "generate",
       "skill": "create-and-manage-support-services-solutions",
       "activity": "8.7.1.5",
-      "writes": ["operations/handoff/[id]"],
-      "raises": ["spend-money", "security-loosening", "cancel-or-downgrade"]
+      "writes": [
+        "operations/handoff/[id]"
+      ],
+      "raises": [
+        "spend-money",
+        "security-loosening",
+        "cancel-or-downgrade"
+      ]
     },
     {
       "id": "feed-decisions",
       "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
       "engine": "judge",
-      "judge": { "questions": "packages/naive/src/engine/feed-decisions.questions.json", "detector": "feed-decisions" },
-      "writes": ["decisions/*"]
+      "judge": {
+        "questions": "packages/naive/src/engine/feed-decisions.questions.json",
+        "detector": "feed-decisions"
+      },
+      "writes": [
+        "decisions/*"
+      ]
     },
     {
       "id": "feed-decisions-write",
       "do": "Add the service list and its sourcing answers as evidence to the decision each one bears on, and raise to the product lead which service to make reliable or to stop running first.",
       "engine": "generate",
-      "writes": ["decisions/*"],
-      "raises": ["set-priorities"]
+      "writes": [
+        "decisions/*"
+      ],
+      "raises": [
+        "set-priorities"
+      ]
     }
   ],
   "done_criteria": [

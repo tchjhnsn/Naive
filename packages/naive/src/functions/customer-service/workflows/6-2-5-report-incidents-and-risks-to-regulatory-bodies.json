@@ -34,24 +34,24 @@
       "id": "find-reportable-contacts",
       "do": "Read the period's cases against those duties and list every contact that may be reportable, a breach of personal data, a safety risk or a regulated claim, with the case and the date the venture first knew.",
       "engine": "generate",
+      "skill": "plan-and-manage-customer-service-contacts",
       "consider": {
         "why": "A reporting clock usually starts when the venture first knew, not when it noticed.",
         "when": "An obligation or risk record names a reporting duty."
-      },
-      "skill": "plan-and-manage-customer-service-contacts"
+      }
     },
     {
       "id": "draft-the-report",
       "do": "Draft the report the duty asks for, with the timeline from the cases, the number of customers affected and no personal detail the duty does not require, and hand it to the founder and counsel to file; never file it.",
       "engine": "person",
+      "skill": "plan-and-manage-customer-service-contacts",
       "raises": [
         "legal-or-terms"
       ],
       "consider": {
         "why": "A regulator reads a filing as the venture's own words, so only the founder and counsel may send one.",
         "when": "A contact was found that one of the duties may cover."
-      },
-      "skill": "plan-and-manage-customer-service-contacts"
+      }
     },
     {
       "id": "feed-decisions",

@@ -1,0 +1,11 @@
+import { Effect } from "effect";
+import { CannotRun, Refused } from "../core/effect/errors.ts";
+
+export const identifier = Effect.fnUntraced(function* (noun: string): Effect.fn.Return<string> {
+  if (noun === "") return yield* new CannotRun({ message: `noun "${noun}" has no letters or digits to name it in Lean` });
+  return noun;
+});
+
+export function admit(ok: boolean): void {
+  if (!ok) throw new Refused({ rule: "admit", message: "faithful author refused this line" });
+}

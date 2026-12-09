@@ -1,0 +1,11 @@
+import { Effect } from "effect";
+import { CannotRun } from "../core/effect/errors.ts";
+
+declare const judgeEffect: (q: string) => Effect.Effect<string>;
+declare const fetchPage: (url: string) => Promise<string>;
+
+export const ask = Effect.fnUntraced(function* (url: string, q: string): Effect.fn.Return<string, CannotRun> {
+  const page = yield* Effect.tryPromise({ try: () => fetchPage(url), catch: (cause) => new CannotRun({ message: "fetchPage failed", cause }) });
+  const answer = yield* judgeEffect(q);
+  return `${page}${answer}`;
+});

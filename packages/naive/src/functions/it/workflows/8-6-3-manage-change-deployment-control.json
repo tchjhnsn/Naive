@@ -4,9 +4,18 @@
   "process": "8.6.3",
   "title": "Manage change deployment control",
   "goal": "Every change waiting to go out has been weighed for impact, risk and compliance, gathered into one dated release, approved by the founder, and recorded afterwards with what actually happened.",
-  "measures": ["compliance_met", "cost_or_time_saved"],
-  "trigger": { "kind": "request" },
-  "requires": { "meetings": ["it/intake"] },
+  "measures": [
+    "compliance_met",
+    "cost_or_time_saved"
+  ],
+  "trigger": {
+    "kind": "request"
+  },
+  "requires": {
+    "meetings": [
+      "it/intake"
+    ]
+  },
   "reads": [
     "product",
     "product/bugs",
@@ -24,7 +33,9 @@
       "engine": "generate",
       "skill": "deploy-services-solutions",
       "activity": "8.6.3.1",
-      "writes": ["operations/handoff/[id]"]
+      "writes": [
+        "operations/handoff/[id]"
+      ]
     },
     {
       "id": "confirm-compliance",
@@ -32,8 +43,12 @@
       "engine": "person",
       "skill": "deploy-services-solutions",
       "activity": "8.6.3.2",
-      "writes": ["operations/handoff/[id]"],
-      "raises": ["legal-or-terms"]
+      "writes": [
+        "operations/handoff/[id]"
+      ],
+      "raises": [
+        "legal-or-terms"
+      ]
     },
     {
       "id": "change-risk",
@@ -41,7 +56,9 @@
       "engine": "generate",
       "skill": "deploy-services-solutions",
       "activity": "8.6.3.3",
-      "writes": ["operations/handoff/[id]"]
+      "writes": [
+        "operations/handoff/[id]"
+      ]
     },
     {
       "id": "consolidate-change",
@@ -49,7 +66,9 @@
       "engine": "generate",
       "skill": "deploy-services-solutions",
       "activity": "8.6.3.4",
-      "writes": ["operations/handoff/[id]"]
+      "writes": [
+        "operations/handoff/[id]"
+      ]
     },
     {
       "id": "deployment-schedule",
@@ -57,7 +76,9 @@
       "engine": "generate",
       "skill": "deploy-services-solutions",
       "activity": "8.6.3.5",
-      "writes": ["operations/handoff/[id]"]
+      "writes": [
+        "operations/handoff/[id]"
+      ]
     },
     {
       "id": "approve-deployment",
@@ -66,8 +87,12 @@
       "skill": "deploy-services-solutions",
       "activity": "8.6.3.6",
       "ask": true,
-      "writes": ["decisions/*"],
-      "raises": ["set-priorities"]
+      "writes": [
+        "decisions/*"
+      ],
+      "raises": [
+        "set-priorities"
+      ]
     },
     {
       "id": "document-outcome",
@@ -75,22 +100,35 @@
       "engine": "generate",
       "skill": "deploy-services-solutions",
       "activity": "8.6.3.7",
-      "writes": ["operations/handoff/[id]"],
-      "raises": ["domain-fact"]
+      "writes": [
+        "operations/handoff/[id]"
+      ],
+      "raises": [
+        "domain-fact"
+      ]
     },
     {
       "id": "feed-decisions",
       "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
       "engine": "judge",
-      "judge": { "questions": "packages/naive/src/engine/feed-decisions.questions.json", "detector": "feed-decisions" },
-      "writes": ["decisions/*"]
+      "judge": {
+        "questions": "packages/naive/src/engine/feed-decisions.questions.json",
+        "detector": "feed-decisions"
+      },
+      "writes": [
+        "decisions/*"
+      ]
     },
     {
       "id": "feed-decisions-write",
       "do": "Add the outcome as evidence to the decision that approved the release, and raise to the product lead the changes held back and the order in which they should be made ready.",
       "engine": "generate",
-      "writes": ["decisions/*"],
-      "raises": ["set-priorities"]
+      "writes": [
+        "decisions/*"
+      ],
+      "raises": [
+        "set-priorities"
+      ]
     }
   ],
   "done_criteria": [

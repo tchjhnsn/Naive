@@ -35,20 +35,20 @@
       "do": "Gather what buyers in each segment pay today for the alternative, every competitor's published price with the page and the date read, what interview records say buyers would pay, and what the venture's own closed deals went out at, and write the range with the arithmetic on the handoff.",
       "engine": "code",
       "skill": "develop-marketing-strategy",
+      "activity": "3.2.3.1",
       "writes": [
         "operations/handoff/[id]"
-      ],
-      "activity": "3.2.3.1"
+      ]
     },
     {
       "id": "establish-guidelines-for-pricing-and-discounting",
       "do": "Draft the rules that bound every future quote: the floor no price goes under, the largest discount allowed without the founder, what a discount must be traded for, and which terms always go to the founder, and put them to the founder as one decision.",
       "engine": "generate",
       "skill": "develop-marketing-strategy",
+      "activity": "3.2.3.2",
       "raises": [
         "strategy-or-constitution"
-      ],
-      "activity": "3.2.3.2"
+      ]
     },
     {
       "id": "establish-guidelines-for-pricing-and-discounting-check-citations",
@@ -67,21 +67,21 @@
       "do": "Propose a price point for each plan and segment with the revenue it implies at the forecast volume, the margin it leaves against the cost records and the evidence for buyer willingness, and recommend one with the reason.",
       "engine": "generate",
       "skill": "develop-marketing-strategy",
+      "activity": "3.2.3.3",
       "raises": [
         "strategy-or-constitution"
-      ],
-      "activity": "3.2.3.3"
+      ]
     },
     {
       "id": "approve-pricing-strategies-policies-and-targets",
       "do": "Put the price points, the discount guidelines and the targets to the founder together, say plainly which numbers rest on evidence and which on assumption, and write only the numbers they approve; publish nothing.",
       "engine": "person",
-      "ask": true,
       "skill": "develop-marketing-strategy",
+      "activity": "3.2.3.4",
+      "ask": true,
       "raises": [
         "strategy-or-constitution"
-      ],
-      "activity": "3.2.3.4"
+      ]
     },
     {
       "id": "feed-decisions",

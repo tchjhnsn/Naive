@@ -33,8 +33,8 @@
       "do": "Prepare the comparison and the questions for a bookkeeper, accountant, payroll provider or bank, what each would do, by when, for how much and what happens when they are late, and hand it to the founder, who negotiates and signs.",
       "engine": "person",
       "skill": "perform-general-accounting-and-reporting",
-      "ask": true,
       "activity": "9.3.1.1",
+      "ask": true,
       "raises": [
         "legal-or-terms"
       ],
@@ -48,8 +48,8 @@
       "do": "Draft the policies the figures rest on, cash or accrual, the fiscal year end, when revenue is recognized, the currency the books are kept in and the amount above which a purchase is capitalized, with the trade-off in each, and ask the founder to choose.",
       "engine": "person",
       "skill": "perform-general-accounting-and-reporting",
-      "ask": true,
       "activity": "9.3.1.2",
+      "ask": true,
       "raises": [
         "legal-or-terms"
       ]
@@ -66,8 +66,8 @@
       "do": "Read the venture's decision rights and delegation, propose the amount above which a spend, a payment or a commitment needs the founder's own approval and who may approve below it, and leave the setting of it to them, because it is their authority being handed out.",
       "engine": "person",
       "skill": "perform-general-accounting-and-reporting",
-      "ask": true,
       "activity": "9.3.1.4",
+      "ask": true,
       "raises": [
         "spend-money"
       ]

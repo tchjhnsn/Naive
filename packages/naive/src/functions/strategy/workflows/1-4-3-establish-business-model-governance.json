@@ -4,10 +4,16 @@
   "process": "1.4.3",
   "title": "Establish business model governance",
   "goal": "Every box of the business model has a named owner, a decision class for changing it and a review cadence the founder set, and every gap between that and the venture's decision rights is open as a decision.",
-  "measures": ["learning"],
-  "trigger": { "kind": "request" },
+  "measures": [
+    "learning"
+  ],
+  "trigger": {
+    "kind": "request"
+  },
   "requires": {
-    "meetings": ["strategy/intake"]
+    "meetings": [
+      "strategy/intake"
+    ]
   },
   "reads": [
     "identity/lean-canvas",
@@ -38,21 +44,34 @@
       "engine": "person",
       "skill": "develop-and-maintain-business-models",
       "ask": true,
-      "raises": ["set-priorities"]
+      "raises": [
+        "set-priorities"
+      ]
     },
     {
       "id": "feed-decisions",
       "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
       "engine": "judge",
-      "judge": { "questions": "packages/naive/src/engine/feed-decisions.questions.json", "detector": "feed-decisions" },
-      "writes": ["decisions/*"]
+      "judge": {
+        "questions": "packages/naive/src/engine/feed-decisions.questions.json",
+        "detector": "feed-decisions"
+      },
+      "writes": [
+        "decisions/*"
+      ]
     },
     {
       "id": "feed-decisions-write",
       "do": "Open one decision for each box whose owner, class or cadence the founder must settle, attach the gap between the model and the decision rights as its evidence, and hand any change to the delegation itself to governance.",
       "engine": "generate",
-      "writes": ["decisions/*", "operations/handoff/[id]"],
-      "raises": ["strategy-or-constitution", "defer-or-route"]
+      "writes": [
+        "decisions/*",
+        "operations/handoff/[id]"
+      ],
+      "raises": [
+        "strategy-or-constitution",
+        "defer-or-route"
+      ]
     }
   ],
   "done_criteria": [

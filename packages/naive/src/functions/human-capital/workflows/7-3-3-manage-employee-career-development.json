@@ -31,8 +31,8 @@
       "id": "define-development-guidelines",
       "do": "Write what the venture will and will not pay for in learning, how much working time a person may spend on it, who approves each, and put the money and time limits to the founder.",
       "engine": "generate",
-      "activity": "7.3.3.1",
       "skill": "manage-employee-onboarding-training-and",
+      "activity": "7.3.3.1",
       "raises": [
         "spend-money"
       ]
@@ -41,8 +41,8 @@
       "id": "develop-career-plans-and-paths",
       "do": "For each person, write where the work could lead in this venture, the competencies and decision rights each step adds, and say plainly where the venture is too small to offer a next step rather than inventing one.",
       "engine": "generate",
-      "activity": "7.3.3.2",
       "skill": "manage-employee-onboarding-training-and",
+      "activity": "7.3.3.2",
       "consider": {
         "why": "A path the venture cannot honour is worse than saying there is none yet.",
         "when": "The person asked, or the plan holds a role above the one they hold."
@@ -52,15 +52,15 @@
       "id": "manage-skill-and-competency-development",
       "do": "Compare each person's competencies with what their role and the workforce plan need, and propose the single thing to learn next, with the real task it will be practised on and how it will be seen to have worked.",
       "engine": "generate",
-      "activity": "7.3.3.3",
-      "skill": "manage-employee-onboarding-training-and"
+      "skill": "manage-employee-onboarding-training-and",
+      "activity": "7.3.3.3"
     },
     {
       "id": "establish-succession-plans",
       "do": "Name the roles the venture cannot run without, the person or agent who would take each one over, what handing it over would take in access, records and time, and review the list each time the team plan changes.",
       "engine": "generate",
-      "activity": "7.3.3.4",
       "skill": "manage-employee-onboarding-training-and",
+      "activity": "7.3.3.4",
       "consider": {
         "why": "Succession matters most where one person holds work nobody else could pick up.",
         "when": "Someone other than the founders holds work nobody else can do, or the founder asks."

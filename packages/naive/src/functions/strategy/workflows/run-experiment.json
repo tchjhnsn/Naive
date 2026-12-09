@@ -45,8 +45,8 @@
       "id": "ask-the-lines",
       "do": "Bring the founder each measure in turn, with the catalog's example named as an example and offered as nothing more, and write the line and the date they give as that measure's threshold and the date it is judged by. Naive ships no line: never supply one as the answer, and propose one only as a decision they settle. Then they register the plan with naive prereg register <id> --by <person>, which fixes it.",
       "engine": "person",
-      "ask": true,
       "skill": "pre-registration",
+      "ask": true,
       "writes": [
         "foundation/pre-registration/[id]"
       ],
@@ -71,20 +71,25 @@
       "id": "run-the-method",
       "do": "Run the method the plan registered, as it was registered, until the dates it is judged by. Append anything done differently to the plan's deviations with what was done, why and when, and never change the method itself.",
       "engine": "generate",
-      "skill": "run-experiment",
-      "writes": [
-        "foundation/pre-registration/[id]"
-      ],
       "requires": {
         "records": [
           "foundation/pre-registration"
         ]
-      }
+      },
+      "skill": "run-experiment",
+      "writes": [
+        "foundation/pre-registration/[id]"
+      ]
     },
     {
       "id": "write-what-the-run-produced",
       "do": "Write one record for each thing the run observed, in the record types this experiment writes that strategy owns: the interviews, the feedback, the solution, the pricing evidence, the competitors. Name the pre-registration each record is evidence for, and leave out anything a registered exclusion rules out.",
       "engine": "generate",
+      "requires": {
+        "records": [
+          "foundation/pre-registration"
+        ]
+      },
       "skill": "run-experiment",
       "writes": [
         "validation/interviews/[id]",
@@ -92,12 +97,7 @@
         "validation/solution",
         "validation/pricing",
         "purpose/competitor/[id]"
-      ],
-      "requires": {
-        "records": [
-          "foundation/pre-registration"
-        ]
-      }
+      ]
     },
     {
       "id": "hand-off-the-rest",
@@ -116,20 +116,25 @@
       "id": "record-the-results",
       "do": "Record what was observed for each measure in one command, naive prereg result <id> --measure <measure>=<value> once per measure with --evidence <ref>, which reads each observation against the line the founder registered and writes its pass or fail. One command, because a write of the plan waits for the founder and a second write would not see the first. Record only what the registered method says counts, and argue no number across its line.",
       "engine": "code",
-      "skill": "run-experiment",
-      "writes": [
-        "foundation/pre-registration/[id]"
-      ],
       "requires": {
         "records": [
           "foundation/pre-registration"
         ]
-      }
+      },
+      "skill": "run-experiment",
+      "writes": [
+        "foundation/pre-registration/[id]"
+      ]
     },
     {
       "id": "bring-the-verdict",
       "do": "Bring the founder the registered plan unchanged, each measure's observed value with its pass or fail, every deviation, and the action the plan said it would take on this answer. The verdict over the whole test is theirs, written once, and so is the decision to persevere, pivot or stop. Never read a verdict off the results and never write one.",
       "engine": "person",
+      "requires": {
+        "records": [
+          "foundation/pre-registration"
+        ]
+      },
       "skill": "run-experiment",
       "writes": [
         "foundation/pre-registration/[id]",
@@ -137,12 +142,7 @@
       ],
       "raises": [
         "continue-or-stop"
-      ],
-      "requires": {
-        "records": [
-          "foundation/pre-registration"
-        ]
-      }
+      ]
     }
   ],
   "done_criteria": [

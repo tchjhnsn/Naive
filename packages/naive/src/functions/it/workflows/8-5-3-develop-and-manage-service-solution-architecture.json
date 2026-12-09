@@ -4,9 +4,18 @@
   "process": "8.5.3",
   "title": "Develop and manage service/solution architecture",
   "goal": "The solution has one written architecture naming its parts, how they talk to each other and which constraints they were drawn against, and every place the built thing departs from it is either fixed or recorded as an exception with an end date.",
-  "measures": ["cost_or_time_saved", "compliance_met"],
-  "trigger": { "kind": "request" },
-  "requires": { "meetings": ["it/intake"] },
+  "measures": [
+    "cost_or_time_saved",
+    "compliance_met"
+  ],
+  "trigger": {
+    "kind": "request"
+  },
+  "requires": {
+    "meetings": [
+      "it/intake"
+    ]
+  },
   "reads": [
     "venture",
     "product",
@@ -24,7 +33,9 @@
       "engine": "generate",
       "skill": "develop-and-manage-services-solutions",
       "activity": "8.5.3.1",
-      "writes": ["operations/handoff/[id]"]
+      "writes": [
+        "operations/handoff/[id]"
+      ]
     },
     {
       "id": "business-constraints",
@@ -32,7 +43,9 @@
       "engine": "generate",
       "skill": "develop-and-manage-services-solutions",
       "activity": "8.5.3.2",
-      "writes": ["operations/handoff/[id]"]
+      "writes": [
+        "operations/handoff/[id]"
+      ]
     },
     {
       "id": "integration-requirements",
@@ -40,16 +53,29 @@
       "engine": "generate",
       "skill": "develop-and-manage-services-solutions",
       "activity": "8.5.3.3",
-      "writes": ["operations/handoff/[id]"]
+      "writes": [
+        "operations/handoff/[id]"
+      ]
     },
     {
       "id": "reuse-opportunities",
       "do": "Check the design against the component list and the systems the venture already connects, and name each part that an existing component or connection would already do, with what would have to be given up to reuse it.",
       "engine": "judge",
-      "judge": { "questions": [{ "id": "meets", "type": "Noul", "criteria": "Check the design against the component list and the systems the venture already connects, and name each part that an existing component or connection would already do, with what would have to be given up to reuse it." }], "detector": "step-criteria" },
+      "judge": {
+        "questions": [
+          {
+            "id": "meets",
+            "type": "Noul",
+            "criteria": "Check the design against the component list and the systems the venture already connects, and name each part that an existing component or connection would already do, with what would have to be given up to reuse it."
+          }
+        ],
+        "detector": "step-criteria"
+      },
       "skill": "develop-and-manage-services-solutions",
       "activity": "8.5.3.4",
-      "writes": ["operations/handoff/[id]"]
+      "writes": [
+        "operations/handoff/[id]"
+      ]
     },
     {
       "id": "promote-adoption",
@@ -57,7 +83,9 @@
       "engine": "generate",
       "skill": "develop-and-manage-services-solutions",
       "activity": "8.5.3.5",
-      "writes": ["operations/handoff/[id]"]
+      "writes": [
+        "operations/handoff/[id]"
+      ]
     },
     {
       "id": "maintain-architecture",
@@ -65,7 +93,9 @@
       "engine": "generate",
       "skill": "develop-and-manage-services-solutions",
       "activity": "8.5.3.6",
-      "writes": ["operations/handoff/[id]"]
+      "writes": [
+        "operations/handoff/[id]"
+      ]
     },
     {
       "id": "conformance",
@@ -73,7 +103,9 @@
       "engine": "generate",
       "skill": "develop-and-manage-services-solutions",
       "activity": "8.5.3.7",
-      "writes": ["operations/handoff/[id]"],
+      "writes": [
+        "operations/handoff/[id]"
+      ],
       "consider": {
         "why": "An architecture nobody checks against the code becomes a description of something the venture no longer runs.",
         "when": "The solution has been built or changed since the architecture was last written."
@@ -85,8 +117,12 @@
       "engine": "generate",
       "skill": "develop-and-manage-services-solutions",
       "activity": "8.5.3.8",
-      "writes": ["operations/handoff/[id]"],
-      "raises": ["security-loosening"],
+      "writes": [
+        "operations/handoff/[id]"
+      ],
+      "raises": [
+        "security-loosening"
+      ],
       "consider": {
         "why": "An exception with no end date is a permanent change pretending to be temporary.",
         "when": "The conformance check found a departure the venture is not going to fix now."
@@ -96,15 +132,24 @@
       "id": "feed-decisions",
       "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
       "engine": "judge",
-      "judge": { "questions": "packages/naive/src/engine/feed-decisions.questions.json", "detector": "feed-decisions" },
-      "writes": ["decisions/*"]
+      "judge": {
+        "questions": "packages/naive/src/engine/feed-decisions.questions.json",
+        "detector": "feed-decisions"
+      },
+      "writes": [
+        "decisions/*"
+      ]
     },
     {
       "id": "feed-decisions-write",
       "do": "Add the architecture and each departure as evidence to the decision it bears on, and raise to the product lead the order in which the departures should be closed.",
       "engine": "generate",
-      "writes": ["decisions/*"],
-      "raises": ["set-priorities"]
+      "writes": [
+        "decisions/*"
+      ],
+      "raises": [
+        "set-priorities"
+      ]
     }
   ],
   "done_criteria": [

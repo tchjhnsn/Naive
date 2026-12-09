@@ -29,37 +29,37 @@
       "id": "solicit-complaint-feedback",
       "do": "Draft one short question to each customer whose complaint closed this period, asking whether the outcome settled it, hand it to the founder to send, and record the answer on the case.",
       "engine": "generate",
+      "skill": "evaluate-customer-service-operations-and-customer",
       "activity": "6.5.2.1",
       "writes": [
         "support/cases/[id]"
       ],
       "raises": [
         "public-commitment"
-      ],
-      "skill": "evaluate-customer-service-operations-and-customer"
+      ]
     },
     {
       "id": "analyze-complaint-data",
       "do": "Count the complaints by cause, the days from complaint to redress, the redress given and how many customers said they were satisfied, and name where the handling, not the original fault, lost the customer.",
       "engine": "code",
+      "skill": "evaluate-customer-service-operations-and-customer",
       "activity": "6.5.2.2",
       "raises": [
         "set-priorities"
-      ],
-      "skill": "evaluate-customer-service-operations-and-customer"
+      ]
     },
     {
       "id": "identify-common-complaints",
       "do": "Group the period's complaints into the few that recur, say which of them share one cause, and record the grouping on the cases so the count still holds next period.",
       "engine": "code",
+      "skill": "evaluate-customer-service-operations-and-customer",
       "activity": "6.5.2.3",
       "writes": [
         "support/cases/[id]"
       ],
       "raises": [
         "domain-fact"
-      ],
-      "skill": "evaluate-customer-service-operations-and-customer"
+      ]
     },
     {
       "id": "feed-decisions",

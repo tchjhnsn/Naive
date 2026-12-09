@@ -4,9 +4,18 @@
   "process": "8.7.2",
   "title": "Define and develop service support strategy",
   "goal": "Anyone who hits a problem with the venture's systems knows where to report it, what will be done about it and how fast, and the venture has the one tool and the written path that makes that true.",
-  "measures": ["compliance_met", "cost_or_time_saved"],
-  "trigger": { "kind": "request" },
-  "requires": { "meetings": ["it/intake"] },
+  "measures": [
+    "compliance_met",
+    "cost_or_time_saved"
+  ],
+  "trigger": {
+    "kind": "request"
+  },
+  "requires": {
+    "meetings": [
+      "it/intake"
+    ]
+  },
   "reads": [
     "venture",
     "support/policy",
@@ -24,7 +33,9 @@
       "engine": "generate",
       "skill": "create-and-manage-support-services-solutions",
       "activity": "8.7.2.1",
-      "writes": ["operations/handoff/[id]"]
+      "writes": [
+        "operations/handoff/[id]"
+      ]
     },
     {
       "id": "support-portfolio",
@@ -32,7 +43,9 @@
       "engine": "generate",
       "skill": "create-and-manage-support-services-solutions",
       "activity": "8.7.2.2",
-      "writes": ["operations/handoff/[id]"]
+      "writes": [
+        "operations/handoff/[id]"
+      ]
     },
     {
       "id": "support-model",
@@ -40,7 +53,9 @@
       "engine": "generate",
       "skill": "create-and-manage-support-services-solutions",
       "activity": "8.7.2.3",
-      "writes": ["operations/handoff/[id]"]
+      "writes": [
+        "operations/handoff/[id]"
+      ]
     },
     {
       "id": "support-sourcing",
@@ -48,8 +63,13 @@
       "engine": "generate",
       "skill": "create-and-manage-support-services-solutions",
       "activity": "8.7.2.4",
-      "writes": ["operations/handoff/[id]"],
-      "raises": ["spend-money", "security-loosening"],
+      "writes": [
+        "operations/handoff/[id]"
+      ],
+      "raises": [
+        "spend-money",
+        "security-loosening"
+      ],
       "consider": {
         "why": "Handing support to someone outside the venture gives them access to customers and their data, which is the founder's call and not a convenience.",
         "when": "Support takes more of the founder's hours than the venture can spare, or a customer contract promises hours the venture cannot cover."
@@ -61,7 +81,9 @@
       "engine": "generate",
       "skill": "create-and-manage-support-services-solutions",
       "activity": "8.7.2.5",
-      "writes": ["operations/handoff/[id]"]
+      "writes": [
+        "operations/handoff/[id]"
+      ]
     },
     {
       "id": "support-tools",
@@ -69,22 +91,36 @@
       "engine": "generate",
       "skill": "create-and-manage-support-services-solutions",
       "activity": "8.7.2.6",
-      "writes": ["it/connections/[id]"],
-      "raises": ["new-dependency-free", "spend-money"]
+      "writes": [
+        "it/connections/[id]"
+      ],
+      "raises": [
+        "new-dependency-free",
+        "spend-money"
+      ]
     },
     {
       "id": "feed-decisions",
       "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
       "engine": "judge",
-      "judge": { "questions": "packages/naive/src/engine/feed-decisions.questions.json", "detector": "feed-decisions" },
-      "writes": ["decisions/*"]
+      "judge": {
+        "questions": "packages/naive/src/engine/feed-decisions.questions.json",
+        "detector": "feed-decisions"
+      },
+      "writes": [
+        "decisions/*"
+      ]
     },
     {
       "id": "feed-decisions-write",
       "do": "Add the support path and its rules as evidence to the decision they bear on, and raise to the product lead what to put in place first, counting the hours it would give the founder back.",
       "engine": "generate",
-      "writes": ["decisions/*"],
-      "raises": ["set-priorities"]
+      "writes": [
+        "decisions/*"
+      ],
+      "raises": [
+        "set-priorities"
+      ]
     }
   ],
   "done_criteria": [

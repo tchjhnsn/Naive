@@ -34,24 +34,24 @@
       "id": "assemble-the-facts",
       "do": "Assemble what the report asks for from the cases, the bugs and the recall decision, the timeline, the units and customers affected, the hazard and what the venture did, with no personal detail the duty does not require.",
       "engine": "generate",
+      "skill": "manage-product-recalls-and-regulatory-audits",
       "consider": {
         "why": "A report assembled from the records is defensible, and one assembled from memory is not.",
         "when": "An obligation names a report this incident owes."
-      },
-      "skill": "manage-product-recalls-and-regulatory-audits"
+      }
     },
     {
       "id": "draft-and-hold",
       "do": "Draft the report in the form the duty asks for and hand it to the founder and counsel to file, naming the deadline and what is still missing; never file it.",
       "engine": "person",
+      "skill": "manage-product-recalls-and-regulatory-audits",
       "raises": [
         "legal-or-terms"
       ],
       "consider": {
         "why": "A regulator reads a filing as the venture's own words, so only the founder and counsel may send one.",
         "when": "An obligation names a report this incident owes."
-      },
-      "skill": "manage-product-recalls-and-regulatory-audits"
+      }
     },
     {
       "id": "feed-decisions",

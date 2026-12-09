@@ -30,45 +30,45 @@
       "id": "confirm-requirements",
       "do": "Read the request on the case, ask the founder what can be promised this customer and by when, and record on the case the product, the fault, the agreed outcome and the date, which together are the service order.",
       "engine": "person",
+      "skill": "service-products-after-sales",
       "activity": "6.3.4.1",
       "ask": true,
       "writes": [
         "support/cases/[id]"
-      ],
-      "skill": "service-products-after-sales"
+      ]
     },
     {
       "id": "schedule-resources",
       "do": "Say what each open service case needs, whose hours, which part, which access, and propose the order and the dates they should be worked in, naming every promise the schedule cannot meet.",
       "engine": "generate",
+      "skill": "service-products-after-sales",
       "activity": "6.3.4.2",
       "raises": [
         "set-priorities"
-      ],
-      "skill": "service-products-after-sales"
+      ]
     },
     {
       "id": "provide-service",
       "do": "Keep the day's service cases in order, record on each what was done, when and what it used, and hand to the person every step that needs hands, a site visit or an account the agent does not hold.",
       "engine": "generate",
+      "skill": "service-products-after-sales",
       "activity": "6.3.4.3",
       "writes": [
         "support/cases/[id]"
-      ],
-      "skill": "service-products-after-sales"
+      ]
     },
     {
       "id": "ensure-quality",
       "do": "List the service cases closed and the ones that failed or ran past the promised date, draft one short question to each served customer about what was delivered for the founder to send, and record their answers on the cases as reasons.",
       "engine": "code",
+      "skill": "service-products-after-sales",
       "activity": "6.3.4.4",
       "writes": [
         "support/cases/[id]"
       ],
       "raises": [
         "public-commitment"
-      ],
-      "skill": "service-products-after-sales"
+      ]
     },
     {
       "id": "feed-decisions",

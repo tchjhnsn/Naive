@@ -1,0 +1,10 @@
+import { Effect } from "effect";
+
+declare const judgeEffect: (q: string) => Effect.Effect<string>;
+declare const fetchPage: (url: string) => Promise<string>;
+
+export async function ask(url: string, q: string): Promise<string> {
+  const page = await fetchPage(url);
+  const answer = await judgeEffect(q);
+  return `${page}${answer}`;
+}

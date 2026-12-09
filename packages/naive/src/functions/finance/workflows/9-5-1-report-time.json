@@ -31,8 +31,8 @@
       "do": "Draft the rules for recording time, who records it, in what unit, by when each period, what counts as paid and unpaid leave and who approves a correction, and ask the founder to confirm them.",
       "engine": "person",
       "skill": "process-payroll",
-      "ask": true,
       "activity": "9.5.1.1",
+      "ask": true,
       "consider": {
         "why": "A rule for recording time settles the arguments before they happen, and it is also what makes a pay run checkable.",
         "when": "The venture pays anyone for their time, an employee or a contractor paid by the hour."

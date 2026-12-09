@@ -4,10 +4,26 @@
   "process": "10.4.6",
   "title": "Track parts",
   "goal": "Every spare and salvaged part the venture holds is listed with what it fits, where it is and what it cost, the list is true after each part is used or bought, and the spares worth holding are in front of the founder.",
-  "measures": ["cost_or_time_saved", "compliance_met"],
-  "trigger": { "kind": "request" },
-  "requires": { "meetings": ["assets/intake"] },
-  "reads": ["venture", "assets/register", "finance/spend", "supply-chain/suppliers", "supply-chain/purchase-orders", "decisions"],
+  "measures": [
+    "cost_or_time_saved",
+    "compliance_met"
+  ],
+  "trigger": {
+    "kind": "request"
+  },
+  "requires": {
+    "meetings": [
+      "assets/intake"
+    ]
+  },
+  "reads": [
+    "venture",
+    "assets/register",
+    "finance/spend",
+    "supply-chain/suppliers",
+    "supply-chain/purchase-orders",
+    "decisions"
+  ],
   "steps": [
     {
       "id": "list-the-parts-held",
@@ -34,25 +50,46 @@
       "do": "Recommend which spares are worth holding, weighing what the item costs the venture in lost days when it fails and how long the part takes to arrive against what holding it ties up, and leave the level to the founder.",
       "engine": "generate",
       "skill": "manage-asset-end-of-life",
-      "raises": ["set-priorities", "spend-money"]
+      "raises": [
+        "set-priorities",
+        "spend-money"
+      ]
     },
     {
       "id": "feed-decisions",
       "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
       "engine": "judge",
-      "judge": { "questions": "packages/naive/src/engine/feed-decisions.questions.json", "detector": "feed-decisions" },
-      "writes": ["decisions/*"]
+      "judge": {
+        "questions": "packages/naive/src/engine/feed-decisions.questions.json",
+        "detector": "feed-decisions"
+      },
+      "writes": [
+        "decisions/*"
+      ]
     },
     {
       "id": "feed-decisions-write",
       "do": "Attach the parts list and the holding recommendation to the decisions they bear on (a spare to buy, a part to let go, a supplier whose lead time makes a spare necessary) and tell the finance lead what the recommendation costs.",
       "engine": "generate",
-      "writes": ["decisions/*"],
-      "raises": ["set-priorities"]
+      "writes": [
+        "decisions/*"
+      ],
+      "raises": [
+        "set-priorities"
+      ]
     }
   ],
   "done_criteria": [
-    { "id": "records-valid", "kind": "conformance", "check": "node packages/naive/src/platform/check-records.ts \"$NAIVE_VENTURE\"" },
-    { "id": "parts-list-matches-reality", "kind": "review", "check": "Does the parts list name what each part fits, how many there are and where they are kept, and is every part that fits nothing the venture still owns flagged?", "reviewer": "finance-lead" }
+    {
+      "id": "records-valid",
+      "kind": "conformance",
+      "check": "node packages/naive/src/platform/check-records.ts \"$NAIVE_VENTURE\""
+    },
+    {
+      "id": "parts-list-matches-reality",
+      "kind": "review",
+      "check": "Does the parts list name what each part fits, how many there are and where they are kept, and is every part that fits nothing the venture still owns flagged?",
+      "reviewer": "finance-lead"
+    }
   ]
 }

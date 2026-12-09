@@ -61,8 +61,8 @@
       "id": "ask-the-founder-what-only-they-decide",
       "do": "Ask the founder what the records cannot settle, what to sell first, what the venture will not sell, which buyer to go to before any other and the promise it will keep, one question at a time.",
       "engine": "person",
-      "ask": true,
-      "skill": "develop-and-manage-marketing-plans"
+      "skill": "develop-and-manage-marketing-plans",
+      "ask": true
     },
     {
       "id": "feed-decisions",

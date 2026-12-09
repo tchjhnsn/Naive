@@ -30,6 +30,7 @@
       "id": "authorize-return",
       "do": "Prepare the authorization for the founder: what was bought and when, whether it falls inside the policy's window, the amount at stake, what the refund rule says and a recommendation, and leave the authorizing to the founder.",
       "engine": "person",
+      "skill": "plan-and-manage-customer-service-contacts",
       "activity": "6.2.4.1",
       "raises": [
         "spend-money",
@@ -38,13 +39,13 @@
       "consider": {
         "why": "Only the founder may give money back, and the reason has to survive the conversation.",
         "when": "A customer has asked to return something or to be refunded."
-      },
-      "skill": "plan-and-manage-customer-service-contacts"
+      }
     },
     {
       "id": "process-return",
       "do": "Once the founder has authorized it, record on the case the amount, the decision it follows and the reason the customer gave in their own words, and count that reason with the others.",
       "engine": "generate",
+      "skill": "plan-and-manage-customer-service-contacts",
       "activity": "6.2.4.2",
       "writes": [
         "support/cases/[id]"
@@ -52,8 +53,7 @@
       "consider": {
         "why": "A return with no reason recorded teaches the venture nothing about why people leave.",
         "when": "The founder has authorized a return or a refund."
-      },
-      "skill": "plan-and-manage-customer-service-contacts"
+      }
     },
     {
       "id": "feed-decisions",

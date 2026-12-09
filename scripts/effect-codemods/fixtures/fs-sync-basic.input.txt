@@ -1,0 +1,19 @@
+import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+
+/** The catalog's scopes. */
+export function catalogScopes(root: string): Set<string> {
+  const catalog = JSON.parse(readFileSync(join(root, "a.json"), "utf8")) as { scopes: string[] };
+  return new Set(catalog.scopes);
+}
+
+const leanSource = (root: string): string => (existsSync(root) ? readFileSync(root, "utf8") : "");
+
+export function both(root: string): number {
+  return catalogScopes(root).size + leanSource(root).length;
+}
+
+if (import.meta.url === `file://${process.argv[1]}`) {
+  const n = both(process.argv[2]);
+  console.log(n);
+}
