@@ -60,6 +60,7 @@ import { AGENT_CMD, askFor, cascadeCheck, cascadePlan, SITE as CASCADE_SITE, typ
 import { judge, JudgeWithheld } from "../../../engine/caching.ts";
 import { inheritedConfig } from "../../../engine/naive-config.ts";
 import { agentPrompt } from "../../../engine/agents/run.ts";
+import { isHosted } from "../../../core/runtime.ts";
 import { ventureFile } from "../../../core/venture-paths.ts";
 import { elementId } from "../../../core/message-element.ts";
 import { validateValue } from "../../../records/validate.ts";
