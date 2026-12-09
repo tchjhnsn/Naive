@@ -37,6 +37,7 @@ The connectors are written as Effects (EE-125): they reach files through `Ventur
 - A rule that reads no file and needs no service is a pure, total function, and its plain shape throws the tagged error its Effect fails with rather than running the Effect: `insideSource` behind `safePath` and `safePathEffect`, and the entry check behind `registerConnector` and `registerConnectorEffect`.
 - A connector's own methods are the one exception, because the contract is an object: `connectEffects(options)` in `filesystem.ts` gives the filesystem connector whose five methods return Effects, and `connect(options)` gives the same connector with each method run as a Promise.
 - Pure functions stay plain: `resolve.ts` whole, `search`, `blobSha`, `address`, `words`, `matches`, `isText` and `conformance`.
+- The contract suite and the evals are Effects too: `harness(name)`, `contract(h, name, make)` and `versions(h, name, c)` in `suite.ts`, and `make` itself, which the eval writes. The harness makes its scratch folder and writes its fixtures through `VentureFs`, reaches `git hash-object` through the process service (`packages/naive/src/core/effect/process.ts`), and prints through `out`. Only `finish` leaves Effect, to end the process with the status the eval answers with. `eval.ts` runs the whole eval once, with `runMain` at its command line.
 
 ```mermaid
 flowchart LR
@@ -76,7 +77,7 @@ A write without either option replaces the item, as it always has. `checkWriteEf
 1. Decide which side it is on. If it works offline, needs no credentials and names no vendor, it is Naive's and goes in `packages/naive/src/store/connectors/<id>.ts`. Otherwise it is the app's: it lives in the app, which calls `registerConnector` (EE-041). `node packages/naive/src/checks/check-boundary.ts` enforces this: a connector in the registry must be in this repository, offline and without credentials, and no code names an app's module.
 2. Export `connect(options)`, returning an object that meets the contract.
 3. For a Naive connector, add a `connector` to its entry in `packages/naive/src/records/layers/knowledge/tooling/integrations.json`: the module, its write modes and its options. An app passes the same fields to `registerConnector`.
-4. Run it through `contract()` from `suite.ts`: against a fake of its API offline, and against the real one when credentials are given.
+4. Run it through `contract()` from `suite.ts`, which is an Effect: `yield* contract(h, "<label>", make)`, where `make` is an Effect that gives the connected connector. Run it against a fake of its API offline, and against the real one when credentials are given. The connector's own five methods stay Promises, which is what the contract says a connector gives; the suite calls each through `promised`, so a rejection fails the Effect instead of going unhandled.
 
 ## Running the evals
 

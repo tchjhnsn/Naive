@@ -22,8 +22,13 @@ import { runPromise, runSync } from "../../core/effect/run.ts";
 import type { SourceRule } from "../../store/connectors/resolve.ts";
 
 const repo = new URL("../../../../..", import.meta.url).pathname;
-const h = harness("connectors-router");
-const { expect, write, scratch, finish } = h;
+// The contract suite's harness is one Effect (EE-125). This test is a plain script that awaits the router, so it
+// runs each of the harness's Effects at the edge, which is what a test is for.
+const h = runSync(harness("connectors-router"));
+const { scratch } = h;
+const expect = (n: string, ok: boolean, detail?: string): void => runSync(h.expect(n, ok, detail));
+const write = (root: string, files: Record<string, string>): void => runSync(h.write(root, files));
+const finish = (): never => runSync(h.finish());
 
 // ---- Router --------------------------------------------------------------------------------------
 console.log("\n# router over a mapped source");
