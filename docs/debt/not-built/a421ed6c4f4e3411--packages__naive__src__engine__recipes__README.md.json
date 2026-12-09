@@ -1,0 +1,6 @@
+{
+  "file": "packages/naive/src/engine/recipes/README.md",
+  "anchor": "a421ed6c4f4e3411",
+  "owner": "F-research-engine",
+  "text": "- The cross-file check of what exists, `packages/naive/src/checks/check-recipes.ts`, is built (item 11)."
+}

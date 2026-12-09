@@ -1,6 +1,0 @@
-{
-  "file": "packages/naive/src/engine/recipes/README.md",
-  "anchor": "ea2d4043941940cd",
-  "owner": "F-research-engine",
-  "text": "- Running monitor on each signal pull is not built: monitor runs when called (build plan item 8). Marking probes in the reception files the pull writes, rendering a pattern without `[id]` through a recipe, uptake, and `explain` showing a recipe's receptions are not built."
-}
