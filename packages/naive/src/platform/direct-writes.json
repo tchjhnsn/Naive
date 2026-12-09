@@ -57,6 +57,10 @@
       "writes": 1,
       "why": "A temporary copy for the schema validator. The records a merged decision changes go through writeRecord as companions of the decision, written unvalidated under its lock, because merge accepts a schema gap the target already had and refuses only errors the answer adds"
     },
+    "packages/naive/src/engine/deploy.ts": {
+      "writes": 1,
+      "why": "The folder deploy adapter writes the channel's bytes into the folder the publication policy names, outside the venture, and reads them back"
+    },
     "packages/naive/src/engine/docket.ts": {
       "writes": 1,
       "why": "Copies the venture into a temporary folder to rank a what-if, and writes nothing in the venture"

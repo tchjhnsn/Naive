@@ -1,7 +1,6 @@
 {
   "says": "What is on the venture graph and what is not yet, read by checks/check-graph-coverage.ts (EE-305). covered maps a stateful thing to the node kind that drives it. exceptions maps each thing that is not a node kind yet to the reason, whose first word is its class. The exceptions only shrink: a change that builds a kind moves its keys to covered in the same change, and a new status field or element graph node kind lands as a kind, not as a new exception, unless it is an event, a payload, a reference, a grade or a classification. The audit ranks are in the stateful graph audit of 2026-12-06.",
   "covered": {
-    "schema:publications.schema.json#entries[].deployment.state": "publication",
     "graph:document": "document",
     "graph:role": "role",
     "graph:route": "route",
@@ -13,6 +12,7 @@
     "schema:meeting.schema.json#agenda[].status": "meeting-agenda-item",
     "schema:meeting.schema.json#status": "meeting",
     "schema:permission.schema.json#status": "permission",
+    "schema:publications.schema.json#entries[].deployment.state": "publication",
     "schema:risk.schema.json#status": "risk",
     "schema:role.schema.json#status": "role",
     "schema:support-case.schema.json#status": "support-case",
