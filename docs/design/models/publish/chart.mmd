@@ -18,3 +18,5 @@ stateDiagram-v2
   s4 --> s5: an agent rebuilds from changed records
   s5 --> s1: a person asks to publish
   s4 --> s1: a person rolls back to the previous version
+  s5 --> s1: a person rolls back to the previous version
+  s3 --> s1: a person rolls back to the version last verified live

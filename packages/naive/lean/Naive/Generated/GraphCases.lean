@@ -1916,7 +1916,7 @@ example : step phase "discovery" "no-such-event" { principal := .agent, system :
 example : step phase "discovery" "no-such-event" { principal := .agent, system := "", party := true, overriding := false } (fun _ => false) = { to := "discovery", verdict := .refused .noEvent } := by decide
 example : step phase "discovery" "no-such-event" { principal := .system, system := "clock", party := false, overriding := false } (fun _ => false) = { to := "discovery", verdict := .refused .noEvent } := by decide
 
-/-! ## publication: 241 cases over 6 states and 7 events -/
+/-! ## publication: 245 cases over 6 states and 7 events -/
 
 example : step publication "unpublished" "request" { principal := .person, system := "", party := false, overriding := false } (fun _ => false) = { to := "unpublished", verdict := .refused .guard } := by decide
 example : step publication "unpublished" "request" { principal := .agent, system := "", party := false, overriding := false } (fun _ => false) = { to := "unpublished", verdict := .refused .guard } := by decide
@@ -2146,10 +2146,14 @@ example : step publication "failed" "rebuilt" { principal := .agent, system := "
 example : step publication "failed" "rebuilt" { principal := .agent, system := "", party := true, overriding := false } (fun _ => false) = { to := "failed", verdict := .refused .noRow } := by decide
 example : step publication "failed" "rebuilt" { principal := .system, system := "projector", party := false, overriding := false } (fun _ => false) = { to := "failed", verdict := .refused .noRow } := by decide
 example : step publication "failed" "rebuilt" { principal := .system, system := "clock", party := false, overriding := false } (fun _ => false) = { to := "failed", verdict := .refused .noRow } := by decide
-example : step publication "failed" "rollback" { principal := .person, system := "", party := false, overriding := false } (fun _ => false) = { to := "failed", verdict := .refused .noRow } := by decide
-example : step publication "failed" "rollback" { principal := .agent, system := "", party := false, overriding := false } (fun _ => false) = { to := "failed", verdict := .refused .noRow } := by decide
-example : step publication "failed" "rollback" { principal := .agent, system := "", party := true, overriding := false } (fun _ => false) = { to := "failed", verdict := .refused .noRow } := by decide
-example : step publication "failed" "rollback" { principal := .system, system := "clock", party := false, overriding := false } (fun _ => false) = { to := "failed", verdict := .refused .noRow } := by decide
+example : step publication "failed" "rollback" { principal := .person, system := "", party := false, overriding := false } (fun _ => false) = { to := "failed", verdict := .refused .guard } := by decide
+example : step publication "failed" "rollback" { principal := .agent, system := "", party := false, overriding := false } (fun _ => false) = { to := "failed", verdict := .refused .guard } := by decide
+example : step publication "failed" "rollback" { principal := .agent, system := "", party := true, overriding := false } (fun _ => false) = { to := "failed", verdict := .refused .guard } := by decide
+example : step publication "failed" "rollback" { principal := .system, system := "clock", party := false, overriding := false } (fun _ => false) = { to := "failed", verdict := .refused .guard } := by decide
+example : step publication "failed" "rollback" { principal := .person, system := "", party := false, overriding := false } (fun n => (["has-previous"] : List String).contains n) = { to := "requested", verdict := .moved } := by decide
+example : step publication "failed" "rollback" { principal := .agent, system := "", party := false, overriding := false } (fun n => (["has-previous"] : List String).contains n) = { to := "failed", verdict := .refused .authority } := by decide
+example : step publication "failed" "rollback" { principal := .agent, system := "", party := true, overriding := false } (fun n => (["has-previous"] : List String).contains n) = { to := "failed", verdict := .refused .authority } := by decide
+example : step publication "failed" "rollback" { principal := .system, system := "clock", party := false, overriding := false } (fun n => (["has-previous"] : List String).contains n) = { to := "failed", verdict := .refused .authority } := by decide
 example : step publication "failed" "dropped" { principal := .person, system := "", party := false, overriding := false } (fun _ => false) = { to := "failed", verdict := .refused .noRow } := by decide
 example : step publication "failed" "dropped" { principal := .agent, system := "", party := false, overriding := false } (fun _ => false) = { to := "failed", verdict := .refused .noRow } := by decide
 example : step publication "failed" "dropped" { principal := .agent, system := "", party := true, overriding := false } (fun _ => false) = { to := "failed", verdict := .refused .noRow } := by decide

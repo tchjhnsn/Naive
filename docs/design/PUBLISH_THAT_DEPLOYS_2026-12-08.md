@@ -70,7 +70,7 @@ The kind, `packages/naive/src/engine/kinds/publication.ts`, is that table: state
 | verified | observation | the evidence reader | `serves-target`: the host was read serving the decided sha256 |
 | verify-failed | observation | the evidence reader | none |
 | rebuilt | reaction | the projector | `was-live` picks stale or unpublished |
-| rollback | act | a person; an agent is refused | `has-previous`: a kept earlier version |
+| rollback | act | a person; an agent is refused | `has-previous`: a kept earlier version, from live or stale; from failed, the version last verified live |
 | dropped | observation | the release system | none |
 
 ## Runtime view: a person publishes the site

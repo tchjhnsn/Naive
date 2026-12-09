@@ -17,10 +17,10 @@
 // whose host hook does not exist yet, so a hosted run refuses both adapters.
 
 import { createHash } from "node:crypto";
-import { mkdir, readFile, writeFile } from "node:fs/promises";
-import { dirname, isAbsolute, join, resolve } from "node:path";
+import { isAbsolute, join, resolve } from "node:path";
 import { Context, Data, Effect, Layer } from "effect";
 import { FetchHttpClient, HttpClient, HttpClientRequest } from "effect/http";
+import { VentureFs } from "../core/effect/fs.ts";
 import { isHosted } from "../core/runtime.ts";
 
 /** Where one channel deploys. Names a folder or a URL, and an environment variable by name; never a secret. */
@@ -40,8 +40,9 @@ export class Deployer extends Context.Service<Deployer, {
   /** The sha256 of what the host serves for this target now, or null when it serves nothing there. */
   served(input: Omit<DeployInput, "bytes">): Effect.Effect<string | null, DeployFailed>;
 }>()("naive/engine/Deployer") {
-  /** The adapters this module ships, the HTTP one over fetch. */
+  /** The adapters this module ships: the folder one over VentureFs, the HTTP one over fetch. */
   static readonly layer = Layer.effect(Deployer, Effect.gen(function* () {
+    const fs = yield* VentureFs;
     const client = (yield* HttpClient.HttpClient).pipe(HttpClient.filterStatusOk);
     const hostedRefusal = (channel: string) => new DeployFailed({ channel, message: "a hosted run reaches nothing outside the tenant, and no deploy host hook exists yet (not built)" });
     const folderFile = (input: Omit<DeployInput, "bytes">, t: Extract<DeployTarget, { adapter: "folder" }>) =>
@@ -53,7 +54,7 @@ export class Deployer extends Context.Service<Deployer, {
       const t = input.target;
       if (t.adapter === "folder") {
         const file = folderFile(input, t);
-        yield* Effect.tryPromise({ try: () => mkdir(dirname(file), { recursive: true }).then(() => writeFile(file, input.bytes)), catch: fail(input.channel, `cannot write ${file}`) });
+        yield* fs.writeText(file, Buffer.from(input.bytes)).pipe(Effect.mapError(fail(input.channel, `cannot write ${file}`)));
         return { location: file, url: null };
       }
       const token = t.token_env ? process.env[t.token_env] : undefined;
@@ -71,7 +72,7 @@ export class Deployer extends Context.Service<Deployer, {
       const t = input.target;
       if (t.adapter === "folder") {
         const file = folderFile(input, t);
-        const bytes = yield* Effect.tryPromise({ try: () => readFile(file).catch((e: NodeJS.ErrnoException) => (e.code === "ENOENT" ? null : Promise.reject(e))), catch: fail(input.channel, `cannot read ${file}`) });
+        const bytes = yield* fs.readBytes(file).pipe(Effect.catchTag("NotFound", () => Effect.succeed(null)), Effect.mapError(fail(input.channel, `cannot read ${file}`)));
         return bytes === null ? null : sha256(bytes);
       }
       const response = yield* client.get(t.url).pipe(Effect.mapError(fail(input.channel, `GET ${t.url} failed`)));

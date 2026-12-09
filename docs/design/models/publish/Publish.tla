@@ -21,7 +21,7 @@ PersonRequests == ((pub \in {"unpublished", "stale"} /\ built # live) \/ pub = "
   /\ pub' = "requested" /\ target' = built /\ UNCHANGED <<built, decided, live, served, prev>>
 \* Only a person decides, and only for the sha the request names.
 PersonDecides == pub = "requested" /\ decided # target /\ decided' = target /\ UNCHANGED <<built, pub, target, live, served, prev>>
-StartDeploy == pub = "requested" /\ decided = target /\ (target = built \/ target = prev)
+StartDeploy == pub = "requested" /\ decided = target /\ (target = built \/ target = prev \/ target = live)
   /\ pub' = "deploying" /\ UNCHANGED <<built, decided, target, live, served, prev>>
 \* The host answers: it serves the target now, or it failed and serves what it served before.
 HostServes == pub = "deploying" /\ served' = target /\ UNCHANGED <<built, decided, pub, target, live, prev>>
@@ -31,9 +31,11 @@ VerifyMatches == pub = "deploying" /\ (Verified => served = target)
   /\ pub' = "live" /\ prev' = (IF live # target THEN live ELSE prev) /\ live' = target
   /\ UNCHANGED <<built, decided, target, served>>
 VerifyFails == pub = "deploying" /\ served # target /\ pub' = "failed" /\ UNCHANGED <<built, decided, target, live, served, prev>>
-\* Rollback: a person puts the previous version back, under the same check.
-PersonRollsBack == pub \in {"live", "stale"} /\ prev # 0 /\ decided' = prev
-  /\ pub' = "requested" /\ target' = prev /\ UNCHANGED <<built, live, served, prev>>
+\* Rollback: a person puts the previous version back, under the same check. After a failed deploy the host may
+\* serve the new bytes, a part of them or nothing, so a rollback there puts back the version last verified live.
+RollbackTo == IF pub = "failed" THEN live ELSE prev
+PersonRollsBack == ((pub \in {"live", "stale"} /\ prev # 0) \/ (pub = "failed" /\ live # 0))
+  /\ decided' = RollbackTo /\ pub' = "requested" /\ target' = RollbackTo /\ UNCHANGED <<built, live, served, prev>>
 Done == pub = "live" /\ built = MaxSha /\ prev = 0 /\ UNCHANGED vars
 \* At rest: live on the last build, nothing more to do.
 AtRest == pub = "live" /\ built = MaxSha /\ UNCHANGED vars

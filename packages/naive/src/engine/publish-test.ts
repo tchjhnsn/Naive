@@ -21,11 +21,11 @@ const dir = mkdtempSync(join(tmpdir(), "publish-"));
 let failed = 0;
 const expect = (name: string, ok: unknown, detail = "") => { console.log(`${ok ? "pass" : "FAIL"}  ${name}${ok ? "" : `  ${detail}`}`); if (!ok) failed++; };
 // The test is an entry point, so it runs the programs: with the real adapters, or with a host that fails quietly.
-let host: Layer.Layer<Deployer> = Deployer.layer;
+let host: Layer.Layer<Deployer, never, "naive/VentureFs"> = Deployer.layer;
 // The business here is a bare test folder, so its capabilities are opened by hand; the real lock is tested below.
 let lock: Layer.Layer<never> = Layer.succeed(PublishLock, () => null);
 const run = async <A,>(eff: Effect.Effect<A, Refused, Deployer | "naive/VentureFs">): Promise<A> => {
-  const exit = await Effect.runPromiseExit(eff.pipe(Effect.provide(Layer.mergeAll(host, NodeFs, lock))));
+  const exit = await Effect.runPromiseExit(eff.pipe(Effect.provide(Layer.provideMerge(Layer.merge(host, lock), NodeFs))));
   if (Exit.isFailure(exit)) throw Cause.squash(exit.cause);
   return exit.value;
 };
@@ -92,6 +92,10 @@ expect("no approver is refused", await refused(() => publish(dir, "site", {}), /
 process.env.MENTURA_ACTOR = "agent";
 expect("an agent never approves", await refused(() => publish(dir, "site", { by: "Torian" }), /agent never approves/));
 delete process.env.MENTURA_ACTOR;
+// A harness names the role acting in MENTURA_ACTOR_ID alone, and that is still an agent acting.
+process.env.MENTURA_ACTOR_ID = "marketing-and-sales-agent";
+expect("an agent named only by MENTURA_ACTOR_ID never approves", await refused(() => publish(dir, "site", { by: "Torian" }), /agent \(marketing-and-sales-agent\) is acting/));
+delete process.env.MENTURA_ACTOR_ID;
 expect("a refusal still writes the decision, open, with door, exposure and reversibility", decisions().some((d) => d.status === "open" && d.publish.door === "two-way" && d.publish.exposure.level === "low" && d.publish.reversibility.how));
 expect("someone not a founder cannot approve as founder", await refused(() => publish(dir, "site", { by: "Ana" }), /not a founder/));
 build(dir, "x");
@@ -133,10 +137,26 @@ expect("republishing keeps the previous version", p2.entry.sha256 === b2.sha256 
 expect("the host serves the republished bytes", readFileSync(join(hostDir, "index.md"), "utf8").includes("a day would settle"));
 
 // Rollback
+process.env.MENTURA_ACTOR_ID = "marketing-and-sales-agent";
+expect("an agent named only by MENTURA_ACTOR_ID never rolls back", await refused(() => rollback(dir, "site", { by: "Torian" }), /agent \(marketing-and-sales-agent\) is acting/));
+delete process.env.MENTURA_ACTOR_ID;
 const r = await rollback(dir, "site", { by: "Torian" });
 expect("rollback restores the previous version and keeps the undone one", r.entry.sha256 === b.sha256 && r.entry.previous?.[0].sha256 === b2.sha256 && load(r.decision).publish.action === "rollback");
 expect("rollback deploys the previous bytes and reads them back", readFileSync(join(hostDir, "index.md"), "utf8").includes("they could have made") && r.entry.deployment?.state === "live");
 expect("check-publications passes after a rollback", checkVenture(dir).errors.length === 0, JSON.stringify(checkVenture(dir).errors));
+
+// Rollback after a failed deploy: the host may serve part of the new bytes, so the version put back is the one last
+// verified live, and the earlier versions are left as they were.
+w("marketing/content/home.mdx", "---\nvariant_of: foundation/problem.json#statement\npublish: true\napproved_by: Torian\nchannel: site\n---\nA third wording that never reaches the host whole.\n");
+build(dir, "site");
+host = Layer.succeed(Deployer, Deployer.of({ deploy: (i) => Effect.sync(() => { writeFileSync(join(hostDir, "index.md"), "half a page"); return { location: `partial:${i.channel}`, url: null }; }), served: () => Effect.succeed("f".repeat(64)) }));
+expect("a host that took half the bytes leaves the channel failed", await refused(() => publish(dir, "site", { by: "Torian" }), /not the decided/) && manifest(dir).entries.find((e) => e.channel === "site")?.deployment?.state === "failed");
+host = Deployer.layer;
+const before = manifest(dir).entries.find((e) => e.channel === "site");
+const rf = await rollback(dir, "site", { by: "Torian" });
+expect("a rollback after a failed deploy puts back the version last verified live", rf.entry.sha256 === b.sha256 && rf.entry.deployment?.state === "live" && readFileSync(join(hostDir, "index.md"), "utf8").includes("they could have made"));
+expect("and leaves the earlier versions as they were", JSON.stringify(rf.entry.previous) === JSON.stringify(before?.previous));
+expect("the rollback's decision is decided for exactly those bytes, which the deploy guard read", load(rf.decision).status === "decided" && load(rf.decision).publish.sha256 === b.sha256);
 
 // Embargo
 const m = manifest(dir); const site = m.entries.find((e) => e.channel === "site"); if (site) site.not_before = "2999-01-01T00:00:00Z"; w("governance/publications.json", m);

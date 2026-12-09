@@ -40,6 +40,8 @@ expect("a rebuild under a request with nothing live drops back to unpublished", 
 expect("a rebuild under a request over a live version is stale", transition("requested", "rebuilt", "projector", { had_live: true }).to === "stale");
 expect("a person rolls back to a previous version", transition("live", "rollback", "person", { had_live: true }).to === "requested");
 expect("a rollback with no previous version is refused", transition("live", "rollback", "person").to === "live");
+expect("after a failed deploy a person rolls back to the version last verified live", transition("failed", "rollback", "person", { had_live: true }).to === "requested");
+expect("a failed first deploy has nothing to roll back to", transition("failed", "rollback", "person").to === "failed");
 expect("an agent's rollback is refused", transition("stale", "rollback", "agent", { had_live: true }).to === "stale");
 
 if (failed) { console.error(`${failed} failed`); process.exit(1); }

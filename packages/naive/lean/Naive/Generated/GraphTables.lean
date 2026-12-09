@@ -433,6 +433,7 @@ def publication : Table := {
     { src := "requested", event := "rebuilt", to := some "unpublished", guards := [] },
     { src := "live", event := "rollback", to := some "requested", guards := ["has-previous"] },
     { src := "stale", event := "rollback", to := some "requested", guards := ["has-previous"] },
+    { src := "failed", event := "rollback", to := some "requested", guards := ["has-previous"] },
     { src := "requested", event := "dropped", to := some "unpublished", guards := [] }
   ]
 }

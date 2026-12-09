@@ -12,7 +12,8 @@
 // person first asks, `requested` while the public-commitment decision for those exact bytes waits on a person,
 // `deploying` once the deploy starts, `live` only once the check read back from the host the very bytes that were
 // decided, `stale` when it is live and the records it was built from moved, and `failed` when the check read back
-// something else. Nothing absorbs: a failed deploy is asked again, and a live page is rolled back or republished.
+// something else. Nothing absorbs: a failed deploy is asked again or rolled back to the version last verified live, because the host may
+// serve part of the new bytes, and a live page is rolled back or republished.
 //
 // The two rules the model checks are the two this table and its caller keep. LiveWasDecided: `deploy` has the guard
 // `decided`, a decided public-commitment decision naming the target sha. LiveIsServed: `verified` is fired only by
@@ -96,7 +97,7 @@ export const publication: NodeKind<PublicationStatus, PublicationData, Publicati
     { from: "live", on: "rebuilt", to: "stale" },
     { from: "requested", on: "rebuilt", to: "stale", when: ["was-live"] },
     { from: "requested", on: "rebuilt", to: "unpublished" },
-    { from: ["live", "stale"], on: "rollback", to: "requested", when: ["has-previous"] },
+    { from: ["live", "stale", "failed"], on: "rollback", to: "requested", when: ["has-previous"] },
     { from: "requested", on: "dropped", to: "unpublished" },
   ],
   guards: {
