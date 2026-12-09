@@ -28,6 +28,8 @@ The command routes `routes.ts` adds itself include `product/features` (EE-228), 
 
 Six derived read routes serve ledgers and catalogs that had only a command: `operations/skipped` (the skipped ledger), `it/languages` and `it/languages/score` (the language rubric, the score file read from the business folder), `documents/audiences` (the audience catalog), `foundation/goal-tree` and `foundation/goal-history/[id]`. Each is worked out on every call and writes nothing, so as a route node it is open, or locked when a capability or prerequisite covers it. A command route ending in `[id]` gets the id as the next positional argument after its `args`.
 
+A command route's `view` action renders what its run answers, as Markdown. A route that names `view_args` draws its own page instead: the router runs its script as the run does, with those arguments in place of `--json`, and answers with what the script prints. `identity/lean-canvas` is the one that does, with `--markdown`, so its view is the canvas drawn on one page (`canvasMarkdown` in [`lean-canvas.ts`](../../engine/lean-canvas.ts)).
+
 `packages/naive/src/router/router.ts` re-exports everything in `routes.ts`, so code that imports the route table from the router keeps working. New code below the router imports `packages/naive/src/records/routes/routes.ts`.
 
 ## Run and test

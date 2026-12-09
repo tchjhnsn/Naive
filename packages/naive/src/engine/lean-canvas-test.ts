@@ -6,7 +6,7 @@ import { spawnSync } from "node:child_process";
 import { mkdtempSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { CANVAS, canvasBox, leanCanvas, problems, roadmapOrder, unlocksOf } from "./lean-canvas.ts";
+import { CANVAS, canvasBox, canvasMarkdown, leanCanvas, problems, roadmapOrder, unlocksOf } from "./lean-canvas.ts";
 import { readDataModel } from "../records/index.ts";
 
 let failed = 0;
@@ -66,6 +66,20 @@ expect("identity/lean-canvas/<box> returns that one box", routed.id === "problem
 const whole = node(["packages/naive/src/engine/lean-canvas.ts", dir]);
 expect("the command prints the roadmap", whole.status === 0 && whole.stdout.includes("Gate: Problem-solution fit"), whole.stdout || whole.stderr);
 expect("the venture folder still exists", statSync(dir).isDirectory());
+
+// ---- The view draws the canvas ----
+const page = canvasMarkdown(leanCanvas(dir));
+const rows = page.split("\n").filter((l) => l.startsWith("|"));
+expect("the canvas is one table in Maurya's layout: a header, a rule, the five columns and the foot row", rows.length === 4 && rows[2].split(" | ").length === 5, rows);
+expect("the problem column shows the record's words with the box's status",
+  rows[2].startsWith("| **Problem** (confirmed)<br>Small landlords lose a month of rent each year to slow turnover."), rows[2].slice(0, 160));
+expect("an empty box shows its question, so the page says what to fill", page.includes("_What is the smallest thing that solves each problem?_"));
+expect("the solution column holds key metrics under it, and unfair advantage holds channels", /\*\*Solution\*\*.*\*\*Key metrics\*\*/.test(rows[2]) && /\*\*Unfair advantage\*\*.*\*\*Channels\*\*/.test(rows[2]));
+expect("the foot row holds cost structure and revenue streams", rows[3].includes("**Cost structure**") && rows[3].includes("**Revenue streams**"));
+expect("a pipe in a record's words cannot break the table",
+  canvasMarkdown({ venture: "v", phase: "discovery", next: null, boxes: [{ id: "problem", label: "Problem", ask: "?", status: "confirmed", value: "a | b" }] }).includes("a \\| b"));
+const viewed = node(["packages/naive/src/interfaces/cli/mentura.ts", "identity/lean-canvas", "view", "--venture", "acme"], { MENTURA_WORKSPACE: ws });
+expect("identity/lean-canvas view answers with the drawn canvas", viewed.status === 0 && viewed.stdout.includes("# Lean Canvas: acme") && viewed.stdout.includes("| **Problem** (confirmed)"), (viewed.stdout || viewed.stderr).slice(0, 300));
 
 rmSync(ws, { recursive: true, force: true });
 if (failed) { console.log(`${failed} failed`); process.exit(1); }
