@@ -35,7 +35,7 @@ import { createHash } from "node:crypto";
 import { appendFileSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, isAbsolute, join, relative, resolve as resolvePath } from "node:path";
-import { agentFromEnv, entries as provEntries, record as prov, recordEffect } from "../core/provenance.ts";
+import { agentFromEnv, entries as provEntries, record as prov, recordEffect, withLockFileEffect } from "../core/provenance.ts";
 import { files as ventureFiles, glob, resolve as resolveRoute, routes } from "../records/routes/routes.ts";
 import { connect, LOCAL, sourcesOf } from "../store/connectors/index.ts";
 import { decisions as decisionMatrix, type RankedDecision } from "./decisions.ts";
@@ -472,14 +472,28 @@ const decidedRecycle = Effect.fnUntraced(function* (dir: string, id: string | un
   return r?.status === "decided" && r.phase_change?.kind === "recycle" && r.phase_change.from === from && r.phase_change.to === to ? id : undefined;
 });
 
+/** The lock one phase change holds from its read of venture.json to its write (docs/design/models/phase/, PhaseLock.cfg). */
+export const PHASE_LOCK = ".naive/phase.lock";
+
 /**
  * Moves the venture to another phase and records when, so per-phase records go stale (V-2). This is the write the phase
  * kind (packages/naive/src/engine/kinds/phase.ts) judges: it reads the phase venture.json holds now and asks the kind's
  * table with the event and what the caller decided on, so a change decided on a phase the business has since left is
  * refused (`fresh`), and a recycle lands only with its decided decision. A refusal fails with Refused, a record that
- * would not match its schema with SchemaInvalid, and nothing is written.
+ * would not match its schema with SchemaInvalid, and nothing is written. The whole change holds PHASE_LOCK, so its read,
+ * the kind's guards, the event append and the write are one step to any other phase change, which then reads the moved
+ * phase and is refused by `fresh`. The lock is taken before the timeline lock the writes inside take.
  */
-export const changePhase = Effect.fn("changePhase")(function* (dir: string, event: PhaseEvent, payload: PhasePayload, { reason, by, now }: { reason?: string; by?: Agent; now?: string | number } = {}):
+export const changePhase = Effect.fn("changePhase")(function* (dir: string, event: PhaseEvent, payload: PhasePayload, options: { reason?: string; by?: Agent; now?: string | number } = {}):
+  Effect.fn.Return<PhaseChanged, Refused | SchemaInvalid | IoError | NotFound | ParseError, "naive/VentureFs"> {
+  const lock = ventureFile(dir, PHASE_LOCK);
+  return yield* withLockFileEffect(lock, changeHeld(dir, event, payload, options)).pipe(
+    Effect.mapError((e) => e._tag === "IoError" && e.op === "lock" && e.path === lock ? new Refused({ rule: "one-phase-change", message: "another phase change is running in this venture", hint: `It holds ${PHASE_LOCK}.` }) : e),
+  );
+});
+
+/** changePhase's body, run only while it holds PHASE_LOCK. */
+const changeHeld = Effect.fnUntraced(function* (dir: string, event: PhaseEvent, payload: PhasePayload, { reason, by, now }: { reason?: string; by?: Agent; now?: string | number }):
   Effect.fn.Return<PhaseChanged, Refused | SchemaInvalid | IoError | NotFound | ParseError, "naive/VentureFs"> {
   const v = (yield* readJson(join(dir, "venture.json"))) as { id: string; phase: unknown; core?: unknown };
   if (!isPhaseId(v.phase)) return yield* new Refused({ rule: "phase", message: `${v.id} names no phase the lifecycle knows (${String(v.phase)})` });

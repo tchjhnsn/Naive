@@ -130,10 +130,26 @@ On the code as it was, TLC broke both. Its shortest path (8 states) is an advanc
 
 The same gap breaks the second rule alone with two advances: an advance read in discovery lands while the business stands in beachhead and moves it back to validation, logged as an advance, with no recycle decision.
 
-The fix: `changePhase` takes the phase its caller read (the payload's `read`) and asks the kind, whose `fresh` guard refuses when `venture.json` has moved since. A recycle also passes only with its decided decision for exactly that move, which `changePhase` reads from the decision record before it asks (`decided`). `advance` and `recycle` are its only callers. With that rule TLC finds no broken rule (`PhaseLock.cfg`, 896 distinct states).
+The fix: `changePhase` takes the phase its caller read (the payload's `read`) and asks the kind, whose `fresh` guard refuses when `venture.json` has moved since. A recycle also passes only with its decided decision for exactly that move, which `changePhase` reads from the decision record before it asks (`decided`). `advance` and `recycle` are its only callers. With that rule TLC found no broken rule (`PhaseLock.cfg` as the model then stood, 896 distinct states).
 `packages/naive/src/engine/lifecycle-test.ts` replays the two-advance case: on the old code it moves the business from beachhead back to validation, and on the new it is refused.
 
-What the model does not cover. In the model the check and the write are one step. In the code `changePhase` reads `venture.json`, asks the kind and then writes it, with no lock, so two changes that both pass the check within those few milliseconds can still both land. A lock around that read and write is not built. The model also lets a recycle go back only one phase and has no `--override`, which the kind allows: a recycle may go back several phases, and an advance past the next phase needs an override. An override never passes `fresh`. A hosted run takes the same path: the hosted working copy is designed and not built, and sync keeps `venture.json` out entirely.
+That model made the check and the write one step, and the code did not: `changePhase` read `venture.json`, asked the kind and then wrote it with nothing held between, so two changes that both passed the check within those few milliseconds could both land.
+The model now splits them. `Check` is the read and the `fresh` guard, `Commit` is the event append and the write, and `Lock` says whether `.naive/phase.lock` is held from `Check` to `Commit`.
+With `Lock = FALSE` (`Phase.cfg`) TLC breaks OneStepMoves after 86 distinct states, at depth 9. Its shortest path has 8 states:
+
+1. The gate's evidence arrives.
+2. Person a starts an advance from discovery.
+3. Person b starts an advance from discovery.
+4. a's change reads discovery and passes `fresh`.
+5. b's change reads discovery and passes `fresh`.
+6. b's change lands: discovery to validation.
+7. a's change lands on validation, a second advance that moves nothing forward.
+
+With `Lock = TRUE` (`PhaseLock.cfg`) TLC finds no broken rule in 1604 distinct states, at depth 22.
+The fix: `changePhase` holds `.naive/phase.lock` with `withLockFileEffect` (`packages/naive/src/core/provenance.ts`) around its whole body, before the timeline lock its writes take inside, so the second change waits, reads the moved phase and is refused by `fresh`.
+`packages/naive/src/engine/lifecycle-test.ts` replays the race with an advance and a recycle both read in validation, holding the advance after its read until the recycle is under way: on the code before the lock both landed and the business ended in discovery, two phases back from the beachhead the advance had just written; with the lock one lands and the other is refused by `fresh`.
+
+What the model does not cover. A change waits for the lock at most 15 seconds and is then refused with the rule `one-phase-change`, which the model does not have: it only waits. The model also lets a recycle go back only one phase and has no `--override`, which the kind allows: a recycle may go back several phases, and an advance past the next phase needs an override. An override never passes `fresh`. A hosted run takes the same path: the hosted working copy is designed and not built, and sync keeps `venture.json` out entirely.
 
 ### 1. Advance, refused, then passed
 

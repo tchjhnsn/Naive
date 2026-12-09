@@ -22,9 +22,10 @@
 //
 // The reference is the TLC-checked model docs/design/models/phase/Phase.tla, whose Fixed config is PhaseLock.cfg
 // (Lock = TRUE): two people may run commands at once, so each reads the phase, decides, and writes later, and the
-// write compares the phase it read with the phase it finds. Phase.cfg (Lock = FALSE) finds the bug that compare fixes:
-// an advance decided in validation lands after a recycle to discovery and moves the business two phases at once. Here
-// that compare is the `fresh` guard, asked at the write. Where the table differs from the model, and why:
+// write compares the phase it read with the phase it finds, under freshness.ts's .naive/phase.lock, so the compare and
+// the write are one step. Phase.cfg (Lock = FALSE) finds the bug when they are two: two changes read the same phase,
+// both pass the compare, and both land. Here that compare is the `fresh` guard, asked at the write. Where the table
+// differs from the model, and why:
 //
 //   - The model's advance goes one phase and its recycle one phase back, so its OneStepMoves holds. Naive has always let
 //     a person skip a phase with an override and recycle to any earlier phase, so those rows are here, behind `skip` and
