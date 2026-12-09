@@ -12,7 +12,7 @@ import { ventureFile } from "../core/venture-paths.ts";
 import { readRuns } from "./due.ts";
 import { PHASES } from "./premise-graph.ts";
 import type { StepContext } from "./workflow-module.ts";
-import type { Venture } from "../records/types/records.d.ts";
+import type { People, Venture } from "../records/types/records.d.ts";
 
 /** One record of the business by its logical path, or null when the file is missing or is not a JSON object. */
 export const readRecord = Effect.fnUntraced(function* <T>(dir: string, path: string) {
@@ -53,4 +53,15 @@ export const atOrAfter = (phase: string | null, least: string): boolean => phase
 /** The functions the business runs, from venture.json departments. */
 export const departmentsOf = Effect.fnUntraced(function* (dir: string) {
   return (yield* readRecord<Venture>(dir, "venture.json"))?.departments ?? [];
+});
+
+/** The people the business records. */
+export const peopleOf = Effect.fnUntraced(function* (dir: string) {
+  return (yield* readRecord<People>(dir, "people/people.json"))?.people ?? [];
+});
+
+/** The people the business records who are not founders: no founder file, and no founder record of their own. */
+export const nonFounders = Effect.fnUntraced(function* (dir: string) {
+  const founders = new Set((yield* recordsUnder<{ id: string }>(dir, "people/founders")).map(({ record, name }) => record.id || name.replace(/\.json$/, "")));
+  return (yield* peopleOf(dir)).filter((p) => !p.founder_file && !founders.has(p.id));
 });

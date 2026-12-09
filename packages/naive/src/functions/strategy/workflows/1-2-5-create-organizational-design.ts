@@ -8,8 +8,8 @@
 
 import { Effect } from "effect";
 import { consider, generate, judge, person, workflow, type StepContext } from "../../../engine/workflow-module.ts";
-import { departmentsOf, readRecord, recordsUnder } from "../../../engine/workflow-facts.ts";
-import type { Handoff, People } from "../../../records/types/records.d.ts";
+import { departmentsOf, nonFounders, peopleOf, recordsUnder } from "../../../engine/workflow-facts.ts";
+import type { Handoff } from "../../../records/types/records.d.ts";
 
 /** A handoff is still open: ready and unclaimed, or in progress. Whether it is late is in no record. */
 export const handoffsOpen = Effect.fn("handoffsOpen")(function* (ctx: StepContext) {
@@ -29,9 +29,8 @@ export const moreThanTwoFunctions = Effect.fn("moreThanTwoFunctions")(function* 
 
 /** Somebody besides the founders works in the venture, so a change of design would move their work. */
 export const someoneBesidesTheFounders = Effect.fn("someoneBesidesTheFounders")(function* (ctx: StepContext) {
-  const people = (yield* readRecord<People>(ctx.dir, "people/people.json"))?.people ?? [];
-  const founders = new Set((yield* recordsUnder<{ id: string }>(ctx.dir, "people/founders")).map(({ record, name }) => record.id || name.replace(/\.json$/, "")));
-  const others = people.filter((p) => !p.founder_file && !founders.has(p.id));
+  const people = yield* peopleOf(ctx.dir);
+  const others = yield* nonFounders(ctx.dir);
   if (others.length) return { holds: true, why: `${others.length} person${others.length === 1 ? "" : "s"} besides the founders: ${others.map((p) => `${p.id} (${p.role})`).join(", ")}` };
   return { holds: false, why: `the venture records ${people.length} ${people.length === 1 ? "person" : "people"} and every one of them is a founder` };
 });
