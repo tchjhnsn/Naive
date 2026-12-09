@@ -1,0 +1,61 @@
+{
+  "element": "6.4",
+  "function": "customer-service",
+  "name": "Manage product recalls and regulatory audits",
+  "purpose": "Take back or fix something already in customers' hands, and draft any report a regulator is owed for the founder and counsel.",
+  "outcome": "Each hazard has a written likelihood and consequence, every affected customer reached or unreached is counted, and any report owed is drafted and held for the founder.",
+  "practices": [
+    {
+      "name": "Hazard assessment",
+      "ref": "packages/naive/src/functions/customer-service/workflows/6-4-2-assess-the-likelihood-and-consequences-of.json",
+      "note": "Each hazard gets a likelihood, a consequence and its evidence, ranked for the founder."
+    },
+    {
+      "name": "Recall effectiveness",
+      "ref": "packages/naive/src/functions/customer-service/workflows/6-4-5-monitor-and-audit-recall-effectiveness.json",
+      "note": "Reach, action and units still out are counted from the records each week the recall runs."
+    }
+  ],
+  "service_offered": "A ranked hazard list for risk and compliance and a recall the founder can decide, send and close.",
+  "external_links": [
+    {
+      "framework": "onet",
+      "code": "13-1041.07",
+      "name": "Regulatory Affairs Specialists"
+    }
+  ],
+  "skills": [
+    {
+      "id": "manage-product-recalls-and-regulatory-audits",
+      "fact": "The SKILL.md names process_group 6.4, which is the membership. This record holds that the skill covers the whole group and not one process."
+    }
+  ],
+  "controls": [
+    {
+      "id": "router",
+      "engine": "code",
+      "state": "built",
+      "fact": "The router enforces this element's reach, gate, decision classes, one-writer rule and prerequisite lock. No other record says that for this element."
+    },
+    {
+      "id": "harness",
+      "engine": "code",
+      "state": "not-built",
+      "fact": "naive sandbox can print settings that deny direct writes. Installing them is not built."
+    },
+    {
+      "id": "os-sandbox",
+      "engine": "code",
+      "state": "not-built",
+      "fact": "An operating system sandbox policy generated from the element is designed and not built."
+    }
+  ],
+  "provenance": {
+    "drafted_by": {
+      "kind": "agent",
+      "id": "claude"
+    },
+    "decision": "EE-302",
+    "drafted_at": "2026-12-08"
+  }
+}

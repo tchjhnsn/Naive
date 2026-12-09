@@ -1,0 +1,61 @@
+{
+  "element": "6.1",
+  "function": "customer-service",
+  "name": "Develop customer service strategy",
+  "purpose": "Decide and write down how the venture supports its customers: its channels, rules, targets and what support depends on.",
+  "outcome": "The support policy names each channel answered or closed, the refund and escalation rules with who approved them, and a first response and resolution target for every segment.",
+  "practices": [
+    {
+      "name": "Target service levels",
+      "ref": "packages/naive/src/functions/customer-service/workflows/6-1-5-establish-target-service-level-for-each-customer.json",
+      "note": "Each segment gets a first response and a resolution target, and the cases say whether today's replies meet it."
+    },
+    {
+      "name": "Support policies and procedures",
+      "ref": "packages/naive/src/functions/customer-service/workflows/6-1-4-define-customer-service-policies-and-procedures.json",
+      "note": "Each rule in the policy names the decision or the person that approved it."
+    }
+  ],
+  "service_offered": "The support policy every reply and every escalation is held to.",
+  "external_links": [
+    {
+      "framework": "onet",
+      "code": "13-1111.00",
+      "name": "Management Analysts"
+    }
+  ],
+  "skills": [
+    {
+      "id": "develop-customer-service-strategy",
+      "fact": "The SKILL.md names process_group 6.1, which is the membership. This record holds that the skill covers the whole group and not one process."
+    }
+  ],
+  "controls": [
+    {
+      "id": "router",
+      "engine": "code",
+      "state": "built",
+      "fact": "The router enforces this element's reach, gate, decision classes, one-writer rule and prerequisite lock. No other record says that for this element."
+    },
+    {
+      "id": "harness",
+      "engine": "code",
+      "state": "not-built",
+      "fact": "naive sandbox can print settings that deny direct writes. Installing them is not built."
+    },
+    {
+      "id": "os-sandbox",
+      "engine": "code",
+      "state": "not-built",
+      "fact": "An operating system sandbox policy generated from the element is designed and not built."
+    }
+  ],
+  "provenance": {
+    "drafted_by": {
+      "kind": "agent",
+      "id": "claude"
+    },
+    "decision": "EE-302",
+    "drafted_at": "2026-12-08"
+  }
+}

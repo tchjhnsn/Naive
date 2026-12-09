@@ -1,0 +1,61 @@
+{
+  "element": "6.5",
+  "function": "customer-service",
+  "name": "Evaluate customer service operations and customer satisfaction",
+  "purpose": "Judge how well the venture serves its customers and tell the function that can fix what they report.",
+  "outcome": "Customer feedback is collected against its cases, counted with a quote behind each finding, and the change that would remove the most contacts is handed to products.",
+  "practices": [
+    {
+      "name": "Satisfaction with support",
+      "ref": "packages/naive/src/functions/customer-service/workflows/6-5-1-measure-customer-satisfaction-with-customer.json",
+      "note": "What customers say about being helped is collected against their cases and the period's handling is counted."
+    },
+    {
+      "name": "Satisfaction after purchase",
+      "ref": "packages/naive/src/functions/customer-service/workflows/6-5-3-measure-customer-satisfaction-with-products-and.json",
+      "note": "Feedback on the product and the service after buying is gathered in one place with a quote behind each finding."
+    }
+  ],
+  "service_offered": "Findings about service and product, each with its evidence, for the function that can act on them.",
+  "external_links": [
+    {
+      "framework": "onet",
+      "code": "19-3022.00",
+      "name": "Survey Researchers"
+    }
+  ],
+  "skills": [
+    {
+      "id": "evaluate-customer-service-operations-and-customer",
+      "fact": "The SKILL.md names process_group 6.5, which is the membership. This record holds that the skill covers the whole group and not one process."
+    }
+  ],
+  "controls": [
+    {
+      "id": "router",
+      "engine": "code",
+      "state": "built",
+      "fact": "The router enforces this element's reach, gate, decision classes, one-writer rule and prerequisite lock. No other record says that for this element."
+    },
+    {
+      "id": "harness",
+      "engine": "code",
+      "state": "not-built",
+      "fact": "naive sandbox can print settings that deny direct writes. Installing them is not built."
+    },
+    {
+      "id": "os-sandbox",
+      "engine": "code",
+      "state": "not-built",
+      "fact": "An operating system sandbox policy generated from the element is designed and not built."
+    }
+  ],
+  "provenance": {
+    "drafted_by": {
+      "kind": "agent",
+      "id": "claude"
+    },
+    "decision": "EE-302",
+    "drafted_at": "2026-12-08"
+  }
+}
