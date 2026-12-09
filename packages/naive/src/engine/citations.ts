@@ -69,7 +69,8 @@ export function parseCited(text: string): Cited[] {
 }
 
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
-const strings = (v: unknown): string[] => typeof v === "string" ? [v] : typeof v === "number" || typeof v === "boolean" ? [String(v)]
+/** Every string in a value, numbers and booleans as text, in order. Pure. */
+export const strings = (v: unknown): string[] => typeof v === "string" ? [v] : typeof v === "number" || typeof v === "boolean" ? [String(v)]
   : Array.isArray(v) ? v.flatMap(strings) : isObj(v) ? Object.values(v).flatMap(strings) : [];
 const at = (body: unknown, dotted: string): unknown => dotted.split(".").reduce<unknown>((x, k) => (isObj(x) ? x[k] : undefined), body);
 /** Text compared as the reader sees it: whitespace collapsed, a trailing full stop dropped. */
@@ -132,6 +133,21 @@ export function supportRequest(items: readonly { claim: string; quote?: string; 
 }
 
 /**
+ * What the judge's answers to supportRequest say of each item, read at the yes line: supported or contradicted at or
+ * above it, unsupported otherwise. Pure.
+ */
+export function readSupport<T extends Cited & { why: string }>(items: readonly T[], answers: Readonly<Record<string, unknown>>, line = LINE): (T & { verdict: Verdict; why: string; p?: number })[] {
+  return items.map((it, i) => {
+    const a = answers[`support:${i + 1}`] as { choice?: string; confidence?: number } | undefined;
+    const p = a?.confidence;
+    if (!a || typeof p !== "number") return { ...it, verdict: "unsupported" as const, why: "the judge gave no answer" };
+    if (a.choice === "supports" && p >= line) return { ...it, verdict: "supported" as const, p, why: `the cited record supports it (${p.toFixed(2)})` };
+    if (a.choice === "contradicts" && p >= line) return { ...it, verdict: "contradicted" as const, p, why: `the cited record contradicts it (${p.toFixed(2)})` };
+    return { ...it, verdict: "unsupported" as const, p, why: `the cited record ${a.choice === "silent" ? "says nothing about it" : `was judged ${a.choice}`} (${p.toFixed(2)}, line ${line})` };
+  });
+}
+
+/**
  * The support check over items that passed the code check. With no judge, no consent or a judge that fails, nothing is
  * decided by a model: every item is not-asked and support says why.
  */
@@ -147,15 +163,7 @@ export async function supportCheck(dir: string | null, items: readonly (Cited & 
     const why = e instanceof JudgeWithheld ? `the support check was not asked (${e.reason}): ${e.message}` : `the support check was not asked: the judge failed: ${e instanceof Error ? e.message : String(e)}`;
     return { results: items.map((it) => ({ ...it, verdict: "not-asked", why: `${it.why}; ${why.split(":")[0]}` })), support: { asked: false, why } };
   }
-  const results = items.map((it, i): Checked => {
-    const a = answers[`support:${i + 1}`] as { choice?: string; confidence?: number } | undefined;
-    const p = a?.confidence;
-    if (!a || typeof p !== "number") return { ...it, verdict: "unsupported", why: "the judge gave no answer" };
-    if (a.choice === "supports" && p >= LINE) return { ...it, verdict: "supported", p, why: `the cited record supports it (${p.toFixed(2)})` };
-    if (a.choice === "contradicts" && p >= LINE) return { ...it, verdict: "contradicted", p, why: `the cited record contradicts it (${p.toFixed(2)})` };
-    return { ...it, verdict: "unsupported", p, why: `the cited record ${a.choice === "silent" ? "says nothing about it" : `was judged ${a.choice}`} (${p.toFixed(2)}, line ${LINE})` };
-  });
-  return { results, support: { asked: true, model } };
+  return { results: readSupport(items, answers), support: { asked: true, model } };
 }
 
 /** The code check, then the support check on what passed it. Results keep the items' order. */

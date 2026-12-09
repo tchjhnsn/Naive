@@ -9,12 +9,12 @@
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { runSync } from "../../core/effect/run.ts";
+import { runPromise, runSync } from "../../core/effect/run.ts";
 import { register as registerPlan } from "../../router/orchestration/pre-registration.ts";
 import { call } from "../../router/router.ts";
 import { workflowsOf, type DueWorkflow } from "../../engine/due.ts";
 import { sessionOf, type Step } from "../../engine/run-proof.ts";
-import { judgeStep, type JudgeStepOutcome } from "../../engine/step-judge.ts";
+import { judgeStepEffect, type JudgeStepOutcome } from "../../engine/step-judge.ts";
 import { failedTwice, walk } from "../../engine/weekly-judges.ts";
 import { finished, runWorkflow } from "../../engine/workflow-run.ts";
 
@@ -71,7 +71,7 @@ const flowOf = (key: string): DueWorkflow => { const f = runSync(workflowsOf(dir
 const ask = (key: string, id: string, run = "r1"): Promise<JudgeStepOutcome> => {
   const flow = flowOf(key);
   const step = flow.steps?.find((s) => s.id === id) as Step;
-  return judgeStep(dir, step, run, sessionOf(run, id), flow);
+  return runPromise(judgeStepEffect(dir, step, run, sessionOf(run, id), flow));
 };
 const handoff = (o: JudgeStepOutcome) => (o.kind === "judged" ? o.handoff : null);
 

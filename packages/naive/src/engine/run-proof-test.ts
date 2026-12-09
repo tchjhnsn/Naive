@@ -106,7 +106,6 @@ if (step === "read-what-exists") {
   await write("foundation/pre-registration/second", { id: "second", status: "draft", thesis: { statement: "A second thesis", falsified_if: "It fails" } });
   say({ status: "done" });
 }
-else if (step === "summarize-check-citations") say({ status: "nothing-to-record", why: "every record the summary cites holds its sentence" });
 else say({ status: "skipped", why: "the runner should never hand this step to the agent" });
 `);
 writeFileSync(join(ws, "v.json"), "{}");
@@ -125,8 +124,8 @@ try {
   const person = ["pre-register-the-first-test", "ask-telos", "ask-problem-and-customer", "ask-limits", "ask-goals-and-kill-criteria"];
   expect("a person's step (engine person) is never handed to the agent: it is skipped for a person, saying so (EE-256)",
     person.every((id) => !ran[id] && v.get(id)?.verdict === "skipped" && byResult.get(id)?.engine?.by === "person" && /a person's step/.test(byResult.get(id)?.why ?? "")), { ran, results: person.map((id) => byResult.get(id)) });
-  expect("a judge step the runner builds no state for falls back to the agent and says why; its nothing to record is reasoned",
-    ran["summarize-check-citations"] === 1 && byResult.get("summarize-check-citations")?.engine?.by === "agent" && /no state for the judge site citation-check/.test(byResult.get("summarize-check-citations")?.engine?.why ?? "") && v.get("summarize-check-citations")?.verdict === "reasoned", byResult.get("summarize-check-citations"));
+  expect("a citation check over records that cite nothing is settled by a rule in code, no agent started; its nothing to record is reasoned",
+    !ran["summarize-check-citations"] && byResult.get("summarize-check-citations")?.engine?.by === "rule" && /cite no record/.test(byResult.get("summarize-check-citations")?.why ?? "") && v.get("summarize-check-citations")?.verdict === "reasoned", byResult.get("summarize-check-citations"));
   expect("the run does not verify, and says why step by step", r.check.verdict === "unverified" && r.check.counts.skipped === person.length, r.check);
   const ledger = runSync(skippedFor(dir, new Date().toISOString()));
   expect("the skipped ledger lists the step claimed done but not proven and each person's step, not the proven one", ledger.some((i) => i.id === "strategy/intake#summarize") && ledger.some((i) => i.id === "strategy/intake#ask-telos") && !ledger.some((i) => i.id === "strategy/intake#read-what-exists"), ledger.map((i) => i.id));
@@ -155,7 +154,7 @@ try {
   const seen = existsSync(count) ? JSON.parse(readFileSync(count, "utf8")) as Record<string, number> : {};
   expect("a run killed after a step resumes and finishes, recording every result once",
     killed.status !== 0 && existsSync(marker) && resumed.status === 0 && JSON.parse(resumed.stdout.trim().split("\n").at(-1) ?? "{}").results === INTAKE_STEPS, { killed: killed.stderr.slice(-300), resumed: resumed.stdout + resumed.stderr });
-  expect("steps finished before the crash ran once; the step whose agent finished before the crash is not run again", seen["read-what-exists"] === 1 && seen["summarize"] === 1 && seen["summarize-check-citations"] === 1, seen);
+  expect("steps finished before the crash ran once; the step whose agent finished before the crash is not run again", seen["read-what-exists"] === 1 && seen["summarize"] === 1 && !seen["summarize-check-citations"], seen);
   // The TLC path of docs/design/models/workflow-run/WorkflowRun.tla: the agent writes the step's record and its result
   // file, the process dies before the step's result is stored, and the resumed run settles the step from that file
   // and the log (evidence first) without starting the agent again. The step keeps the start it had before the crash,
