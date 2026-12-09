@@ -88,6 +88,11 @@
 //                                                   trigger, the run log and the provenance log (EE-182)
 //   naive due record <function>/<workflow> [--outcome done|failed|skipped] [--by <who>]
 //                                                   record that a workflow ran
+//   naive runs [--workflow <id>] [--json]          every run with its state and whether it verifies, and naive runs
+//                                                   verify <run> checks one and naive runs chain prints the log's chain
+//   naive runs show <run> [--json]                  one run laid out: the workflow-run kind's chart as mermaid with the
+//                                                   run's state marked, each step with its result, engine, why and
+//                                                   evidence, and the run's children (EE-227)
 //   naive skipped [--function <id>] [--at <iso>] [--json]
 //                                                   the work left behind, in hierarchical order: occurrences a person
 //                                                   skipped and the steps a reporting run left out, each with what it
@@ -703,7 +708,13 @@ else if (cmd === "build" || cmd === "start") {
 } else if (cmd === "runs") {
   // Proof of work (packages/naive/src/engine/run-proof.ts, EE-227): every run's package checked against the provenance
   // log and the blob store, or one run by id, or the run log's hash chain (chain). --workflow and --json pass through.
+  // show lays one run out instead (packages/naive/src/engine/run-show.ts): the workflow-run kind's chart from its own
+  // table with the run's state marked, each step with its result, engine, why and evidence, and the run's children.
   const args = rest.filter((a, i) => a !== "--venture" && rest[i - 1] !== "--venture");
+  if (args[0] === "show") {
+    if (!args[1] || args[1].startsWith("--")) { console.error("usage: naive runs show <run id> [--json] [--venture <dir>]"); process.exit(2); }
+    process.exit(run("packages/naive/src/engine/run-show.ts", [here(), ...args.slice(1)]));
+  }
   process.exit(run("packages/naive/src/engine/run-proof.ts", [here(), ...args]));
 } else if (cmd === "workflow") {
   // Running a workflow step by step, observed (packages/naive/src/engine/workflow-run.ts, EE-227): each step an Effect
