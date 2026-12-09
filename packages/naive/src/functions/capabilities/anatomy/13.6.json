@@ -1,0 +1,61 @@
+{
+  "element": "13.6",
+  "function": "capabilities",
+  "name": "Manage Content",
+  "purpose": "Keep the venture's documents and copy findable, current and traceable to the records behind them.",
+  "outcome": "Each content item has one true place, a cited record behind every claim, and is delivered only after a person approved it.",
+  "practices": [
+    {
+      "name": "Develop and manage content",
+      "ref": "packages/naive/src/functions/capabilities/workflows/13-6-5-develop-and-manage-content.json",
+      "note": "Drafts cite a record for every claim, and a hole is left where no record holds the fact."
+    },
+    {
+      "name": "Control delivered content",
+      "ref": "packages/naive/src/functions/capabilities/workflows/13-6-7-control-delivered-content.json",
+      "note": "Live content is checked against the records that changed under it."
+    }
+  ],
+  "service_offered": "Traceable, current content that the channel owners publish after a person approves it.",
+  "external_links": [
+    {
+      "framework": "onet",
+      "code": "15-1299.03",
+      "name": "Document Management Specialists"
+    }
+  ],
+  "skills": [
+    {
+      "id": "manage-content",
+      "fact": "The SKILL.md names process_group 13.6, which is the membership. This record holds that the skill covers the whole group and not one process, and that agent.md names it as the one skill for 13.6."
+    }
+  ],
+  "controls": [
+    {
+      "id": "router",
+      "engine": "code",
+      "state": "built",
+      "fact": "The router enforces this element's reach, gate, decision classes, one-writer rule and prerequisite lock. No other record says that for this element."
+    },
+    {
+      "id": "harness",
+      "engine": "code",
+      "state": "not-built",
+      "fact": "naive sandbox can print settings that deny direct writes. Installing them is not built."
+    },
+    {
+      "id": "os-sandbox",
+      "engine": "code",
+      "state": "not-built",
+      "fact": "An operating system sandbox policy generated from the element is designed and not built."
+    }
+  ],
+  "provenance": {
+    "drafted_by": {
+      "kind": "agent",
+      "id": "claude"
+    },
+    "decision": "EE-302",
+    "drafted_at": "2026-12-08"
+  }
+}

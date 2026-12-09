@@ -1,0 +1,61 @@
+{
+  "element": "13.10",
+  "function": "capabilities",
+  "name": "Manage sustainability",
+  "purpose": "Build a sustainability capability only for what customers or investors actually ask, with every figure computed from records the venture holds.",
+  "outcome": "Each sustainability request has a drafted answer whose figures name their records, and every statement was approved by the founder before it left.",
+  "practices": [
+    {
+      "name": "Develop sustainability capability",
+      "ref": "packages/naive/src/functions/capabilities/workflows/13-10-1-develop-sustainability-capability.json",
+      "note": "The workflow starts from who asks the venture for what, and the founder states the goals."
+    },
+    {
+      "name": "Manage sustainability capability",
+      "ref": "packages/naive/src/functions/capabilities/workflows/13-10-2-manage-sustainability-capability.json",
+      "note": "Measures are computed from records already held, and a gap is shown as a gap."
+    }
+  ],
+  "service_offered": "Answers to sustainability questionnaires the founder can approve and send.",
+  "external_links": [
+    {
+      "framework": "onet",
+      "code": "13-1199.05",
+      "name": "Sustainability Specialists"
+    }
+  ],
+  "skills": [
+    {
+      "id": "manage-sustainability",
+      "fact": "The SKILL.md names process_group 13.10, which is the membership. This record holds that the skill covers the whole group and not one process, and that agent.md names it as the one skill for 13.10."
+    }
+  ],
+  "controls": [
+    {
+      "id": "router",
+      "engine": "code",
+      "state": "built",
+      "fact": "The router enforces this element's reach, gate, decision classes, one-writer rule and prerequisite lock. No other record says that for this element."
+    },
+    {
+      "id": "harness",
+      "engine": "code",
+      "state": "not-built",
+      "fact": "naive sandbox can print settings that deny direct writes. Installing them is not built."
+    },
+    {
+      "id": "os-sandbox",
+      "engine": "code",
+      "state": "not-built",
+      "fact": "An operating system sandbox policy generated from the element is designed and not built."
+    }
+  ],
+  "provenance": {
+    "drafted_by": {
+      "kind": "agent",
+      "id": "claude"
+    },
+    "decision": "EE-302",
+    "drafted_at": "2026-12-08"
+  }
+}

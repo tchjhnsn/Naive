@@ -1,0 +1,61 @@
+{
+  "element": "13.9",
+  "function": "capabilities",
+  "name": "Manage environmental health and safety (EHS)",
+  "purpose": "Find out what the venture physically does, cite the health, safety and environmental duties that follow, and write down what is done when something goes wrong.",
+  "outcome": "A dated finding says which duties reach the venture, each cited, and one place is named where events are recorded.",
+  "practices": [
+    {
+      "name": "Determine EHS impacts",
+      "ref": "packages/naive/src/functions/capabilities/workflows/13-9-1-determine-environmental-health-and-safety-impacts.json",
+      "note": "The finding is dated and may honestly say the venture has no duty beyond ordinary care."
+    },
+    {
+      "name": "Develop EHS program",
+      "ref": "packages/naive/src/functions/capabilities/workflows/13-9-2-develop-ehs-program.json",
+      "note": "The founder states the policy, and every question of legal duty goes to counsel."
+    }
+  ],
+  "service_offered": "A cited, dated statement of the venture's EHS duties, which risk and compliance reads.",
+  "external_links": [
+    {
+      "framework": "onet",
+      "code": "19-5011.00",
+      "name": "Occupational Health and Safety Specialists"
+    }
+  ],
+  "skills": [
+    {
+      "id": "manage-environmental-health-and-safety-ehs",
+      "fact": "The SKILL.md names process_group 13.9, which is the membership. This record holds that the skill covers the whole group and not one process, and that agent.md names it as the one skill for 13.9."
+    }
+  ],
+  "controls": [
+    {
+      "id": "router",
+      "engine": "code",
+      "state": "built",
+      "fact": "The router enforces this element's reach, gate, decision classes, one-writer rule and prerequisite lock. No other record says that for this element."
+    },
+    {
+      "id": "harness",
+      "engine": "code",
+      "state": "not-built",
+      "fact": "naive sandbox can print settings that deny direct writes. Installing them is not built."
+    },
+    {
+      "id": "os-sandbox",
+      "engine": "code",
+      "state": "not-built",
+      "fact": "An operating system sandbox policy generated from the element is designed and not built."
+    }
+  ],
+  "provenance": {
+    "drafted_by": {
+      "kind": "agent",
+      "id": "claude"
+    },
+    "decision": "EE-302",
+    "drafted_at": "2026-12-08"
+  }
+}
