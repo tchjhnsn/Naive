@@ -41,12 +41,13 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, s
 import { dirname, join } from "node:path";
 import { entries as provEntries, type Entry as ProvEntry } from "../core/provenance.ts";
 import { ventureFile } from "../core/venture-paths.ts";
-import { type CommandResult, envCommand, hostHook, isHosted } from "../core/runtime.ts";
+import { type CommandResult, envCommand, type HostedRefusal, hostHook, isHosted } from "../core/runtime.ts";
 import { askJudge, commandArgv } from "../core/effect/host.ts";
 import { inputTokens, type JudgeAnswer, type JudgeRequest as ProtocolRequest, type JudgeResponse, readAnswer, requestErrors } from "../core/judge-protocol.ts";
 import type { JudgeAnswer as JudgeAnswerLine } from "../records/types/records.d.ts";
 import { appendAnswer } from "./judge-answers.ts";
 import { namedPerson, rawConfig } from "./naive-config.ts";
+import { Data, Effect } from "effect";
 import { runPromise } from "../core/effect/run.ts";
 
 /** A life by profile name, or { revalidate, expire } in seconds (stale is how long a stale value may be served). */
@@ -353,10 +354,15 @@ export type Judged = {
 export const answerLineHash = (text: string): string => sha(text);
 
 /** Why the cache asked no judge: none answers here, or no person let the state leave the machine. Each site keeps its offline rule. */
-export class JudgeWithheld extends Error {
-  readonly reason: "no-judge" | "not-consented";
-  constructor(reason: "no-judge" | "not-consented", message: string) { super(message); this.name = "JudgeWithheld"; this.reason = reason; }
+export class JudgeWithheld extends Data.TaggedError("JudgeWithheld")<{ reason: "no-judge" | "not-consented"; message: string }> {
+  constructor(reason: "no-judge" | "not-consented", message: string) { super({ reason, message }); }
 }
+
+/** The judge was asked and failed: the request was malformed, the command could not run or stopped, or its answer was not JSON. */
+export class JudgeFailed extends Data.TaggedError("JudgeFailed")<{ message: string }> {}
+
+/** Every way the judge seam fails: it asked no judge, the judge failed, hosting refused the command, or the answer log could not be written. */
+export type JudgeError = JudgeWithheld | JudgeFailed | HostedRefusal | Effect.Error<ReturnType<typeof appendAnswer>>;
 
 /** A command from an environment variable or an option: a string split on spaces, a JSON array, or an array. */
 export const judgeCommand = commandArgv;
@@ -376,13 +382,14 @@ const isVenture = (dir: string | null): dir is string => !!dir && existsSync(joi
  * The one judge seam (EE-252). Answers a typed request with every answer it can reuse and asks the judge only the rest,
  * in one request, through askJudge (core/effect/host.ts): the host's judge hook when hosted, NAIVE_JUDGE_CMD on a laptop.
  * Each question is its own cache entry, keyed by the request's state, the question, the model and the package versions.
- * Nothing is sent unless send allows it (see JudgeOptions); a question left to ask then throws JudgeWithheld, as it does
+ * Nothing is sent unless send allows it (see JudgeOptions); a question left to ask then fails with JudgeWithheld, as it does
  * with no judge, so the caller falls back to its offline rule. dir is the venture (or a folder for the cache alone);
- * null keeps nothing. In a venture every request is logged to .naive/judge-answers.jsonl, cached or not.
+ * null keeps nothing. In a venture every request is logged to .naive/judge-answers.jsonl, cached or not. It fails with
+ * JudgeWithheld (asked no judge) or JudgeFailed (the judge failed), never a thrown Error.
  */
-export async function judge(dir: string | null, request: JudgeInput, { cmd, life, actor, actor_id, private: priv = false, packages, now = nowMs(), allowStale = false, site = "system/judge", send }: JudgeOptions = {}): Promise<Judged> {
+export const judgeEffect = Effect.fn("judge")(function* (dir: string | null, request: JudgeInput, { cmd, life, actor, actor_id, private: priv = false, packages, now = nowMs(), allowStale = false, site = "system/judge", send }: JudgeOptions = {}): Effect.fn.Return<Judged, JudgeError, "naive/VentureFs" | "naive/Judge"> {
   const bad = requestErrors(request);
-  if (bad.length) throw new Error(`not a judgment request: ${bad.join("; ")}`);
+  if (bad.length) return yield* new JudgeFailed({ message: `not a judgment request: ${bad.join("; ")}` });
   const req = request as JudgeRequest; // requestErrors checked every question
   const questions = req.questions;
   const cfg = dir ? configOf(dir) : { ...DEFAULTS, enabled: false };
@@ -399,18 +406,17 @@ export async function judge(dir: string | null, request: JudgeInput, { cmd, life
   let model: string | null = null, tokens: number | null = null, by: string | undefined;
   const unanswered: string[] = [];
   if (ask.length) {
-    if (!(send ?? judgeConsented(dir))) throw new JudgeWithheld("not-consented", `${ask.length} question(s) are not cached, and nothing is sent to a judge until a person allows it: judge.send true with judge.set_by naming them in naive.config.json`);
+    if (!(send ?? judgeConsented(dir))) return yield* new JudgeWithheld("not-consented", `${ask.length} question(s) are not cached, and nothing is sent to a judge until a person allows it: judge.send true with judge.set_by naming them in naive.config.json`);
     // The Judge service (core/effect/host.ts): hosted, the host's judge hook answers, or the judgment is refused;
     // on a laptop, the command runs. Naive spawns no command when hosted.
     const sub = { ...req, questions: Object.fromEntries(ask.map((k) => [k, questions[k]])) };
-    const answered = await runPromise(askJudge({ feature: `judging ${ask.length} uncached question(s)`, input: JSON.stringify(sub), cmd }));
-    if (!answered) throw new JudgeWithheld("no-judge", `${ask.length} question(s) are not cached and there is no judge: set NAIVE_JUDGE_CMD to a command that answers the judge protocol`);
+    const answered = yield* (askJudge({ feature: `judging ${ask.length} uncached question(s)`, input: JSON.stringify(sub), cmd }));
+    if (!answered) return yield* new JudgeWithheld("no-judge", `${ask.length} question(s) are not cached and there is no judge: set NAIVE_JUDGE_CMD to a command that answers the judge protocol`);
     const { result: p } = answered;
     by = answered.by;
-    if (p.error) throw new Error(`could not run the judge (${by}): ${p.error.message}`);
-    if (p.status !== 0) throw new Error(`the judge stopped with status ${p.status}: ${(p.stderr || p.stdout).trim().slice(0, 500)}`);
-    let out: JudgeResponse;
-    try { out = JSON.parse(p.stdout); } catch { throw new Error(`the judge did not answer with JSON: ${p.stdout.trim().slice(0, 300)}`); }
+    if (p.error) return yield* new JudgeFailed({ message: `could not run the judge (${by}): ${p.error.message}` });
+    if (p.status !== 0) return yield* new JudgeFailed({ message: `the judge stopped with status ${p.status}: ${(p.stderr || p.stdout).trim().slice(0, 500)}` });
+    const out = yield* Effect.try({ try: (): JudgeResponse => JSON.parse(p.stdout), catch: () => new JudgeFailed({ message: `the judge did not answer with JSON: ${p.stdout.trim().slice(0, 300)}` }) });
     model = typeof out.model === "string" ? out.model : null;
     tokens = inputTokens(out);
     for (const k of ask) {
@@ -425,11 +431,15 @@ export async function judge(dir: string | null, request: JudgeInput, { cmd, life
   if (isVenture(dir)) {
     const line: JudgeAnswerLine = { at: new Date(now).toISOString(), site, model, questions: Object.keys(questions), cached: reused, asked,
       ...(tokens !== null ? { input_tokens: tokens } : {}), ...(unanswered.length ? { unanswered } : {}), ...(by ? { by } : {}), ...(priv ? { private: true } : { answers }) };
-    const text = await runPromise(appendAnswer(dir, line));
+    const text = yield* appendAnswer(dir, line);
     logged = answerLineHash(text);
   }
   return { line: logged, model, input_tokens: tokens, answers, cache: { status: cfg.enabled ? (ask.length ? (reused.length ? "partial" : "miss") : "hit") : "off", reused, asked, unanswered, ...(priv ? { private: true } : {}) } };
-}
+});
+
+/** judgeEffect for a caller that is not Effect yet: the edge adapter, which rejects with the same tagged errors. */
+export const judge = (dir: string | null, request: JudgeInput, options: JudgeOptions = {}): Promise<Judged> => runPromise(judgeEffect(dir, request, options));
+
 
 // ---------------------------------------------------------------------------------------------
 // Looking after the store

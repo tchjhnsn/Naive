@@ -13,6 +13,9 @@
 //   - a question is not one the judge protocol carries (questionErrors in packages/naive/src/core/judge-protocol.ts):
 //     a Choice has 1 to 255 options, a Score 2 to 10 levels; or a Choice names two options that differ only in case
 //     or spacing;
+//   - a question the protocol carries does not map to an effect/ai Decision (decisionErrors in
+//     packages/naive/src/core/judge-decision.ts, EE-252): null instructions, a Choice over one option, a Score level
+//     with no description, a Noul describing only one outcome, or a Box whose instructions are not words;
 //   - a question's criteria need arithmetic or a date (arithmeticIn in packages/naive/src/engine/step-engine.ts),
 //     which code does and a judgment is weak at;
 //   - a question uses a placeholder its fills do not list, an open choice takes its options from a fill not listed, or
@@ -31,6 +34,7 @@ import { Effect } from "effect";
 import { CannotRun, type NaiveError } from "../core/effect/errors.ts";
 import { VentureFs } from "../core/effect/fs.ts";
 import { describe, runMain } from "../core/effect/run.ts";
+import { decisionErrors } from "../core/judge-decision.ts";
 import { CHOICE_OPTIONS, questionErrors } from "../core/judge-protocol.ts";
 import { isDefaultLine, placeholders, SUFFIX } from "../core/judge-questions.ts";
 import { arithmeticIn } from "../engine/step-engine.ts";
@@ -117,7 +121,9 @@ export function fileErrors(path: string, text: string, ctx: { detectors: Shipped
       if (!fills.has(q.options_from)) out.push(`${at} takes its options from {${q.options_from}}, which fills does not list`);
       continue;
     }
-    for (const e of questionErrors(key, q)) out.push(`${path}: ${e}`);
+    const carried = questionErrors(key, q);
+    for (const e of carried) out.push(`${path}: ${e}`);
+    if (!carried.length) for (const e of decisionErrors(key, q)) out.push(`${path}: ${e}, so it cannot be asked as a Decision (packages/naive/src/core/judge-decision.ts)`);
     if (q.type === "choice") for (const t of twins(Object.keys(q.criteria))) out.push(`${at} names the options ${t}, which differ only in case or spacing`);
     for (const s of criteriaText(q)) { const w = arithmeticIn(s); if (w) out.push(`${at} has criteria that need arithmetic or a date ("${w}"), which code does and a judgment is weak at`); }
   }

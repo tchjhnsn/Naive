@@ -94,7 +94,7 @@
     "packages/naive/src/engine/brand-lint.ts": { "fs-sync": 5 },
     "packages/naive/src/engine/brand.ts": { "fs-sync": 15, "throw-error": 2 },
     "packages/naive/src/engine/bugs.ts": { "fs-sync": 3 },
-    "packages/naive/src/engine/caching.ts": { "fs-sync": 28, "throw-error": 11, "run-effect": 2, "async-fn": 5 },
+    "packages/naive/src/engine/caching.ts": { "fs-sync": 28, "throw-error": 7, "run-effect": 1, "async-fn": 4 },
     "packages/naive/src/engine/calendar.ts": { "fs-sync": 17, "throw-error": 2, "async-fn": 2, "console": 1 },
     "packages/naive/src/engine/canonical.ts": { "fs-sync": 4 },
     "packages/naive/src/engine/capabilities.ts": { "fs-sync": 1, "run-effect": 2 },
