@@ -57,6 +57,7 @@ export const steps: Step[] = [
   ["a decision under a renamed route still locks what it unlocks; product-exists holds an agent's product card", "node", ["packages/naive/src/interfaces/tests/product-lock-test.ts"]],
   ["check-records: one business's records against their schemas, the done criterion records-valid", "node", ["packages/naive/src/checks/check-records-test.ts"]],
   ["a person withdraws a decision as a duplicate of another (EE-185)", "node", ["packages/naive/src/interfaces/tests/decision-withdraw-test.ts"]],
+  ["two people working one decision at once: a stale door or merge writes nothing, a crashed merge converges", "node", ["packages/naive/src/interfaces/tests/decision-race-test.ts"]],
   ["one CLI: naive new, and every record command through naive", "node", ["packages/naive/src/interfaces/tests/naive-cli-test.ts"]],
   ["naive api: the HTTP API started as a harness keeps the beta gate's route lock", "node", ["packages/naive/src/interfaces/tests/naive-api-test.ts"]],
   ["the HTTP API's OpenAPI 3.1 contract: every schema a component, every served route's verbs, every $ref resolves, served at /openapi.json and printed by naive openapi", "node", ["packages/naive/src/interfaces/tests/openapi-test.ts"]],

@@ -30,11 +30,11 @@ import { pathText } from "../platform/merge.ts";
 import { brief, type Candidate, type CandidateBrief, candidateFor, liveCandidates, optionsOf, proposesOf, withdrawnCandidate, writeOf } from "./decision-candidates.ts";
 import { applySyncConflict, chosenValue, type SyncConflict } from "../platform/sync-apply.ts";
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, isAbsolute, join, relative } from "node:path";
+import { isAbsolute, join, relative } from "node:path";
 import { FRAME, foundation, type StatementReport } from "./foundation.ts";
-import { actingAgent, agentFromEnv, record as prov } from "../core/provenance.ts";
+import { actingAgent, agentFromEnv, type Entry as Line } from "../core/provenance.ts";
 import { canonical, glob as routeFileGlob, routes, type RecordRoute } from "../records/routes/routes.ts";
 // Caching hook (F-12): the decision list is computed once per router action (packages/naive/src/engine/caching.ts).
 import { memo } from "./caching.ts";
@@ -46,7 +46,9 @@ import { changedReasons, citesOf, stamp } from "./reasons.ts";
 import { grantBacked, layoutOf, liveGrant, logicalFiles, readDelegation, scopeWithin, ventureFile } from "../core/venture-paths.ts";
 import { readDataModel, schemaNameOf, venturePaths } from "../records/index.ts";
 import { validateFile } from "../records/validate.ts";
-import { writeRecord } from "../store/record-write.ts";
+import { writeRecord, type WriteInput } from "../store/record-write.ts";
+import { blobSha } from "../store/connectors/contract.ts";
+import { isNaiveError } from "../core/effect/errors.ts";
 import { applyTargetPatch } from "./target-parts.ts";
 import { roleAdmission } from "./kinds/role.ts";
 import { actorOf } from "../platform/graph/admit.ts";
@@ -144,8 +146,20 @@ export type ImpactSummary = { file: string; affected: number; functions: { funct
 /** What a decision door returns: a refusal with its reason, or what it did. */
 export type DoorResult<T> = { ok: false; error: string; result?: undefined } | { ok: true; result: T; error?: undefined };
 
+/** A door's write of a decision it loaded, compared on write against the bytes it loaded (`base`): when someone else
+ *  wrote the decision in between, nothing is written and the person is told to read it again and decide from that. */
+function writeBack(dir: string, file: string, id: string, out: unknown, input: WriteInput & { base: string | null }): DoorResult<Line> {
+  try { return { ok: true, result: writeRecord(dir, file, out, input) }; }
+  catch (e) {
+    if (isNaiveError(e) && e._tag === "VersionConflict") return { ok: false, error: `${id} changed after you read it: someone else wrote it first, so nothing was written. Read it again (mentura decisions/${id} read) and decide from what it says now` };
+    throw e;
+  }
+}
+
 const repo = new URL("../../../..", import.meta.url).pathname;
-const load = (f: string) => JSON.parse(readFileSync(f, "utf8"));
+/** A record as read, with the blob sha of the bytes it was parsed from: the base its door compares when it writes back. */
+function loaded(f: string) { const text = readFileSync(f, "utf8"); return { value: JSON.parse(text), base: blobSha(text) }; }
+const load = (f: string) => loaded(f).value;
 const MODEL: DataModel = readDataModel();
 export const PHASES = ["discovery", "validation", "beachhead", "scale", "platform"];
 const glob = (g: string) => new RegExp("^" + g.replace(/[.+^${}()|[\]\\]/g, "\\$&").replace(/\*\*\//g, "\0").replace(/\*/g, "[^/]*").replace(/\0/g, "(?:[^/]+/)*") + "$");
@@ -478,7 +492,8 @@ export function propose(dir: string, input: ProposeInput | null | undefined, { a
   if (!existing && !/^([a-z0-9-]+\/)*decisions\/[a-z0-9.-]+\.decision\.json$/.test(file)) return { ok: false, error: `${file} is not a decisions/ path` };
   const outside = (rest.applies_to ?? []).find((t) => !inside(t?.file));
   if (outside) return { ok: false, error: `applies_to ${outside?.file} is not a path inside the venture` };
-  const before: Partial<DecisionRecord> = existing ? load(ventureFile(dir, existing)) : {};
+  const got = existing ? loaded(ventureFile(dir, existing)) : null;
+  const before: Partial<DecisionRecord> = got?.value ?? {};
   const drafted_by = { kind: framework ? "framework" as const : "agent" as const, ...(agentId ? { id: agentId } : {}) };
   let d: Draft;
   if (before.status === "decided") {
@@ -502,8 +517,9 @@ export function propose(dir: string, input: ProposeInput | null | undefined, { a
   }
   const bad = validate(d);
   if (bad) return { ok: false, error: `does not match packages/naive/src/records/decision-record.schema.json:\n${bad}` };
-  const e = writeRecord(dir, file, d, { route: "governance/decisions", activity: "draft", agent: agentFromEnv("agent", via, { ...(agentId ? { id: agentId } : {}), ...(harness ? { harness } : {}), ...(model ? { model } : {}) }), note: `proposed decision ${d.id}` });
-  return { ok: true, result: { proposed: rest.id, file, awaiting: "approval", provenance: e.hash } };
+  const wrote = writeBack(dir, file, rest.id, d, { route: "governance/decisions", activity: "draft", agent: agentFromEnv("agent", via, { ...(agentId ? { id: agentId } : {}), ...(harness ? { harness } : {}), ...(model ? { model } : {}) }), note: `proposed decision ${d.id}`, base: got?.base ?? null });
+  if (!wrote.ok) return { ok: false, error: wrote.error };
+  return { ok: true, result: { proposed: rest.id, file, awaiting: "approval", provenance: wrote.result.hash } };
 }
 
 /** The decision with its current version moved into versions and the version number raised. */
@@ -525,7 +541,8 @@ export function merge(dir: string, id: string, { by, role, via = "cli", note, to
   const file = fileOf(dir, id);
   if (!file) return { ok: false, error: `no decision ${id}` };
   if (!by && !role) return { ok: false, error: "merging needs the name of who merges (--by)" };
-  const d: DecisionRecord = load(ventureFile(dir, file));
+  const got = loaded(ventureFile(dir, file));
+  const d: DecisionRecord = got.value;
   if (d.status !== "decided") return { ok: false, error: `${id} is not decided; approve it before merging` };
   const sc = d.sync_conflict as SyncConflict | undefined;
   // A chosen candidate (EE-211) brings the record it proposes: its whole body, or the fields it patches.
@@ -594,16 +611,17 @@ export function merge(dir: string, id: string, { by, role, via = "cli", note, to
     const admitted = roleAdmission(existsSync(f) ? load(f) : null, rec, actorOf(role ? "agent" : "person", by ?? null));
     if (admitted.then !== "pass") return { ok: false, error: `merging ${id} is refused, nothing was written: ${admitted.why}` };
   }
-  const files: string[] = [];
-  for (const t of targets) {
-    // A merge may create the record, in a folder the venture does not have yet.
-    mkdirSync(dirname(ventureFile(dir, t.file)), { recursive: true });
-    writeFileSync(ventureFile(dir, t.file), JSON.stringify(recs.get(t.file), null, 2) + "\n");
-    prov(dir, { entity: t.file, route: "governance/decisions", activity: "write", agent: actor, decision: id, note: `merged ${id} version ${version}${chosen ? ` candidate ${chosen.id}` : ""} into ${t.field}` });
-    files.push(t.file);
-  }
+  // The targets are written under the decision's own lock, after the compare with the bytes this merge loaded and
+  // before merged is set, so a merge of a version someone has since revised or merged writes nothing. A merge that
+  // stopped after its targets left merged unset, and running it again writes the same targets and then merged.
+  // A merge may create a target, in a folder the venture does not have yet.
+  const companions = targets.map((t) => ({ logical: t.file, text: JSON.stringify(recs.get(t.file), null, 2) + "\n",
+    input: { route: "governance/decisions", activity: "write", agent: actor, decision: id, note: `merged ${id} version ${version}${chosen ? ` candidate ${chosen.id}` : ""} into ${t.field}` } }));
+  const files = targets.map((t) => t.file);
   const out = { ...d, merged: { version, by, at: clockNow().toISOString().replace(/\.\d+Z$/, "Z"), files } };
-  const e = writeRecord(dir, file, out, { route: "governance/decisions", activity: "merge", agent: actor, note: note ?? `merged ${id} version ${version}${may.grant ? ` under grant ${may.grant}` : ""}` });
+  const wrote = writeBack(dir, file, id, out, { route: "governance/decisions", activity: "merge", agent: actor, note: note ?? `merged ${id} version ${version}${may.grant ? ` under grant ${may.grant}` : ""}`, base: got.base, companions });
+  if (!wrote.ok) return { ok: false, error: wrote.error };
+  const e = wrote.result;
   // Public variants written from a merged field (MDX with variant_of: <file>#<field>) were worded from
   // the old version: they are marked stale so they are re-linted before the next publish (the hook
   // item 11, republish-on-change, builds on).
@@ -761,7 +779,8 @@ export function rollback(dir: string, id: string, to: string | number, { by, via
   try { del = delegationOf(dir); } catch (e) { return { ok: false, error: `${(e as Error).message}: no one rolls back until it is fixed` }; }
   const refused = notAPerson(dir, del, by, { rosterRequired: false });
   if (refused) return { ok: false, error: `only a person rolls back a decision: ${refused}` };
-  const d: DecisionRecord = load(ventureFile(dir, file));
+  const got = loaded(ventureFile(dir, file));
+  const d: DecisionRecord = got.value;
   const old = (d.versions ?? []).find((v) => v.version === Number(to));
   if (!old) return { ok: false, error: `${id} has no version ${to}` };
   if (old.status !== "decided") return { ok: false, error: `${id} version ${to} was never decided; only a decided version can be restored` };
@@ -777,7 +796,9 @@ export function rollback(dir: string, id: string, to: string | number, { by, via
   else delete out.reasons;
   const bad = validate(out);
   if (bad) return { ok: false, error: bad };
-  const e = writeRecord(dir, file, out, { route: "governance/decisions", activity: "accept", agent: agentFromEnv("person", via, { id: by }), note: `rolled ${id} back to version ${to} as version ${out.version}` });
+  const wrote = writeBack(dir, file, id, out, { route: "governance/decisions", activity: "accept", agent: agentFromEnv("person", via, { id: by }), note: `rolled ${id} back to version ${to} as version ${out.version}`, base: got.base });
+  if (!wrote.ok) return { ok: false, error: wrote.error };
+  const e = wrote.result;
   return { ok: true, result: { decided: id, version: out.version, restored: Number(to), provenance: e.hash, next: out.applies_to?.length ? `mentura merge ${id}` : null } };
 }
 
@@ -794,7 +815,8 @@ export function approve(dir: string, id: string, { by, answer, via = "cli", note
   // Setup approves before anyone is recorded, so a venture that names no one has no roster to check.
   const refused = notAPerson(dir, del, by, { rosterRequired: false });
   if (refused) return { ok: false, error: `only a person approves a decision: ${refused}` };
-  const d: DecisionRecord = load(ventureFile(dir, file));
+  const got = loaded(ventureFile(dir, file));
+  const d: DecisionRecord = got.value;
   // An idea a person took off the table is never the answer (EE-211); every live one still is.
   const gone = withdrawnCandidate(d, answer);
   if (gone) return { ok: false, error: `${answer} was withdrawn from ${id}${gone.withdrawn_by ? ` by ${gone.withdrawn_by}` : ""}: choose one of ${optionsOf(d).join(", ") || "none"}, word your own answer, or put it back with mentura option add` };
@@ -832,7 +854,9 @@ export function approve(dir: string, id: string, { by, answer, via = "cli", note
   const out = { ...d, status: "decided", answer: answer ?? d.answer, ...(frozen ? { reasons: frozen } : {}), provenance: { ...pv, drafted_by: drafted, approved_by: by, approved_at: clockNow().toISOString().replace(/\.\d+Z$/, "Z"), phase, ...(unverified ? { signer: "unverified" } : { wording }), ...(account ? { signer: "verified", signer_account: account } : {}), via, ...(frozen ? { reasons: frozen } : {}) } };
   const bad = validate(out);
   if (bad) return { ok: false, error: bad };
-  const e = writeRecord(dir, file, out, { route: "governance/decisions", activity: "accept", agent: agentFromEnv(unverified ? "unverified" : "person", via, { id: by, account }), note: note ?? (unverified ? `approved decision ${id} through ${via} with no sign-in: ${by} is unverified` : `approved decision ${id} (${wording})`) });
+  const wrote = writeBack(dir, file, id, out, { route: "governance/decisions", activity: "accept", agent: agentFromEnv(unverified ? "unverified" : "person", via, { id: by, account }), note: note ?? (unverified ? `approved decision ${id} through ${via} with no sign-in: ${by} is unverified` : `approved decision ${id} (${wording})`), base: got.base });
+  if (!wrote.ok) return { ok: false, error: wrote.error };
+  const e = wrote.result;
   return { ok: true, result: { decided: id, wording: unverified ? null : wording, ...(unverified ? { signer: "unverified" } : {}), ...(account ? { signer: "verified" } : {}), phase, provenance: e.hash, unlocks: (out.unlocks ?? []).map((u) => u.activity), ...(frozen ? { reasons: frozen.length, cites: citesOf(frozen) } : {}) } };
 }
 
@@ -850,8 +874,9 @@ export function withdraw(dir: string, id: string, { by, duplicateOf, option, why
   try { del = delegationOf(dir); } catch (e) { return { ok: false, error: `${(e as Error).message}: no one withdraws until it is fixed` }; }
   const refused = notAPerson(dir, del, by, { rosterRequired: false });
   if (refused) return { ok: false, error: `only a person withdraws ${option ? "an option" : "a decision"}: ${refused}` };
-  const d: DecisionRecord = load(ventureFile(dir, file));
-  if (option !== undefined) return withdrawOption(dir, file, d, option, { by, why, note, via });
+  const got = loaded(ventureFile(dir, file));
+  const d: DecisionRecord = got.value;
+  if (option !== undefined) return withdrawOption(dir, file, d, got.base, option, { by, why, note, via });
   if (d.status === "decided") return { ok: false, error: `${id} is decided; change it with a new version, not a withdrawal${d.answer ? `, or reopen it: mentura reopen ${id} --by ${by}` : ""}` };
   if (d.status === "withdrawn") return { ok: false, error: `${id} is already withdrawn` };
   const moved = transition(d.status, "withdraw", "person");
@@ -865,13 +890,15 @@ export function withdraw(dir: string, id: string, { by, duplicateOf, option, why
   const out: DecisionRecord = { ...d, status: "withdrawn", ...(duplicateOf ? { duplicate_of: duplicateOf } : {}), withdrawn_by: by, withdrawn_at: clockNow().toISOString().replace(/\.\d+Z$/, "Z") };
   const bad = validate(out);
   if (bad) return { ok: false, error: bad };
-  const e = writeRecord(dir, file, out, { route: "governance/decisions", activity: "write", agent: agentFromEnv("person", via, { id: by }), note: note ?? (duplicateOf ? `withdrew decision ${id} as a duplicate of ${duplicateOf}` : `withdrew decision ${id}`) });
+  const wrote = writeBack(dir, file, id, out, { route: "governance/decisions", activity: "write", agent: agentFromEnv("person", via, { id: by }), note: note ?? (duplicateOf ? `withdrew decision ${id} as a duplicate of ${duplicateOf}` : `withdrew decision ${id}`), base: got.base });
+  if (!wrote.ok) return { ok: false, error: wrote.error };
+  const e = wrote.result;
   return { ok: true, result: { withdrawn: id, ...(duplicateOf ? { duplicate_of: duplicateOf } : {}), provenance: e.hash } };
 }
 
 /** One candidate off the table, by a person, with the decision left open (EE-211). The candidate is kept
  *  with who withdrew it and why, never removed, so the idea can be read again and put back. */
-function withdrawOption(dir: string, file: string, d: DecisionRecord, option: string, { by, why, note, via }: { by: string; why?: string; note?: string; via?: string }): DoorResult<{ withdrawn: string; option: string; left: string[]; provenance: string }> {
+function withdrawOption(dir: string, file: string, d: DecisionRecord, base: string, option: string, { by, why, note, via }: { by: string; why?: string; note?: string; via?: string }): DoorResult<{ withdrawn: string; option: string; left: string[]; provenance: string }> {
   if (d.status === "withdrawn") return { ok: false, error: `${d.id} is withdrawn: its options went with it` };
   const c = (d.candidates ?? []).find((x) => x.id === option);
   if (!c) return { ok: false, error: `${d.id} has no option ${option} (it has ${optionsOf(d).join(", ") || "none"})` };
@@ -882,8 +909,10 @@ function withdrawOption(dir: string, file: string, d: DecisionRecord, option: st
     ? { ...x, withdrawn_by: by, withdrawn_at: clockNow().toISOString().replace(/\.\d+Z$/, "Z"), ...(why ? { withdrawn_why: why } : {}) } : x) };
   const bad = validate(out);
   if (bad) return { ok: false, error: bad };
-  const e = writeRecord(dir, file, out, { route: "governance/decisions", activity: "write", agent: agentFromEnv("person", via ?? "cli", { id: by }),
-    note: note ?? `withdrew option ${option} from decision ${d.id}${why ? `: ${why}` : ""}` });
+  const wrote = writeBack(dir, file, d.id, out, { route: "governance/decisions", activity: "write", agent: agentFromEnv("person", via ?? "cli", { id: by }),
+    note: note ?? `withdrew option ${option} from decision ${d.id}${why ? `: ${why}` : ""}`, base });
+  if (!wrote.ok) return { ok: false, error: wrote.error };
+  const e = wrote.result;
   return { ok: true, result: { withdrawn: d.id, option, left: optionsOf(out), provenance: e.hash } };
 }
 
@@ -906,7 +935,8 @@ export function addCandidate(dir: string, id: string, input: CandidateInput | nu
     const refused = refusedPerson(dir, by);
     if (refused) return { ok: false, error: `adding an option as a person: ${refused}` };
   }
-  const d: DecisionRecord = load(ventureFile(dir, file));
+  const got = loaded(ventureFile(dir, file));
+  const d: DecisionRecord = got.value;
   if (d.status !== "open" && d.status !== "deferred") return { ok: false, error: `${id} is ${d.status}; options go on an open decision${d.status === "decided" ? `, so reopen it first: mentura reopen ${id} --by <your name>` : ""}` };
   const was = (d.candidates ?? []).find((x) => x.id === c.id);
   if (was && !was.withdrawn_at) return { ok: false, error: `${id} already has an option ${c.id}; give it another id` };
@@ -920,9 +950,11 @@ export function addCandidate(dir: string, id: string, input: CandidateInput | nu
   // What the candidate would write has to resolve now, so a person is never offered an idea that cannot be merged.
   const w = writeOf(next, d.decides?.path ?? decidedPath(file));
   if (!w.ok) return { ok: false, error: w.error };
-  const e = writeRecord(dir, file, out, { route: "governance/decisions", activity: person ? "write" : "draft",
+  const wrote = writeBack(dir, file, id, out, { route: "governance/decisions", activity: person ? "write" : "draft",
     agent: agentFromEnv(person ? "person" : "agent", via, person ? { id: by } : { ...(agentId ? { id: agentId } : {}) }),
-    note: note ?? `${was ? "put back" : "added"} option ${next.id} on decision ${id}: ${next.label}` });
+    note: note ?? `${was ? "put back" : "added"} option ${next.id} on decision ${id}: ${next.label}`, base: got.base });
+  if (!wrote.ok) return { ok: false, error: wrote.error };
+  const e = wrote.result;
   return { ok: true, result: { decision: id, option: next.id, options: optionsOf(out), ...(was ? { restored: true as const } : {}), proposes: proposesOf(next, d.decides?.path ?? decidedPath(file)),
     provenance: e.hash, decide: `mentura decide ${id} --by <your name> --answer ${next.id}` } };
 }
@@ -944,7 +976,8 @@ export function reopen(dir: string, id: string, { by, why, override = false, via
   try { del = delegationOf(dir); } catch (e) { return { ok: false, error: `${(e as Error).message}: no one reopens until it is fixed` }; }
   const refused = notAPerson(dir, del, by, { rosterRequired: false });
   if (refused) return { ok: false, error: `only a person reopens a decision: ${refused}` };
-  const d: DecisionRecord = load(ventureFile(dir, file));
+  const got = loaded(ventureFile(dir, file));
+  const d: DecisionRecord = got.value;
   if (d.status !== "decided") return { ok: false, error: `${id} is ${d.status}, not decided: there is nothing to reopen` };
   const phase: string = load(join(dir, "venture.json")).phase;
   const fluid = phase === "discovery" || phase === "validation";
@@ -963,8 +996,10 @@ export function reopen(dir: string, id: string, { by, why, override = false, via
     reopened: [...(d.reopened ?? []), { version: from, answer: d.answer ?? null, by, at: clockNow().toISOString().replace(/\.\d+Z$/, "Z"), phase: phase as NonNullable<DecisionRecord["reopened"]>[number]["phase"], ...(why ? { why } : {}), ...(override ? { override: true as const } : {}) }] };
   const bad = validate(out);
   if (bad) return { ok: false, error: bad };
-  const e = writeRecord(dir, file, out, { route: "governance/decisions", activity: "write", agent: agentFromEnv("person", via, { id: by }),
-    note: note ?? `reopened decision ${id} from version ${from}${override ? ` with the override in ${phase}` : ""}${why ? `: ${why}` : ""}` });
+  const wrote = writeBack(dir, file, id, out, { route: "governance/decisions", activity: "write", agent: agentFromEnv("person", via, { id: by }),
+    note: note ?? `reopened decision ${id} from version ${from}${override ? ` with the override in ${phase}` : ""}${why ? `: ${why}` : ""}`, base: got.base });
+  if (!wrote.ok) return { ok: false, error: wrote.error };
+  const e = wrote.result;
   return { ok: true, result: { reopened: id, version: out.version, was: d.answer ?? null, from_version: from, phase, ...(override ? { override: true as const } : {}),
     options: optionsOf(out), provenance: e.hash, restore: `mentura decide ${id} --by ${by} --rollback ${from}` } };
 }

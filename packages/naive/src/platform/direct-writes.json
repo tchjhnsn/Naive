@@ -54,8 +54,8 @@
       "why": "The decision index cache and its history log under .naive/"
     },
     "packages/naive/src/engine/decisions.ts": {
-      "writes": 2,
-      "why": "A temporary copy for the schema validator, and cannot move yet: the records a merged decision changes, because merge accepts a schema gap the target already had and refuses only errors the answer adds, which the writer would refuse; the merge line logs each"
+      "writes": 1,
+      "why": "A temporary copy for the schema validator. The records a merged decision changes go through writeRecord as companions of the decision, written unvalidated under its lock, because merge accepts a schema gap the target already had and refuses only errors the answer adds"
     },
     "packages/naive/src/engine/docket.ts": {
       "writes": 1,
