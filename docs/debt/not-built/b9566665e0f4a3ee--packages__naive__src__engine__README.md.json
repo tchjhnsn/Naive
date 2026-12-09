@@ -1,6 +1,0 @@
-{
-  "file": "packages/naive/src/engine/README.md",
-  "anchor": "b9566665e0f4a3ee",
-  "owner": "F-record-types",
-  "text": "[`spec-gates.ts`](./spec-gates.ts) asks SAD's gate questions for 0A, 0B, 0C, 1A and 1B of a venture's own Naive records, never of SAD's documents (EE-036 stands). The gates are data in [`../phases/spec-gates.json`](../phases/spec-gates.json): each gate is named by its question, and each question says which record type answers it, at which field, and what value counts. An answer holds when at least one record counts (each with its field filled and, with `in`, a value in it), with `every` when every record read counts too, and with `none` when no record matches, which is how an open decision on a spec record blocks 1B. A question no record type answers is a hole, reported as not built and never blocking: today the research synthesis (0B) and the venture's own data model (1B). A gate passes when its other questions hold and is reached when it and every gate before it pass. `answerOf` and `evaluateGates` are pure; `specGatesEffect` reads the records of each type the gates name through `VentureFs`, by logical path, so a structured or src layout reads the same, and `missingFor` names what stands between the venture and a gate."
-}

@@ -126,9 +126,18 @@ try {
     before.stage === "specs-missing" && before.missing.some((m) => m.startsWith("1b decisions-settled")) && before.missing.some((m) => m.startsWith("1b design-written")), before.missing);
   put("governance/decisions/scope.decision.json", { id: "scope", question: "Narrow the goal?", status: "decided", answer: "no", applies_to: [{ file: "foundation/goals/ship.json", field: "statement" }] });
   put("artifacts/srs.json", { id: "srs", kind: "document", title: "Software requirements specification", built_from: [], built_at: "2026-11-28T00:00:00Z", document_kind: "software-requirements-spec" });
+  put("validation/research-syntheses/notes.json", {
+    id: "notes", question: "Do maintainers want generated notes?",
+    findings: [{ id: "want", statement: "Maintainers want the notes generated." }],
+    conclusion: "Generate the notes.",
+  });
+  put("it/data-models/product.json", {
+    id: "product", name: "Notes store",
+    entities: [{ id: "note", name: "Note", definition: "One generated release note." }],
+  });
   const ready = runSync(status(dir));
-  expect("with every question answered 1B is reached, the holes reported and the plan ready to draft",
-    ready.stage === "ready-to-draft" && ready.gates.reached === "1b" && ready.gates.holes.join() === "0b/research-synthesized,1b/data-modelled", ready);
+  expect("with every question answered 1B is reached, no hole remains, and the plan is ready to draft",
+    ready.stage === "ready-to-draft" && ready.gates.reached === "1b" && ready.gates.holes.length === 0, ready);
   expect("each met answer cites where in the records it lives",
     ready.gates.gates[2].questions.find((q) => q.id === "promise-stated")?.answers[0].cites.join() === "venture.json#core.promise");
 
@@ -151,7 +160,7 @@ try {
   const workers = runSync(readWorkers(dir));
   const fa = workers.filter((w) => w.plan?.candidate === "function-agents");
   expect("the specs' functions are in scope: those the requirement constrains and those the spec records belong to",
-    fa.map((w) => w.role).sort().join() === "marketing-and-sales-agent,products-agent,strategy-agent", fa.map((w) => w.role));
+    fa.map((w) => w.role).sort().join() === "it-agent,marketing-and-sales-agent,products-agent,strategy-agent", fa.map((w) => w.role));
   expect("every worker is written proposed, durable, sponsored by the founder and deployed by the lead that holds its function",
     workers.length === filed.workers.length && workers.every((w) => w.status === "proposed" && w.mode === "durable" && w.sponsor === PERSON)
     && fa.find((w) => w.role === "products-agent")?.deployed_by === "product-lead" && fa.find((w) => w.role === "marketing-and-sales-agent")?.deployed_by === "growth-lead", workers);
@@ -202,7 +211,7 @@ try {
   const shown = cli(["--json"]);
   expect("naive staffing --json prints the gates and the stage", shown.status === 0 && (JSON.parse(shown.stdout) as { stage?: string }).stage === "deployed", shown.stdout + shown.stderr);
   const text = cli(["status"]);
-  expect("naive staffing status names each gate by its question", /reached\s+1B Is the version specified well enough to staff\?/.test(text.stdout) && /hole\s+What does the product store/.test(text.stdout), text.stdout);
+  expect("naive staffing status names each gate by its question", /reached\s+1B Is the version specified well enough to staff\?/.test(text.stdout) && /met\s+What does the product store/.test(text.stdout), text.stdout);
   const viaAgent = cli(["apply", "--by", PERSON], { MENTURA_ACTOR_ID: "strategy-lead" });
   expect("naive staffing apply by an agent exits non-zero", viaAgent.status !== 0 && /only a person applies the staffing plan/.test(viaAgent.stderr), viaAgent.stderr);
   expect("naive staffing with an unknown command prints its usage", cli(["hire"]).status === 2);
