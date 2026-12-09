@@ -4,11 +4,20 @@
   "process": "1.2.8",
   "title": "Develop customer experience strategy",
   "goal": "What the customer meets at each point of contact is written down as it is today and as the venture means it to be, the customer profiles carry the jobs and the places they are reached, and the capabilities that gap would need are handed to the functions that own them.",
-  "measures": ["impact", "learning"],
-  "trigger": { "kind": "request" },
+  "measures": [
+    "impact",
+    "learning"
+  ],
+  "trigger": {
+    "kind": "request"
+  },
   "requires": {
-    "records": ["foundation/pre-registration"],
-    "meetings": ["strategy/intake"]
+    "records": [
+      "foundation/pre-registration"
+    ],
+    "meetings": [
+      "strategy/intake"
+    ]
   },
   "reads": [
     "foundation/icp",
@@ -38,7 +47,9 @@
       "engine": "generate",
       "skill": "develop-business-strategy",
       "activity": "1.2.8.2",
-      "writes": ["foundation/icp/[id]"]
+      "writes": [
+        "foundation/icp/[id]"
+      ]
     },
     {
       "id": "design-customer-experience-support-structure",
@@ -53,7 +64,9 @@
       "engine": "generate",
       "skill": "develop-business-strategy",
       "activity": "1.2.8.4",
-      "writes": ["operations/handoff/[id]"],
+      "writes": [
+        "operations/handoff/[id]"
+      ],
       "consider": {
         "why": "A list of gaps without an order becomes a list nobody works from.",
         "when": "At least two capabilities are missing and a function exists to own them."
@@ -63,15 +76,25 @@
       "id": "feed-decisions",
       "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
       "engine": "judge",
-      "judge": { "questions": "packages/naive/src/engine/feed-decisions.questions.json", "detector": "feed-decisions" },
-      "writes": ["decisions/*"]
+      "judge": {
+        "questions": "packages/naive/src/engine/feed-decisions.questions.json",
+        "detector": "feed-decisions"
+      },
+      "writes": [
+        "decisions/*"
+      ]
     },
     {
       "id": "feed-decisions-write",
       "do": "Attach each assessed point of contact to the decision or goal it bears on, raise to the founder any change that would alter whom the venture serves, and recommend to the strategy lead which point of contact to fix first.",
       "engine": "generate",
-      "writes": ["decisions/*"],
-      "raises": ["strategy-or-constitution", "set-priorities"]
+      "writes": [
+        "decisions/*"
+      ],
+      "raises": [
+        "strategy-or-constitution",
+        "set-priorities"
+      ]
     }
   ],
   "done_criteria": [

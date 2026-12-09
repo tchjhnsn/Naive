@@ -100,13 +100,13 @@
         "questions": "packages/naive/src/engine/citation-check.questions.json",
         "detector": "citation-check"
       },
+      "writes": [
+        "decisions/*"
+      ],
       "consider": {
         "why": "Only a venture with a board or outside investors owes anyone a risk report, and what it says about the venture is the founder's to say.",
         "when": "The venture has a board record or has sent an investor update."
-      },
-      "writes": [
-        "decisions/*"
-      ]
+      }
     },
     {
       "id": "feed-decisions",

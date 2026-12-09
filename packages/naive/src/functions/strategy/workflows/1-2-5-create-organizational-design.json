@@ -4,10 +4,16 @@
   "process": "1.2.5",
   "title": "Create organizational design",
   "goal": "Who does what in the venture is written down as it actually stands, every activity has an owner that is a person or an agent on purpose, and each change the design needs is a decision for the founder with its cost named.",
-  "measures": ["impact"],
-  "trigger": { "kind": "request" },
+  "measures": [
+    "impact"
+  ],
+  "trigger": {
+    "kind": "request"
+  },
   "requires": {
-    "meetings": ["strategy/intake"]
+    "meetings": [
+      "strategy/intake"
+    ]
   },
   "reads": [
     "venture",
@@ -101,8 +107,12 @@
       "engine": "generate",
       "skill": "develop-business-strategy",
       "activity": "1.2.5.8",
-      "writes": ["operations/handoff/[id]"],
-      "raises": ["strategy-or-constitution"],
+      "writes": [
+        "operations/handoff/[id]"
+      ],
+      "raises": [
+        "strategy-or-constitution"
+      ],
       "consider": {
         "why": "A design change that is not written as an ordered list of record changes is never finished.",
         "when": "The founder has decided a change of design."
@@ -112,15 +122,25 @@
       "id": "feed-decisions",
       "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
       "engine": "judge",
-      "judge": { "questions": "packages/naive/src/engine/feed-decisions.questions.json", "detector": "feed-decisions" },
-      "writes": ["decisions/*"]
+      "judge": {
+        "questions": "packages/naive/src/engine/feed-decisions.questions.json",
+        "detector": "feed-decisions"
+      },
+      "writes": [
+        "decisions/*"
+      ]
     },
     {
       "id": "feed-decisions-write",
       "do": "Open one decision for each design change the founder must make, attach the unowned functions, the defaulted assignments and the stalled hand-offs as its evidence, and recommend to the strategy lead which to settle first.",
       "engine": "generate",
-      "writes": ["decisions/*"],
-      "raises": ["set-priorities", "strategy-or-constitution"]
+      "writes": [
+        "decisions/*"
+      ],
+      "raises": [
+        "set-priorities",
+        "strategy-or-constitution"
+      ]
     }
   ],
   "done_criteria": [

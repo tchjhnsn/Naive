@@ -100,13 +100,13 @@
         "questions": "packages/naive/src/engine/citation-check.questions.json",
         "detector": "citation-check"
       },
+      "writes": [
+        "decisions/*"
+      ],
       "consider": {
         "why": "A buyer, a lender or a regulator can make an environmental answer a condition of sale, and inventing one later is worse than writing it now.",
         "when": "A customer, a channel, a lender or a regulator has asked the venture about it."
-      },
-      "writes": [
-        "decisions/*"
-      ]
+      }
     },
     {
       "id": "identify-social-and-cultural-changes",
@@ -127,13 +127,13 @@
         "questions": "packages/naive/src/engine/citation-check.questions.json",
         "detector": "citation-check"
       },
+      "writes": [
+        "decisions/*"
+      ],
       "consider": {
         "why": "A shift in how the customer works can end a product that still works, and it shows up in interviews before it shows up in revenue.",
         "when": "An interview or a competitor signal since the last run names a change in how the customer works or buys."
-      },
-      "writes": [
-        "decisions/*"
-      ]
+      }
     },
     {
       "id": "assess-new-technologies",

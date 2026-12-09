@@ -4,9 +4,18 @@
   "process": "13.4.1",
   "title": "Plan for change",
   "goal": "The change is scoped before anyone starts it: who it touches, how the work is done today, what it must look like afterwards, what could go wrong, what stands in the way, and the measures that will say whether it took.",
-  "measures": ["flow_and_lead_time", "cost_or_time_saved"],
-  "trigger": { "kind": "request" },
-  "requires": { "meetings": ["capabilities/intake"] },
+  "measures": [
+    "flow_and_lead_time",
+    "cost_or_time_saved"
+  ],
+  "trigger": {
+    "kind": "request"
+  },
+  "requires": {
+    "meetings": [
+      "capabilities/intake"
+    ]
+  },
   "reads": [
     "capabilities/processes",
     "capabilities/postmortems",
@@ -23,7 +32,9 @@
       "engine": "person",
       "skill": "manage-change",
       "activity": "13.4.1.1",
-      "writes": ["operations/handoff/[id]"]
+      "writes": [
+        "operations/handoff/[id]"
+      ]
     },
     {
       "id": "assess-readiness-for-change",
@@ -31,7 +42,9 @@
       "engine": "generate",
       "skill": "manage-change",
       "activity": "13.4.1.2",
-      "writes": ["operations/handoff/[id]"]
+      "writes": [
+        "operations/handoff/[id]"
+      ]
     },
     {
       "id": "identify-change-champions",
@@ -62,7 +75,9 @@
       "engine": "generate",
       "skill": "manage-change",
       "activity": "13.4.1.5",
-      "writes": ["operations/handoff/[id]"]
+      "writes": [
+        "operations/handoff/[id]"
+      ]
     },
     {
       "id": "understand-current-state",
@@ -70,7 +85,9 @@
       "engine": "generate",
       "skill": "manage-change",
       "activity": "13.4.1.6",
-      "writes": ["operations/handoff/[id]"]
+      "writes": [
+        "operations/handoff/[id]"
+      ]
     },
     {
       "id": "define-future-state",
@@ -78,7 +95,9 @@
       "engine": "generate",
       "skill": "manage-change",
       "activity": "13.4.1.7",
-      "writes": ["operations/handoff/[id]"]
+      "writes": [
+        "operations/handoff/[id]"
+      ]
     },
     {
       "id": "conduct-organizational-risk-analysis",
@@ -86,8 +105,12 @@
       "engine": "person",
       "skill": "manage-change",
       "activity": "13.4.1.8",
-      "writes": ["operations/handoff/[id]"],
-      "raises": ["legal-or-terms"]
+      "writes": [
+        "operations/handoff/[id]"
+      ],
+      "raises": [
+        "legal-or-terms"
+      ]
     },
     {
       "id": "assess-cultural-context",
@@ -104,10 +127,21 @@
       "id": "identify-impacted-groups",
       "do": "Group the people and systems the change touches by what changes for each, the work they do, the tool they use or the promise they rely on, and name the customer-facing ones separately.",
       "engine": "judge",
-      "judge": { "questions": [{ "id": "meets", "type": "Noul", "criteria": "Group the people and systems the change touches by what changes for each, the work they do, the tool they use or the promise they rely on, and name the customer-facing ones separately." }], "detector": "step-criteria" },
+      "judge": {
+        "questions": [
+          {
+            "id": "meets",
+            "type": "Noul",
+            "criteria": "Group the people and systems the change touches by what changes for each, the work they do, the tool they use or the promise they rely on, and name the customer-facing ones separately."
+          }
+        ],
+        "detector": "step-criteria"
+      },
       "skill": "manage-change",
       "activity": "13.4.1.10",
-      "writes": ["operations/handoff/[id]"]
+      "writes": [
+        "operations/handoff/[id]"
+      ]
     },
     {
       "id": "determine-degree-of-impact",
@@ -115,7 +149,9 @@
       "engine": "generate",
       "skill": "manage-change",
       "activity": "13.4.1.11",
-      "writes": ["operations/handoff/[id]"]
+      "writes": [
+        "operations/handoff/[id]"
+      ]
     },
     {
       "id": "establish-accountability-for-change-management",
@@ -124,16 +160,29 @@
       "skill": "manage-change",
       "activity": "13.4.1.12",
       "ask": true,
-      "writes": ["capabilities/processes/[id]"]
+      "writes": [
+        "capabilities/processes/[id]"
+      ]
     },
     {
       "id": "identify-barriers-to-change",
       "do": "List what will stop the change, a tool that cannot do the new step, a contract that fixes the old one, a habit that is faster than the new way, and say for each whether it can be removed or must be worked around.",
       "engine": "judge",
-      "judge": { "questions": [{ "id": "meets", "type": "Noul", "criteria": "List what will stop the change, a tool that cannot do the new step, a contract that fixes the old one, a habit that is faster than the new way, and say for each whether it can be removed or must be worked around." }], "detector": "step-criteria" },
+      "judge": {
+        "questions": [
+          {
+            "id": "meets",
+            "type": "Noul",
+            "criteria": "List what will stop the change, a tool that cannot do the new step, a contract that fixes the old one, a habit that is faster than the new way, and say for each whether it can be removed or must be worked around."
+          }
+        ],
+        "detector": "step-criteria"
+      },
       "skill": "manage-change",
       "activity": "13.4.1.13",
-      "writes": ["operations/handoff/[id]"]
+      "writes": [
+        "operations/handoff/[id]"
+      ]
     },
     {
       "id": "determine-change-enablers",
@@ -141,7 +190,9 @@
       "engine": "generate",
       "skill": "manage-change",
       "activity": "13.4.1.14",
-      "writes": ["operations/handoff/[id]"]
+      "writes": [
+        "operations/handoff/[id]"
+      ]
     },
     {
       "id": "identify-resources-and-develop-measures",
@@ -149,26 +200,48 @@
       "engine": "generate",
       "skill": "manage-change",
       "activity": "13.4.1.15",
-      "writes": ["operations/handoff/[id]"],
-      "raises": ["set-priorities"]
+      "writes": [
+        "operations/handoff/[id]"
+      ],
+      "raises": [
+        "set-priorities"
+      ]
     },
     {
       "id": "feed-decisions",
       "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
       "engine": "judge",
-      "judge": { "questions": "packages/naive/src/engine/feed-decisions.questions.json", "detector": "feed-decisions" },
-      "writes": ["decisions/*"]
+      "judge": {
+        "questions": "packages/naive/src/engine/feed-decisions.questions.json",
+        "detector": "feed-decisions"
+      },
+      "writes": [
+        "decisions/*"
+      ]
     },
     {
       "id": "feed-decisions-write",
       "do": "Bring the founder the plan as one page, the scope, the future state, the risks and the measures, and raise whether to start it now, start it smaller or not at all.",
       "engine": "generate",
-      "writes": ["decisions/*"],
-      "raises": ["set-priorities"]
+      "writes": [
+        "decisions/*"
+      ],
+      "raises": [
+        "set-priorities"
+      ]
     }
   ],
   "done_criteria": [
-    { "id": "records-valid", "kind": "conformance", "check": "node packages/naive/src/platform/check-records.ts \"$NAIVE_VENTURE\"" },
-    { "id": "future-state-measurable", "kind": "review", "check": "Is the future state written as steps with the measures that will show whether the change took, and is the current state written from actual runs rather than from the process record alone?", "reviewer": "strategy-lead" }
+    {
+      "id": "records-valid",
+      "kind": "conformance",
+      "check": "node packages/naive/src/platform/check-records.ts \"$NAIVE_VENTURE\""
+    },
+    {
+      "id": "future-state-measurable",
+      "kind": "review",
+      "check": "Is the future state written as steps with the measures that will show whether the change took, and is the current state written from actual runs rather than from the process record alone?",
+      "reviewer": "strategy-lead"
+    }
   ]
 }

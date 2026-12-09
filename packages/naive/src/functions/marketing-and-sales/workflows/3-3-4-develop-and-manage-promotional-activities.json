@@ -47,13 +47,13 @@
       "do": "Draft each message element the promotion needs as its own record, the headline, the offer, the call to action and its destination, each citing the records its claims rest on and following the brand's voice rules.",
       "engine": "generate",
       "skill": "develop-and-manage-marketing-plans",
+      "activity": "3.3.4.2",
       "writes": [
         "marketing/message/[id]"
       ],
       "raises": [
         "public-commitment"
-      ],
-      "activity": "3.3.4.2"
+      ]
     },
     {
       "id": "develop-marketing-messages-check-citations",
@@ -86,21 +86,21 @@
       "do": "Prepare each piece in its final form with its recipients and its date, hand it to the founder to send or publish, and write afterwards what actually went out, to whom and when; you send nothing and publish nothing.",
       "engine": "generate",
       "skill": "develop-and-manage-marketing-plans",
+      "activity": "3.3.4.5",
       "raises": [
         "public-commitment",
         "spend-money"
-      ],
-      "activity": "3.3.4.5"
+      ]
     },
     {
       "id": "evaluate-promotional-performance-metrics",
       "do": "Count what the promotion produced, the replies, the opportunities created with its campaign as their source and the sales closed, set each against the objective, and count the spend against it.",
       "engine": "code",
       "skill": "develop-and-manage-marketing-plans",
+      "activity": "3.3.4.6",
       "writes": [
         "sales/opportunities/[id]"
-      ],
-      "activity": "3.3.4.6"
+      ]
     },
     {
       "id": "refine-promotional-performance-metrics",

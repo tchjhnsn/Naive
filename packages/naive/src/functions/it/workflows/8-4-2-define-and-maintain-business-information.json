@@ -4,9 +4,18 @@
   "process": "8.4.2",
   "title": "Define and maintain business information architecture",
   "goal": "The venture knows which records it keeps, which fields of each one it actually fills, which outside source is authoritative for each field, and which role the founder has named as owner.",
-  "measures": ["compliance_met", "cost_or_time_saved"],
-  "trigger": { "kind": "request" },
-  "requires": { "meetings": ["it/intake"] },
+  "measures": [
+    "compliance_met",
+    "cost_or_time_saved"
+  ],
+  "trigger": {
+    "kind": "request"
+  },
+  "requires": {
+    "meetings": [
+      "it/intake"
+    ]
+  },
   "reads": [
     "venture",
     "it/connections",
@@ -23,7 +32,9 @@
       "engine": "generate",
       "skill": "manage-information",
       "activity": "8.4.2.1",
-      "writes": ["operations/handoff/[id]"]
+      "writes": [
+        "operations/handoff/[id]"
+      ]
     },
     {
       "id": "data-models",
@@ -31,7 +42,9 @@
       "engine": "generate",
       "skill": "manage-information",
       "activity": "8.4.2.2",
-      "writes": ["operations/handoff/[id]"]
+      "writes": [
+        "operations/handoff/[id]"
+      ]
     },
     {
       "id": "external-sources",
@@ -39,7 +52,9 @@
       "engine": "generate",
       "skill": "manage-information",
       "activity": "8.4.2.3",
-      "writes": ["it/connections/[id]"]
+      "writes": [
+        "it/connections/[id]"
+      ]
     },
     {
       "id": "data-ownership",
@@ -47,8 +62,12 @@
       "engine": "person",
       "skill": "manage-information",
       "activity": "8.4.2.4",
-      "writes": ["it/connections/[id]"],
-      "raises": ["domain-fact"]
+      "writes": [
+        "it/connections/[id]"
+      ],
+      "raises": [
+        "domain-fact"
+      ]
     },
     {
       "id": "maintain-architecture",
@@ -56,7 +75,9 @@
       "engine": "generate",
       "skill": "manage-information",
       "activity": "8.4.2.5",
-      "writes": ["operations/handoff/[id]"],
+      "writes": [
+        "operations/handoff/[id]"
+      ],
       "consider": {
         "why": "An information architecture written once and never compared drifts from the systems the venture actually uses.",
         "when": "This process has run before, or a connection was added or removed since the last run."
@@ -66,15 +87,24 @@
       "id": "feed-decisions",
       "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
       "engine": "judge",
-      "judge": { "questions": "packages/naive/src/engine/feed-decisions.questions.json", "detector": "feed-decisions" },
-      "writes": ["decisions/*"]
+      "judge": {
+        "questions": "packages/naive/src/engine/feed-decisions.questions.json",
+        "detector": "feed-decisions"
+      },
+      "writes": [
+        "decisions/*"
+      ]
     },
     {
       "id": "feed-decisions-write",
       "do": "Name the open decision each gap bears on and add it there as evidence, and raise to the product lead the order in which the missing records and duplicated sources should be fixed.",
       "engine": "generate",
-      "writes": ["decisions/*"],
-      "raises": ["set-priorities"]
+      "writes": [
+        "decisions/*"
+      ],
+      "raises": [
+        "set-priorities"
+      ]
     }
   ],
   "done_criteria": [

@@ -4,9 +4,18 @@
   "process": "4.3.2",
   "title": "Produce/Assemble product",
   "goal": "Each production run has a record of what went in, what came out good, what failed and what one good unit cost, and every problem found during the run is either fixed or an open decision.",
-  "measures": ["cost_or_time_saved", "flow_and_lead_time"],
-  "trigger": { "kind": "request" },
-  "requires": { "meetings": ["supply-chain/intake"] },
+  "measures": [
+    "cost_or_time_saved",
+    "flow_and_lead_time"
+  ],
+  "trigger": {
+    "kind": "request"
+  },
+  "requires": {
+    "meetings": [
+      "supply-chain/intake"
+    ]
+  },
   "reads": [
     "product",
     "supply-chain/purchase-orders",
@@ -64,21 +73,32 @@
       "engine": "generate",
       "skill": "produce-assemble-test-product",
       "activity": "4.3.2.6",
-      "raises": ["domain-fact"]
+      "raises": [
+        "domain-fact"
+      ]
     },
     {
       "id": "feed-decisions",
       "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
       "engine": "judge",
-      "judge": { "questions": "packages/naive/src/engine/feed-decisions.questions.json", "detector": "feed-decisions" },
-      "writes": ["decisions/*"]
+      "judge": {
+        "questions": "packages/naive/src/engine/feed-decisions.questions.json",
+        "detector": "feed-decisions"
+      },
+      "writes": [
+        "decisions/*"
+      ]
     },
     {
       "id": "feed-decisions-write",
       "do": "Add a decision for each thing the run proved wrong, a part that does not fit, a yield too low to sell at the planned price or a step that needs a jig, with the cost per unit it carries and your recommendation, and hand the order of that work to the product lead.",
       "engine": "generate",
-      "writes": ["decisions/*"],
-      "raises": ["set-priorities"]
+      "writes": [
+        "decisions/*"
+      ],
+      "raises": [
+        "set-priorities"
+      ]
     }
   ],
   "done_criteria": [

@@ -35,31 +35,32 @@
       "id": "select-key-customers-accounts",
       "do": "Rank the customers by revenue, by what they could become and by what the venture would lose if they left, bring the founder the few that would get the most attention, and record the ones they name as key.",
       "engine": "person",
-      "ask": true,
       "skill": "develop-and-manage-sales-plans",
+      "activity": "3.5.2.1",
+      "ask": true,
       "writes": [
         "customers/[id]"
       ],
       "raises": [
         "set-priorities"
-      ],
-      "activity": "3.5.2.1"
+      ]
     },
     {
       "id": "develop-sales-key-account-plan",
       "do": "For each key account write what it buys now, what else it could buy, who inside it decides, what it needs next from the venture and the dated steps to get there, and keep the plan on the customer record.",
       "engine": "generate",
       "skill": "develop-and-manage-sales-plans",
+      "activity": "3.5.2.2",
       "writes": [
         "customers/[id]"
-      ],
-      "activity": "3.5.2.2"
+      ]
     },
     {
       "id": "manage-sales-key-account-plan",
       "do": "Each run check every key account's plan against what actually happened, mark the steps done, overdue or dropped, create an opportunity for each step that became a real chance to sell, and route to the owning function anything the account is waiting on.",
       "engine": "generate",
       "skill": "develop-and-manage-sales-plans",
+      "activity": "3.5.2.3",
       "writes": [
         "customers/[id]",
         "sales/opportunities/[id]",
@@ -67,35 +68,34 @@
       ],
       "raises": [
         "defer-or-route"
-      ],
-      "activity": "3.5.2.3"
+      ]
     },
     {
       "id": "manage-customer-relationships",
       "do": "Prepare each customer conversation for the founder, what they bought, what they asked for, what is still open and what has gone quiet, then ask what was said and write it on the customer record; you never contact a customer.",
       "engine": "person",
-      "ask": true,
       "skill": "develop-and-manage-sales-plans",
+      "activity": "3.5.2.4",
+      "ask": true,
       "writes": [
         "customers/[id]"
       ],
       "raises": [
         "public-commitment"
-      ],
-      "activity": "3.5.2.4"
+      ]
     },
     {
       "id": "manage-customer-master-data",
       "do": "Run the customer lint, bring every customer record up to date from the opportunity, support and money records, list the records that look like the same customer twice with the evidence, and ask the founder before merging or deleting anything.",
       "engine": "person",
       "skill": "develop-and-manage-sales-plans",
+      "activity": "3.5.2.5",
       "writes": [
         "customers/[id]"
       ],
       "raises": [
         "irreversible-data-change"
-      ],
-      "activity": "3.5.2.5"
+      ]
     },
     {
       "id": "feed-decisions",

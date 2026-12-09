@@ -4,9 +4,17 @@
   "process": "13.3.3",
   "title": "Manage non-conformance",
   "goal": "The failure has a postmortem record: its impact, what was done at once to contain it, its contributing causes as conditions of the process, corrective and preventive actions each with an owner, and a closed status once those actions are done or dropped.",
-  "measures": ["cost_or_time_saved"],
-  "trigger": { "kind": "request" },
-  "requires": { "meetings": ["capabilities/intake"] },
+  "measures": [
+    "cost_or_time_saved"
+  ],
+  "trigger": {
+    "kind": "request"
+  },
+  "requires": {
+    "meetings": [
+      "capabilities/intake"
+    ]
+  },
   "reads": [
     "capabilities/postmortems",
     "capabilities/processes",
@@ -22,7 +30,9 @@
       "engine": "generate",
       "skill": "manage-enterprise-quality",
       "activity": "13.3.3.1",
-      "writes": ["capabilities/postmortems/[id]"]
+      "writes": [
+        "capabilities/postmortems/[id]"
+      ]
     },
     {
       "id": "determine-immediate-actions",
@@ -30,8 +40,12 @@
       "engine": "person",
       "skill": "manage-enterprise-quality",
       "activity": "13.3.3.2",
-      "writes": ["capabilities/postmortems/[id]"],
-      "raises": ["legal-or-terms"]
+      "writes": [
+        "capabilities/postmortems/[id]"
+      ],
+      "raises": [
+        "legal-or-terms"
+      ]
     },
     {
       "id": "identify-root-causes",
@@ -39,7 +53,9 @@
       "engine": "generate",
       "skill": "postmortem",
       "activity": "13.3.3.3",
-      "writes": ["capabilities/postmortems/[id]"]
+      "writes": [
+        "capabilities/postmortems/[id]"
+      ]
     },
     {
       "id": "take-corrective-or-preventative-action",
@@ -47,8 +63,14 @@
       "engine": "person",
       "skill": "manage-enterprise-quality",
       "activity": "13.3.3.4",
-      "writes": ["capabilities/postmortems/[id]", "capabilities/processes/[id]", "operations/handoff/[id]"],
-      "raises": ["contradicts-ledger"]
+      "writes": [
+        "capabilities/postmortems/[id]",
+        "capabilities/processes/[id]",
+        "operations/handoff/[id]"
+      ],
+      "raises": [
+        "contradicts-ledger"
+      ]
     },
     {
       "id": "close-non-conformance",
@@ -56,25 +78,45 @@
       "engine": "generate",
       "skill": "manage-enterprise-quality",
       "activity": "13.3.3.5",
-      "writes": ["capabilities/postmortems/[id]"]
+      "writes": [
+        "capabilities/postmortems/[id]"
+      ]
     },
     {
       "id": "feed-decisions",
       "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
       "engine": "judge",
-      "judge": { "questions": "packages/naive/src/engine/feed-decisions.questions.json", "detector": "feed-decisions" },
-      "writes": ["decisions/*"]
+      "judge": {
+        "questions": "packages/naive/src/engine/feed-decisions.questions.json",
+        "detector": "feed-decisions"
+      },
+      "writes": [
+        "decisions/*"
+      ]
     },
     {
       "id": "feed-decisions-write",
       "do": "Record the postmortem as evidence on the handoff that failed, and raise to the strategy lead which preventive action to do first when several are open.",
       "engine": "generate",
-      "writes": ["decisions/*"],
-      "raises": ["set-priorities"]
+      "writes": [
+        "decisions/*"
+      ],
+      "raises": [
+        "set-priorities"
+      ]
     }
   ],
   "done_criteria": [
-    { "id": "records-valid", "kind": "conformance", "check": "node packages/naive/src/platform/check-records.ts \"$NAIVE_VENTURE\"" },
-    { "id": "blameless-and-owned", "kind": "review", "check": "Is every contributing cause a condition of the process or system rather than a person, and does every action name one owner and a due date?", "reviewer": "strategy-lead" }
+    {
+      "id": "records-valid",
+      "kind": "conformance",
+      "check": "node packages/naive/src/platform/check-records.ts \"$NAIVE_VENTURE\""
+    },
+    {
+      "id": "blameless-and-owned",
+      "kind": "review",
+      "check": "Is every contributing cause a condition of the process or system rather than a person, and does every action name one owner and a due date?",
+      "reviewer": "strategy-lead"
+    }
   ]
 }

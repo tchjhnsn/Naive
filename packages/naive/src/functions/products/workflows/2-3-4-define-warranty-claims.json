@@ -4,9 +4,18 @@
   "process": "2.3.4",
   "title": "Define warranty claims",
   "goal": "What the venture stands behind on this product is written down and decided by the founder: the policy and what voids it, the kinds of claim and what each one is answered with, who pays when a supplier's part is at fault, and the words customers are told, with nothing promised that the venture cannot deliver.",
-  "measures": ["usage_or_adoption", "learning"],
-  "trigger": { "kind": "request" },
-  "requires": { "meetings": ["products/intake"] },
+  "measures": [
+    "usage_or_adoption",
+    "learning"
+  ],
+  "trigger": {
+    "kind": "request"
+  },
+  "requires": {
+    "meetings": [
+      "products/intake"
+    ]
+  },
   "reads": [
     "product",
     "product/bugs",
@@ -27,8 +36,12 @@
       "engine": "generate",
       "skill": "develop-products-and-services",
       "activity": "2.3.4.1",
-      "writes": ["decisions/*"],
-      "raises": ["strategy-or-constitution"]
+      "writes": [
+        "decisions/*"
+      ],
+      "raises": [
+        "strategy-or-constitution"
+      ]
     },
     {
       "id": "warranty-rules-and-claim-codes",
@@ -36,7 +49,9 @@
       "engine": "generate",
       "skill": "develop-products-and-services",
       "activity": "2.3.4.2",
-      "writes": ["product/[id]"],
+      "writes": [
+        "product/[id]"
+      ],
       "consider": {
         "why": "Named kinds of claim are what lets anyone but the founder answer one, and what makes the cost of the promise countable later.",
         "when": "The venture has answered more than a handful of claims, or someone other than the founder answers them."
@@ -48,7 +63,9 @@
       "engine": "person",
       "skill": "develop-products-and-services",
       "activity": "2.3.4.3",
-      "writes": ["operations/handoff/[id]"],
+      "writes": [
+        "operations/handoff/[id]"
+      ],
       "consider": {
         "why": "A failure caused by a supplier is still the venture's to answer unless who pays was agreed beforehand.",
         "when": "The product depends on a supplier or a paid service whose failure the customer would feel."
@@ -60,7 +77,9 @@
       "engine": "generate",
       "skill": "develop-products-and-services",
       "activity": "2.3.4.4",
-      "writes": ["operations/handoff/[id]"],
+      "writes": [
+        "operations/handoff/[id]"
+      ],
       "consider": {
         "why": "A cover customers would pay for can carry the cost of the standard promise, and one priced below its cost quietly loses money.",
         "when": "Customers have asked for a longer or faster promise, or the standard promise is already costing the venture more than it earns."
@@ -72,22 +91,35 @@
       "engine": "generate",
       "skill": "develop-products-and-services",
       "activity": "2.3.4.5",
-      "writes": ["decisions/*"],
-      "raises": ["public-commitment"]
+      "writes": [
+        "decisions/*"
+      ],
+      "raises": [
+        "public-commitment"
+      ]
     },
     {
       "id": "feed-decisions",
       "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
       "engine": "judge",
-      "judge": { "questions": "packages/naive/src/engine/feed-decisions.questions.json", "detector": "feed-decisions" },
-      "writes": ["decisions/*"]
+      "judge": {
+        "questions": "packages/naive/src/engine/feed-decisions.questions.json",
+        "detector": "feed-decisions"
+      },
+      "writes": [
+        "decisions/*"
+      ]
     },
     {
       "id": "feed-decisions-write",
       "do": "Attach the policy and each claim kind to the decision that settled it, name every promise the venture cannot keep with what it would take to keep it, and raise to the product lead what to fix first so the promise costs less.",
       "engine": "generate",
-      "writes": ["decisions/*"],
-      "raises": ["set-priorities"]
+      "writes": [
+        "decisions/*"
+      ],
+      "raises": [
+        "set-priorities"
+      ]
     }
   ],
   "done_criteria": [

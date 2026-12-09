@@ -46,8 +46,8 @@
       "id": "ask-for-the-targets",
       "do": "Ask the founder for the target and the date on each measure no record can set, one at a time and most needed first, and record the answer beside the measure with the date they gave it.",
       "engine": "person",
-      "ask": true,
-      "skill": "develop-and-manage-marketing-plans"
+      "skill": "develop-and-manage-marketing-plans",
+      "ask": true
     },
     {
       "id": "feed-decisions",

@@ -4,10 +4,27 @@
   "process": "10.1.4",
   "title": "Manage facilities operations",
   "goal": "After every move the register says where each item is and who holds it, and every key, badge or code is recorded against a person who is still with the venture.",
-  "measures": ["compliance_met", "cost_or_time_saved"],
-  "trigger": { "kind": "request" },
-  "requires": { "meetings": ["assets/intake"] },
-  "reads": ["venture", "people", "people/team", "assets/register", "assets/leases", "finance/spend", "decisions"],
+  "measures": [
+    "compliance_met",
+    "cost_or_time_saved"
+  ],
+  "trigger": {
+    "kind": "request"
+  },
+  "requires": {
+    "meetings": [
+      "assets/intake"
+    ]
+  },
+  "reads": [
+    "venture",
+    "people",
+    "people/team",
+    "assets/register",
+    "assets/leases",
+    "finance/spend",
+    "decisions"
+  ],
   "steps": [
     {
       "id": "relocate-people",
@@ -15,7 +32,9 @@
       "engine": "generate",
       "skill": "plan-and-acquire-assets",
       "activity": "10.1.4.1",
-      "writes": ["assets/register/[id]"]
+      "writes": [
+        "assets/register/[id]"
+      ]
     },
     {
       "id": "relocate-material-and-tools",
@@ -23,34 +42,65 @@
       "engine": "generate",
       "skill": "plan-and-acquire-assets",
       "activity": "10.1.4.2",
-      "writes": ["assets/register/[id]"]
+      "writes": [
+        "assets/register/[id]"
+      ]
     },
     {
       "id": "provide-facility-access-and-security",
       "do": "List who holds a key, badge, fob, door code or alarm code for each space, register each issued key or fob against its holder, check the list against the people record, and flag every access still held by someone who has left for the founder to revoke.",
       "engine": "judge",
-      "judge": { "questions": [{ "id": "meets", "type": "Noul", "criteria": "List who holds a key, badge, fob, door code or alarm code for each space, register each issued key or fob against its holder, check the list against the people record, and flag every access still held by someone who has left for the founder to revoke." }], "detector": "step-criteria" },
+      "judge": {
+        "questions": [
+          {
+            "id": "meets",
+            "type": "Noul",
+            "criteria": "List who holds a key, badge, fob, door code or alarm code for each space, register each issued key or fob against its holder, check the list against the people record, and flag every access still held by someone who has left for the founder to revoke."
+          }
+        ],
+        "detector": "step-criteria"
+      },
       "skill": "plan-and-acquire-assets",
       "activity": "10.1.4.3",
-      "writes": ["assets/register/[id]"]
+      "writes": [
+        "assets/register/[id]"
+      ]
     },
     {
       "id": "feed-decisions",
       "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
       "engine": "judge",
-      "judge": { "questions": "packages/naive/src/engine/feed-decisions.questions.json", "detector": "feed-decisions" },
-      "writes": ["decisions/*"]
+      "judge": {
+        "questions": "packages/naive/src/engine/feed-decisions.questions.json",
+        "detector": "feed-decisions"
+      },
+      "writes": [
+        "decisions/*"
+      ]
     },
     {
       "id": "feed-decisions-write",
       "do": "Attach the move's cost and any access still open to the decision it bears on, and raise to the finance lead which facilities work to do first when a move and a lease date fall in the same weeks.",
       "engine": "generate",
-      "writes": ["decisions/*"],
-      "raises": ["set-priorities"]
+      "writes": [
+        "decisions/*"
+      ],
+      "raises": [
+        "set-priorities"
+      ]
     }
   ],
   "done_criteria": [
-    { "id": "records-valid", "kind": "conformance", "check": "node packages/naive/src/platform/check-records.ts \"$NAIVE_VENTURE\"" },
-    { "id": "nothing-lost-in-the-move", "kind": "review", "check": "After this run, does every registered item name its current location and a custodian who is still with the venture, and is every key, badge or code accounted for?", "reviewer": "finance-lead" }
+    {
+      "id": "records-valid",
+      "kind": "conformance",
+      "check": "node packages/naive/src/platform/check-records.ts \"$NAIVE_VENTURE\""
+    },
+    {
+      "id": "nothing-lost-in-the-move",
+      "kind": "review",
+      "check": "After this run, does every registered item name its current location and a custodian who is still with the venture, and is every key, badge or code accounted for?",
+      "reviewer": "finance-lead"
+    }
   ]
 }

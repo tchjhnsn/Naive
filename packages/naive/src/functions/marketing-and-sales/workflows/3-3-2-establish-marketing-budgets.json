@@ -48,13 +48,13 @@
       "do": "Draft the budget line by line with the channel, the amount, the month and the goal each line serves, keep the total inside what the finance records say is available, and open a handoff to finance to put it in the books.",
       "engine": "generate",
       "skill": "develop-and-manage-marketing-plans",
+      "activity": "3.3.2.3",
       "writes": [
         "operations/handoff/[id]"
       ],
       "raises": [
         "spend-money"
-      ],
-      "activity": "3.3.2.3"
+      ]
     },
     {
       "id": "determine-projected-roi-for-marketing-investment",

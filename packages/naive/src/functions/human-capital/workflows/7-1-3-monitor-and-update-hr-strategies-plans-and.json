@@ -32,22 +32,22 @@
       "id": "measure-realization-of-objectives",
       "do": "Read each people measure the strategy set against the records it is defined on, report the number, the period and the record it came from, and say plainly which measures the records cannot yet produce.",
       "engine": "generate",
-      "activity": "7.1.3.1",
-      "skill": "develop-and-manage-human-resources-hr-planning"
+      "skill": "develop-and-manage-human-resources-hr-planning",
+      "activity": "7.1.3.1"
     },
     {
       "id": "measure-contribution-to-business-strategy",
       "do": "For each goal in `foundation/goals`, say what the people work changed about it in time saved, money saved or an obligation met, with the arithmetic, and say where it changed nothing.",
       "engine": "generate",
-      "activity": "7.1.3.2",
-      "skill": "develop-and-manage-human-resources-hr-planning"
+      "skill": "develop-and-manage-human-resources-hr-planning",
+      "activity": "7.1.3.2"
     },
     {
       "id": "communicate-plans-and-updates",
       "do": "Draft the update for the people who work on the venture and, where one is owed, for the board or investors from `governance/board` and `investor-relations/updates`, and hand it to the founder, who sends anything that leaves the venture.",
       "engine": "generate",
-      "activity": "7.1.3.3",
       "skill": "develop-and-manage-human-resources-hr-planning",
+      "activity": "7.1.3.3",
       "consider": {
         "why": "An update is owed only to someone who is waiting for one.",
         "when": "Someone other than the founders works on the venture, or a board or investor update is due."
@@ -57,8 +57,8 @@
       "id": "review-and-revise-hr-plans",
       "do": "Propose the changes to the workforce plan, the policies and the measures that these readings call for, each with what it costs and what it stops, as a decision for the founder, since only a person writes `people/team-plan`.",
       "engine": "person",
-      "activity": "7.1.3.4",
       "skill": "develop-and-manage-human-resources-hr-planning",
+      "activity": "7.1.3.4",
       "writes": [
         "decisions/*"
       ],

@@ -37,14 +37,14 @@
       "do": "Read the public posts and comments that name the venture or its product since the last run, sort them into a question, a complaint, a compliment and a factual error, draft the reply to each for the founder, and route a service complaint to customer service as a handoff.",
       "engine": "generate",
       "skill": "develop-and-manage-marketing-plans",
+      "activity": "3.3.6.1",
       "writes": [
         "operations/handoff/[id]"
       ],
       "raises": [
         "public-commitment",
         "defer-or-route"
-      ],
-      "activity": "3.3.6.1"
+      ]
     },
     {
       "id": "analyze-customer-website-activity",
@@ -65,22 +65,22 @@
       "do": "Write each rule as a plain condition and the offer it triggers, naming the record field the condition reads, and leave out any rule that would use something a customer has not agreed to the venture using.",
       "engine": "generate",
       "skill": "develop-and-manage-marketing-plans",
+      "activity": "3.3.6.4",
       "consider": {
         "why": "An offer aimed with a rule nobody wrote down is an offer nobody can correct.",
         "when": "The venture has enough purchase records for a condition to separate one group of customers from another."
-      },
-      "activity": "3.3.6.4"
+      }
     },
     {
       "id": "monitor-effectiveness-of-personalized-offers-and-adjust-offers-accordingly",
       "do": "Count for each rule how many offers it sent and how many were taken, compare that with customers who got no offer, and propose keeping, changing or dropping the rule with the counts behind it.",
       "engine": "code",
       "skill": "develop-and-manage-marketing-plans",
+      "activity": "3.3.6.5",
       "consider": {
         "why": "A rule that fires often and sells nothing costs attention the venture cannot buy back.",
         "when": "A personalized offer rule has been running long enough to have sent offers."
-      },
-      "activity": "3.3.6.5"
+      }
     },
     {
       "id": "feed-decisions",

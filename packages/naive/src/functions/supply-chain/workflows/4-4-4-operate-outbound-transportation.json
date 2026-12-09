@@ -4,9 +4,18 @@
   "process": "4.4.4",
   "title": "Operate outbound transportation",
   "goal": "Every outbound shipment has a carrier, a cost and a delivery outcome recorded, and every carrier invoice has been checked against what was actually shipped before it is paid.",
-  "measures": ["cost_or_time_saved", "flow_and_lead_time"],
-  "trigger": { "kind": "request" },
-  "requires": { "meetings": ["supply-chain/intake"] },
+  "measures": [
+    "cost_or_time_saved",
+    "flow_and_lead_time"
+  ],
+  "trigger": {
+    "kind": "request"
+  },
+  "requires": {
+    "meetings": [
+      "supply-chain/intake"
+    ]
+  },
   "reads": [
     "supply-chain/suppliers",
     "supply-chain/purchase-orders",
@@ -30,8 +39,12 @@
       "engine": "generate",
       "skill": "manage-logistics-and-warehousing",
       "activity": "4.4.4.2",
-      "writes": ["supply-chain/suppliers/[id]"],
-      "raises": ["domain-fact"]
+      "writes": [
+        "supply-chain/suppliers/[id]"
+      ],
+      "raises": [
+        "domain-fact"
+      ]
     },
     {
       "id": "manage-transportation-fleet",
@@ -48,24 +61,44 @@
       "id": "process-and-audit-carrier-invoices-and-documents",
       "do": "Check each carrier and forwarder invoice line against the shipments recorded, the weight and volume billed, the surcharges, the duty and the brokerage fee, draft the dispute for the founder where it does not match, and pass only the agreed amount for payment.",
       "engine": "judge",
-      "judge": { "questions": [{ "id": "meets", "type": "Noul", "criteria": "Check each carrier and forwarder invoice line against the shipments recorded, the weight and volume billed, the surcharges, the duty and the brokerage fee, draft the dispute for the founder where it does not match, and pass only the agreed amount for payment." }], "detector": "step-criteria" },
+      "judge": {
+        "questions": [
+          {
+            "id": "meets",
+            "type": "Noul",
+            "criteria": "Check each carrier and forwarder invoice line against the shipments recorded, the weight and volume billed, the surcharges, the duty and the brokerage fee, draft the dispute for the founder where it does not match, and pass only the agreed amount for payment."
+          }
+        ],
+        "detector": "step-criteria"
+      },
       "skill": "manage-logistics-and-warehousing",
       "activity": "4.4.4.4",
-      "raises": ["spend-money"]
+      "raises": [
+        "spend-money"
+      ]
     },
     {
       "id": "feed-decisions",
       "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
       "engine": "judge",
-      "judge": { "questions": "packages/naive/src/engine/feed-decisions.questions.json", "detector": "feed-decisions" },
-      "writes": ["decisions/*"]
+      "judge": {
+        "questions": "packages/naive/src/engine/feed-decisions.questions.json",
+        "detector": "feed-decisions"
+      },
+      "writes": [
+        "decisions/*"
+      ]
     },
     {
       "id": "feed-decisions-write",
       "do": "Add a decision for each outbound choice worth money, change carrier, change the packed size, pass a surcharge on in the shipping charge or dispute an invoice, each with the cost per order it changes, and hand the order of that work to the product lead.",
       "engine": "generate",
-      "writes": ["decisions/*"],
-      "raises": ["set-priorities"]
+      "writes": [
+        "decisions/*"
+      ],
+      "raises": [
+        "set-priorities"
+      ]
     }
   ],
   "done_criteria": [

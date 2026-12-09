@@ -4,9 +4,18 @@
   "process": "8.6.5",
   "title": "Perform service and solution rollout",
   "goal": "The people who have to use the change can use it: they have been told, they have what they need to follow, the rollout has reached every group it was meant to, and every issue raised during it is recorded with its answer.",
-  "measures": ["cost_or_time_saved", "compliance_met"],
-  "trigger": { "kind": "request" },
-  "requires": { "meetings": ["it/intake"] },
+  "measures": [
+    "cost_or_time_saved",
+    "compliance_met"
+  ],
+  "trigger": {
+    "kind": "request"
+  },
+  "requires": {
+    "meetings": [
+      "it/intake"
+    ]
+  },
   "reads": [
     "product",
     "customers",
@@ -24,7 +33,9 @@
       "engine": "generate",
       "skill": "deploy-services-solutions",
       "activity": "8.6.5.1",
-      "writes": ["operations/handoff/[id]"],
+      "writes": [
+        "operations/handoff/[id]"
+      ],
       "consider": {
         "why": "A change nobody has been walked through gets used wrongly or not at all.",
         "when": "Someone other than the person who built the change has to use or operate it."
@@ -36,7 +47,9 @@
       "engine": "generate",
       "skill": "deploy-services-solutions",
       "activity": "8.6.5.2",
-      "writes": ["operations/handoff/[id]"]
+      "writes": [
+        "operations/handoff/[id]"
+      ]
     },
     {
       "id": "support-organizational-changes",
@@ -44,7 +57,9 @@
       "engine": "generate",
       "skill": "deploy-services-solutions",
       "activity": "8.6.5.3",
-      "writes": ["operations/handoff/[id]"],
+      "writes": [
+        "operations/handoff/[id]"
+      ],
       "consider": {
         "why": "A technical change that leaves the venture's own routine untouched is a change half made.",
         "when": "The change moves work between a person and an agent, or replaces a step someone does today."
@@ -56,7 +71,9 @@
       "engine": "generate",
       "skill": "deploy-services-solutions",
       "activity": "8.6.5.4",
-      "writes": ["operations/handoff/[id]"]
+      "writes": [
+        "operations/handoff/[id]"
+      ]
     },
     {
       "id": "provide-rollout-support",
@@ -64,7 +81,9 @@
       "engine": "code",
       "skill": "deploy-services-solutions",
       "activity": "8.6.5.5",
-      "writes": ["operations/handoff/[id]"]
+      "writes": [
+        "operations/handoff/[id]"
+      ]
     },
     {
       "id": "manage-support-capabilities",
@@ -72,7 +91,9 @@
       "engine": "generate",
       "skill": "deploy-services-solutions",
       "activity": "8.6.5.6",
-      "writes": ["operations/handoff/[id]"],
+      "writes": [
+        "operations/handoff/[id]"
+      ],
       "consider": {
         "why": "A rollout that arrives faster than the venture can answer turns into complaints nobody reads.",
         "when": "The change reaches customers or more than a handful of users."
@@ -84,22 +105,35 @@
       "engine": "generate",
       "skill": "deploy-services-solutions",
       "activity": "8.6.5.7",
-      "writes": ["operations/handoff/[id]"],
-      "raises": ["domain-fact"]
+      "writes": [
+        "operations/handoff/[id]"
+      ],
+      "raises": [
+        "domain-fact"
+      ]
     },
     {
       "id": "feed-decisions",
       "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
       "engine": "judge",
-      "judge": { "questions": "packages/naive/src/engine/feed-decisions.questions.json", "detector": "feed-decisions" },
-      "writes": ["decisions/*"]
+      "judge": {
+        "questions": "packages/naive/src/engine/feed-decisions.questions.json",
+        "detector": "feed-decisions"
+      },
+      "writes": [
+        "decisions/*"
+      ]
     },
     {
       "id": "feed-decisions-write",
       "do": "Add the rollout record and its open issues as evidence to the decision the rollout serves, and raise to the product lead whether to carry on to the next group, hold, or roll the change back.",
       "engine": "generate",
-      "writes": ["decisions/*"],
-      "raises": ["set-priorities"]
+      "writes": [
+        "decisions/*"
+      ],
+      "raises": [
+        "set-priorities"
+      ]
     }
   ],
   "done_criteria": [

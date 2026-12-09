@@ -34,10 +34,10 @@
       "do": "For each customer segment work out the revenue a customer brings over the time they stay and subtract the cost to serve them, show the arithmetic and the inputs, and write the figure on each customer record with the date counted.",
       "engine": "generate",
       "skill": "develop-and-manage-marketing-plans",
+      "activity": "3.3.5.1",
       "writes": [
         "customers/[id]"
-      ],
-      "activity": "3.3.5.1"
+      ]
     },
     {
       "id": "analyze-customer-revenue-trend",
@@ -65,10 +65,10 @@
       "do": "Propose what the numbers say to change, which segment to serve more, which to stop pursuing and which customer to speak to before they leave, each with the count behind it and the smallest next step.",
       "engine": "generate",
       "skill": "develop-and-manage-marketing-plans",
+      "activity": "3.3.5.5",
       "raises": [
         "set-priorities"
-      ],
-      "activity": "3.3.5.5"
+      ]
     },
     {
       "id": "feed-decisions",

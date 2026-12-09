@@ -4,9 +4,18 @@
   "process": "4.3.3",
   "title": "Perform quality testing",
   "goal": "Every lot has a recorded test result against the written standard, every failure has a cause and a fix, and the trend across lots is visible before the next order is placed.",
-  "measures": ["cost_or_time_saved", "flow_and_lead_time"],
-  "trigger": { "kind": "request" },
-  "requires": { "meetings": ["supply-chain/intake"] },
+  "measures": [
+    "cost_or_time_saved",
+    "flow_and_lead_time"
+  ],
+  "trigger": {
+    "kind": "request"
+  },
+  "requires": {
+    "meetings": [
+      "supply-chain/intake"
+    ]
+  },
   "reads": [
     "product",
     "product/bugs",
@@ -31,7 +40,16 @@
       "id": "perform-testing-using-the-standard-testing-procedure",
       "do": "Test the lot exactly as the standard testing procedure says, taking the sample size it names rather than the units that look suspect, and note any step you could not follow and why.",
       "engine": "judge",
-      "judge": { "questions": [{ "id": "meets", "type": "Noul", "criteria": "Test the lot exactly as the standard testing procedure says, taking the sample size it names rather than the units that look suspect, and note any step you could not follow and why." }], "detector": "step-criteria" },
+      "judge": {
+        "questions": [
+          {
+            "id": "meets",
+            "type": "Noul",
+            "criteria": "Test the lot exactly as the standard testing procedure says, taking the sample size it names rather than the units that look suspect, and note any step you could not follow and why."
+          }
+        ],
+        "detector": "step-criteria"
+      },
       "skill": "produce-assemble-test-product",
       "activity": "4.3.3.2"
     },
@@ -48,8 +66,12 @@
       "engine": "generate",
       "skill": "produce-assemble-test-product",
       "activity": "4.3.3.4",
-      "writes": ["supply-chain/purchase-orders/[id]"],
-      "raises": ["domain-fact"]
+      "writes": [
+        "supply-chain/purchase-orders/[id]"
+      ],
+      "raises": [
+        "domain-fact"
+      ]
     },
     {
       "id": "track-and-analyze-non-conformance-trends",
@@ -69,15 +91,25 @@
       "id": "feed-decisions",
       "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
       "engine": "judge",
-      "judge": { "questions": "packages/naive/src/engine/feed-decisions.questions.json", "detector": "feed-decisions" },
-      "writes": ["decisions/*"]
+      "judge": {
+        "questions": "packages/naive/src/engine/feed-decisions.questions.json",
+        "detector": "feed-decisions"
+      },
+      "writes": [
+        "decisions/*"
+      ]
     },
     {
       "id": "feed-decisions-write",
       "do": "Add a decision for each failing lot and each proposed fix, with the options, accept with a concession, rework, return to the supplier or scrap, each costed, and record the accept or reject verdict as a fact once the founder has decided.",
       "engine": "person",
-      "writes": ["decisions/*"],
-      "raises": ["domain-fact", "legal-or-terms"]
+      "writes": [
+        "decisions/*"
+      ],
+      "raises": [
+        "domain-fact",
+        "legal-or-terms"
+      ]
     }
   ],
   "done_criteria": [

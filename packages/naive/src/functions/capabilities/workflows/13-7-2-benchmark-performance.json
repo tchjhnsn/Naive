@@ -4,9 +4,18 @@
   "process": "13.7.2",
   "title": "Benchmark performance",
   "goal": "The venture knows where it stands: its own processes compared against each other and against public figures for the same work, every comparison matched like for like with its source and date, and the gaps that are worth closing named.",
-  "measures": ["cost_or_time_saved", "flow_and_lead_time"],
-  "trigger": { "kind": "request" },
-  "requires": { "meetings": ["capabilities/intake"] },
+  "measures": [
+    "cost_or_time_saved",
+    "flow_and_lead_time"
+  ],
+  "trigger": {
+    "kind": "request"
+  },
+  "requires": {
+    "meetings": [
+      "capabilities/intake"
+    ]
+  },
   "reads": [
     "capabilities/processes",
     "evidence",
@@ -23,7 +32,9 @@
       "engine": "generate",
       "skill": "measure-and-benchmark",
       "activity": "13.7.2.1",
-      "writes": ["operations/handoff/[id]"]
+      "writes": [
+        "operations/handoff/[id]"
+      ]
     },
     {
       "id": "develop-benchmarking-capabilities",
@@ -31,7 +42,9 @@
       "engine": "generate",
       "skill": "measure-and-benchmark",
       "activity": "13.7.2.2",
-      "writes": ["capabilities/processes/[id]"],
+      "writes": [
+        "capabilities/processes/[id]"
+      ],
       "consider": {
         "why": "A comparison made differently each time cannot be read twice, so the method is written once.",
         "when": "The venture has compared itself with an outside figure before, or intends to do so more than once."
@@ -43,7 +56,9 @@
       "engine": "code",
       "skill": "industry-awareness",
       "activity": "13.7.2.3",
-      "writes": ["operations/handoff/[id]"]
+      "writes": [
+        "operations/handoff/[id]"
+      ]
     },
     {
       "id": "conduct-gap-analysis",
@@ -51,7 +66,9 @@
       "engine": "generate",
       "skill": "measure-and-benchmark",
       "activity": "13.7.2.4",
-      "writes": ["operations/handoff/[id]"]
+      "writes": [
+        "operations/handoff/[id]"
+      ]
     },
     {
       "id": "establish-need-for-change",
@@ -59,26 +76,48 @@
       "engine": "generate",
       "skill": "measure-and-benchmark",
       "activity": "13.7.2.5",
-      "writes": ["operations/handoff/[id]"],
-      "raises": ["set-priorities"]
+      "writes": [
+        "operations/handoff/[id]"
+      ],
+      "raises": [
+        "set-priorities"
+      ]
     },
     {
       "id": "feed-decisions",
       "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
       "engine": "judge",
-      "judge": { "questions": "packages/naive/src/engine/feed-decisions.questions.json", "detector": "feed-decisions" },
-      "writes": ["decisions/*"]
+      "judge": {
+        "questions": "packages/naive/src/engine/feed-decisions.questions.json",
+        "detector": "feed-decisions"
+      },
+      "writes": [
+        "decisions/*"
+      ]
     },
     {
       "id": "feed-decisions-write",
       "do": "Raise to the strategy lead which gap to work on this cycle, with the comparison and its source behind it, and record every comparison as evidence on the handoff.",
       "engine": "generate",
-      "writes": ["decisions/*"],
-      "raises": ["set-priorities"]
+      "writes": [
+        "decisions/*"
+      ],
+      "raises": [
+        "set-priorities"
+      ]
     }
   ],
   "done_criteria": [
-    { "id": "records-valid", "kind": "conformance", "check": "node packages/naive/src/platform/check-records.ts \"$NAIVE_VENTURE\"" },
-    { "id": "like-for-like-and-sourced", "kind": "review", "check": "Does every outside figure cite a public source with the date it was read, and is every comparison on the same measure, unit and window, or marked as not comparable?", "reviewer": "strategy-lead" }
+    {
+      "id": "records-valid",
+      "kind": "conformance",
+      "check": "node packages/naive/src/platform/check-records.ts \"$NAIVE_VENTURE\""
+    },
+    {
+      "id": "like-for-like-and-sourced",
+      "kind": "review",
+      "check": "Does every outside figure cite a public source with the date it was read, and is every comparison on the same measure, unit and window, or marked as not comparable?",
+      "reviewer": "strategy-lead"
+    }
   ]
 }
