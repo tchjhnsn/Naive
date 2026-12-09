@@ -247,49 +247,58 @@ Postgres is not the store this design replays. The repository ships a filesystem
 
 ## How it runs on Effect
 
-The walk runs on the runtime proposed in [TYPESCRIPT_AND_EFFECT_RUNTIME_2026-11-22.md](./TYPESCRIPT_AND_EFFECT_RUNTIME_2026-11-22.md) and built in `packages/naive/src/core/effect/`. Effect is pinned at 4.1.5. In that release `effect/workflow` is tagged unstable. Durable work stays opt-in. `durable.engine` in `naive.config.json` is `memory` unless it says `sqlite` or `postgres`.
+Effect is the foundation, as AGENTS.md states it. Code that reads or writes files, can fail, runs work at once, or needs a service is an Effect program. A pure function stays plain. `node packages/naive/src/checks/check-effect-foundation.ts` counts what still runs outside Effect, and `packages/naive/src/checks/effect-foundation.json` is the baseline. That baseline may only shrink. This section is read from main `086155e4` and from that code, not from the November runtime note.
 
 ```mermaid
 flowchart TD
   given[Given: a person writes through the router]
   plain[Derived: a plain function]
   eff[Derived: an Effect on VentureLayer]
-  act["Generated: one Activity, key is slot id plus input hash"]
+  act["Generated: one activity of the workflow runner"]
   log[The provenance line and its blob]
-  gate[Gate: the workflow suspends]
-  person[A person decides]
+  wait["Gate: DurableDeferred person/step"]
+  person[A person answers the decision]
   given --> plain
   given --> eff
   plain --> act
   eff --> act
-  act -->|runs once, result stored| log
+  act -->|runs once, result stored, write through the router| log
   log --> plain
-  log --> gate
-  gate --> person
-  person -->|the decision is a record| log
+  log --> wait
+  wait --> person
+  person -->|the decision record| log
 ```
 
-**Derived.** A rule that already has its inputs is a plain function. The term engine is that shape, and it stays plain. A rule that must read the venture is an Effect over `VentureLayer`. It may ask `VentureFs`, `NaiveConfig`, `Provenance`, and the clock. It does not ask `Judge` and it does not call a model. The same recorded inputs and the same clock return the same value, so a replay recomputes it instead of storing a second authority.
+**Derived.** A rule that already holds its inputs is a plain function. The term engine is that shape. A rule that must read the venture is an Effect over `VentureLayer` (`packages/naive/src/core/effect/runtime.ts`). It may ask `VentureFs`, `NaiveConfig`, `Provenance`, and `naiveClock`. It does not call a model. The same recorded inputs and the same clock return the same value, so a replay recomputes it. A code step of a workflow module is already this shape. `code` in `packages/naive/src/engine/workflow-module.ts` takes an Effect body over `VentureFs`, and `ruledStep` settles the step before any agent runs.
 
-**Generated.** A slot is one activity of an `effect/workflow` workflow. The activity is keyed by the slot id and the hash of its inputs. The first run calls the model, parses the output into the slot's record type, and writes that record through the router. The write still meets the gate and appends a provenance line. The engine stores the activity result. A resume does not run that activity again. That is the frozen rule for the execution. The provenance line is the frozen rule for the business. The tables under `.naive/durable.sqlite` are execution state only. They are not the record of truth, and they can be dropped. A rebuild reads the log, and the activity has to be idempotent so the rebuild does not write the record twice. The handoff workflow already writes through `callEffect` and, on sqlite, does not rerun a finished activity. It does not fill a knowledge slot. On the memory engine a result does not outlive the process, so the provenance line is the only freeze that survives.
+**Generated.** The observed runner is already an Effect workflow. `Workflow.make("naive/workflow-run")` in `packages/naive/src/engine/workflow-run.ts` runs every step as one activity, through `activityStep` in `packages/naive/src/core/effect/durable.ts`. The activity stores its JSON result under the step's name. A resume answers a finished activity from that store and does not run it again. A generated slot is that activity, keyed by the slot id and the hash of its inputs, so a new input is a new activity and the same input is not filled again. The activity writes the record through the router. The gate and the provenance line still apply. The workflow tables are execution state. The log is the record. Dropping the tables does not drop the record, and the activity has to be idempotent so a rebuild does not write it twice.
 
-**Gates.** A gate suspends the workflow until a person decides. The Effect design draws that wait as `AwaitingReview` on a durable handoff, after the evidence has been written through the router. The handoff workflow that shipped does not enter that state. Its review criteria stay on `run-handoff`. What shipped for a person in the middle is the observed runner. With `--wait` it files one decision and suspends on a `DurableDeferred` named `person/<step>`. `naive workflow resume` completes that point only from a decision a person answered. A content gate is that wait, keyed by the gate id. On the memory engine the deferred does not outlive the process. The decision record does. The runner reads that record before it waits and on every replay, which is how a restart still sees the answer.
+The runner is a workflow on every engine. `durable.engine` chooses where the activity result is kept. `memory` is the default and does not keep that result across a process. `sqlite` and `postgres` do. On memory, `stepBegan` and the provenance lines are what stop a later pass from doing finished work again. That is storage, not a switch that turns the workflow off.
 
-**Clock and the log.** A replay does not ask the wall clock for a fact. Business time is `naiveClock` in `packages/naive/src/platform/clock-effect.ts`, provided with `withNaiveClock`. It reads the one clock in `packages/naive/src/platform/clock.ts`, so `NAIVE_NOW` pins a test or a simulation. The Effect design also names `TestClock` as the test layer of the Clock service. Naive does not ship that layer. The hash-chained log is what makes the replay deterministic. The workflow tables only remember which activity already finished.
+A judgment inside a slot goes through `JudgeDecisionModel` in `packages/naive/src/engine/judge-model.ts`, a `DecisionModel` from `effect/ai`. The provider is Naive's judge seam, so the detector lines, the consent rule, the cache, and the answer log stay Naive's. On main `086155e4` every judge step asks through that seam. A command a slot starts goes through `NaiveProcess` in `packages/naive/src/core/effect/process.ts`. The runner still starts the harness with `spawnSync`. That call is one of the counts the foundation baseline holds, and the count may only shrink.
 
-| Piece | Built | This design |
+The workflow itself is a TypeScript module. `workflow`, `code`, `generate`, `judge`, and `person` in `workflow-module.ts` are the builders. A code body and a consider test are Effects. `scripts/workflow-json.ts` writes the JSON from the module. The run is also a node kind, `workflow-run` in `packages/naive/src/engine/kinds/workflow-run.ts`, registered from `packages/naive/src/engine/kinds/index.ts`. Its states include `running` and `waiting`. `waiting` is the run that has reached a person's step.
+
+JSON Schema stays the record schema. `packages/naive/src/records/record-validator.ts` says so. An Effect `Schema` view is `recordView`, built with `Schema.declareConstructor`, and its check is `validate.ts`. Effect's JSON Schema import is not the source of a record type. AGENTS.md says a record's type comes from its JSON Schema.
+
+**Gates.** A gate is the wait a person's step already is. `packages/naive/src/engine/workflow-wait.ts` files one decision for the step and the runner suspends on a `DurableDeferred` named `person/<step>`. `naive workflow resume` completes that point only from a decision a person answered. The workflow-run kind moves to `waiting` on `await-person` and back to `running` on that person's `answer`. A content gate is that wait, keyed by the gate id. The November note drew a state called `AwaitingReview` on a handoff. The code does not use that state. The deferred and the decision record are the gate.
+
+**Clock and the log.** A replay does not ask the wall clock for a fact. Business time is `naiveClock` in `packages/naive/src/platform/clock-effect.ts`, provided with `withNaiveClock`. It reads the one clock, so `NAIVE_NOW` pins a test or a simulation. The hash-chained log is the replay. The activity store only remembers which activity already finished.
+
+| Piece | Built on main `086155e4` | This design |
 |---|---|---|
-| Workflow engine | Opt-in. Memory by default. Sqlite and postgres are in `packages/naive/src/core/effect/durable.ts` | A workflow whose activities are knowledge slots |
-| Activity resume | A finished handoff criterion is not rerun when the engine kept it | The key is the slot id plus the input hash |
-| Person wait | `DurableDeferred` on a person step of `naive workflow run --wait` | The same wait for a content gate |
-| `AwaitingReview` | Drawn in the Effect design | Not a state of `durable-handoff.ts` |
-| `VentureLayer` | `VentureFs`, `NaiveConfig`, `Provenance`, `HostRuntime`, `Judge`, `NaiveProcess` | A derived Effect uses those services and no model |
-| Clock | `naiveClock` | `TestClock` stays the name in the Effect design |
-| `effect/workflow` | Loaded only on the durable paths. Unstable at 4.1.5 | Slot generation stays behind the same opt-in switch |
+| Workflow runner | `Workflow.make("naive/workflow-run")`, one activity per step | A generated slot is one of those activities, keyed by slot id and input hash |
+| Where the activity result is kept | `memory` by default. `sqlite` or `postgres` when `durable.engine` says so | The same engines. The log remains the record |
+| Person wait | `DurableDeferred` in `workflow-wait.ts`, and the `waiting` state of the workflow-run kind | A content gate is that wait |
+| Judge | `JudgeDecisionModel`, a `DecisionModel`. Every judge step asks through the seam | A judgment slot asks the same model |
+| Process | `NaiveProcess` is the service. The runner still uses `spawnSync` for the harness | A slot's command uses `NaiveProcess` |
+| Workflow source | A TypeScript module of Effect builders. The JSON is generated from it | The module declares the slot's step |
+| Record schema | JSON Schema. `recordView` is a view over `validate.ts` | Unchanged |
+| Foundation check | `effect-foundation.json` may only shrink | A new file adds no count the baseline does not already allow |
 
 ## What exists today, and what this designs
 
-Read from main at the time of writing. The root `README.md` still says there is no single node interface and that the venture graph is not built. The code disagrees. `packages/naive/src/platform/graph/machine.ts` is that interface. `packages/naive/src/engine/kinds/index.ts` registers every kind on it. Fifteen are hand-written modules. Six more are generated from a schema's `transitions` block: bug, goal, meeting, meeting-agenda-item, risk, and support-case.
+Read from main `086155e4`. The root `README.md` still says there is no single node interface and that the venture graph is not built. The code disagrees. `packages/naive/src/platform/graph/machine.ts` is that interface. `packages/naive/src/engine/kinds/index.ts` registers every kind on it. Fifteen are hand-written modules. Six more are generated from a schema's `transitions` block: bug, goal, meeting, meeting-agenda-item, risk, and support-case.
 
 | Piece | Today | This design |
 |---|---|---|
@@ -301,7 +310,7 @@ Read from main at the time of writing. The root `README.md` still says there is 
 | Staleness | Freshness marks a record stale, expired, or a live hole. An element can carry a stale cause. A document rung goes stale when a bound record's bytes move, and the rungs above it follow | A generated slot goes stale when an input changes, and derived nodes recompute. The three mechanisms above stay what they are |
 | Slots on templates | `function.json` and `phase.json` do not declare generation slots. Idea-profile slots are ten onboarding fields on a person's idea, a different thing | Each function and each phase declares its slots, rules, and gates |
 | Who may pass a gate | A person. An agent is held or refused, depending on the kind | Unchanged. A gate never decides itself |
-| Effect runtime | `VentureLayer`, `naiveClock`, and opt-in durable workflows. `effect/workflow` is unstable at 4.1.5. `AwaitingReview` is drawn in the Effect design and is not a state of the handoff workflow | A derived node is a plain function or an Effect on `VentureLayer`. A generated slot is one activity keyed by slot id and input hash. A gate suspends the workflow until a person decides |
+| Effect runtime | The workflow runner is `Workflow.make`, one activity per step. A person's step waits on `DurableDeferred`. The judge is a `DecisionModel`. JSON Schema is still the record schema | A generated slot is one of those activities, keyed by slot id and input hash. A content gate is that person wait. A derived node stays a plain function or an Effect on `VentureLayer` |
 | Distribution | The repository builds `dist/` so a git dependency can install | Closed source. This design does not treat an npm release as the distribution path |
 
 The document rung is the nearest behavior. A bound record changes, the rung is marked stale, and the ladder above it follows. The target is that behavior for every generated slot, not only for a document rung. The element graph's propagation is the nearest pure fixpoint, and it moves harm, not prose.
