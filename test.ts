@@ -401,6 +401,8 @@ export const steps: Step[] = [
   ["direct writes: the check breaks on copies that write directly, add a write, or keep a stale entry", "node", ["packages/naive/src/platform/check-direct-writes-test.ts"]],
   ["Effect is the foundation: no source file runs more outside Effect than packages/naive/src/checks/effect-foundation.json allows, a baseline that only shrinks (EE-125)", "node", ["packages/naive/src/checks/check-effect-foundation.ts"]],
   ["Effect is the foundation: each rule breaks on a copy, a pattern in a string or at an entry point is not counted, and the baseline only shrinks", "node", ["packages/naive/src/checks/check-effect-foundation-test.ts"]],
+  ["every line of a living doc that says a thing the code does not do yet is owned by a workstream in docs/debt/not-built.json, a ledger that only shrinks", "node", ["packages/naive/src/checks/check-not-built.ts"]],
+  ["the ledger check finds each kind of line, excludes code and headings, and breaks on a missing, gone, misanchored or unowned entry", "node", ["packages/naive/src/checks/check-not-built-test.ts"]],
   ["record writer: a valid record is written and logged with its bytes, an invalid one is refused, a version reads back as of its time", "node", ["packages/naive/src/store/record-write-test.ts"]],
   ["Markdown renders reach a reader that waits, whole: check-nouns --md and check-data-model --md flush stdout before they exit", "node", ["packages/naive/src/checks/md-render-flush-test.ts"]],
   ["knowledge connectors: contract evals", "node", ["packages/naive/src/store/connectors/eval.ts"]],
