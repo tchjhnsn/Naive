@@ -12,7 +12,10 @@
 //                      step may write (its `writes`, else its function's write reach), with its bytes in the blob
 //                      store. A done step with no evidence, or with one line that fails, is unproven. On a step whose
 //                      engine is person a person's own line counts too (ownStep), because that step is theirs to do,
-//                      so a person who writes their records under its session proves it (EE-227).
+//                      so a person who writes their records under its session proves it (EE-227). Once a business
+//                      holds signatures to a line (a person line after its first person key was activated, a worker
+//                      line while that worker held an active key), a line that carries no signature that stands proves
+//                      nothing (docs/design/SIGNED_IDENTITY_2026-12-08.md): the run's role is declared, its act is signed.
 //   not-needed         only for a step with `consider` (EE-181): the run judged it not right for this business now,
 //                      and says why. Reported as considered.
 //   nothing-to-record  only for a step whose declared writes are all decisions/*: no decision was needed, and the run
@@ -63,6 +66,8 @@ import { LOG as ANSWER_LOG } from "./judge-answers.ts";
 import { functionOfAgent, functionWrites, within, workerOfAgent } from "./agents/reach.ts";
 import { readRuns, routeMatches, workflowsOf, type DueWorkflow, type WorkflowRun } from "./due.ts";
 import { chainText, checkRunChain } from "../platform/run-chain.ts";
+import { unsignedWhy } from "../platform/check-signatures.ts";
+import { readIdentity } from "../core/identity.ts";
 import type { FunctionWorkflow } from "../records/types/records.d.ts";
 import type { Instant } from "../platform/graph/machine.ts";
 import { runStateOf, type RunState } from "./kinds/workflow-run.ts";
@@ -118,6 +123,11 @@ export type ProofFacts = {
   byHash: ReadonlyMap<string, Entry>; blob: (_sha256: string) => boolean; brokenAt: string | null;
   /** The hash of every line of the judge answer log (answerLineHash), which a judge step's result cites. */
   answers?: ReadonlySet<string>;
+  /**
+   * Why a line does not stand as a signed act (platform/check-signatures.ts unsignedWhy), or null when it does or never
+   * had to be signed. Left out, no line is held to a signature, as before signed identity.
+   */
+  unsigned?: (_line: Entry) => string | null;
 };
 
 /** The session a run's step writes under. */
@@ -188,6 +198,8 @@ export function verifyStep(step: Step, result: StepResult | undefined, run: { ru
     else if (!fits(line.route, routes)) problems.push(`${where} went to ${line.route}, which the step may not write (${routes.join(", ")})`);
     if (!line.sha256 || !facts.blob(line.sha256)) problems.push(`${where} names bytes the blob store does not hold`);
     if (facts.brokenAt !== null && Date.parse(line.at) >= Date.parse(facts.brokenAt)) problems.push(`${where} sits after a break in the provenance chain at ${facts.brokenAt}`);
+    const unsigned = facts.unsigned?.(line);
+    if (unsigned) problems.push(`${where} is not a signed act that stands: ${unsigned}`);
   }
   return problems.length ? out("unproven", problems, evidence) : out("proven", [], evidence);
 }
@@ -245,7 +257,9 @@ export const proofFacts = Effect.fn("proofFacts")(function* (dir: string): Effec
   const fs = yield* VentureFs, log = ventureFile(dir, ANSWER_LOG);
   const text = (yield* fs.exists(log)) ? yield* fs.readText(log).pipe(Effect.orElseSucceed(() => "")) : "";
   const answers = new Set(text.split("\n").filter(Boolean).map(answerLineHash));
-  return { byHash: new Map(lines.filter((l) => l.hash).map((l) => [l.hash as string, l])), blob: (s) => held.has(s), brokenAt: chainBreak(lines), answers };
+  const identity = yield* readIdentity(dir);
+  const unsigned = (l: Entry) => unsignedWhy(l, identity.keys, identity.business);
+  return { byHash: new Map(lines.filter((l) => l.hash).map((l) => [l.hash as string, l])), blob: (s) => held.has(s), brokenAt: chainBreak(lines), answers, unsigned };
 });
 
 /** Every run in the venture's log, checked, oldest first; with `workflow`, that workflow's only. */

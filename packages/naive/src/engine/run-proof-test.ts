@@ -51,6 +51,9 @@ for (const [name, over, why, blobs] of lies) {
 expect("evidence that is no line of the log does not prove the step", /no line of this venture's provenance log/.test(verifyStep(step(), done(["zz"]), run, facts([line({})])).problems.join()));
 expect("a worker of the runner's function, migrated from a specialist (strategy-specialist-pricing) or new (strategy-worker-pricing), stands for it",
   ["strategy-specialist-pricing", "strategy-worker-pricing"].every((id) => verifyStep(step(), done(["h1"]), run, facts([line({ agent: { kind: "agent", via: "cli", id, session: "run:r1/s" } })])).verdict === "proven"));
+expect("once lines must be signed, a line with no standing signature proves nothing (signed identity)",
+  (() => { const v = verifyStep(step(), done(["h1"]), run, { ...facts([line({})]), unsigned: () => "wrote it with no signature" }); return v.verdict === "unproven" && /not a signed act that stands: wrote it with no signature/.test(v.problems.join()); })());
+expect("and one whose signature stands still proves it", verifyStep(step(), done(["h1"]), run, { ...facts([line({})]), unsigned: () => null }).verdict === "proven");
 expect("a held draft is evidence of work, marked held", verifyStep(step(), done(["h1"]), run, facts([line({ activity: "draft" })])).evidence[0].held);
 expect("with no declared writes, a write inside the function's reach fits", verifyStep(step({ writes: undefined }), done(["h1"]), run, facts([line({ route: "operations/handoff/x" })])).verdict === "proven");
 expect("a required step cannot be judged not needed", verifyStep(step(), { step: "s", status: "not-needed", why: "we are too early for this" }, run, facts([])).verdict === "not-allowed");

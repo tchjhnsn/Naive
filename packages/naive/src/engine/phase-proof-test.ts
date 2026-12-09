@@ -25,6 +25,8 @@ expect("a file with no line was written outside the router", proofOfFile("t", "a
 expect("a file changed since its last recorded write does not count", proofOfFile("t", "a.json", "s2", [line({})]).state === "changed");
 expect("a held draft does not settle a file's bytes", proofOfFile("t", "a.json", "s1", [line({ activity: "draft" })]).state === "unrecorded");
 expect("the last settling line decides", proofOfFile("t", "a.json", "s2", [line({}), line({ sha256: "s2", hash: "h2" })]).state === "proven");
+expect("a baseline that had to be signed and is not does not adopt a file (signed identity)", proofOfFile("t", "a.json", "s1", [line({ activity: "baseline" })], () => "no signature").state === "unsigned");
+expect("a write whose signature stands is still proven", proofOfFile("t", "a.json", "s1", [line({})], () => null).state === "proven");
 const judged = judgePhase("validation", [[proofOfFile("t", "a.json", "s2", [line({})]), proofOfFile("t", "b.json", "s1", [line({ entity: "b.json" })])]], [{ workflow: "f/intake", intake: true, run: null, verdict: "none", meeting: false, ok: false, why: "no meeting" }]);
 expect("a record type is proven when one of its files is, and a failing intake blocks", judged.records[0].file === "b.json" && !judged.proven && judged.blocking.length === 1 && /f\/intake/.test(judged.blocking[0]), judged);
 

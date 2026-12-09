@@ -9,7 +9,8 @@
 //            match the last live provenance line written for it: proven when that line is a write, an accept, a
 //            merge, a rollback or a confirm, adopted when it is a person's baseline. A file with no line was written
 //            outside the router, and a file whose bytes differ was changed after its last recorded write: neither
-//            counts.
+//            counts. Nor does a line that had to be signed and carries no signature that stands (unsigned), once the
+//            business holds person acts to signatures (docs/design/SIGNED_IDENTITY_2026-12-08.md).
 //   runs     the latest finished run of each workflow the phase lists must verify (run-proof.ts), so a run whose
 //            claims do not check out holds the phase until it is run again or a person overrides.
 //   intake   each intake workflow the phase lists, of a function the venture lists, must have a verified run or a
@@ -37,7 +38,7 @@ import { filesFor } from "./phase-gate.ts";
 import { gatherFacts, judge } from "./prerequisites.ts";
 import { proofFacts, verifyRun, type RunCheck } from "./run-proof.ts";
 
-export type RecordState = "proven" | "adopted" | "unrecorded" | "changed" | "missing";
+export type RecordState = "proven" | "adopted" | "unrecorded" | "changed" | "unsigned" | "missing";
 export type RecordProof = { type: string; file: string | null; state: RecordState; line: string | null; why: string };
 export type WorkProof = { workflow: string; subject?: string; intake: boolean; run: string | null; verdict: RunCheck["verdict"] | "none"; meeting: boolean; ok: boolean; why: string };
 export type PhaseProof = { phase: string; records: RecordProof[]; work: WorkProof[]; proven: boolean; blocking: string[] };
@@ -47,10 +48,12 @@ export const SETTLES = new Set(["write", "accept", "merge", "rollback", "confirm
 const sha = (b: Buffer | string) => createHash("sha256").update(b).digest("hex");
 
 /** What one file's provenance says about its current bytes. Pure. */
-export function proofOfFile(type: string, file: string, bytesSha: string, lines: readonly Entry[]): RecordProof {
+export function proofOfFile(type: string, file: string, bytesSha: string, lines: readonly Entry[], unsigned?: (_line: Entry) => string | null): RecordProof {
   const last = [...lines].reverse().find((l) => l.entity === file && SETTLES.has(l.activity));
   if (!last) return { type, file, state: "unrecorded", line: null, why: `${file} has no line in the provenance log, so it was written outside the router` };
   if (last.sha256 !== bytesSha) return { type, file, state: "changed", line: last.hash ?? null, why: `${file} differs from its last recorded ${last.activity} (${last.at}), so it was changed outside the router since` };
+  const why = unsigned?.(last);
+  if (why) return { type, file, state: "unsigned", line: last.hash ?? null, why: `${file}'s last recorded ${last.activity} (${last.at}) is not a signed act that stands: ${why}` };
   return last.activity === "baseline"
     ? { type, file, state: "adopted", line: last.hash ?? null, why: `${file} was adopted by ${last.agent?.id ?? "a person"} with these bytes (baseline)` }
     : { type, file, state: "proven", line: last.hash ?? null, why: `${file} is the bytes of its ${last.activity} at ${last.at} by ${last.agent?.id ?? last.agent?.kind ?? "someone"}` };
@@ -74,6 +77,7 @@ export const phaseProof = Effect.fn("phaseProof")(function* (dir: string, phaseI
   const phase = phaseId ?? venture.phase ?? "discovery";
   const def = yield* loadPhase(phase);
   const lines = yield* entriesEffect(dir);
+  const facts = yield* proofFacts(dir);
   const model = readDataModel() as { records: { id: string; paths?: string[] }[] };
   const globsOf = (type: string) => venturePaths(model.records.find((x) => x.id === type));
   const records: RecordProof[][] = [];
@@ -85,13 +89,12 @@ export const phaseProof = Effect.fn("phaseProof")(function* (dir: string, phaseI
     const out: RecordProof[] = [];
     for (const f of files) {
       if (!(yield* fs.exists(ventureFile(dir, f)))) continue;
-      out.push(proofOfFile(type, f, sha(yield* fs.readBytes(ventureFile(dir, f))), lines));
+      out.push(proofOfFile(type, f, sha(yield* fs.readBytes(ventureFile(dir, f))), lines, facts.unsigned));
     }
     records.push(out.length ? out : [{ type, file: null, state: "missing", line: null, why: type === "exit-criteria" ? `the venture states no exit criteria for ${phase} (foundation/exit-criteria/${phase}.json)` : `no ${type} record exists, and the ${def.gate.name} gate needs one` }]);
   }
   const flows = new Map((yield* workflowsOf(dir)).map((w) => [`${w.function}/${w.id}`, w]));
   const runs = yield* readRuns(dir);
-  const facts = yield* proofFacts(dir);
   const work: WorkProof[] = [];
   for (const key of def.workflows) {
     const flow = flows.get(key);

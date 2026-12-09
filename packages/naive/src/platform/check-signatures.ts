@@ -32,6 +32,48 @@ export function identitySince(keys: readonly SigningKey[]): string | null {
   return at[0] ?? null;
 }
 
+/** Whether a line had to carry a signature that stands: a person line once a person key was active, a worker line while that worker held an active key. Pure. */
+export function mustHaveSigned(line: Entry, keys: readonly SigningKey[]): boolean {
+  if (line.entity === "venture.json") return false;
+  const kind = line.agent?.kind, id = line.agent?.id, at = t(line.at);
+  if (kind === "person") { const since = identitySince(keys); return since !== null && line.at >= since; }
+  return keys.some((k) => k.holder.kind === "worker" && k.holder.id === id && t(k.activated?.at) <= at && !(k.revoked && t(k.revoked.at) <= at));
+}
+
+/** What one line's kept signature says: whether it carries one, and every problem with it. Pure. */
+export function lineSignature(line: Entry, keys: readonly SigningKey[], business: string): { signed: boolean; problems: string[] } {
+  const raw = (line as Entry & { signature?: unknown }).signature;
+  if (raw === undefined) return { signed: false, problems: [] };
+  const problems: string[] = [];
+  const p = parseSigned(raw);
+  if (p.ok === false) return { signed: true, problems: [`its signature does not parse: ${p.why}`] };
+  const { act } = p.signed;
+  const key = keys.find((k) => k.id === p.signed.key);
+  if (!key) return { signed: true, problems: [`signed with ${p.signed.key}, which is no signing key of the business (${KEYS})`] };
+  if (keyIdOf(key.public_key) !== key.id) return { signed: true, problems: [`${key.id} does not hold the key its id names`] };
+  if (act.business !== business) problems.push(`the act was signed for business ${act.business}, not ${business}`);
+  if (key.holder.kind !== act.holder.kind || key.holder.id !== act.holder.id) problems.push(`${key.id} is held by ${key.holder.kind} ${key.holder.id}, not ${act.holder.id}`);
+  if (line.agent?.id !== act.holder.id) problems.push(`the line names ${line.agent?.id ?? "nobody"}, but the act was signed for ${act.holder.id}`);
+  if (line.route && act.route !== line.route) problems.push(`the act was signed for ${act.route}, but the line is on ${line.route}`);
+  if (!verifyAct(p.signed, key.public_key)) return { signed: true, problems: [...problems, `the signature is not ${key.id}'s`] };
+  const own = act.route === `${KEYS}/${key.id}`;
+  const at = t(act.at);
+  if (!own && !(t(key.activated?.at) <= at)) problems.push(`signed with ${key.id} at ${act.at}, before it was activated${key.activated ? ` (${key.activated.at})` : ""}`);
+  if (!own && key.revoked && at >= t(key.revoked.at)) problems.push(`signed with ${key.id} at ${act.at}, after it was revoked (${key.revoked.at})`);
+  return { signed: true, problems };
+}
+
+/**
+ * Why a line does not stand as a signed act, or null when it does or never had to be signed: a signature with a
+ * problem, or no signature on a line that had to carry one. Pure; run proof and phase proof read a line through it.
+ */
+export function unsignedWhy(line: Entry, keys: readonly SigningKey[], business: string): string | null {
+  const s = lineSignature(line, keys, business);
+  if (s.problems.length) return s.problems[0]!;
+  if (!s.signed && mustHaveSigned(line, keys)) return `${line.agent?.kind ?? "the writer"} ${line.agent?.id ?? ""} wrote it at ${line.at} with no signature, after its acts had to be signed`.replace("  ", " ");
+  return null;
+}
+
 /** Every problem with the signatures the log keeps. Pure, over the log's lines and the business's keys. */
 export function signatureProblems(lines: readonly Entry[], keys: readonly SigningKey[], business: string): SignatureReport {
   const errors: string[] = [], warnings: string[] = [];
@@ -39,30 +81,16 @@ export function signatureProblems(lines: readonly Entry[], keys: readonly Signin
   let signed = 0, unsignedAfter = 0;
   for (const [i, line] of lines.entries()) {
     const where = `provenance line ${i + 1} (${line.entity})`;
-    const raw = (line as Entry & { signature?: unknown }).signature;
-    if (raw === undefined) {
-      if (since && line.agent?.kind === "person" && line.at >= since && line.entity !== "venture.json") {
+    const s = lineSignature(line, keys, business);
+    if (!s.signed) {
+      if (since && line.agent?.kind === "person" && mustHaveSigned(line, keys)) {
         unsignedAfter++;
         warnings.push(`${where}: a person line written ${line.at}, after person acts had to be signed (${since}), carries no signature: it was written outside the router`);
       }
       continue;
     }
     signed++;
-    const p = parseSigned(raw);
-    if (p.ok === false) { errors.push(`${where}: its signature does not parse: ${p.why}`); continue; }
-    const { act } = p.signed;
-    const key = keys.find((k) => k.id === p.signed.key);
-    if (!key) { errors.push(`${where}: signed with ${p.signed.key}, which is no signing key of the business (${KEYS})`); continue; }
-    if (keyIdOf(key.public_key) !== key.id) { errors.push(`${where}: ${key.id} does not hold the key its id names`); continue; }
-    if (act.business !== business) errors.push(`${where}: the act was signed for business ${act.business}, not ${business}`);
-    if (key.holder.kind !== act.holder.kind || key.holder.id !== act.holder.id) errors.push(`${where}: ${key.id} is held by ${key.holder.kind} ${key.holder.id}, not ${act.holder.id}`);
-    if (line.agent?.id !== act.holder.id) errors.push(`${where}: the line names ${line.agent?.id ?? "nobody"}, but the act was signed for ${act.holder.id}`);
-    if (line.route && act.route !== line.route) errors.push(`${where}: the act was signed for ${act.route}, but the line is on ${line.route}`);
-    if (!verifyAct(p.signed, key.public_key)) { errors.push(`${where}: the signature is not ${key.id}'s`); continue; }
-    const own = act.route === `${KEYS}/${key.id}`;
-    const at = t(act.at);
-    if (!own && !(t(key.activated?.at) <= at)) errors.push(`${where}: signed with ${key.id} at ${act.at}, before it was activated${key.activated ? ` (${key.activated.at})` : ""}`);
-    if (!own && key.revoked && at >= t(key.revoked.at)) errors.push(`${where}: signed with ${key.id} at ${act.at}, after it was revoked (${key.revoked.at})`);
+    for (const e of s.problems) errors.push(`${where}: ${e}`);
   }
   return { errors, warnings, signed, unsigned_after: unsignedAfter, since };
 }
