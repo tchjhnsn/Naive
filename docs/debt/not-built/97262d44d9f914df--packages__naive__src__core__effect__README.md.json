@@ -1,0 +1,6 @@
+{
+  "file": "packages/naive/src/core/effect/README.md",
+  "anchor": "97262d44d9f914df",
+  "owner": "F-workflows",
+  "text": "- The `Model` port has one adapter, the OpenAI-compatible one. Other providers, streaming tokens and retries on a rate limit are not built, and the adapter posts with `fetch` lifted into an Effect (`fetchPost`, which a caller replaces) rather than through `effect/http`'s `HttpClient`, so the layer needs no `FetchHttpClient` service and a test swaps one function; moving it onto that client is not built."
+}
