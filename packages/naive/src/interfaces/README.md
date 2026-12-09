@@ -184,13 +184,13 @@ Which pages it reads: the ones the marker names whose words no longer hash to th
 
 A question page is refused with the `naive decide` command to run. Only a person decides, and a decision names who decided it, which a page edit cannot say: an answer read out of the file would be an answer in nobody's name.
 
-A record that changed is rendered again before the run ends, so every page that reads it shows what the person wrote. A run that wrote nothing, or whose writes the gate held as drafts, renders nothing and leaves a refused edit on the page. The read-back runs before `naive watch`, so an edit is a write in the person's name before anything counts the records as changed by nobody, and before `naive sync push`, so the push carries the records and not a stale page; `naive watch --list` writes nothing, so neither does the read-back.
+A record that changed is rendered again before the run ends, so every page that reads it shows what the person wrote. A run that wrote nothing, or whose writes the gate held as drafts, renders nothing and leaves a refused edit on the page. The read-back runs before `naive watch`, so an edit is a write in the person's name before anything counts the records as changed by nobody, and before `naive sync push`, so the push carries the records and not a stale page; `naive watch --list` writes nothing, so neither does the read-back. `--once` reads back once before its one scan, and the loop reads back on every tick, ahead of each scan ([`watch-folders.ts`](./watch-folders.ts)): the engine's loop takes the step it runs before each scan, and this layer hands it the read-back, so an edit made while `naive watch --every` runs is a write in the person's name at the next tick.
 
 An edit to a section bound to `venture.json` goes through the view of the venture record that owns that field ([`../engine/venture-views.ts`](../engine/README.md)), because the business's own record takes no write of its own: the mission, the competence and the tagline through `foundation/core`, the industry through `foundation/industry`. One page may therefore write two routes. A field no view owns, `id`, `name`, `parent`, `phase`, `owner` and `status` among them, is refused by name and the page is left as it is.
 
 A question a person edited is left on the page by the next render, including when the decision record has moved. `folders-test.ts` tests that a drafted question is kept.
 
-Not built: a read-back on every tick of `naive watch --every`, because the loop is inside `../engine/unattributed.ts`. `folders-read-test.ts` tests the read-back on the coaching example.
+Not built: keeping a person's attempted answer to a question anywhere but their editor and git. `folders-read-test.ts` tests it on the coaching example.
 
 ## The rules a person's agents read
 

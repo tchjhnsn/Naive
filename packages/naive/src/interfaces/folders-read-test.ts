@@ -7,7 +7,7 @@
 // every page that reads it, and a second read writes nothing.
 
 import { cpSync, existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
-import { spawnSync } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Effect } from "effect";
@@ -208,6 +208,29 @@ try {
     && /naive render folders --read:/.test(pushed.stdout), pushed.stdout.split("\n").slice(0, 2).join(" / "));
   const status = naive("sync", "status", "--venture", dir);
   expect("naive sync status reads nothing back: it is a read of where this copy stands", !/naive render folders --read:/.test(status.stdout), status.stdout.split("\n")[0]);
+
+  // The watch reads back on every tick, not only before it starts: an edit made while it runs is a write in the
+  // person's name at the next tick, before that tick's scan (packages/naive/src/interfaces/watch-folders.ts).
+  const watcher = spawn(process.execPath, [join(repo, "packages/naive/src/interfaces/cli/naive.ts"), "watch", "--every", "1 second", "--venture", dir], { stdio: ["ignore", "pipe", "pipe"] });
+  let heard = "";
+  watcher.stdout.on("data", (b: Buffer) => { heard += b.toString(); });
+  watcher.stderr.on("data", (b: Buffer) => { heard += b.toString(); });
+  const until = async (ok: () => boolean, ms: number): Promise<boolean> => {
+    for (const end = Date.now() + ms; Date.now() < end; await new Promise((r) => setTimeout(r, 200))) if (ok()) return true;
+    return ok();
+  };
+  try {
+    // The first tick has read and scanned once the example's own unattributed records are filed, or after a pause.
+    await new Promise((r) => setTimeout(r, 4000));
+    writeFileSync(budget, readFileSync(budget, "utf8").replace("Maya reads it on a Friday.", "Maya reads it on a Sunday."));
+    const tick = await until(() => String(record("finance/budget/fy2026-base.json").note).includes("on a Sunday"), 20000);
+    expect("naive watch --every reads an edit made while it runs back into the records at the next tick", tick, heard.split("\n").slice(-4).join(" / "));
+    await until(() => /naive render folders --read:/.test(heard), 10000);
+    expect("the tick names the read-back, and the scan files no decision about the person's edit",
+      /naive render folders --read:.*1 record written/.test(heard) && !/finance\/budget\/fy2026-base\.json/.test(heard), heard.split("\n").slice(-4).join(" / "));
+  } finally {
+    watcher.kill();
+  }
 } finally {
   rmSync(base, { recursive: true, force: true });
 }

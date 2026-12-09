@@ -812,8 +812,10 @@ else if (cmd === "build" || cmd === "start") {
   const dir = here();
   // A person's edits to the business folder's pages are read back first, so an edit is a write in their name before
   // anything is counted as a change nothing explains. --list writes nothing, so the read-back does not either.
-  // With --every it runs once, before the loop: the loop is inside unattributed.ts (a read-back on every tick is
-  // not built).
+  // --once and --list scan once, so they read back once before it; the loop reads back on every tick, ahead of each
+  // scan (packages/naive/src/interfaces/watch-folders.ts).
+  const once = args.includes("--once") || args.includes("--list");
+  if (readsFolders(dir) && !once) process.exit(run("packages/naive/src/interfaces/watch-folders.ts", [dir, ...args]));
   if (readsFolders(dir)) readBackPages(dir, args.includes("--list"));
   process.exit(run("packages/naive/src/engine/unattributed.ts", [dir, ...args]));
 } else if (cmd === "timebox") {
