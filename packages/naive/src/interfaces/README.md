@@ -187,7 +187,9 @@ A record that changed is rendered again before the run ends, so every page that 
 
 An edit to a section bound to `venture.json` goes through the view of the venture record that owns that field ([`../engine/venture-views.ts`](../engine/README.md)), because the business's own record takes no write of its own: the mission, the competence and the tagline through `foundation/core`, the industry through `foundation/industry`. One page may therefore write two routes. A field no view owns, `id`, `name`, `parent`, `phase`, `owner` and `status` among them, is refused by name and the page is left as it is.
 
-Not built: a read-back on every tick of `naive watch --every`, because the loop is inside `../engine/unattributed.ts`; and keeping a person's attempted answer to a question anywhere but their editor and git. `folders-read-test.ts` tests it on the coaching example.
+A question a person edited is left on the page by the next render, including when the decision record has moved. `folders-test.ts` tests that a drafted question is kept.
+
+Not built: a read-back on every tick of `naive watch --every`, because the loop is inside `../engine/unattributed.ts`. `folders-read-test.ts` tests the read-back on the coaching example.
 
 ## The rules a person's agents read
 

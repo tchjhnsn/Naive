@@ -92,7 +92,7 @@ export type Waiting = { function: string; title: string; why: string };
 /** What one render did. */
 export type Rendered = {
   folder: string; pages: Page[]; waiting: Waiting[];
-  wrote: string[]; unchanged: string[]; removed: string[]; refused: { path: string; why: string }[];
+  wrote: string[]; unchanged: string[]; kept: string[]; removed: string[]; refused: { path: string; why: string }[];
   /** What the rules install did first (packages/naive/src/interfaces/rules.ts), under its own marker. */
   rules: Installed;
 };
@@ -352,7 +352,10 @@ const writeMarker = Effect.fnUntraced(function* (dir: string, wrote: readonly st
 /**
  * Writes the business folder: the pages of every function it runs, its open questions under them, and the marker.
  * A rerun writes only a page whose words changed, removes a page it wrote and no longer renders, and refuses a path
- * a person's own file holds. Refused on any layout but hidden, because on the others a record folder and a function
+ * a person's own file holds. A question page a person has edited is left as they wrote it, including when the
+ * decision record has moved, so the attempt is still on the page the next time they open the folder. The marker
+ * keeps the sha of the words the records would render, which is how the read-back tells that edit from a page
+ * nobody touched. Refused on any layout but hidden, because on the others a record folder and a function
  * folder can be the same folder on a file system that ignores case.
  */
 export const renderFolders = Effect.fn("renderFolders")(function* (dir: string, { at = nowIso() }: { at?: string } = {}) {
@@ -369,6 +372,9 @@ export const renderFolders = Effect.fn("renderFolders")(function* (dir: string, 
   const rules = yield* installRules(dir, { at });
   const { pages, waiting } = yield* readFolders(dir, { at });
   const ours = new Set(yield* lastRun(dir));
+  // Read before the marker is claimed below. That claim lists the paths and writes no sha yet, so a read after it
+  // would see no page as edited.
+  const left = yield* lastPages(dir);
 
   const refused: { path: string; why: string }[] = [];
   const planned: Page[] = [];
@@ -385,10 +391,19 @@ export const renderFolders = Effect.fn("renderFolders")(function* (dir: string, 
 
   const wrote: string[] = [];
   const unchanged: string[] = [];
+  const kept: string[] = [];
   for (const page of planned) {
     const file = join(dir, page.path);
     const now = yield* Effect.catchTag(fs.readText(file), "NotFound", () => Effect.succeed(null));
     if (now === page.text) { unchanged.push(page.path); continue; }
+    // The page holds words the last render did not leave. On a question that is the person's attempt, and it
+    // stays: a later render does not write the decision back over it. A page that still holds exactly what the
+    // last render wrote is this decision's new words, and it is written.
+    const was = left.get(page.path);
+    if (page.kind === "decision" && now !== null && was !== undefined && pageSha(now) !== was) {
+      kept.push(page.path);
+      continue;
+    }
     yield* fs.writeText(file, page.text);
     wrote.push(page.path);
   }
@@ -409,7 +424,7 @@ export const renderFolders = Effect.fn("renderFolders")(function* (dir: string, 
     }
   }
   yield* writeMarker(dir, [...keep], at, new Map(planned.map((p) => [p.path, pageSha(p.text)])));
-  return { folder: dir, pages, waiting, wrote, unchanged, removed, refused, rules } satisfies Rendered;
+  return { folder: dir, pages, waiting, wrote, unchanged, kept, removed, refused, rules } satisfies Rendered;
 });
 
 /** What one render did, as a person reads it: one line per function folder, then what is still waiting. */
@@ -417,7 +432,8 @@ export function report(r: Rendered): string[] {
   const out: string[] = [];
   const folders = [...new Set(r.pages.map((p) => functionFolder(p.function)))].sort();
   const questions = r.pages.filter((p) => p.kind === "decision").length;
-  out.push(`naive render folders: ${r.pages.length - questions} ${r.pages.length - questions === 1 ? "page" : "pages"} and ${questions} ${questions === 1 ? "question" : "questions"} in ${folders.length} ${folders.length === 1 ? "folder" : "folders"} (wrote ${r.wrote.length}, left ${r.unchanged.length} unchanged${r.removed.length ? `, removed ${r.removed.length}` : ""}).`);
+  const drafts = r.kept.length ? `, kept ${r.kept.length} drafted ${r.kept.length === 1 ? "question" : "questions"}` : "";
+  out.push(`naive render folders: ${r.pages.length - questions} ${r.pages.length - questions === 1 ? "page" : "pages"} and ${questions} ${questions === 1 ? "question" : "questions"} in ${folders.length} ${folders.length === 1 ? "folder" : "folders"} (wrote ${r.wrote.length}, left ${r.unchanged.length} unchanged${drafts}${r.removed.length ? `, removed ${r.removed.length}` : ""}).`);
   for (const folder of folders) {
     const mine = r.pages.filter((p) => functionFolder(p.function) === folder);
     const docs = mine.filter((p) => p.kind === "document").map((p) => p.title);
