@@ -1,0 +1,6 @@
+{
+  "file": "packages/naive/src/engine/recipes/README.md",
+  "anchor": "1854c467025a52a0",
+  "owner": "F-research-engine",
+  "text": "- Hindsight in the signal pull still gives a forecast resolved by a decision outcome null, because `render.ts` reads the signal resolver alone; the plan, the eval set and the monitor's forward set read both. A plan that freezes decisions is tested through the pure resolvers only, because no record type in the data model declares a decision forecast yet. Who ran `naive signals emit` is not checked, so a `probe-outcome` an agent emits that way is logged as a person's. A plan for a pattern without `[id]`, and libraries in connectors other than filesystem are not built. Their schemas exist (item 3, `packages/naive/src/records/recipe.schema.json`, `eval-plan.schema.json`, `experiment.schema.json` and `reception.schema.json`), and the data model's recipe record type covers this folder's fixture."
+}
