@@ -191,7 +191,7 @@ sequenceDiagram
   end
 ```
 
-What the model does not cover, and what is not built:
+What the model does not cover, and what the code does not do yet:
 
 - A decision reopened over an element whose record is live leaves the element live, so the gate still passes on the earlier words; the code says so on purpose (`stateOf`), and the model checks no rule against it.
 - A change after the second gate run and before the record is written is not caught; the window is the time it takes to write one file.
