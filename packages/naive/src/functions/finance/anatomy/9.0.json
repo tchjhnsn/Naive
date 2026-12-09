@@ -1,0 +1,101 @@
+{
+  "element": "9.0",
+  "function": "finance",
+  "name": "Manage Financial Resources",
+  "purpose": "Know where the venture's money comes from, where it goes and how long it lasts, and keep who owns what written down.",
+  "outcome": "The money summary carries current cash, burn and runway, every figure in it cites a record, and every spend or ownership change is open or settled as a person's decision.",
+  "practices": [
+    {
+      "name": "Monthly spend review",
+      "ref": "packages/naive/src/functions/finance/workflows/monthly-spend-review.json",
+      "note": "Each month balances are brought current, every unused, duplicated or renewing cost is kept with a reason or raised as a decision, and runway is recomputed."
+    },
+    {
+      "name": "Finance intake",
+      "ref": "packages/naive/src/functions/finance/workflows/intake.json",
+      "note": "When the venture has no money records, the intake asks the founder only what the records cannot tell, most needed first."
+    }
+  ],
+  "service_offered": "Current money records and runway, which the other functions read before they propose a spend or a commitment.",
+  "external_links": [
+    {
+      "framework": "onet",
+      "code": "11-3031.00",
+      "name": "Financial Managers"
+    }
+  ],
+  "skills": [
+    {
+      "id": "perform-planning-and-management-accounting",
+      "fact": "Category 9.0 has no SKILL.md of its own. This skill is how process group 9.1 is done inside it, and no SKILL.md names the category."
+    },
+    {
+      "id": "perform-revenue-accounting",
+      "fact": "Category 9.0 has no SKILL.md of its own. This skill is how process group 9.2 is done inside it, and no SKILL.md names the category."
+    },
+    {
+      "id": "perform-general-accounting-and-reporting",
+      "fact": "Category 9.0 has no SKILL.md of its own. This skill is how process group 9.3 is done inside it, and no SKILL.md names the category."
+    },
+    {
+      "id": "manage-fixed-asset-project-accounting",
+      "fact": "Category 9.0 has no SKILL.md of its own. This skill is how process group 9.4 is done inside it, and no SKILL.md names the category."
+    },
+    {
+      "id": "process-payroll",
+      "fact": "Category 9.0 has no SKILL.md of its own. This skill is how process group 9.5 is done inside it, and no SKILL.md names the category."
+    },
+    {
+      "id": "process-accounts-payable-and-expense",
+      "fact": "Category 9.0 has no SKILL.md of its own. This skill is how process group 9.6 is done inside it, and no SKILL.md names the category."
+    },
+    {
+      "id": "manage-treasury-operations",
+      "fact": "Category 9.0 has no SKILL.md of its own. This skill is how process group 9.7 is done inside it, and no SKILL.md names the category."
+    },
+    {
+      "id": "manage-internal-controls",
+      "fact": "Category 9.0 has no SKILL.md of its own. This skill is how process group 9.8 is done inside it, and no SKILL.md names the category."
+    },
+    {
+      "id": "manage-taxes",
+      "fact": "Category 9.0 has no SKILL.md of its own. This skill is how process group 9.9 is done inside it, and no SKILL.md names the category."
+    },
+    {
+      "id": "manage-international-funds-consolidation",
+      "fact": "Category 9.0 has no SKILL.md of its own. This skill is how process group 9.10 is done inside it, and no SKILL.md names the category."
+    },
+    {
+      "id": "perform-global-trade-services",
+      "fact": "Category 9.0 has no SKILL.md of its own. This skill is how process group 9.11 is done inside it, and no SKILL.md names the category."
+    }
+  ],
+  "controls": [
+    {
+      "id": "router",
+      "engine": "code",
+      "state": "built",
+      "fact": "The router enforces this element's reach, gate, decision classes, one-writer rule and prerequisite lock. No other record says that for this element."
+    },
+    {
+      "id": "harness",
+      "engine": "code",
+      "state": "not-built",
+      "fact": "naive sandbox can print settings that deny direct writes. Installing them is not built."
+    },
+    {
+      "id": "os-sandbox",
+      "engine": "code",
+      "state": "not-built",
+      "fact": "An operating system sandbox policy generated from the element is designed and not built."
+    }
+  ],
+  "provenance": {
+    "drafted_by": {
+      "kind": "agent",
+      "id": "claude"
+    },
+    "decision": "EE-302",
+    "drafted_at": "2026-12-08"
+  }
+}

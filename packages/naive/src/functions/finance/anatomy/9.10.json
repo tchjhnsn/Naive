@@ -1,0 +1,56 @@
+{
+  "element": "9.10",
+  "function": "finance",
+  "name": "Manage international funds/consolidation",
+  "purpose": "Record the rates, fees and currency exposures of a venture that deals in more than one currency, and report results in one.",
+  "outcome": "Each rate used has a named source and a timestamp, the rule for each purpose is written once, and results are reported in one currency with the rate on each line, or the handoff says the venture uses one currency.",
+  "practices": [
+    {
+      "name": "ASC 830 and IAS 21 translation",
+      "ref": "packages/naive/src/functions/finance/workflows/9-10-1-monitor-international-rates.json",
+      "note": "A transaction is translated at the rate on its day and a balance at the period-end rate, and the venture writes down which rule it follows."
+    }
+  ],
+  "service_offered": "Results in one currency with their rates, which the founder uses to decide how to invoice and whether to buy cover.",
+  "external_links": [
+    {
+      "framework": "onet",
+      "code": "11-3031.01",
+      "name": "Treasurers and Controllers"
+    }
+  ],
+  "skills": [
+    {
+      "id": "manage-international-funds-consolidation",
+      "fact": "The SKILL.md names process_group 9.10, which is the membership. This record holds that the skill covers the whole group and not one process."
+    }
+  ],
+  "controls": [
+    {
+      "id": "router",
+      "engine": "code",
+      "state": "built",
+      "fact": "The router enforces this element's reach, gate, decision classes, one-writer rule and prerequisite lock. No other record says that for this element."
+    },
+    {
+      "id": "harness",
+      "engine": "code",
+      "state": "not-built",
+      "fact": "naive sandbox can print settings that deny direct writes. Installing them is not built."
+    },
+    {
+      "id": "os-sandbox",
+      "engine": "code",
+      "state": "not-built",
+      "fact": "An operating system sandbox policy generated from the element is designed and not built."
+    }
+  ],
+  "provenance": {
+    "drafted_by": {
+      "kind": "agent",
+      "id": "claude"
+    },
+    "decision": "EE-302",
+    "drafted_at": "2026-12-08"
+  }
+}

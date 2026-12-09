@@ -1,0 +1,56 @@
+{
+  "element": "9.1",
+  "function": "finance",
+  "name": "Perform planning and management accounting",
+  "purpose": "Turn the goals into the money they need, and keep a budget, a forecast and the venture's position that each trace to a record.",
+  "outcome": "A budget built line by line from need, a rolling forecast and a money summary whose cash, burn, revenue and runway each cite a record.",
+  "practices": [
+    {
+      "name": "Zero-based budgeting and rolling forecasts",
+      "ref": "packages/naive/src/functions/finance/workflows/9-1-2-perform-planning-budgeting-forecasting.json",
+      "note": "Each budget line is rebuilt from a record of need, and the forecast is extended every run rather than stopping at the year end."
+    }
+  ],
+  "service_offered": "The budget and runway figures the founder uses to decide what to spend, what to charge and whether to take outside money.",
+  "external_links": [
+    {
+      "framework": "onet",
+      "code": "13-2031.00",
+      "name": "Budget Analysts"
+    }
+  ],
+  "skills": [
+    {
+      "id": "perform-planning-and-management-accounting",
+      "fact": "The SKILL.md names process_group 9.1, which is the membership. This record holds that the skill covers the whole group and not one process."
+    }
+  ],
+  "controls": [
+    {
+      "id": "router",
+      "engine": "code",
+      "state": "built",
+      "fact": "The router enforces this element's reach, gate, decision classes, one-writer rule and prerequisite lock. No other record says that for this element."
+    },
+    {
+      "id": "harness",
+      "engine": "code",
+      "state": "not-built",
+      "fact": "naive sandbox can print settings that deny direct writes. Installing them is not built."
+    },
+    {
+      "id": "os-sandbox",
+      "engine": "code",
+      "state": "not-built",
+      "fact": "An operating system sandbox policy generated from the element is designed and not built."
+    }
+  ],
+  "provenance": {
+    "drafted_by": {
+      "kind": "agent",
+      "id": "claude"
+    },
+    "decision": "EE-302",
+    "drafted_at": "2026-12-08"
+  }
+}
