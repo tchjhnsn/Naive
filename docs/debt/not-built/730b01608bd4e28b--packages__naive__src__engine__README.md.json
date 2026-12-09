@@ -1,6 +1,0 @@
-{
-  "file": "packages/naive/src/engine/README.md",
-  "anchor": "730b01608bd4e28b",
-  "owner": "F-routes",
-  "text": "| Operations | Lead plans and the routing rule (lead agents design, build plan item 3) | `packages/naive/src/records/lead-plan.schema.json` at `<venture>/operations/leads/<lead>.json`, route `operations/lead/[id]`, function null: the lead, its portfolio, the telos measure ids it is bound to, its bets (each citing measure ids and handoff ids) and its review cadence; drafted by `packages/naive/src/engine/generators/lead-plan.ts`, which takes the portfolio from the lead's role in the role library, and checked by `packages/naive/src/checks/check-team.ts`. `packages/naive/src/engine/route-task.ts` is the routing rule as code (default 11): `routeTask(task, context)` takes a task a model labelled with functions, a measure and decision classes, and the venture's leads (roles with a portfolio), lead plans, telos measures and delegation lists, and returns a person, a function agent (`<function>-agent`) or a lead by rules 2 to 5; pure, with no I/O and no model (`node packages/naive/src/engine/route-task-test.ts`). Mentura's Grokbot applying it is not built (build item 4) | built |"
-}

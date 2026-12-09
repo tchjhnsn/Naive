@@ -1,5 +1,5 @@
 {
-  "note": "The one audience vocabulary (EE-303). Who a document is written for. The ids are audience.schema.json, and the catalog and the enum must agree both ways. A route that serves this catalog is not built.",
+  "note": "The one audience vocabulary (EE-303). Who a document is written for. The ids are audience.schema.json, and the catalog and the enum must agree both ways. The route documents/audiences serves it.",
   "audiences": [
     {
       "id": "founder",

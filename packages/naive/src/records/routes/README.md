@@ -26,6 +26,8 @@ The command routes `routes.ts` adds itself include `product/features` (EE-228), 
 
 `system/anatomy` and `system/anatomy/[element]` run [`packages/naive/src/engine/anatomy/business.ts`](../../engine/anatomy/business.ts) (EE-302). They read the business cells and write nothing. `resolve()` treats `[element]` the way it treats `[id]`, and the router passes that id to the script as `--element`.
 
+Six derived read routes serve ledgers and catalogs that had only a command: `operations/skipped` (the skipped ledger), `it/languages` and `it/languages/score` (the language rubric, the score file read from the business folder), `documents/audiences` (the audience catalog), `foundation/goal-tree` and `foundation/goal-history/[id]`. Each is worked out on every call and writes nothing, so as a route node it is open, or locked when a capability or prerequisite covers it. A command route ending in `[id]` gets the id as the next positional argument after its `args`.
+
 `packages/naive/src/router/router.ts` re-exports everything in `routes.ts`, so code that imports the route table from the router keeps working. New code below the router imports `packages/naive/src/records/routes/routes.ts`.
 
 ## Run and test
