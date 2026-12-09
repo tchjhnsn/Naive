@@ -1,6 +1,0 @@
-{
-  "file": "packages/naive/src/terms/standards/README.md",
-  "anchor": "b354c0553b8b0661",
-  "owner": "F-standards",
-  "text": "- The catalog of ontologies (`ontology-catalog.json`) does not yet name these standards in its `imports`."
-}
