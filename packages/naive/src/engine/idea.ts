@@ -231,7 +231,7 @@ export type Reading = { readonly slot: SlotName; readonly value: unknown; readon
 /** The readings the answers give, read at the judge's lines by code. A reading below the no line is not kept. Pure. */
 export function readingsOf(a: Readonly<Record<string, JudgeAnswer>>, n: Naics): Reading[] {
   const out: Reading[] = [];
-  const choice = (key: string, slot: SlotName, value: (choice: string) => unknown): void => {
+  const choice = (key: string, slot: SlotName, value: (_choice: string) => unknown): void => {
     const c = a[key] as ChoiceAnswer | undefined;
     if (!c) { out.push({ slot, skipped: "the judge did not answer" }); return; }
     if (c.choice === NONE) { out.push({ slot, skipped: "the words do not say" }); return; }
@@ -264,7 +264,7 @@ export const listen = Effect.fn("listen")(function* (ws: string, o: { idea: stri
   const judged: Judged = yield* Effect.tryPromise({
     try: () => judge(null, listenRequest(o.words, n), { site: "idea-slots", send: o.send === true, ...(o.cmd ? { cmd: o.cmd } : {}) }),
     catch: (e) => new CannotRun({ message: e instanceof JudgeWithheld
-      ? `nothing was read and nothing was written: ${e.message}. Write each slot with naive idea read or naive idea set`
+      ? `nothing was read and nothing was written: ${o.send === true ? e.message : "the person's words are sent to a judge only with --send, their own command"}. Write each slot with naive idea read or naive idea set`
       : `the judge failed, so nothing was read and nothing was written: ${(e as Error).message}`, cause: e }),
   });
   const heard: Heard[] = [];
