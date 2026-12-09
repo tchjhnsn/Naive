@@ -207,7 +207,7 @@ export function askRecipe<K extends RecipeEvent>(state: NodeState<RecipeState, R
  * A state and an event the table has a row for, whose guards pass, so `step` reaches the authority column instead of
  * stopping at no row or a guard. One per event.
  */
-const AUTHORITY_AT: Instant = "2026-01-01T00:00:00.000Z";
+const AUTHORITY_AT = "2026-01-01T00:00:00.000Z" as Instant;
 const authorityProbe = (kind: RecipeEvent): { readonly state: NodeState<RecipeState, RecipeData>; readonly event: EventOf<RecipeEvents> } => {
   const blank: RecipeData = { live: null, held: null, previous: null, rollback: null };
   const none: NodeState<RecipeState, RecipeData> = { s: "none", data: blank, causes: [] };
