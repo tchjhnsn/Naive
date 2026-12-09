@@ -52,7 +52,7 @@ import { Duration, Effect, Option } from "effect";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { NotFound, Refused, SchemaInvalid } from "../../core/effect/errors.ts";
+import { NotFound, ParseError, Refused, SchemaInvalid } from "../../core/effect/errors.ts";
 import type { NaiveError } from "../../core/effect/errors.ts";
 import { VentureFs, readJson } from "../../core/effect/fs.ts";
 import { runPromise, runSync } from "../../core/effect/run.ts";
@@ -60,6 +60,7 @@ import { actingAgent, agentFromEnv, entriesEffect, withLockFileEffect } from "..
 import { ventureFile } from "../../core/venture-paths.ts";
 import { validateValue } from "../../records/validate.ts";
 import { writeRecordEffect } from "../../store/record-write.ts";
+import { blobSha } from "../../store/connectors/contract.ts";
 import { catalog } from "../departments.ts";
 import { approve, decisionFile, founderName, merge, notVenturePerson, propose, refusedPerson } from "../decisions.ts";
 import { functionAgent, naivePath } from "./function-spec.ts";
@@ -420,10 +421,44 @@ export const readWorkers = Effect.fnUntraced(function* (dir: string): Effect.fn.
   return out.sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
 });
 
-/** Writes a worker record and its provenance line, and returns it. */
-const store = Effect.fnUntraced(function* (dir: string, rec: Worker, by: string, person: boolean, note: string): Effect.fn.Return<Worker, NaiveError, "naive/VentureFs"> {
+/** The text a worker or team record is written as: JSON with a trailing newline, as writeRecord writes it. */
+const recordText = (rec: unknown): string => `${JSON.stringify(rec, null, 2)}\n`;
+
+/** A record read with its version: the blob sha of the bytes read, the base a compare-on-write sends back. */
+interface Versioned<T> { readonly rec: T; readonly base: string }
+
+/** One worker record and its version, read through VentureFs, or null when it is missing or names another id. */
+const readWorkerVersioned = Effect.fnUntraced(function* (dir: string, id: string): Effect.fn.Return<Versioned<Worker> | null, NaiveError, "naive/VentureFs"> {
+  const fs = yield* VentureFs;
+  const file = ventureFile(dir, `${WORKERS}/${id}.json`);
+  const st = yield* fs.stat(file);
+  if (!st || st.isDirectory) return null;
+  const bytes = yield* fs.readBytes(file);
+  const rec = yield* Effect.try({ try: (): Worker => JSON.parse(bytes.toString("utf8")), catch: (cause) => new ParseError({ path: file, cause }) });
+  return rec.id === id ? { rec, base: blobSha(bytes) } : null;
+});
+
+/** One team record and its version, read through VentureFs, or null when the venture has no team by that id. */
+const readTeamVersioned = Effect.fnUntraced(function* (dir: string, id: string): Effect.fn.Return<Versioned<Team> | null, NaiveError, "naive/VentureFs"> {
+  const fs = yield* VentureFs;
+  const file = ventureFile(dir, `${TEAMS}/${id}.json`);
+  const st = yield* fs.stat(file);
+  if (!st || st.isDirectory) return null;
+  const bytes = yield* fs.readBytes(file);
+  const rec = yield* Effect.try({ try: (): Team => JSON.parse(bytes.toString("utf8")), catch: (cause) => new ParseError({ path: file, cause }) });
+  return rec.id === id ? { rec, base: blobSha(bytes) } : null;
+});
+
+/**
+ * Writes a worker record and its provenance line, and returns it. `base` is the version the caller read (null for a
+ * new worker): the write compares it under the record's lock, so a worker that moved since it was read is refused
+ * (rule worker-moved) and nothing is written (docs/design/models/team-seat/Move.tla).
+ */
+const store = Effect.fnUntraced(function* (dir: string, rec: Worker, by: string, person: boolean, note: string, base: string | null): Effect.fn.Return<Worker, NaiveError, "naive/VentureFs"> {
   yield* writeRecordEffect(dir, `${WORKERS}/${rec.id}.json`, rec, { route: `${WORKERS}/${rec.id}`, activity: "write",
-    agent: agentFromEnv(person ? "person" : "agent", "cli", { id: by }), note });
+    agent: agentFromEnv(person ? "person" : "agent", "cli", { id: by }), note, base }).pipe(
+    Effect.catchTag("VersionConflict", (e) => Effect.fail(new Refused({ rule: "worker-moved", message: base === null ? `${rec.id} was written by someone else while it was being deployed, so nothing was written` : `${rec.id} moved since it was read, so this change was not written: ${e.message}`, hint: `Read it again (naive workers list) and retry if the change still holds.` }))),
+  );
   return rec;
 });
 
@@ -466,29 +501,44 @@ export const deploy = Effect.fn("deploy")(function* (dir: string, input: DeployI
   const rec = yield* withLockFileEffect(ventureFile(dir, WORKERS_LOCK), Effect.gen(function* () {
     const plan = deployPlan(input, yield* deployContext(dir, input, opts));
     if (!plan.ok) return yield* new Refused({ rule: plan.rule, message: plan.error, ...(plan.hint ? { hint: plan.hint } : {}) });
-    const rec = yield* store(dir, plan.record, by, person, `deployed ${plan.record.id} as ${plan.record.role} (${plan.record.mode}), sponsored by ${plan.record.sponsor}; it waits for a person to activate it`);
-    if (rec.team) yield* takeSeat(dir, rec, by, person);
-    return rec;
+    const note = `deployed ${plan.record.id} as ${plan.record.role} (${plan.record.mode}), sponsored by ${plan.record.sponsor}; it waits for a person to activate it`;
+    if (plan.record.team) yield* takeSeat(dir, plan.record, by, person, note);
+    else yield* store(dir, plan.record, by, person, note, null);
+    return plan.record;
   }));
   return person ? yield* move(dir, rec.id, { event: "activate", by, at: input.at }) : rec;
 });
 
-/** Seats a worker on its team (EE-277): the team's first vacant seat of its role now names it, with provenance. */
-const takeSeat = Effect.fnUntraced(function* (dir: string, rec: Worker, by: string, person: boolean): Effect.fn.Return<void, NaiveError, "naive/VentureFs"> {
-  const team = readTeam(dir, rec.team ?? "");
-  if (!team) return yield* new NotFound({ what: `team ${rec.team}`, path: `${TEAMS}/${rec.team}.json` });
+/**
+ * Stores a worker and seats it on its team (EE-277): the team's first vacant seat of its role now names it, with
+ * provenance. The team is written with the version read here as its base, and the worker record goes with it under
+ * the team record's lock, after the same compare: when the team moved since it was read (a router write of the team,
+ * say), the deployment is refused (rule team-moved) and neither record is written, so no stored worker is left
+ * without its seat (docs/design/models/team-seat/Team.tla).
+ */
+const takeSeat = Effect.fnUntraced(function* (dir: string, rec: Worker, by: string, person: boolean, note: string): Effect.fn.Return<void, NaiveError, "naive/VentureFs"> {
+  const read = yield* readTeamVersioned(dir, rec.team ?? "");
+  if (!read) return yield* new NotFound({ what: `team ${rec.team}`, path: `${TEAMS}/${rec.team}.json` });
+  const team = read.rec;
   const ended = new Set((yield* readWorkers(dir)).filter((w) => w.status === "ended").map((w) => w.id));
   const i = vacantSeat(team, rec.role, ended);
   if (i < 0) return yield* new Refused({ rule: "team-seat", message: `${team.id} has no vacant seat of ${rec.role}` });
+  const v = validateValue("worker.schema.json", rec);
+  if (v.status !== 0) return yield* new SchemaInvalid({ schema: "worker.schema.json", errors: (v.stdout || v.stderr).trim().split("\n").filter(Boolean) });
   const members = team.members.map((m, k) => (k === i ? { seat: m.seat, worker: rec.id, ...(m.why ? { why: m.why } : {}) } : m));
-  yield* writeRecordEffect(dir, `${TEAMS}/${team.id}.json`, { ...team, members }, { route: `${TEAMS}/${team.id}`, activity: "write",
-    agent: agentFromEnv(person ? "person" : "agent", "cli", { id: by }), note: `seated ${rec.id} as ${rec.role} on ${team.id}` });
+  const agent = agentFromEnv(person ? "person" : "agent", "cli", { id: by });
+  yield* writeRecordEffect(dir, `${TEAMS}/${team.id}.json`, { ...team, members }, { route: `${TEAMS}/${team.id}`, activity: "write", agent,
+    note: `seated ${rec.id} as ${rec.role} on ${team.id}`, base: read.base,
+    companions: [{ logical: `${WORKERS}/${rec.id}.json`, text: recordText(rec), input: { route: `${WORKERS}/${rec.id}`, activity: "write", agent, note } }] }).pipe(
+    Effect.catchTag("VersionConflict", (e) => Effect.fail(new Refused({ rule: "team-moved", message: `${team.id} changed while ${rec.id} was being seated, so neither the worker nor its seat was written: ${e.message}`, hint: "Deploy it again: the seat is read afresh." }))),
+  );
 });
 
 /** Moves a worker along the statechart: activate, suspend, resume, end or expire. Activation reads the controls cell from `graph` when one is given, and from the shipped graph otherwise. */
 export const move = Effect.fn("move")(function* (dir: string, id: string, input: MoveInput, opts: { readonly graph?: ElementGraph } = {}): Effect.fn.Return<Worker, NaiveError, "naive/VentureFs"> {
-  const rec = readWorker(dir, id);
-  if (!rec) return yield* new NotFound({ what: `worker ${id}`, path: `${WORKERS}/${id}.json` });
+  const read = yield* readWorkerVersioned(dir, id);
+  if (!read) return yield* new NotFound({ what: `worker ${id}`, path: `${WORKERS}/${id}.json` });
+  const rec = read.rec;
   const by = input.by?.trim() ?? "";
   let decisionRefused: string | null = null;
   if (input.decision) {
@@ -505,7 +555,7 @@ export const move = Effect.fn("move")(function* (dir: string, id: string, input:
     const controls = yield* controlsReason(dir, rec, opts.graph);
     if (controls) return yield* new Refused({ rule: "controls-cell", message: controls, hint: "An element a person performs, or a controls cell that is built or verified, can be activated." });
   }
-  const stored = yield* store(dir, plan.record, by, by !== "" && isPerson(dir, by), `${id}: ${rec.status} to ${plan.record.status} (${input.event} by ${by})`);
+  const stored = yield* store(dir, plan.record, by, by !== "" && isPerson(dir, by), `${id}: ${rec.status} to ${plan.record.status} (${input.event} by ${by})`, read.base);
   // An ended worker's tokens are revoked as it ends, so none outlives it even if its record is later rewritten.
   if (stored.status === "ended") yield* Effect.sync(() => revokeTokens(dir, { worker: id }, by || "naive-workers", input.at ? stamp(input.at) : undefined));
   return stored;
@@ -525,7 +575,13 @@ export function issueWorkerToken(dir: string, id: string, by: string): { token: 
 export const expireAll = Effect.fnUntraced(function* (dir: string, at?: string): Effect.fn.Return<Worker[], NaiveError, "naive/VentureFs"> {
   const now = stamp(at);
   const out: Worker[] = [];
-  for (const w of yield* readWorkers(dir)) if (w.status !== "ended" && w.expires && Date.parse(w.expires) <= Date.parse(now)) out.push(yield* move(dir, w.id, { event: "expire", by: "naive-workers", at: now }));
+  for (const w of yield* readWorkers(dir)) {
+    if (w.status === "ended" || !w.expires || Date.parse(w.expires) > Date.parse(now)) continue;
+    // A worker another move changed under the sweep is left for the next sweep, which reads it afresh.
+    const moved = yield* move(dir, w.id, { event: "expire", by: "naive-workers", at: now }).pipe(
+      Effect.catchIf((e): e is Refused => e._tag === "Refused" && e.rule === "worker-moved", () => Effect.succeed(null)));
+    if (moved) out.push(moved);
+  }
   return out;
 });
 
