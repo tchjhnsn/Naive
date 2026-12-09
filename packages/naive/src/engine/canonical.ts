@@ -62,8 +62,9 @@ export const canonicalHome = (dir: string, statement: string) => statement === "
  *  telos-to-goals keeps measure ids, so a lead plan's measure ids hold across the migration. */
 export const measures = (dir: string): NonNullable<Goal["measures"]> => migrated(dir) ? goals(dir).flatMap((g) => g.measures ?? []) : telosMeasures(dir);
 
-/** How far the venture means to go: its scale goal's value, else venture.json through the ambition-tier adapter. */
+/** How far the venture means to go: its scale goal's value, else venture.json through the ambition-tier adapter.
+ *  The adapter is pure, so the venture record is read here, through ventureFile, which finds a hidden venture's copy. */
 export function scale(dir: string, v?: Venture): string | null {
   const g = goals(dir).find((x) => x.kind === "scale");
-  return g?.value ?? ambitionOf(dir, v);
+  return g?.value ?? ambitionOf(v ?? (load(ventureFile(dir, "venture.json")) as Venture));
 }
