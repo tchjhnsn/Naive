@@ -78,6 +78,8 @@ export type WorkflowRun = {
   for?: string;
   /** For a child run (a step that `calls` another workflow): the parent run and the step its own id is derived from. */
   parent?: { run: string; step: string };
+  /** For a run a person reran from a step (`naive workflow rerun`): the run it reran and the step it ran from. */
+  rerun?: { from: string; step: string };
   /** Its place in the run log's hash chain (packages/naive/src/platform/run-chain.ts), set by recordRun. */
   prev?: string; hash?: string;
   /** Set on a run another working copy of this business finished and a sync pull brought down (core/log-sync.ts). */

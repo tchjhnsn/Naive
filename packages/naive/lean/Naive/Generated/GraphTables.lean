@@ -2850,12 +2850,14 @@ def workflow_run : Table := {
     { kind := "step-fail", cls := .reaction, fire := .system "runner", agent := .refuse, overridable := false },
     { kind := "child-started", cls := .reaction, fire := .system "runner", agent := .refuse, overridable := false },
     { kind := "child-ended", cls := .reaction, fire := .system "runner", agent := .refuse, overridable := false },
+    { kind := "rerun", cls := .act, fire := .person, agent := .refuse, overridable := false },
     { kind := "answer", cls := .act, fire := .person, agent := .refuse, overridable := false },
     { kind := "finish", cls := .reaction, fire := .system "runner", agent := .refuse, overridable := false },
     { kind := "abandon", cls := .act, fire := .person, agent := .refuse, overridable := false }
   ],
   moves := [
     { src := "absent", event := "start", to := some "running", guards := ["prerequisites-met"] },
+    { src := "absent", event := "rerun", to := some "running", guards := ["carries-only-proven"] },
     { src := "running", event := "step-start", to := none, guards := ["group-joined"] },
     { src := "waiting", event := "step-start", to := none, guards := ["group-joined"] },
     { src := "running", event := "step-done", to := none, guards := [] },

@@ -14601,7 +14601,7 @@ example : step worker "absent" "no-such-event" { principal := .agent, system := 
 example : step worker "absent" "no-such-event" { principal := .agent, system := "", party := true, overriding := false } (fun _ => false) = { to := "absent", verdict := .refused .noEvent } := by decide
 example : step worker "absent" "no-such-event" { principal := .system, system := "clock", party := false, overriding := false } (fun _ => false) = { to := "absent", verdict := .refused .noEvent } := by decide
 
-/-! ## workflow-run: 355 cases over 6 states and 10 events -/
+/-! ## workflow-run: 383 cases over 6 states and 11 events -/
 
 example : step workflow_run "absent" "start" { principal := .person, system := "", party := false, overriding := false } (fun _ => false) = { to := "absent", verdict := .refused .guard } := by decide
 example : step workflow_run "absent" "start" { principal := .agent, system := "", party := false, overriding := false } (fun _ => false) = { to := "absent", verdict := .refused .guard } := by decide
@@ -14641,6 +14641,14 @@ example : step workflow_run "absent" "child-ended" { principal := .agent, system
 example : step workflow_run "absent" "child-ended" { principal := .agent, system := "", party := true, overriding := false } (fun _ => false) = { to := "absent", verdict := .refused .noRow } := by decide
 example : step workflow_run "absent" "child-ended" { principal := .system, system := "runner", party := false, overriding := false } (fun _ => false) = { to := "absent", verdict := .refused .noRow } := by decide
 example : step workflow_run "absent" "child-ended" { principal := .system, system := "clock", party := false, overriding := false } (fun _ => false) = { to := "absent", verdict := .refused .noRow } := by decide
+example : step workflow_run "absent" "rerun" { principal := .person, system := "", party := false, overriding := false } (fun _ => false) = { to := "absent", verdict := .refused .guard } := by decide
+example : step workflow_run "absent" "rerun" { principal := .agent, system := "", party := false, overriding := false } (fun _ => false) = { to := "absent", verdict := .refused .guard } := by decide
+example : step workflow_run "absent" "rerun" { principal := .agent, system := "", party := true, overriding := false } (fun _ => false) = { to := "absent", verdict := .refused .guard } := by decide
+example : step workflow_run "absent" "rerun" { principal := .system, system := "clock", party := false, overriding := false } (fun _ => false) = { to := "absent", verdict := .refused .guard } := by decide
+example : step workflow_run "absent" "rerun" { principal := .person, system := "", party := false, overriding := false } (fun n => (["carries-only-proven"] : List String).contains n) = { to := "running", verdict := .moved } := by decide
+example : step workflow_run "absent" "rerun" { principal := .agent, system := "", party := false, overriding := false } (fun n => (["carries-only-proven"] : List String).contains n) = { to := "absent", verdict := .refused .authority } := by decide
+example : step workflow_run "absent" "rerun" { principal := .agent, system := "", party := true, overriding := false } (fun n => (["carries-only-proven"] : List String).contains n) = { to := "absent", verdict := .refused .authority } := by decide
+example : step workflow_run "absent" "rerun" { principal := .system, system := "clock", party := false, overriding := false } (fun n => (["carries-only-proven"] : List String).contains n) = { to := "absent", verdict := .refused .authority } := by decide
 example : step workflow_run "absent" "answer" { principal := .person, system := "", party := false, overriding := false } (fun _ => false) = { to := "absent", verdict := .refused .noRow } := by decide
 example : step workflow_run "absent" "answer" { principal := .agent, system := "", party := false, overriding := false } (fun _ => false) = { to := "absent", verdict := .refused .noRow } := by decide
 example : step workflow_run "absent" "answer" { principal := .agent, system := "", party := true, overriding := false } (fun _ => false) = { to := "absent", verdict := .refused .noRow } := by decide
@@ -14703,6 +14711,10 @@ example : step workflow_run "running" "child-ended" { principal := .agent, syste
 example : step workflow_run "running" "child-ended" { principal := .agent, system := "", party := true, overriding := false } (fun n => (["child-running"] : List String).contains n) = { to := "running", verdict := .refused .authority } := by decide
 example : step workflow_run "running" "child-ended" { principal := .system, system := "runner", party := false, overriding := false } (fun n => (["child-running"] : List String).contains n) = { to := "running", verdict := .moved } := by decide
 example : step workflow_run "running" "child-ended" { principal := .system, system := "clock", party := false, overriding := false } (fun n => (["child-running"] : List String).contains n) = { to := "running", verdict := .refused .authority } := by decide
+example : step workflow_run "running" "rerun" { principal := .person, system := "", party := false, overriding := false } (fun _ => false) = { to := "running", verdict := .refused .noRow } := by decide
+example : step workflow_run "running" "rerun" { principal := .agent, system := "", party := false, overriding := false } (fun _ => false) = { to := "running", verdict := .refused .noRow } := by decide
+example : step workflow_run "running" "rerun" { principal := .agent, system := "", party := true, overriding := false } (fun _ => false) = { to := "running", verdict := .refused .noRow } := by decide
+example : step workflow_run "running" "rerun" { principal := .system, system := "clock", party := false, overriding := false } (fun _ => false) = { to := "running", verdict := .refused .noRow } := by decide
 example : step workflow_run "running" "answer" { principal := .person, system := "", party := false, overriding := false } (fun _ => false) = { to := "running", verdict := .refused .noRow } := by decide
 example : step workflow_run "running" "answer" { principal := .agent, system := "", party := false, overriding := false } (fun _ => false) = { to := "running", verdict := .refused .noRow } := by decide
 example : step workflow_run "running" "answer" { principal := .agent, system := "", party := true, overriding := false } (fun _ => false) = { to := "running", verdict := .refused .noRow } := by decide
@@ -14784,6 +14796,10 @@ example : step workflow_run "waiting" "child-ended" { principal := .agent, syste
 example : step workflow_run "waiting" "child-ended" { principal := .agent, system := "", party := true, overriding := false } (fun n => (["child-running"] : List String).contains n) = { to := "waiting", verdict := .refused .authority } := by decide
 example : step workflow_run "waiting" "child-ended" { principal := .system, system := "runner", party := false, overriding := false } (fun n => (["child-running"] : List String).contains n) = { to := "waiting", verdict := .moved } := by decide
 example : step workflow_run "waiting" "child-ended" { principal := .system, system := "clock", party := false, overriding := false } (fun n => (["child-running"] : List String).contains n) = { to := "waiting", verdict := .refused .authority } := by decide
+example : step workflow_run "waiting" "rerun" { principal := .person, system := "", party := false, overriding := false } (fun _ => false) = { to := "waiting", verdict := .refused .noRow } := by decide
+example : step workflow_run "waiting" "rerun" { principal := .agent, system := "", party := false, overriding := false } (fun _ => false) = { to := "waiting", verdict := .refused .noRow } := by decide
+example : step workflow_run "waiting" "rerun" { principal := .agent, system := "", party := true, overriding := false } (fun _ => false) = { to := "waiting", verdict := .refused .noRow } := by decide
+example : step workflow_run "waiting" "rerun" { principal := .system, system := "clock", party := false, overriding := false } (fun _ => false) = { to := "waiting", verdict := .refused .noRow } := by decide
 example : step workflow_run "waiting" "answer" { principal := .person, system := "", party := false, overriding := false } (fun _ => false) = { to := "waiting", verdict := .refused .guard } := by decide
 example : step workflow_run "waiting" "answer" { principal := .agent, system := "", party := false, overriding := false } (fun _ => false) = { to := "waiting", verdict := .refused .guard } := by decide
 example : step workflow_run "waiting" "answer" { principal := .agent, system := "", party := true, overriding := false } (fun _ => false) = { to := "waiting", verdict := .refused .guard } := by decide
@@ -14847,6 +14863,10 @@ example : step workflow_run "finished" "child-ended" { principal := .agent, syst
 example : step workflow_run "finished" "child-ended" { principal := .agent, system := "", party := true, overriding := false } (fun _ => false) = { to := "finished", verdict := .refused .noRow } := by decide
 example : step workflow_run "finished" "child-ended" { principal := .system, system := "runner", party := false, overriding := false } (fun _ => false) = { to := "finished", verdict := .refused .noRow } := by decide
 example : step workflow_run "finished" "child-ended" { principal := .system, system := "clock", party := false, overriding := false } (fun _ => false) = { to := "finished", verdict := .refused .noRow } := by decide
+example : step workflow_run "finished" "rerun" { principal := .person, system := "", party := false, overriding := false } (fun _ => false) = { to := "finished", verdict := .refused .noRow } := by decide
+example : step workflow_run "finished" "rerun" { principal := .agent, system := "", party := false, overriding := false } (fun _ => false) = { to := "finished", verdict := .refused .noRow } := by decide
+example : step workflow_run "finished" "rerun" { principal := .agent, system := "", party := true, overriding := false } (fun _ => false) = { to := "finished", verdict := .refused .noRow } := by decide
+example : step workflow_run "finished" "rerun" { principal := .system, system := "clock", party := false, overriding := false } (fun _ => false) = { to := "finished", verdict := .refused .noRow } := by decide
 example : step workflow_run "finished" "answer" { principal := .person, system := "", party := false, overriding := false } (fun _ => false) = { to := "finished", verdict := .refused .noRow } := by decide
 example : step workflow_run "finished" "answer" { principal := .agent, system := "", party := false, overriding := false } (fun _ => false) = { to := "finished", verdict := .refused .noRow } := by decide
 example : step workflow_run "finished" "answer" { principal := .agent, system := "", party := true, overriding := false } (fun _ => false) = { to := "finished", verdict := .refused .noRow } := by decide
@@ -14894,6 +14914,10 @@ example : step workflow_run "failed" "child-ended" { principal := .agent, system
 example : step workflow_run "failed" "child-ended" { principal := .agent, system := "", party := true, overriding := false } (fun _ => false) = { to := "failed", verdict := .refused .noRow } := by decide
 example : step workflow_run "failed" "child-ended" { principal := .system, system := "runner", party := false, overriding := false } (fun _ => false) = { to := "failed", verdict := .refused .noRow } := by decide
 example : step workflow_run "failed" "child-ended" { principal := .system, system := "clock", party := false, overriding := false } (fun _ => false) = { to := "failed", verdict := .refused .noRow } := by decide
+example : step workflow_run "failed" "rerun" { principal := .person, system := "", party := false, overriding := false } (fun _ => false) = { to := "failed", verdict := .refused .noRow } := by decide
+example : step workflow_run "failed" "rerun" { principal := .agent, system := "", party := false, overriding := false } (fun _ => false) = { to := "failed", verdict := .refused .noRow } := by decide
+example : step workflow_run "failed" "rerun" { principal := .agent, system := "", party := true, overriding := false } (fun _ => false) = { to := "failed", verdict := .refused .noRow } := by decide
+example : step workflow_run "failed" "rerun" { principal := .system, system := "clock", party := false, overriding := false } (fun _ => false) = { to := "failed", verdict := .refused .noRow } := by decide
 example : step workflow_run "failed" "answer" { principal := .person, system := "", party := false, overriding := false } (fun _ => false) = { to := "failed", verdict := .refused .noRow } := by decide
 example : step workflow_run "failed" "answer" { principal := .agent, system := "", party := false, overriding := false } (fun _ => false) = { to := "failed", verdict := .refused .noRow } := by decide
 example : step workflow_run "failed" "answer" { principal := .agent, system := "", party := true, overriding := false } (fun _ => false) = { to := "failed", verdict := .refused .noRow } := by decide
@@ -14941,6 +14965,10 @@ example : step workflow_run "abandoned" "child-ended" { principal := .agent, sys
 example : step workflow_run "abandoned" "child-ended" { principal := .agent, system := "", party := true, overriding := false } (fun _ => false) = { to := "abandoned", verdict := .refused .noRow } := by decide
 example : step workflow_run "abandoned" "child-ended" { principal := .system, system := "runner", party := false, overriding := false } (fun _ => false) = { to := "abandoned", verdict := .refused .noRow } := by decide
 example : step workflow_run "abandoned" "child-ended" { principal := .system, system := "clock", party := false, overriding := false } (fun _ => false) = { to := "abandoned", verdict := .refused .noRow } := by decide
+example : step workflow_run "abandoned" "rerun" { principal := .person, system := "", party := false, overriding := false } (fun _ => false) = { to := "abandoned", verdict := .refused .noRow } := by decide
+example : step workflow_run "abandoned" "rerun" { principal := .agent, system := "", party := false, overriding := false } (fun _ => false) = { to := "abandoned", verdict := .refused .noRow } := by decide
+example : step workflow_run "abandoned" "rerun" { principal := .agent, system := "", party := true, overriding := false } (fun _ => false) = { to := "abandoned", verdict := .refused .noRow } := by decide
+example : step workflow_run "abandoned" "rerun" { principal := .system, system := "clock", party := false, overriding := false } (fun _ => false) = { to := "abandoned", verdict := .refused .noRow } := by decide
 example : step workflow_run "abandoned" "answer" { principal := .person, system := "", party := false, overriding := false } (fun _ => false) = { to := "abandoned", verdict := .refused .noRow } := by decide
 example : step workflow_run "abandoned" "answer" { principal := .agent, system := "", party := false, overriding := false } (fun _ => false) = { to := "abandoned", verdict := .refused .noRow } := by decide
 example : step workflow_run "abandoned" "answer" { principal := .agent, system := "", party := true, overriding := false } (fun _ => false) = { to := "abandoned", verdict := .refused .noRow } := by decide

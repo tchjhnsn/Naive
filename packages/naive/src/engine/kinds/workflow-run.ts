@@ -25,6 +25,12 @@
 // a run abandoned or failed abandons its running children, and `finish` holds only when every child finished
 // (`children-finished`), which is the model's NoOrphanChild and FinishedMeansChildFinished.
 //
+// A person may rerun a run from a step (`naive workflow rerun <run> --from <step> --by <person>`): a new run node,
+// begun by `rerun` in place of `start`, which carries the steps before that one that the run it reran proved and
+// runs the rest. `rerun` is a person's act, and it carries only steps that still prove in the new run's own check
+// (`carries-only-proven`), which is the model's RerunCarriesOnlyProven. A carried step fires no step-start of its
+// own, because this run never reached it: the rerun settled it.
+//
 // A step settles when run-proof gives it proven, considered or reasoned. A person's step the runner reached is
 // skipped for a person, which moves the run to waiting; the later steps go on while it waits, because nothing in them
 // depends on the answer until a person gives it, so `step-done` keeps a waiting run waiting. `finish` holds only from
@@ -77,6 +83,7 @@ export type RunEvents = {
   "step-fail": { readonly step: string; readonly why: string };
   "child-started": { readonly step: string; readonly child: string };
   "child-ended": { readonly step: string; readonly child: string; readonly end: ChildEnd };
+  rerun: { readonly from: string; readonly step: string; readonly carried: readonly string[]; readonly proven: readonly string[] };
   answer: { readonly step: string };
   finish: { readonly steps: readonly string[] };
   abandon: { readonly reason: string };
@@ -114,12 +121,14 @@ export const workflowRun: NodeKind<RunState, RunData, RunEvents> = {
     "step-fail": react("a step that is not a person's did not settle"),
     "child-started": react("a step that calls another workflow started its child run, whose id is derived from this run and the step"),
     "child-ended": react("the child run of a step reached an end state, which the parent read"),
+    rerun: persons("only a person reruns a run from a step, and the new run carries only the steps before it that still prove"),
     answer: persons("only a person answers a person's step, on its decision record"),
     finish: react("every step of the workflow settled"),
     abandon: persons("only a person abandons a run, with a reason"),
   },
   moves: [
     { from: "absent", on: "start", to: "running", when: ["prerequisites-met"] },
+    { from: "absent", on: "rerun", to: "running", when: ["carries-only-proven"] },
     { from: ["running", "waiting"], on: "step-start", to: "same", when: ["group-joined"] },
     { from: ["running", "waiting"], on: "step-done", to: "same" },
     { from: ["running", "waiting"], on: "await-person", to: "waiting" },
@@ -154,6 +163,15 @@ export const workflowRun: NodeKind<RunState, RunData, RunEvents> = {
       const left = ctx.state.data.children.filter((c) => c.end !== "finished");
       return left.length ? `a child run did not finish: ${left.map((c) => `${c.step} (${c.end})`).join(", ")}` : null;
     },
+    // A rerun from a step starts a new run that counts the steps before it as settled without running them again.
+    // It may carry only the ones that still prove in the new run's own check, so work nobody can prove is never
+    // carried forward by writing it into a run line (the model's RerunCarriesOnlyProven).
+    "carries-only-proven": (ctx) => {
+      const p = payloadOf(ctx.payload);
+      const proven = new Set((Array.isArray(p["proven"]) ? p["proven"] : []).map(String));
+      const left = (Array.isArray(p["carried"]) ? p["carried"] : []).map(String).filter((s) => !proven.has(s));
+      return left.length ? `a rerun carries only the steps that still prove, and ${left.join(", ")} does not` : null;
+    },
     "answers-one-waiting": (ctx) => (ctx.state.data.waiting.includes(String(payloadOf(ctx.payload)["step"])) ? null : "the answer names no step the run waits on"),
     "answers-the-last": (ctx) => {
       const named = String(payloadOf(ctx.payload)["step"]);
@@ -174,6 +192,7 @@ export const workflowRun: NodeKind<RunState, RunData, RunEvents> = {
     // an ended parent (the model's NoOrphanChild).
     const orphansAbandoned = () => data.children.map((c) => (c.end === "running" ? { ...c, end: "abandoned" as const } : c));
     switch (event.kind) {
+      case "rerun": return { ...data, settled: [...data.settled, ...event.payload.carried] };
       case "step-done": return { ...data, settled: [...data.settled, event.payload.step] };
       case "await-person": return { ...data, waiting: [...data.waiting, event.payload.step] };
       case "answer": return { ...data, waiting: data.waiting.filter((s) => s !== event.payload.step), settled: [...data.settled, event.payload.step] };
@@ -203,6 +222,8 @@ export interface StepSeen {
   readonly after?: readonly string[];
   /** The child run this step called, as its result names it: the derived id and how the child ended. */
   readonly child?: { readonly run: string; readonly end: Exclude<ChildEnd, "running"> };
+  /** Whether a rerun carried this step from the run it reran, rather than running it again. */
+  readonly carried?: boolean;
 }
 /** The verdicts that settle a step (OK in run-proof.ts). */
 const SETTLES = new Set(["proven", "considered", "reasoned"]);
@@ -216,6 +237,8 @@ export interface RunSeen {
   readonly outcome: "done" | "failed" | "skipped";
   readonly steps: readonly StepSeen[];
   readonly why?: string | null;
+  /** For a run a person reran from a step: the run it reran and that step. Its carried steps are settled by the rerun itself. */
+  readonly rerun?: { readonly from: string; readonly step: string } | null;
 }
 /** One of a run's events, who fired it, and the state it left. */
 export interface RunMoved extends Fired { readonly to: NodeState<RunState, RunData> }
@@ -226,12 +249,28 @@ export interface RunMoved extends Fired { readonly to: NodeState<RunState, RunDa
  * its last result; one a person skipped (`naive due record --outcome skipped`) is abandoned with that as the reason.
  */
 export function runEvents(opts: RunSeen): readonly Fired[] {
-  const out: Fired[] = [{ event: { kind: "start", payload: { prerequisites: true } }, actor: STARTER }];
+  // A rerun is how this run began, in place of a start: a person's act, carrying the steps the run it reran proved.
+  const out: Fired[] = opts.rerun
+    ? [{
+      event: {
+        kind: "rerun",
+        payload: {
+          from: opts.rerun.from,
+          step: opts.rerun.step,
+          carried: opts.steps.filter((s) => s.carried).map((s) => s.step),
+          proven: opts.steps.filter((s) => SETTLES.has(s.verdict)).map((s) => s.step),
+        },
+      },
+      actor: PERSON,
+    }]
+    : [{ event: { kind: "start", payload: { prerequisites: true } }, actor: STARTER }];
   if (opts.outcome === "skipped") {
     out.push({ event: { kind: "abandon", payload: { reason: opts.why?.trim() || "a person skipped this occurrence" } }, actor: PERSON });
     return out;
   }
   for (const s of opts.steps) {
+    // A carried step did not run in this run, so the runner reached no step of its own: the rerun settled it.
+    if (s.carried) continue;
     out.push({ event: { kind: "step-start", payload: { step: s.step, after: s.after ?? [] } }, actor: RUNNER });
     // A step that called another workflow started one child, whose id this run and the step derive, and read its end.
     if (s.child) {

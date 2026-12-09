@@ -82,13 +82,13 @@ import { actingAgent, entriesEffect } from "../core/provenance.ts";
 import { envCommand } from "../core/runtime.ts";
 import { agentBrief } from "./agents/brief.ts";
 import { agentPrompt } from "./agents/run.ts";
-import { recordRun, workflowsOf, type DueWorkflow, type WorkflowRun } from "./due.ts";
+import { readRuns, recordRun, workflowsOf, type DueWorkflow, type WorkflowRun } from "./due.ts";
 import { prerequisitesOf } from "./prerequisites.ts";
 import { judgeStepEffect, type Handoff } from "./step-judge.ts";
 import { subjectKey, subjectLine, subjectRefusal, subjectsOf } from "./workflow-subject.ts";
 import { moduleOf, ruledStep, type WorkflowModule } from "./workflow-module.ts";
 import { blocksOf } from "./workflow-group.ts";
-import { childRunId, evidenceFor, runText, sessionOf, verifyRunById, type RunCheck, type Step, type StepResult } from "./run-proof.ts";
+import { carriedSteps, childRunId, evidenceFor, runText, sessionOf, verifyRunById, type RunCheck, type Step, type StepResult } from "./run-proof.ts";
 import { answerFields, answerOf, answerStatus, askedState, askPerson, personSteps, waitDecisionId, waitName, type Answered, type Waiting } from "./workflow-wait.ts";
 import { now } from "../platform/clock.ts";
 
@@ -102,6 +102,11 @@ export type WorkflowRunOptions = {
    * child's run line names its parent.
    */
   child?: { run: string; step: string };
+  /**
+   * For a run a person reran from a step (`rerunWorkflow`): the run it reran, that step, and the results it carries
+   * forward, the ones that run recorded for the steps before it. A carried step is not run again.
+   */
+  rerun?: { from: string; step: string; carried: readonly StepResult[] };
   /** Called once while the run waits on a person, for a caller that can answer without a new process. */
   onWait?: (_waiting: Waiting) => void;
 };
@@ -295,7 +300,7 @@ export function callChild(dir: string, step: Step, run: string, opts: { role?: s
 }
 
 /** Runs one workflow of the venture step by step through the harness, records the run with its package, and checks it. */
-export async function runWorkflow(dir: string, key: string, { role, harness = envCommand("NAIVE_AGENT_CMD"), engine, log = console.log, for: given, wait = false, onWait, child: childOf }: WorkflowRunOptions = {}): Promise<WorkflowRunResult> {
+export async function runWorkflow(dir: string, key: string, { role, harness = envCommand("NAIVE_AGENT_CMD"), engine, log = console.log, for: given, wait = false, onWait, child: childOf, rerun: reranFrom }: WorkflowRunOptions = {}): Promise<WorkflowRunResult> {
   dir = resolve(dir);
   const { flow, about, module: rules } = await runPromise(planRun(dir, key, given));
   const prereq = prerequisitesOf(dir, key);
@@ -329,7 +334,10 @@ export async function runWorkflow(dir: string, key: string, { role, harness = en
     const context = yield* Effect.context<import("effect/workflow/WorkflowEngine").WorkflowEngine | import("effect/workflow/WorkflowEngine").WorkflowInstance>();
     const step = toStep(context);
     const started = yield* Effect.promise(() => step("started", async () => now().toISOString()));
-    const results: StepResult[] = [];
+    // A rerun opens with the results it carried from the run it reran, in that run's own words, so each carried step
+    // keeps the session, window and evidence it was proven by and nothing is run or claimed again.
+    const results: StepResult[] = [...(reranFrom?.carried ?? [])];
+    const carried = new Set(results.map((r) => r.step));
     let failed: string | null = null;
     let prior: Handoff | null = null;
     /** One step, whatever its engine: a person's step waited for, else the step sent to its engine. */
@@ -367,12 +375,15 @@ export async function runWorkflow(dir: string, key: string, { role, harness = en
     // (packages/naive/src/engine/workflow-group.ts). A group's steps all take the call the block started with, and
     // their results are read back in the order the group was written, so the run log and the proof keep step order.
     for (const block of blocksOf(flow.steps ?? [])) {
+      // A rerun runs only the steps it did not carry, and a block whose every step was carried is passed over.
+      const todo = block.steps.filter((s) => !carried.has(s.id));
+      if (!todo.length) continue;
       const entry = prior;
-      const outcomes: StepOutcome[] = block.steps.length > 1
-        ? [...yield* Effect.forEach(block.steps, (s) => one(s, entry), { concurrency: "unbounded" })]
-        : [yield* one(block.steps[0] as Step, entry)];
+      const outcomes: StepOutcome[] = todo.length > 1
+        ? [...yield* Effect.forEach(todo, (s) => one(s, entry), { concurrency: "unbounded" })]
+        : [yield* one(todo[0] as Step, entry)];
       for (const [i, r] of outcomes.entries()) {
-        const s = block.steps[i] as Step;
+        const s = todo[i] as Step;
         const { failed: why, handoff, ...result } = r;
         // A call holds until the step that takes it has run; a screen's none holds to the end of the run.
         prior = handoff ?? (prior && (prior.rest || prior.to !== s.id) ? prior : null);
@@ -383,7 +394,7 @@ export async function runWorkflow(dir: string, key: string, { role, harness = en
       }
       if (failed !== null) break;
     }
-    const recorded = yield* Effect.promise(() => step("record", async () => runSync(recordRun(dir, { workflow: key, ...(given ? { for: given } : {}), ...(childOf ? { parent: childOf } : {}), at: now().toISOString(), outcome: failed ? "failed" : "done", by: actor, run, started, results, observed: true }))));
+    const recorded = yield* Effect.promise(() => step("record", async () => runSync(recordRun(dir, { workflow: key, ...(given ? { for: given } : {}), ...(childOf ? { parent: childOf } : {}), ...(reranFrom ? { rerun: { from: reranFrom.from, step: reranFrom.step } } : {}), at: now().toISOString(), outcome: failed ? "failed" : "done", by: actor, run, started, results, observed: true }))));
     return JSON.stringify(recorded);
   }, Effect.orDie));
   // The body and the driver read the venture's decision records themselves (answer first), so the venture's file
@@ -493,21 +504,81 @@ export const resumeWorkflow = Effect.fnUntraced(function* (dir: string, which?: 
   return yield* Effect.promise(() => runWorkflow(dir, key, { ...opts, ...(subject ? { for: subject } : {}), wait: true }));
 });
 
+/**
+ * Runs a workflow again from one of its steps: a new run that carries the steps before it the old run proved and
+ * runs the rest. It is a person's command, so an acting agent is refused, and it carries only what still proves,
+ * which the run kind's `carries-only-proven` guard holds it to (the model's RerunCarriesOnlyProven).
+ *
+ * A carried result is the old run's own, `session`, window and evidence included, so the step is proven by the work
+ * it was proven by before and nothing is claimed twice; a result the old run recorded with no session is given the
+ * old run's, because the session is derived from the run and the step and the new run's would name the wrong one.
+ */
+export const rerunWorkflow = Effect.fnUntraced(function* (dir: string, which: string, { from, by, ...opts }: WorkflowRunOptions & { from?: string; by?: string } = {}): Effect.fn.Return<WorkflowRunResult, NaiveError, "naive/VentureFs"> {
+  dir = resolve(dir);
+  const acting = actingAgent(by?.trim());
+  if (acting) {
+    return yield* new Refused({
+      rule: "person-only",
+      message: `only a person reruns a run from a step, and ${acting} is acting`,
+      hint: "a person runs naive workflow rerun <run> --from <step> --by <person>",
+    });
+  }
+  if (!by?.trim()) return yield* new Refused({ rule: "person-only", message: "name the person who reruns it: --by <person>" });
+  if (!from?.trim()) return yield* new Refused({ rule: "name-the-step", message: `name the step to run from: naive workflow rerun ${which} --from <step> --by ${by}` });
+  const check = yield* verifyRunById(dir, which);
+  const line = (yield* readRuns(dir)).filter((r) => r.run === which).at(-1);
+  if (!line) return yield* new Refused({ rule: "known-run", message: `the venture's run log has no run ${which}`, hint: "naive runs lists them" });
+  const flow = (yield* workflowsOf(dir)).find((w) => `${w.function}/${w.id}` === line.workflow);
+  if (!flow) return yield* new Refused({ rule: "not-a-workflow", message: `${line.workflow} is not a workflow of a function this venture lists` });
+  const steps = (flow.steps ?? []) as readonly Step[];
+  const { at, carried } = carriedSteps(steps, check, from);
+  if (at === null) {
+    return yield* new Refused({
+      rule: "name-the-step",
+      message: `${from} is no step of ${line.workflow}`,
+      hint: `its steps are ${steps.map((s) => s.id).join(", ")}`,
+    });
+  }
+  // A run still open is picked up, never rerun: two runs of one workflow under one key are one run to the durable
+  // engine, so a person answers that one or gives it up first and the rerun then starts a run of its own.
+  const held = subjectKey(line.workflow, line.for);
+  const stillOpen = (yield* openRuns(dir, "workflows")).find((r) => r.name === held);
+  if (stillOpen) {
+    return yield* new Refused({
+      rule: "run-still-open",
+      message: `run ${stillOpen.id} of ${line.workflow} is still open, so a rerun would join it rather than start a run of its own`,
+      hint: `pick it up with naive workflow resume ${stillOpen.id}, and rerun after that`,
+    });
+  }
+  const want = new Set(carried);
+  const keep: StepResult[] = (line.results ?? [])
+    .filter((r) => want.has(r.step))
+    .map((r) => ({ ...r, session: r.session ?? sessionOf(which, r.step), carried: { run: which } }));
+  return yield* Effect.promise(() => runWorkflow(dir, line.workflow, {
+    ...opts,
+    ...(line.for ? { for: line.for } : {}),
+    rerun: { from: which, step: from, carried: keep },
+  }));
+});
+
 if (import.meta.url === `file://${process.argv[1]}`) {
   const args = process.argv.slice(2);
   const flag = (k: string) => (args.includes(k) ? args[args.indexOf(k) + 1] : undefined);
-  const [dir, key, third] = args.filter((a, i) => !a.startsWith("--") && !["--as", "--for", "--by"].includes(args[i - 1] ?? ""));
-  const usage = "usage: node packages/naive/src/engine/workflow-run.ts <venture dir> (<function>/<workflow> [--wait] | resume [<run>]) [--for <subject>] [--as <role>] [--by <person>] [--print] [--json]";
-  if (!dir || !key || !(key.includes("/") || key === "resume")) { console.error(usage); process.exit(2); }
+  const [dir, key, third] = args.filter((a, i) => !a.startsWith("--") && !["--as", "--for", "--by", "--from"].includes(args[i - 1] ?? ""));
+  const usage = "usage: node packages/naive/src/engine/workflow-run.ts <venture dir> (<function>/<workflow> [--wait] | resume [<run>] | rerun <run> --from <step> --by <person>) [--for <subject>] [--as <role>] [--by <person>] [--print] [--json]";
+  if (!dir || !key || !(key.includes("/") || key === "resume" || key === "rerun")) { console.error(usage); process.exit(2); }
   try {
     if (args.includes("--print")) {
       const { flow, about } = await runPromise(planRun(resolve(dir), key, flag("--for")));
       for (const s of flow.steps ?? []) console.log(`--- ${s.id}\n${stepTask(flow, s, sessionOf("<run>", s.id), undefined, about)}\n`);
       process.exit(0);
     }
+    if (key === "rerun" && !third) { console.error(usage); process.exit(2); }
     const r = key === "resume"
       ? await runPromise(resumeWorkflow(dir, third, { role: flag("--as"), for: flag("--for"), by: flag("--by") }))
-      : await runWorkflow(dir, key, { role: flag("--as"), for: flag("--for"), wait: args.includes("--wait") });
+      : key === "rerun"
+        ? await runPromise(rerunWorkflow(dir, third as string, { role: flag("--as"), from: flag("--from"), by: flag("--by") }))
+        : await runWorkflow(dir, key, { role: flag("--as"), for: flag("--for"), wait: args.includes("--wait") });
     if (r.waiting) {
       console.log(args.includes("--json") ? JSON.stringify(r.waiting, null, 2)
         : `Run ${r.waiting.run} of ${r.waiting.workflow} waits on you for ${r.waiting.step}.\n${r.waiting.question}\nAnswer it: naive decide ${r.waiting.decision} --answer ${r.waiting.options[0]} --by <person>\nThen: naive workflow resume ${r.waiting.run}`);

@@ -1,8 +1,8 @@
 // Tests the workflow run kind (EE-227, EE-300, workflow-run.ts): the table breaks none of the machine's rules, the
 // three end states absorb, only a person answers or abandons, a run with a person's step unanswered never finishes,
 // the step after a parallel group starts only when every step of the group has settled, a step that calls another
-// workflow starts one child and no child is left running under an ended parent, and a run line with its verdicts
-// folds to the state the design names.
+// workflow starts one child and no child is left running under an ended parent, a rerun from a step is a person's
+// and carries only what still proves, and a run line with its verdicts folds to the state the design names.
 //
 //   node packages/naive/src/engine/kinds/workflow-run-test.ts
 
@@ -110,6 +110,32 @@ expect("a run whose calling step's child finished folds to finished, with the ch
   callRun.s === "finished" && callRun.data.children.length === 1 && callRun.data.children[0]?.end === "finished", callRun);
 const failedChild = runStateOf({ outcome: "failed", steps: [{ step: "c", verdict: "unproven", person: false, child: { run: "r1/c", end: "failed" } }], at });
 expect("a run whose child failed fails on that step", failedChild.s === "failed" && failedChild.data.failed === "c", failedChild);
+
+// ---- A rerun from a step: RerunCarriesOnlyProven in RunPlus.tla.
+const reran: EventOf<RunEvents> = { kind: "rerun", payload: { from: "9f1e", step: "q", carried: ["a", "p"], proven: ["a", "p"] } };
+const begun = fire(state("absent"), reran, PERSON);
+expect("a rerun begins a new run and settles the steps it carried, in place of a start",
+  begun.to.s === "running" && begun.to.data.settled.join() === "a,p", begun.to);
+const carriedUnproven = fire(state("absent"), { kind: "rerun", payload: { from: "9f1e", step: "q", carried: ["a", "p"], proven: ["a"] } }, PERSON);
+expect("a rerun that carries a step the new run cannot prove is refused, naming it",
+  carriedUnproven.refused?.rule === "guard" && /carries only the steps that still prove, and p does not/.test(carriedUnproven.refused?.why ?? ""), carriedUnproven.refused);
+expect("a rerun that carries nothing is a run of every step, which is always allowed",
+  fire(state("absent"), { kind: "rerun", payload: { from: "9f1e", step: "a", carried: [], proven: [] } }, PERSON).to.s === "running");
+expect("only a person reruns a run: an agent is refused, not held",
+  fire(state("absent"), reran, AGENT).refused?.refuse_rule === "person-originates" && !fire(state("absent"), reran, AGENT).held);
+expect("a rerun of a run that already ended moves nothing, because an end state absorbs",
+  ends.every((s) => fire(state(s), reran, PERSON).to.s === s));
+const rerunFold = runStateOf({
+  outcome: "done",
+  rerun: { from: "9f1e", step: "q" },
+  steps: [{ step: "a", verdict: "proven", person: false, carried: true }, { step: "q", verdict: "proven", person: false }],
+  at,
+});
+expect("a rerun's run line folds to finished, with the carried step settled by the rerun and no step of its own",
+  rerunFold.s === "finished" && rerunFold.data.settled.join() === "a,q", rerunFold);
+expect("a carried step fires no step-start, because this run never reached it",
+  runEvents({ outcome: "done", rerun: { from: "9f1e", step: "q" }, steps: [{ step: "a", verdict: "proven", person: false, carried: true }, { step: "q", verdict: "proven", person: false }] })
+    .map((e) => e.event.kind).join() === "rerun,step-start,step-done,finish");
 
 console.log(failed ? `\n${failed} failed` : "\nworkflow run kind: all passed");
 process.exit(failed ? 1 : 0);
