@@ -7,7 +7,7 @@
 //
 //   node packages/naive/src/interfaces/tests/recipe-search-test.ts
 
-import { spawnSync } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -17,7 +17,9 @@ import { signalId } from "../../core/signal-id.ts";
 import { record } from "../../core/provenance.ts";
 import { planRecipe } from "../../engine/recipes/eval-set.ts";
 import { knobsIn, setKnob } from "../../engine/recipes/knobs.ts";
-import { search } from "../../router/orchestration/recipe-search.ts";
+import { claimFile } from "../../core/effect/durable.ts";
+import { Refused } from "../../core/effect/errors.ts";
+import { search, searchDurable } from "../../router/orchestration/recipe-search.ts";
 
 let failed = 0;
 const expect = (name: string, ok: boolean, detail: unknown = ""): void => { console.log(`${ok ? "pass" : "FAIL"}  ${name}${ok ? "" : `  ${JSON.stringify(detail).slice(0, 900)}`}`); if (!ok) failed++; };
@@ -134,6 +136,38 @@ try {
   expect("durable: the next run resumes and ends at the plain search's tip", !!rd && rd.ok && rd.tip === r.tip && rd.kept === r.kept && rd.steps.length === r.steps.length, { status: resumed.status, err: resumed.stderr.slice(-600), rd: rd && { tip: rd.tip, kept: rd.kept, steps: rd.steps.length }, want: { tip: r.tip, kept: r.kept, steps: r.steps.length } });
   expect("durable: no step is written twice, and the spent count matches the log", new Set(dlog.map((l) => l.candidate)).size === dlog.length && dlog.length === r.steps.length && rd?.spent === dlog.filter((l) => l.verdict === "keep" || l.verdict === "discard").length, { lines: dlog.length, spent: rd?.spent });
   expect("durable: the run is closed, so the next search starts afresh", !existsSync(join(dur, ".naive/durable-runs")) || readdirSync(join(dur, ".naive/durable-runs")).length === 0);
+
+  // Two searches of one pattern at once on a durable engine. The first is held right after its first experiment write,
+  // inside its run, so it holds the run's claim while the second starts. Before the claim both opened the run the file
+  // held and drove it side by side (WorkflowRun.tla, ConcurrentDurable.cfg: OneProcessPerRun breaks).
+  const race = await venture("race", 24);
+  writeFileSync(join(race, "naive.config.json"), JSON.stringify({ durable: { engine: "sqlite" } }, null, 2) + "\n");
+  const raceCli = (env: Record<string, string> = {}) => spawnSync("node", [join(repo, "packages/naive/src/router/orchestration/recipe-search.ts"), race, PATTERN, "--json"], { encoding: "utf8", input: "", env: { ...process.env, ...env } });
+  const slow = spawn("node", [join(repo, "packages/naive/src/router/orchestration/recipe-search.ts"), race, PATTERN, "--json"], { env: { ...process.env, NAIVE_DURABLE_PAUSE: `write/:5000` }, stdio: ["ignore", "pipe", "pipe"] });
+  let slowOut = "", slowErr = "";
+  slow.stdout.on("data", (b: Buffer) => { slowOut += b.toString(); });
+  slow.stderr.on("data", (b: Buffer) => { slowErr += b.toString(); });
+  const slowDone = new Promise<number | null>((ok) => slow.on("close", ok));
+  for (let i = 0; i < 800 && !/naive: paused after write\//.test(slowErr); i++) await new Promise((ok) => setTimeout(ok, 25));
+  const second = raceCli();
+  const slowCode = await slowDone;
+  const rlog = lines(race);
+  const rr = (() => { try { return slowCode === 0 ? JSON.parse(slowOut) as typeof r : null; } catch { return null; } })();
+  expect("race: a second search of the pattern while the first runs is refused at once with exit 5, rule one-run, and writes nothing",
+    /naive: paused after write\//.test(slowErr) && second.status === 5 && /refused \(one-run\): another process is running competitors\/\[id\]\/signals/.test(second.stderr), { status: second.status, out: second.stdout.slice(-300), err: second.stderr.slice(-400) });
+  expect("race: the first search finishes alone, at the plain search's tip, and scores no candidate twice",
+    !!rr && rr.ok && rr.tip === r.tip && rlog.length === r.steps.length && new Set(rlog.map((l) => l.candidate)).size === rlog.length, { slowCode, err: slowErr.slice(-400), lines: rlog.length, want: r.steps.length });
+  expect("race: the claim is let go and the run is closed", !existsSync(claimFile(race, "recipes", PATTERN)) && readdirSync(join(race, ".naive/durable-runs")).length === 0);
+
+  // The same refusal in process, with the claim held by a live process (this one), and a dead holder's claim taken.
+  const held = claimFile(race, "recipes", PATTERN);
+  writeFileSync(held, String(process.pid));
+  const refused = await searchDurable(race, PATTERN).then(() => null, (e: unknown) => e);
+  expect("held: a search whose claim a live process holds is refused before it opens a run, and opens none",
+    refused instanceof Refused && refused.rule === "one-run" && readdirSync(join(race, ".naive/durable-runs")).filter((f) => f.endsWith(".json")).length === 0 && existsSync(held), String(refused));
+  writeFileSync(held, String(spawnSync(process.execPath, ["-e", ""]).pid));
+  const taken = await searchDurable(race, PATTERN);
+  expect("held: a claim left by a process that died is taken, and the search goes ahead and lets it go", taken.ok && !existsSync(held), { ok: taken.ok, error: taken.error, held: existsSync(held) });
 
   // A factor that is not above 1 is refused.
   const bad = await search(small, PATTERN, { factor: 1 });

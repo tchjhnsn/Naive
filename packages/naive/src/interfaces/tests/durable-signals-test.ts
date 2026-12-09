@@ -4,14 +4,16 @@
 //
 //   node packages/naive/src/interfaces/tests/durable-signals-test.ts
 
-import { spawnSync } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { CURSOR } from "../../engine/signals.ts";
-import { durableFile } from "../../core/effect/durable.ts";
+import { claimFile, durableFile } from "../../core/effect/durable.ts";
+import { Refused } from "../../core/effect/errors.ts";
+import { pullDurable } from "../../router/orchestration/signals.ts";
 
 const repo = fileURLToPath(new URL("../../../../..", import.meta.url));
 let failed = 0;
@@ -51,6 +53,10 @@ try {
   mkdirSync(join(dir, "knowledge"), { recursive: true });
   writeFileSync(join(dir, "knowledge/sources.json"), JSON.stringify({ sources: [{ id: "market", connector: "filesystem", root: "../../library", writes: "none", carries: "signals", note: "The shared library, read in place" }], records: {} }, null, 2) + "\n");
 
+  // A copy of the venture, before any pull, for the race below.
+  const race = join(ws, "ventures", "race");
+  cpSync(dir, race, { recursive: true });
+
   const pull = (extra: NodeJS.ProcessEnv = {}) => node("packages/naive/src/router/orchestration/signals.ts", [dir, "pull", "--now", NOW, "--json"], extra);
   const records = ["competitors/acme-robotics.json", "competitors/acme-robotics/signals.json"];
   const log = () => readFileSync(join(dir, "provenance.jsonl"), "utf8").trim().split("\n").map((l) => JSON.parse(l) as { entity?: string; agent?: { id?: string } });
@@ -83,6 +89,36 @@ try {
   const r3 = (() => { try { return JSON.parse(third.stdout) as { ok: boolean; status: string }; } catch { return null; } })();
   ok("a third pull has nothing new", third.status === 0 && r3?.status === "nothing new", `${third.status} ${third.stdout}${third.stderr}`);
   ok("and writes nothing: files and provenance unchanged", JSON.stringify(before) === JSON.stringify(snapshot(dir)) && log().length === lines);
+
+  // ---- Two pulls at once ----
+  // The first is held right after its first record write, inside its run, so it holds the run's claim while the
+  // second starts. Before the claim both opened the run the file held and drove it side by side
+  // (docs/design/models/workflow-run/WorkflowRun.tla, ConcurrentDurable.cfg: OneProcessPerRun breaks).
+  const slow = spawn(process.execPath, [join(repo, "packages/naive/src/router/orchestration/signals.ts"), race, "pull", "--now", NOW, "--json"], { env: { ...env, NAIVE_DURABLE_PAUSE: `write/:5000` }, stdio: ["ignore", "ignore", "pipe"] });
+  let slowErr = "";
+  slow.stderr.on("data", (b: Buffer) => { slowErr += b.toString(); });
+  const slowDone = new Promise<number | null>((done) => slow.on("close", done));
+  for (let i = 0; i < 800 && !/naive: paused after write\//.test(slowErr); i++) await new Promise((done) => setTimeout(done, 25));
+  const other = node("packages/naive/src/router/orchestration/signals.ts", [race, "pull", "--now", NOW, "--json"]);
+  const slowCode = await slowDone;
+  const raceLog = () => readFileSync(join(race, "provenance.jsonl"), "utf8").trim().split("\n").map((l) => JSON.parse(l) as { entity?: string; agent?: { id?: string } });
+  const projectedIn = (file: string) => raceLog().filter((e) => e.entity === file && e.agent?.id === "projector").length;
+  ok("a second pull while the first runs is refused at once with exit 5, rule one-run",
+    /naive: paused after write\//.test(slowErr) && other.status === 5 && /refused \(one-run\): another process is running pull/.test(other.stderr), `${other.status} ${other.stdout}${other.stderr}`);
+  ok("the first pull finishes alone: every projected record written once, and the cursor moved",
+    slowCode === 0 && records.every((f) => projectedIn(f) === 1) && existsSync(join(race, CURSOR)), `${slowCode} ${slowErr.slice(-400)} ${records.map((f) => `${f}:${projectedIn(f)}`).join(" ")}`);
+  ok("the claim is let go and the run is closed", !existsSync(claimFile(race, "signals", "pull")) && !existsSync(join(race, ".naive/durable-runs/signals-pull.json")));
+
+  // ---- The same refusal in process: a claim a live process holds, and one a dead process left ----
+  const held = claimFile(race, "signals", "pull");
+  writeFileSync(held, String(process.pid));
+  process.env.MENTURA_WORKSPACE = ws;
+  const refused = await pullDurable(race, { now: NOW }).then(() => null, (e: unknown) => e);
+  ok("a pull whose claim a live process holds is refused before it opens a run, and opens none",
+    refused instanceof Refused && refused.rule === "one-run" && !existsSync(join(race, ".naive/durable-runs/signals-pull.json")) && existsSync(held), String(refused));
+  writeFileSync(held, String(spawnSync(process.execPath, ["-e", ""]).pid));
+  const taken = await pullDurable(race, { now: NOW });
+  ok("a claim left by a process that died is taken, and the pull goes ahead and lets it go", taken.ok && taken.status === "nothing new" && !existsSync(held), `${taken.ok} ${taken.status} ${taken.error ?? ""}`);
 } finally {
   rmSync(ws, { recursive: true, force: true });
 }
