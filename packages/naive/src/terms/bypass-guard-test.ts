@@ -142,6 +142,7 @@ export const REGISTRY: Registry = {
   "packages/naive/src/checks/check-people.ts": { kind: "unwired", reason: "decides who is a founder from the role label (role.founder), and EE-095 records that founder records are not yet checked against the founder term" },
   "packages/naive/src/platform/check-private.ts": plain("private records never reach a use_model step"),
   "packages/naive/src/platform/check-provenance.ts": plain("the hash chain of the provenance log"),
+  "packages/naive/src/platform/check-signatures.ts": plain("verifies each kept Ed25519 signature against the business's signing keys and the provenance line it sits on; cryptography and record comparison, it decides no term"),
   "packages/naive/src/platform/check-timeline.ts": plain("decodes provenance lines, checks the judge and run hash chains, and that one sequence number is used once; it decides no term"),
   "packages/naive/src/platform/check-timeline-test.ts": plain("decodes the example ventures' old logs, breaks a judge chain, and shares one sequence number across two journals"),
   "packages/naive/src/checks/check-seams.ts": plain("seam sensors: counts where IT's connection records and the spend register disagree, by ids, statuses and references between two record folders; it does not decide what a thing is"),
