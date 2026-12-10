@@ -164,7 +164,7 @@ How the repository is built, checked and shipped.
 - Every commit is authored by Torian, and the agent is a co-author: commit with `-c user.name=tchjhnsn -c user.email=99927503+tchjhnsn@users.noreply.github.com`, and end the message with a `Co-Authored-By:` trailer naming the agent.
   Check with `git log -1 --format='%an <%ae>'` before pushing.
   Work authored under an agent's name is invisible in GitHub's analytics.
-- The ship steward (`.github/workflows/ship-steward.yml`, `.claude/skills/ship-loop/SKILL.md`) merges a PR when every check is green and the owner has commented `PASS <sha>` or `PASS+NOTES <sha>` on the comment's first line, naming that exact head commit, moves a merged PR's children to main, and once a day measures cycle time with `scripts/ship/cycle-times.sh` and opens one PR that removes the slowest stage.
+- The ship steward (`.github/workflows/ship-steward.yml`, `.claude/skills/ship-loop/SKILL.md`) merges a PR when every check is green and the owner has commented `PASS <sha>` or `PASS+NOTES <sha>` on the comment's first line, naming that exact head commit, moves a merged PR's children to main, and once a day measures cycle time with `scripts/ship/cycle-times.sh` and opens one PR that removes the slowest stage, while the author enables auto-merge with `gh pr merge <number> --auto --squash` and does not wait on CI, and the verifier posts a commit status on that head with context `verifier`.
   Because the suite no longer runs on a push, a head commit with no `test` run makes it start `test.yml` by hand on the head branch and wait, and the finished run brings it back to merge.
   It does not repair a red run: a failing check is a blocker it reports, and the thread that owns the PR fixes it.
   A person merges a PR that touches `.github/`, `.claude/`, `scripts/ship/`, `packages/naive/src/checks/check-docs-claims.ts` or `scripts/quick-check.ts`, counting a renamed file's old path as well as its new one, and a PR labelled `hold`.
@@ -1395,8 +1395,16 @@ Until the renaming is done:
   Resolving that is mechanical: rename the file to the next free id.
   A decision is cited by id (`EE-NNN`).
   The schema never cites a decision from any instance.
-- Torian merges.
-  Agents open draft PRs and do not merge.
+- An agent marks a pull request ready, enables auto-merge, and stops.
+  It does not merge by hand and it does not wait on CI.
+  The command is `gh pr merge <number> --auto --squash`, the squash merge the steward uses.
+  GitHub merges that pull request when every required check on its head is green.
+  The ruleset on main requires `test` and `docs-required`, and the verifier status has to be required beside them or auto-merge can land a pull request no verifier passed.
+  The independent verifier posts a commit status on the current head with context `verifier`, state `success` for a first line of `PASS <sha>` or `PASS+NOTES <sha>` and state `failure` for `FAIL <sha>`, and still writes that comment.
+  A status belongs to one SHA, so a new push clears it until the verifier posts again.
+  A pass is `gh api repos/tchjhnsn/Naive/statuses/<sha> -f state=success -f context=verifier -f description='PASS'`, and a failure uses `state=failure` and `description='FAIL'`.
+  The author does not post `verifier` on their own pull request.
+  Torian still merges a pull request the steward refuses, including one labelled `hold`.
 - Doc claims are pinned to the lines that back them: a relative link whose anchor names lines, with their hash in `doc-claims.lock.json` (`packages/naive/src/checks/doc-pins.ts`).
   When a change touches pinned lines, `node packages/naive/src/checks/check-docs-claims.ts` fails until each stale claim is read and confirmed (`--confirm <doc>:<line> --by <you>`), revised or retracted; `--fix-pins --by <you>` records new pins and repins moved ones.
 - Keep CI runs and the history small: run `node scripts/quick-check.ts` locally and push once it passes, not after every commit, and do not run the whole `node test.ts` for a small change; open the pull request as a draft and mark it ready once, which starts the one CI run of the suite (a draft runs nothing, and a push after ready does not run it again); the PR review agent (`pr-review.yml`) runs only by hand, and `docs-required.yml` does not run again on an edit of the body; put the docs a change owes (READMEs and AGENTS.md) in the same pull request, not a docs pull request after it; bring main in by rebasing before the first push rather than by merge commits after it; a pull request lands as one squash commit titled `type(scope): subject`.
