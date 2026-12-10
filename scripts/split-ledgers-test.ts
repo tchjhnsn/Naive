@@ -45,6 +45,25 @@ t("the decision file stays and the combined log is gone", existsSync(join(root, 
 t("the composed decision bytes matched", /composed bytes match the old file/.test(out.split("decisions:")[1] ?? ""), out);
 t("the added item's bytes are the entry", readFileSync(join(root, "docs/debt/not-built", `${entryId(added)}.json`), "utf8").includes(added.text));
 
+// A rebase onto a main that already split. Main added one item and removed one the branch still carries unchanged.
+const mainOnly: Entry = { file: "d/README.md", anchor: "dddddddddddddddd", owner: "V3", text: "The cache is not built." };
+const dropped: Entry = { file: "e/README.md", anchor: "eeeeeeeeeeeeeeee", owner: "V1", text: "The retired gap is not built." };
+const rebase = join(tmp, "rebase");
+mkdirSync(join(rebase, "docs/debt/not-built"), { recursive: true });
+const baseRebase = { says: "why", items: [kept, removed, dropped] };
+const branchRebase = { says: "why", items: [kept, added, dropped] };
+writeFileSync(join(tmp, "base-rebase.json"), ledgerBytes(baseRebase));
+writeFileSync(join(rebase, "docs/debt/not-built.json"), ledgerBytes(branchRebase));
+writeFileSync(join(rebase, "docs/debt/not-built", `${entryId(kept)}.json`), JSON.stringify(kept, null, 2) + "\n");
+writeFileSync(join(rebase, "docs/debt/not-built", `${entryId(mainOnly)}.json`), JSON.stringify(mainOnly, null, 2) + "\n");
+const again = spawnSync(process.execPath, [SCRIPT, "--root", rebase, "--base-file", join(tmp, "base-rebase.json")], { encoding: "utf8" });
+const againOut = again.stdout + again.stderr;
+t("a rebase with a main-only item exits 0", again.status === 0, againOut);
+t("the combined file is deleted when main already has item files", !existsSync(join(rebase, "docs/debt/not-built.json")));
+t("an item main added stays", existsSync(join(rebase, "docs/debt/not-built", `${entryId(mainOnly)}.json`)));
+t("an entry main removed is not seeded back", !existsSync(join(rebase, "docs/debt/not-built", `${entryId(dropped)}.json`)));
+t("the branch's added entry is written and the branch's removal stays gone", existsSync(join(rebase, "docs/debt/not-built", `${entryId(added)}.json`)) && !existsSync(join(rebase, "docs/debt/not-built", `${entryId(removed)}.json`)));
+
 rmSync(tmp, { recursive: true, force: true });
 console.log(failed ? `\n${failed} failing` : "\nall passed");
 process.exit(failed ? 1 : 0);

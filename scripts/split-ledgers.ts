@@ -10,6 +10,8 @@
 //
 // With no item files yet, the base entries are written first, and the branch's edits are applied on top. That is
 // how a branch that still has only the combined file becomes the split layout, and how this repository was split.
+// When item files are already there, the base is not written again. An entry main removed, whose file is gone and
+// which the branch did not change, stays gone. An item file the branch ledger does not hold stays.
 //
 // docs/decisions/decisions.json, when it is still there, is deleted. An entry it holds that has no
 // docs/decisions/<id>.json yet is written. An entry whose file already exists is left as that file, which is the
@@ -68,26 +70,44 @@ const program: Effect.Effect<void, NaiveError, "naive/VentureFs" | "naive/NaiveP
     const base = baseText === undefined ? { says: branch.says, items: [] as Entry[] } : asLedger(JSON.parse(baseText) as unknown);
     if (base === undefined) return yield* new CannotRun({ message: "the base ledger has no items" });
     const dir = join(root, "docs/debt/not-built");
+    const present = (yield* fs.list(dir)).filter((name) => name.endsWith(".json"));
     let seeded = 0;
-    for (const entry of base.items) {
-      const path = join(dir, `${entryId(entry)}.json`);
-      if (yield* fs.exists(path)) continue;
-      yield* fs.writeText(path, formatEntry(entry));
-      seeded++;
+    // The base is written only for the first split. Seeding a file main already deleted would put that entry back.
+    if (present.length === 0) {
+      for (const entry of base.items) {
+        yield* fs.writeText(join(dir, `${entryId(entry)}.json`), formatEntry(entry));
+        seeded++;
+      }
     }
     const delta = ledgerDelta(base.items, branch.items);
     for (const entry of delta.write) yield* fs.writeText(join(dir, `${entryId(entry)}.json`), formatEntry(entry));
     for (const entry of delta.remove) yield* fs.remove(join(dir, `${entryId(entry)}.json`));
-    const back: Entry[] = [];
-    for (const name of (yield* fs.list(dir)).filter((n) => n.endsWith(".json"))) {
-      const row = yield* readJson(join(dir, name)).pipe(Effect.mapError((e) => new CannotRun({ message: describe(e), cause: e })));
-      if (!isEntry(row)) return yield* new CannotRun({ message: `docs/debt/not-built/${name} is not one entry` });
-      back.push(row);
+    const names = (yield* fs.list(dir)).filter((name) => name.endsWith(".json"));
+    if (present.length === 0) {
+      const back: Entry[] = [];
+      for (const name of names) {
+        const row = yield* readJson(join(dir, name)).pipe(Effect.mapError((e) => new CannotRun({ message: describe(e), cause: e })));
+        if (!isEntry(row)) return yield* new CannotRun({ message: `docs/debt/not-built/${name} is not one entry` });
+        back.push(row);
+      }
+      if (!sameEntries(back, branch.items)) return yield* new CannotRun({ message: "the item files do not compose to the branch ledger" });
+      const bytesMatch = ledgerBytes(branch) === branchText;
+      yield* fs.remove(branchPath);
+      console.log(`not-built: seeded ${seeded}, wrote ${delta.write.length}, removed ${delta.remove.length}, ${back.length} items compose to the branch ledger${bytesMatch ? ", and the composed bytes match the old file" : ""}`);
+    } else {
+      for (const entry of delta.write) {
+        const name = `${entryId(entry)}.json`;
+        const row = yield* readJson(join(dir, name)).pipe(Effect.mapError((e) => new CannotRun({ message: describe(e), cause: e })));
+        if (!isEntry(row) || !sameEntries([row], [entry])) return yield* new CannotRun({ message: `docs/debt/not-built/${name} is not the branch entry` });
+      }
+      for (const entry of delta.remove) {
+        if (yield* fs.exists(join(dir, `${entryId(entry)}.json`))) return yield* new CannotRun({ message: `${entry.file} was removed by the branch and its file is still there` });
+      }
+      const branchNames = new Set(branch.items.map((entry) => `${entryId(entry)}.json`));
+      const left = names.filter((name) => !branchNames.has(name)).length;
+      yield* fs.remove(branchPath);
+      console.log(`not-built: wrote ${delta.write.length}, removed ${delta.remove.length}, left ${left} items main holds that the branch ledger does not`);
     }
-    if (!sameEntries(back, branch.items)) return yield* new CannotRun({ message: "the item files do not compose to the branch ledger" });
-    const bytesMatch = ledgerBytes(branch) === branchText;
-    yield* fs.remove(branchPath);
-    console.log(`not-built: seeded ${seeded}, wrote ${delta.write.length}, removed ${delta.remove.length}, ${back.length} items compose to the branch ledger${bytesMatch ? ", and the composed bytes match the old file" : ""}`);
   }
 
   const combined = join(root, COMBINED_LOG);

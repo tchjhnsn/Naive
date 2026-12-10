@@ -82,7 +82,8 @@ A branch that still edits the old combined ledger converts those edits after it 
 from, the merge base with main from before the split, because that commit still has the combined file. The script
 writes one file for each entry the branch added or changed, deletes the file for each entry the branch removed, and
 deletes the combined file. An entry main added after the branch forked is not in that base, so the script leaves its
-file alone.
+file alone. An entry main removed stays removed when its file is already gone and the branch did not change it.
+The base is written only when the item directory is empty, which is the first split.
 
 ```
 node scripts/split-ledgers.ts --root <worktree> --base <merge-base>

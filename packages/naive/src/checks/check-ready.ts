@@ -81,8 +81,7 @@ item("every input it needs exists", !missingInputs.length, missingInputs.join(",
 const roles = knownRoles(dir);
 const classes = new Map(load<DecisionRights>(join(root, "packages/naive/template/governance/decision-rights.json")).classes.map((c) => [c.id, c]));
 const own = join(ventureFile(dir, "governance/decision-rights.json"));
-const ownRights = (() => { try { return load<DecisionRights>(own); } catch { return undefined; } })();
-if (ownRights) for (const c of ownRights.classes) classes.set(c.id, { ...classes.get(c.id), ...c });
+if (existsSync(own)) for (const c of load<DecisionRights>(own).classes) classes.set(c.id, { ...classes.get(c.id), ...c });
 item(`role ${h.role} exists`, roles.has(h.role));
 const foreign = h.decision_classes.filter((c) => classes.get(c)?.owner !== h.role);
 item("every decision class it carries belongs to its role", !foreign.length, foreign.join(", "));
