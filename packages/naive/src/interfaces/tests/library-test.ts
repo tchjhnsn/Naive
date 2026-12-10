@@ -1,13 +1,16 @@
 // Tests the reference library end to end on a small business folder written here: the CSV parser, the import
-// (party records through writeRecord, the SQLite index), full-text search, the data room and its gaps, and the
-// /library endpoints. No dataset is needed. Run: node packages/naive/src/interfaces/tests/library-test.ts
+// (party records through writeRecordEffect, the SQLite store), full-text search, the data room and its gaps, and the
+// /library endpoints, which answer through the LibraryStore port whatever store is provided. No dataset is needed. Run: node packages/naive/src/interfaces/tests/library-test.ts
 import assert from "node:assert/strict";
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { Effect, Layer } from "effect";
+import { runPromise } from "../../core/effect/run.ts";
 import { parseCsv } from "../../engine/library/source.ts";
 import { importBusiness } from "../../engine/library/import.ts";
-import { loadCompany, openIndex, search } from "../../engine/library/index-db.ts";
+import { SqliteLibrary } from "../../engine/library/index-db.ts";
+import { LibraryStore, type LibraryStoreShape } from "../../engine/library/store.ts";
 import { dataRoom, renderDocument } from "../../engine/library/data-room.ts";
 
 const root = mkdtempSync(join(tmpdir(), "library-test-"));
@@ -33,7 +36,8 @@ try {
 
   const to = join(root, "library");
   mkdirSync(to);
-  const r = importBusiness(to, biz, { texts: true });
+  const writing = SqliteLibrary(to);
+  const r = await runPromise(importBusiness(to, biz, { texts: true }).pipe(Effect.provide(writing)));
   assert.equal(r.id, "acme");
   assert.equal(r.counts.texts, 1);
   const party = JSON.parse(readFileSync(join(to, "parties", "acme.json"), "utf8"));
@@ -41,15 +45,18 @@ try {
   assert.match(readFileSync(join(to, "provenance.jsonl"), "utf8"), /parties\/acme\.json/);
 
   // Re-importing replaces the company and does not double its rows.
-  importBusiness(to, biz, { texts: true });
-  const db = openIndex(to, { readOnly: true });
-  const hits = search(db, "reusable rockets");
+  await runPromise(importBusiness(to, biz, { texts: true }).pipe(Effect.provide(writing)));
+  const reading = <A, E>(f: (store: LibraryStoreShape) => Effect.Effect<A, E>) =>
+    runPromise(Effect.gen(function* () { return yield* f(yield* LibraryStore); }).pipe(Effect.provide(SqliteLibrary(to, { readOnly: true }))));
+  const hits = await reading((s) => s.search("reusable rockets"));
   assert.equal(hits.length, 1, "stemmed: rockets finds rocket, once");
   assert.equal(hits[0].kind, "document");
-  assert.equal(search(db, 'ac"me(').length, search(db, "acme").length, "punctuation is stripped, never query syntax");
-  assert.equal(search(db, "acm")[0]?.kind, "company", "the last word matches as a prefix");
+  assert.equal((await reading((s) => s.search('ac"me('))).length, (await reading((s) => s.search("acme"))).length, "punctuation is stripped, never query syntax");
+  assert.equal((await reading((s) => s.search("acm")))[0]?.kind, "company", "the last word matches as a prefix");
+  await assert.rejects(runPromise(Effect.gen(function* () { return yield* (yield* LibraryStore).companies(); }).pipe(Effect.provide(SqliteLibrary(join(root, "empty"), { readOnly: true })))),
+    (e: { _tag?: string }) => e._tag === "NotFound", "a folder with no index fails NotFound when read");
 
-  const src = loadCompany(db, "acme");
+  const src = await reading((s) => s.loadCompany("acme"));
   assert.ok(src);
   const room = dataRoom(src);
   assert.equal(room.overview.stats[0].label, "revenue, FY2024");
@@ -58,18 +65,32 @@ try {
   const income = renderDocument(src, "income-statement");
   assert.ok(income && income.blocks[0].type === "table" && income.blocks[0].columns[0] === "FY2024");
   assert.ok(room.gaps.some((g) => g.document === "board-and-officers"), "no people.csv shows Board and officers as a gap");
-  db.close();
 
-  // The endpoints answer from NAIVE_LIBRARY_DIR and say so when it is not set.
-  const { libraryRoute } = await import("../api/library.ts");
+  // The endpoints answer from NAIVE_LIBRARY_DIR and say so when it is not set or holds no index.
+  const { answer, libraryRoute } = await import("../api/library.ts");
+  const get = (path: string, q: Record<string, string> = {}) => runPromise(libraryRoute(path, new URLSearchParams(q)));
   delete process.env.NAIVE_LIBRARY_DIR;
-  assert.equal(libraryRoute("/library/companies", new URLSearchParams())?.[0], 404);
+  assert.equal((await get("/library/companies"))?.[0], 404);
+  process.env.NAIVE_LIBRARY_DIR = join(root, "empty");
+  assert.equal((await get("/library/companies"))?.[0], 404, "a folder with no index serves nothing");
   process.env.NAIVE_LIBRARY_DIR = to;
-  assert.equal(libraryRoute("/ventures", new URLSearchParams()), null);
-  assert.equal(libraryRoute("/library/companies/acme", new URLSearchParams())?.[0], 200);
-  assert.equal(libraryRoute("/library/search", new URLSearchParams({ q: "widgets", kind: "nope" }))?.[0], 422);
-  const t = libraryRoute("/library/companies/acme/texts/d1", new URLSearchParams())?.[1] as { result: { text: string } };
+  assert.equal(await get("/ventures"), null);
+  assert.equal((await get("/library/companies/acme"))?.[0], 200);
+  assert.equal((await get("/library/search", { q: "widgets", kind: "nope" }))?.[0], 422);
+  const t = (await get("/library/companies/acme/texts/d1"))?.[1] as { result: { text: string } };
   assert.match(t.result.text, /orbital launch/);
-  assert.equal(libraryRoute("/library/companies/acme/measures", new URLSearchParams())?.[0], 422);
+  assert.equal((await get("/library/companies/acme/measures"))?.[0], 422);
+
+  // The endpoints know only the port: any store provided answers them, so another database is one more layer.
+  const none = Effect.succeed(null);
+  const stub: LibraryStoreShape = {
+    writeCompany: () => Effect.succeed({}), loadCompany: () => none, people: () => Effect.succeed([]), search: () => Effect.succeed([]),
+    documentText: () => none, sources: () => Effect.succeed([]),
+    companies: () => Effect.succeed([{ id: "stub", name: "STUB INC", tickers: "", naics: "", naicsTitle: "", region: "", firstFiled: "", lastFiled: "", filings: 0, documents: 0, measures: 0, facts: 0, people: 0 }]),
+  };
+  const fromStub = (path: string) => runPromise(answer(path, new URLSearchParams()).pipe(Effect.provide(Layer.succeed(LibraryStore, stub))));
+  const listed = (await fromStub("/library/companies"))[1] as { result: { id: string }[] };
+  assert.deepEqual(listed.result.map((c) => c.id), ["stub"]);
+  assert.equal((await fromStub("/library/companies/acme"))[0], 404, "the stub has no acme, whatever the SQLite file holds");
   console.log("library-test: ok");
 } finally { rmSync(root, { recursive: true, force: true }); }

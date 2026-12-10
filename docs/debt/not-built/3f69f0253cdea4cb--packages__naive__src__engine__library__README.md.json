@@ -1,0 +1,6 @@
+{
+  "file": "packages/naive/src/engine/library/README.md",
+  "anchor": "3f69f0253cdea4cb",
+  "owner": "F-library",
+  "text": "- Reading a record pack (the dataset's T006 packs, which carry a `venture.json` and the strategy records with their provenance): the pack's format is defined in the dataset's repository and not here, so only full-records folders are read."
+}

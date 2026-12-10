@@ -1,0 +1,6 @@
+{
+  "file": "packages/naive/src/engine/library/README.md",
+  "anchor": "ca04cb3a491e2245",
+  "owner": "F-library",
+  "text": "- A Postgres store, such as one on Neon: it would be one more layer of `LibraryStore`, and it needs a database driver, which is a new dependency, and a database."
+}

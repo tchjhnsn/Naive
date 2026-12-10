@@ -205,6 +205,7 @@ export async function handle(msg: Message, notify: (m: unknown) => void = () => 
         }
         case "mentura_library_search": case "mentura_library_facts": case "mentura_library_person": {
           const { libraryRoute } = await import("../api/library.ts");
+          const { runPromise } = await import("../../core/effect/run.ts");
           const q = new URLSearchParams(Object.entries({ q: a.q, kind: a.kind, company: a.company, limit: a.limit, concept: a.concept })
             .filter(([, v]) => v !== undefined && v !== "").map(([k, v]): [string, string] => [k, String(v)]));
           const company = encodeURIComponent(a.company ?? "");
@@ -212,7 +213,7 @@ export async function handle(msg: Message, notify: (m: unknown) => void = () => 
             : params.name === "mentura_library_person" ? `/library/people/${encodeURIComponent(a.person ?? "")}`
             : a.document ? `/library/companies/${company}/documents/${encodeURIComponent(a.document)}`
             : a.concept ? `/library/companies/${company}/measures` : `/library/companies/${company}`;
-          const [, body] = libraryRoute(path, q) ?? [404, { ok: false, error: "no library endpoint" }];
+          const [, body] = (await runPromise(libraryRoute(path, q))) ?? [404, { ok: false, error: "no library endpoint" }];
           r = body as Reply;
           break;
         }

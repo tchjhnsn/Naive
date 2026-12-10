@@ -36,13 +36,11 @@ flowchart LR
 
 - `node packages/naive/src/checks/check-patterns.ts [--json]`: checks every catalog here, prints each catalog's block count, and exits 1 on a finding. It fails on a schema error, an id that is not the file name, a block id listed twice, a `requires` or `conflicts` naming a block the catalog lacks or itself, a one-sided conflict, a block requiring one it conflicts with, a slot that is not a sub-matrix id, a source, standard, pointer or instance ref that is not a reference id, and a vocabulary that names a missing catalog or repeats a block id among its extras.
 - `node packages/naive/src/checks/check-patterns-test.ts` breaks each rule on copies. `node test.ts` runs both.
+- `naive target patterns [<catalog> | <catalog>/<block>] [--json]` ([`patterns.ts`](../../src/engine/patterns.ts)) prints the library, one catalog, or one block with the blocks that require it, and needs no venture. The route `foundation/target/patterns` serves the same answer in any venture, the value naming a catalog or a block. `node packages/naive/src/interfaces/tests/pattern-library-test.ts` tests both.
 - `node packages/naive/src/engine/generators/pattern-catalog.ts` drafts one more block for a catalog here (EE-099), checked against the schema.
 
 ## How it connects
 
+- Served by: [`patterns.ts`](../../src/engine/patterns.ts), the route `foundation/target/patterns` and `naive target patterns`.
 - Read by: [`check-ventures.ts`](../../src/checks/check-ventures.ts) (the St. Gallen block ids are business model values), [`check-patterns.ts`](../../src/checks/check-patterns.ts), and [`target.ts`](../../src/engine/target.ts) with [`check-target.ts`](../../src/checks/check-target.ts): a part of a target architecture adopts a block as `origin: { kind: "adopted", block: "<catalog>/<block>" }`, refused unless the block is here and the part fills the sub-matrix the block names (EE-266); and [`borrowed-parts.ts`](../../src/engine/borrowed-parts.ts) (`naive target recommend`, EE-268), which short-lists the blocks of each empty slot of the business target that agree with its adopted blocks' `requires` and `conflicts`, has the judge rank them against the maker's original parts, and files the picks as candidates a person adopts.
 - Checked against: the Venture Anatomy Matrix's sub-matrices and the references in [the purpose layer's references](../../src/records/layers/purpose/references/references.json), where `togaf-10-standard` and `gassmann-2014-business-model-navigator` live.
-
-## Not built
-
-- A route that serves the library.
