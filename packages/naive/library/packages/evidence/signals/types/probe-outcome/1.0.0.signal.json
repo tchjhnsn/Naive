@@ -1,0 +1,29 @@
+{
+  "id": "probe-outcome",
+  "version": "1.0.0",
+  "title": "Probe outcome",
+  "description": "What a person made of one signal a record surfaced to them: the record (its logical path), the signal's address, and the outcome from 0 (it was of no use) to 1 (they acted on it). It is the outcome the inverse propensity estimate of the research engine weighs (packages/naive/src/engine/recipes/probe-outcomes.ts). Only a person's signal in the venture's local library counts, so an agent's never does; a person changes an outcome by recording it again, which supersedes the one that stood. It projects to no record.",
+  "subject": "The subject of the record the signal was surfaced at (acme-robotics for competitors/acme-robotics/signals.json)",
+  "props": {
+    "type": "object",
+    "required": ["record", "signal", "outcome"],
+    "additionalProperties": false,
+    "properties": {
+      "record": { "type": "string", "pattern": "^(?!/)(?!.*\\.\\./)[^#]+\\.json$" },
+      "signal": { "type": "string", "pattern": "^[0-9a-f]{24}$" },
+      "outcome": { "type": "number", "minimum": 0, "maximum": 1 }
+    }
+  },
+  "projects": [],
+  "cases": [
+    {
+      "id": "folds-into-no-record",
+      "given": [
+        { "subject": "acme-robotics", "time": "2026-11-05", "props": { "record": "competitors/acme-robotics/signals.json", "signal": "0123456789abcdef01234567", "outcome": 1 } }
+      ],
+      "expect": {},
+      "note": "An outcome is read by the estimate, not folded: no record is rendered from it."
+    }
+  ],
+  "note": "Open type in the evidence package (the implicit library naive)."
+}

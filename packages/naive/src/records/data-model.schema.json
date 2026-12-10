@@ -86,7 +86,7 @@
             "additionalProperties": false,
             "properties": {
               "resolved_by": {
-                "description": "What settles the forecast: a signal of one of these types about the subject from a producer a second producer confirmed, or from a person; or a person deciding or dismissing the decision the record proposed. An agent's write never resolves one",
+                "description": "What settles the forecast: a signal of one of these types about the subject from a producer a second producer confirmed, or from a person; or a person deciding or dismissing the decision about the subject that the named proposal raised. An agent's write never resolves one",
                 "oneOf": [
                   {
                     "type": "object",
@@ -107,12 +107,18 @@
                   {
                     "type": "object",
                     "required": [
-                      "decision"
+                      "decision",
+                      "proposal"
                     ],
                     "additionalProperties": false,
                     "properties": {
                       "decision": {
                         "const": "decided-or-dismissed"
+                      },
+                      "proposal": {
+                        "type": "string",
+                        "pattern": "^[a-z0-9][a-z0-9-]*$",
+                        "description": "The name the proposing edge listener gives its decisions (its consumer's decision), so the decision about a subject is <proposal>-<subject>. The forecast's outcome is 1 when a person decided that decision within the window after the as-of point, and 0 when it was dismissed, decided later or not at all"
                       }
                     }
                   }

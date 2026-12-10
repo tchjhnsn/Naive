@@ -1,0 +1,6 @@
+{
+  "file": "AGENTS.md",
+  "anchor": "d2c0f22275535ba7",
+  "owner": "F-research-engine",
+  "text": "A forecast resolved by a decision names its `proposal`, and its outcome is 1 when a person decided the decision `<proposal>-<subject>` within the window after the as-of point and 0 otherwise, read from a person's provenance line and the decided record in the blob store (`decisionOutcome` and `personDecisions` in `packages/naive/src/engine/recipes/outcomes.ts`); hindsight in the signal pull still gives it outcome null (not built)."
+}
