@@ -6,7 +6,8 @@ on:
   pull_request:
     types: [ready_for_review]
     branches: [main]
-    paths: ["packages/naive/lean/**", "packages/naive/src/terms/**", "packages/naive/src/terms/ontology.json", ".github/workflows/lean.yml"]
+    # lake build reads this tree. A terms change does not start it: the generated Lean is committed under packages/naive/lean/.
+    paths: ["packages/naive/lean/**", ".github/workflows/lean.yml"]
   workflow_dispatch:
 # A newer run on the same pull request or branch cancels the one it makes stale.
 concurrency:
