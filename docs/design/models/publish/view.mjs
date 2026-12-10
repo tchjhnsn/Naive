@@ -1,0 +1,3 @@
+export const title = "A publication on one channel";
+export const state = (v) => ({ unpublished: "Not published", requested: "Waiting on a person's decision", deploying: "Deploying", live: "Live", stale: "Live, but out of date", failed: "Deploy failed" })[v.pub];
+export const step = (a) => ({ Rebuild: "an agent rebuilds from changed records", PersonRequests: "a person asks to publish", PersonDecides: "a person decides the public commitment", StartDeploy: "the deploy starts", HostServes: "the host takes the new bytes", HostFailsQuietly: null, VerifyMatches: "the check finds the host serving those bytes", VerifyFails: "the check finds the host serving other bytes", PersonRollsBack: "a person rolls back to the previous version", Done: null, AtRest: null })[a] ?? a;

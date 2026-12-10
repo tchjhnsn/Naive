@@ -7231,6 +7231,19 @@ export type PublicationPolicy = {
       delegates?: string[];
       note?: string;
     };
+    /** Where naive publish puts this channel's built bytes, and reads them back from before it calls them live (EE-025; the TLC-checked model docs/design/models/publish/Publish.tla). A folder a server, bucket mount or pages checkout serves, or a URL that takes a PUT and serves a GET. Names an environment variable by name, never a secret. A channel with no deploy target cannot be published. */
+    deploy?: {
+      adapter: "folder";
+      /** The folder, relative to the business folder or absolute */
+      path: string;
+      /** The file name inside it; defaults to <artifact>.md */
+      file?: string;
+    } | {
+      adapter: "http";
+      url: string;
+      /** The environment variable holding the bearer token, by name */
+      token_env?: string;
+    };
   }[];
 };
 
@@ -7268,6 +7281,23 @@ export type Publications = {
     not_before?: string;
     /** A record it was built from changed since it was published; rebuild, re-lint and republish */
     stale?: boolean;
+    /** Where the channel's publication stands on the publication kind (packages/naive/src/engine/kinds/publication.ts): the state, the sha asked for, the sha the host was last read serving, where it went, and why a deploy failed. Only the verifier's read-back makes it live. */
+    deployment?: {
+      state: "unpublished" | "requested" | "deploying" | "live" | "stale" | "failed";
+      target?: string;
+      served?: string | null;
+      /** The file or URL the bytes went to */
+      location?: string;
+      /**
+       * @format date-time
+       */
+      verified_at?: string;
+      /**
+       * @format date-time
+       */
+      at?: string;
+      why?: string;
+    };
     /** Earlier live versions, newest first; naive publish rollback restores the first */
     previous?: {
       sha256: string;

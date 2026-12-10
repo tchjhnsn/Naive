@@ -12,6 +12,7 @@
     "schema:meeting.schema.json#agenda[].status": "meeting-agenda-item",
     "schema:meeting.schema.json#status": "meeting",
     "schema:permission.schema.json#status": "permission",
+    "schema:publications.schema.json#entries[].deployment.state": "publication",
     "schema:risk.schema.json#status": "risk",
     "schema:role.schema.json#status": "role",
     "schema:support-case.schema.json#status": "support-case",

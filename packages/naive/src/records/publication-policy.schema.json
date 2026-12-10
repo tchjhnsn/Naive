@@ -295,6 +295,56 @@
                 "type": "string"
               }
             }
+          },
+          "deploy": {
+            "description": "Where naive publish puts this channel's built bytes, and reads them back from before it calls them live (EE-025; the TLC-checked model docs/design/models/publish/Publish.tla). A folder a server, bucket mount or pages checkout serves, or a URL that takes a PUT and serves a GET. Names an environment variable by name, never a secret. A channel with no deploy target cannot be published.",
+            "oneOf": [
+              {
+                "type": "object",
+                "required": [
+                  "adapter",
+                  "path"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "adapter": {
+                    "const": "folder"
+                  },
+                  "path": {
+                    "type": "string",
+                    "minLength": 1,
+                    "description": "The folder, relative to the business folder or absolute"
+                  },
+                  "file": {
+                    "type": "string",
+                    "minLength": 1,
+                    "description": "The file name inside it; defaults to <artifact>.md"
+                  }
+                }
+              },
+              {
+                "type": "object",
+                "required": [
+                  "adapter",
+                  "url"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "adapter": {
+                    "const": "http"
+                  },
+                  "url": {
+                    "type": "string",
+                    "pattern": "^https?://"
+                  },
+                  "token_env": {
+                    "type": "string",
+                    "pattern": "^[A-Z][A-Z0-9_]*$",
+                    "description": "The environment variable holding the bearer token, by name"
+                  }
+                }
+              }
+            ]
           }
         }
       }

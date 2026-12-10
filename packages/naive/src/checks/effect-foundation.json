@@ -171,7 +171,7 @@
     "packages/naive/src/engine/prerequisites.ts": { "fs-sync": 3, "run-effect": 3 },
     "packages/naive/src/engine/problems.ts": { "fs-sync": 2 },
     "packages/naive/src/engine/publish-lint.ts": { "fs-sync": 10, "run-effect": 2, "async-fn": 2 },
-    "packages/naive/src/engine/publish.ts": { "fs-sync": 17, "async-fn": 1 },
+    "packages/naive/src/engine/publish.ts": { "fs-sync": 16 },
     "packages/naive/src/engine/reasons.ts": { "fs-sync": 2, "throw-error": 1 },
     "packages/naive/src/engine/recipes/cli.ts": { "console": 14 },
     "packages/naive/src/engine/recipes/eval-set.ts": { "fs-sync": 8, "async-fn": 9 },

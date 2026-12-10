@@ -44,4 +44,4 @@ A rule that reads no file and needs no service is a pure, total function instead
 
 ## As-of reads and older lines
 
-`readAsOf` answers null when the last line at or before `t` has no blob. That is every line written before the blob store existed: nothing backfills them, so a record's versions before then read null (a `baseline` or any new write stores the current version from then on). It is also every line whose caller stored no blob: a log route's append and a publish. Reading a log as of a time by its lines' own times is not built.
+`readAsOf` answers null when the last line at or before `t` has no blob. That is every line written before the blob store existed: nothing backfills them, so a record's versions before then read null (a `baseline` or any new write stores the current version from then on). It is also every line whose caller stored no blob: a log route's append. A publish stores the bytes it deploys (`writeBlobEffect` in `packages/naive/src/engine/publish.ts`). Reading a log as of a time by its lines' own times is not built.

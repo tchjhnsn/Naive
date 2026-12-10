@@ -23,19 +23,26 @@
 //   "door": "two-way", "role": "marketing", "people": ["Ana"], "max_exposure": "medium" }] }
 
 import { createHash } from "node:crypto";
-import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { Cause, Context, Effect, Exit, Layer } from "effect";
+import { Refused } from "../core/effect/errors.ts";
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { ventureFile } from "../core/venture-paths.ts";
 import { artifacts } from "./check-artifacts.ts";
 import { leaks } from "./check-leaks.ts";
 import { check, frontmatter } from "./publish-lint.ts";
-import { record } from "../core/provenance.ts";
+import { actingAgent, record } from "../core/provenance.ts";
 import { writeRecord, programWriter, writerFromEnv } from "../store/record-write.ts";
 import type { PublicationPolicy, Publications } from "../records/types/records.d.ts";
 import { now as clockNow } from "../platform/clock.ts";
+import { writeBlobEffect } from "../core/blobs.ts";
+import { NodeFs, VentureFs } from "../core/effect/fs.ts";
+import { capabilityState } from "./capabilities.ts";
+import { Deployer, servesTarget, sha256, targetOf, type DeployTarget } from "./deploy.ts";
+import { statusOf, transition, type Firer, type PublicationEvent, type PublicationStatus, type Around as PublicationAround } from "./kinds/publication.ts";
 
 /** A publishing channel as the gate reads it; kind is read loosely, since older policies name kinds the schema no longer lists. */
-export type Channel = Pick<PublicationPolicy["channels"][number], "id" | "name"> & { kind?: string };
+export type Channel = Pick<PublicationPolicy["channels"][number], "id" | "name" | "deploy"> & { kind?: string };
 export type Entry = Publications["entries"][number];
 /** What governance/delegation.json says about publishing: the founders, and the roles two-way publications are delegated to. */
 type PublishDelegation = { founder?: string[], delegations?: { class?: string, door?: string, role: string, people?: string[], max_exposure?: string }[] };
@@ -47,8 +54,9 @@ const CONTENT = ["marketing/content", "operations/marketing/content"];
 const ONE_WAY_KINDS = new Set(["social", "newsletter", "email", "app-store", "press", "launch"]);
 const EXPOSURE = ["low", "medium", "high"];
 
-export class Refused extends Error {}
-function refuse(m: string): never { throw new Refused(m); }
+/** Publishing refused, and why. A tagged error: a plain check throws it, a program fails with it. */
+export { Refused };
+function refuse(m: string): never { throw new Refused({ rule: "publish", message: m }); }
 
 export const policy = (dir: string): { channels?: Channel[] } | null => { const f = ventureFile(dir, "governance/publication-policy.json"); return existsSync(f) ? load(f) : null; };
 export const manifestPath = (dir: string) => ventureFile(dir, "governance/publications.json");
@@ -108,7 +116,8 @@ function delegation(dir: string): PublishDelegation | null { const f = ventureFi
 /** Whether this person, acting as this role, may approve this door at this exposure. */
 export function mayApprove(dir: string, { by, as = "founder", door, exposure }: { by?: string, as?: string, door: string, exposure: string }): { ok: boolean, why?: string, role?: string } {
   if (!by) return { ok: false, why: "a person must approve: pass --by <name>" };
-  if ((process.env.MENTURA_ACTOR ?? "person") === "agent") return { ok: false, why: "an agent never approves a publication" };
+  const agent = actingAgent(by);
+  if (agent) return { ok: false, why: `an agent (${agent}) is acting, and an agent never approves a publication` };
   const d = delegation(dir);
   const founders = d?.founder ?? [];
   if (as === "founder") {
@@ -157,75 +166,204 @@ function defaults(ch: Channel, door: string | undefined, reversibility: string |
     : { how: "naive publish rollback restores the previous version", takes: "minutes" } };
 }
 
+/** A refusal as one of publishing's own failures: a tagged error, thrown by the plain checks and failed by the program. */
+const attempt = <A,>(fn: () => A): Effect.Effect<A, Refused> =>
+  Effect.try({ try: fn, catch: (e) => { if (e instanceof Refused) return e; throw e; } });
+
+/** The capability a channel's kind needs before anything goes out on it, or null for a kind no capability covers. */
+export const capabilityFor = (kind: string | undefined): string | null =>
+  (["website", "docs-site", "blog", "site"].includes(kind ?? "") ? "site-publish" : ["social", "newsletter", "email", "press"].includes(kind ?? "") ? "outreach" : null);
+
+/** Why the capability is shut in this business, or null when it is open. Fails closed. */
+export type PublishLockShape = (dir: string, capability: string) => string | null;
+const capabilityLock: PublishLockShape = (dir, capability) => {
+  try {
+    const st = capabilityState(dir, capability);
+    if (!st) return `the registry has no capability ${capability}`;
+    return st.open ? null : `${capability} (${st.what}) is not open yet: ${st.why}${st.needs.length ? `. It needs ${st.needs.map((n) => `${n.kind} ${n.ref}`).join(", ")}` : ""}. See naive capabilities`;
+  } catch (e) {
+    return `where the business stands cannot be worked out, so ${capability} is shut: ${e instanceof Error ? e.message : String(e)}`;
+  }
+};
 /**
- *  naive publish <channel>: the gate. Returns { decision, entry } or throws Refused (the decision is still written).
+ * The capability lock publishing asks (P6 of the phases build plan): the website goes out only once site-publish is
+ * open, a post or a newsletter only once outreach is. A reference whose default is the registry's own lock, so the
+ * CLI needs no layer; a test provides an open one. A rollback is not held by it, because putting the earlier
+ * version back is how a person takes a bad page down.
  */
-export async function publish(dir: string, channel: string, { by, as = "founder", door, exposure = "low", who = [], reversibility, url, now = clockNow() }: { by?: string, as?: string, door?: string, exposure?: string, who?: string[], reversibility?: string, url?: string, now?: Date } = {}) {
+export const PublishLock: Context.Reference<PublishLockShape> = Context.Reference<PublishLockShape>("naive/PublishLock", { defaultValue: () => capabilityLock });
+
+/** What publishing reads before the gate: the channel, its deploy target, the entry, and the built bytes. Plain, and refuses. */
+function preflight(dir: string, channel: string, now: Date) {
   const ch = channelOf(dir, channel);
-  if (!EXPOSURE.includes(exposure)) refuse(`exposure is low, medium or high, not ${exposure}`);
+  const target = targetOf(ch) ?? refuse(`channel ${channel} names no deploy target in governance/publication-policy.json (deploy: { adapter: folder, path } or { adapter: http, url }), so publishing it would put nothing anywhere`);
   const m = manifest(dir);
-  let entry = m.entries.find((e) => e.channel === channel);
+  const entry = m.entries.find((e) => e.channel === channel);
   const id = entry?.artifact ?? channel;
   const aFile = ventureFile(dir, `artifacts/${id}.json`);
   if (!existsSync(aFile)) refuse(`nothing built for ${channel}: run naive publish build ${channel} first`);
   const a = load(aFile);
   const out = a.output && ventureFile(dir, a.output.path);
   if (!out || !existsSync(out)) refuse(`artifact ${id} has no built output: run naive publish build ${channel}`);
-  const sha = shaFile(out);
+  const bytes = readFileSync(out);
+  const sha = sha256(bytes);
   if (sha !== a.output.sha256) refuse(`the output of ${id} changed after it was built: rebuild it`);
   const state = artifacts(dir).find((x: { id: string }) => x.id === id)?.state;
   if (state !== "fresh") refuse(`artifact ${id} is ${state}: a record it was built from changed; rebuild and re-lint it`);
   const found = leaks([out], { venture: dir });
   if (found.length) refuse(`the output carries internal text (${found.map((l: { pattern: string }) => l.pattern).join(", ")})`);
-  // The publish lint on the MDX the output was built from, where each file's sources still sit in its frontmatter.
-  const lint = await check(a.built_from.map((b: { record: string }) => b.record).filter((r: string) => r.endsWith(".mdx")).map((r: string) => ventureFile(dir, r)), { venture: dir });
-  const errors = lint.findings.filter((f) => f.severity === "error" && !f.waived);
-  if (errors.length) refuse(`the publish lint found ${errors.map((f) => `${f.rule} in ${f.file}`).join(", ")}: run naive publish check`);
   if (entry?.not_before && now < new Date(entry.not_before)) refuse(`embargoed until ${entry.not_before}`);
+  const mdx: string[] = a.built_from.map((b: { record: string }) => b.record).filter((r: string) => r.endsWith(".mdx"));
+  return { ch, target, m, entry, id, a, out, bytes, sha, mdx };
+}
+
+/** The state a manifest entry's publication is in on the publication kind. An entry from before it, with a live sha, is live. */
+const stateOf = (e: Entry | undefined): PublicationStatus => statusOf(e?.deployment?.state) ?? (e?.sha256 ? "live" : "unpublished");
+
+/** Who fires a person's act on the kind: an agent when one is acting (actingAgent reads MENTURA_ACTOR, MENTURA_MODEL
+ *  and MENTURA_ACTOR_ID), so the table refuses it, else the person named. */
+const firerOf = (by: string): Firer => (actingAgent(by) ? "agent" : "person");
+
+/** Whether the decision record publishing wrote is decided, answered publish and names exactly these bytes. The
+ *  deploy guard's input (LiveWasDecided), read from the record rather than assumed. */
+const decidedFor = Effect.fnUntraced(function* (dir: string, decision: string, sha: string) {
+  const text = yield* (yield* VentureFs).readText(ventureFile(dir, decision)).pipe(Effect.orElseSucceed(() => "null"));
+  let d: { status?: unknown, answer?: unknown, publish?: { sha256?: unknown } } | null = null;
+  try { d = JSON.parse(text); } catch { d = null; }
+  return d?.status === "decided" && d.answer === "publish" && d.publish?.sha256 === sha;
+});
+
+/** Asks the publication kind's table, and refuses with its reason when it has no move. */
+const ask = (from: PublicationStatus, event: PublicationEvent, by: Firer, around: PublicationAround, who?: string): Effect.Effect<PublicationStatus, Refused> => {
+  const t = transition(from, event, by, around, who);
+  return t.refused === null ? Effect.succeed(t.to) : Effect.fail(new Refused({ rule: "publish", message: t.refused }));
+};
+
+/**
+ * Deploys the decided bytes and reads back what the host serves (LiveIsServed). The entry moves to deploying, then
+ * to live only on an exact sha256 match; on anything else it is failed, kept on the manifest with why, and refused.
+ */
+const deployAndVerify = Effect.fnUntraced(function* (dir: string, channel: string, m: Publications, entry: Entry, target: DeployTarget, bytes: Uint8Array, name: string, sha: string, from: PublicationStatus, by: string, decision: string) {
+  const deployer = yield* Deployer;
+  let s = yield* ask(from, "deploy", "publisher", { decided: yield* decidedFor(dir, decision, sha) });
+  entry.deployment = { state: s, target: sha, at: clockNow().toISOString() };
+  yield* attempt(() => writeRecord(dir, "governance/publications.json", m, { agent: programWriter("naive-publish"), note: `deploying ${entry.artifact} on ${channel} (${sha.slice(0, 12)})` }));
+  const failWith = Effect.fnUntraced(function* (why: string, served: string | null) {
+    s = yield* ask(s, "verify-failed", "verifier", {});
+    entry.deployment = { state: s, target: sha, served, at: clockNow().toISOString(), why };
+    yield* attempt(() => writeRecord(dir, "governance/publications.json", m, { agent: programWriter("naive-publish"), note: `deploy of ${entry.artifact} on ${channel} failed: ${why}` }));
+    return yield* new Refused({ rule: "publish", message: `the deploy of ${channel} failed: ${why}. Nothing is live that was not before; fix the host and publish again (--by ${by})` });
+  });
+  const deployed = yield* deployer.deploy({ dir, channel, target, bytes, name }).pipe(Effect.catchTag("DeployFailed", (e) => failWith(e.message, null)));
+  const served = yield* deployer.served({ dir, channel, target, name }).pipe(Effect.catchTag("DeployFailed", (e) => failWith(e.message, null)));
+  if (!servesTarget(served, sha)) return yield* failWith(`the host serves ${served === null ? "nothing" : served.slice(0, 12)} at ${deployed.location}, not the decided ${sha.slice(0, 12)}`, served);
+  s = yield* ask(s, "verified", "verifier", { serves_target: true });
+  return { state: s, served, location: deployed.location, url: deployed.url };
+});
+
+/**
+ *  naive publish <channel>: the gate, the deploy and the read-back. Returns { decision, entry } or fails with Refused
+ *  (a refused gate still writes its decision, open).
+ */
+export const publish = Effect.fn("publish")(function* (dir: string, channel: string, { by, as = "founder", door, exposure = "low", who = [], reversibility, url, now = clockNow() }: { by?: string, as?: string, door?: string, exposure?: string, who?: string[], reversibility?: string, url?: string, now?: Date } = {}) {
+  if (!EXPOSURE.includes(exposure)) return yield* new Refused({ rule: "publish", message: `exposure is low, medium or high, not ${exposure}` });
+  const p = yield* attempt(() => preflight(dir, channel, now));
+  const { ch, target, m, id, a, bytes, sha } = p;
+  // The publish lint on the MDX the output was built from, where each file's sources still sit in its frontmatter.
+  const lint = yield* Effect.tryPromise({ try: () => check(p.mdx.map((r) => ventureFile(dir, r)), { venture: dir }), catch: (e) => new Refused({ rule: "publish", message: `the publish lint could not run: ${String(e)}` }) });
+  const errors = lint.findings.filter((f) => f.severity === "error" && !f.waived);
+  if (errors.length) return yield* new Refused({ rule: "publish", message: `the publish lint found ${errors.map((f) => `${f.rule} in ${f.file}`).join(", ")}: run naive publish check` });
+  const capability = capabilityFor(ch.kind);
+  const shut = capability ? (yield* PublishLock)(dir, capability) : null;
+  if (shut) return yield* new Refused({ rule: "publish", message: shut });
   const d = defaults(ch, door, reversibility);
   const gate = mayApprove(dir, { by, as, door: d.door, exposure });
-  const decision = decide(dir, { channel, artifact: id, sha256: sha, url: url ?? entry?.url, action: "publish", ...d, exposure, who, as, by, ok: gate.ok, why: gate.why, not_before: entry?.not_before });
-  if (!gate.ok) refuse(`${gate.why} (the decision waits open in ${decision})`);
-  // Keep the version going live, so rollback can restore it later.
+  const decision = yield* attempt(() => decide(dir, { channel, artifact: id, sha256: sha, url: url ?? p.entry?.url, action: "publish", ...d, exposure, who, as, by, ok: gate.ok, why: gate.why, not_before: p.entry?.not_before }));
+  if (!gate.ok || !by) return yield* new Refused({ rule: "publish", message: `${gate.why} (the decision waits open in ${decision})` });
+  const from = stateOf(p.entry);
+  const requested = yield* ask(from, "request", firerOf(by), { same_bytes: from === "live" && p.entry?.sha256 === sha }, by);
+  // Keep the version going out, as a file for rollback and as a blob the provenance line names.
   const kept = `.release/publish/${channel}/versions/${sha}.md`;
-  mkdirSync(dirname(ventureFile(dir, kept)), { recursive: true });
-  copyFileSync(out, ventureFile(dir, kept));
-  const at = clockNow().toISOString();
+  const vfs = yield* VentureFs;
+  yield* vfs.writeText(ventureFile(dir, kept), Buffer.from(bytes)).pipe(Effect.mapError((e) => new Refused({ rule: "publish", message: e.message })));
+  yield* writeBlobEffect(dir, bytes).pipe(Effect.mapError((e) => new Refused({ rule: "publish", message: e.message })));
+  let entry = p.entry;
   if (!entry) { entry = { channel, artifact: id }; m.entries.push(entry); }
+  const before: Entry = structuredClone(entry);
+  const live = yield* deployAndVerify(dir, channel, m, entry, target, bytes, `${id}.md`, sha, requested, by, decision);
+  const at = clockNow().toISOString();
   if (entry.sha256 && entry.sha256 !== sha) entry.previous = [{ sha256: entry.sha256, output: `.release/publish/${channel}/versions/${entry.sha256}.md`, approved_by: entry.approved_by, at: entry.at, decision: entry.decision }, ...(entry.previous ?? [])];
-  Object.assign(entry, { url: url ?? entry.url, kind: entry.kind ?? kindOf(ch), sources: a.built_from.map((b: { record: string }) => b.record).filter((r: string) => r.endsWith(".mdx")), output: kept, sha256: sha, approved_by: by, at, decision, door: d.door });
+  const where = url ?? live.url ?? entry.url;
+  Object.assign(entry, { ...(where ? { url: where } : {}), kind: entry.kind ?? kindOf(ch), sources: p.mdx, output: kept, sha256: sha, approved_by: by, at, decision, door: d.door,
+    deployment: { state: live.state, target: sha, served: live.served, location: live.location, verified_at: at, at } });
   delete entry.stale;
   const approver = { kind: "person", via: "cli", id: by };
-  writeRecord(dir, "governance/publications.json", m, { agent: approver, decision, note: `published ${id} on ${channel}: the manifest entry` });
-  writeRecord(dir, `artifacts/${id}.json`, { ...a, published: true, ...(entry.url ? { url: entry.url } : {}) }, { agent: approver, decision, note: `published ${id} on ${channel}: the artifact marked published` });
-  record(dir, ({ entity: kept, activity: "publish", agent: { kind: "person", via: "cli", id: by }, derived_from: [a.output.path], decision, sha256: sha, note: `published ${id} on ${channel}${entry.url ? ` at ${entry.url}` : ""} (${d.door} door)` }) as Parameters<typeof record>[1]);
+  yield* recordLive(dir, channel, m, entry, before, sha, live.served, by, () => writeRecord(dir, "governance/publications.json", m, { agent: approver, decision, note: `published ${id} on ${channel}: deployed to ${live.location} and read back` }));
+  yield* attempt(() => {
+    writeRecord(dir, `artifacts/${id}.json`, { ...a, published: true, ...(entry.url ? { url: entry.url } : {}) }, { agent: approver, decision, note: `published ${id} on ${channel}: the artifact marked published` });
+    record(dir, ({ entity: kept, activity: "publish", agent: approver, derived_from: [a.output.path], decision, sha256: sha, note: `published ${id} on ${channel} to ${live.location} (${d.door} door), read back from the host` }) as Parameters<typeof record>[1]);
+  });
   return { decision, entry };
-}
+});
+
+/**
+ * Writes the manifest with the entry live, after a good read-back. If that write fails, the manifest still says
+ * deploying, which no row leaves on a person's act; so the entry is put back as it was before this publish and moved
+ * to failed (deploying on verify-failed), with why, and the publish is refused. The host serves the decided bytes,
+ * which failed does not deny, and a rollback from failed puts back the version last verified live.
+ */
+export const recordLive = Effect.fnUntraced(function* (dir: string, channel: string, m: Publications, entry: Entry, before: Entry, sha: string, served: string | null, by: string, write: () => void) {
+  const wrote = yield* Effect.try({ try: write, catch: (e) => (e instanceof Error ? e.message : String(e)) }).pipe(Effect.as(null), Effect.catch((why: string) => Effect.succeed(why)));
+  if (wrote === null) return;
+  const why = `the host serves the decided ${sha.slice(0, 12)}, but the manifest could not record it live: ${wrote}`;
+  const s = yield* ask("deploying", "verify-failed", "verifier", {});
+  for (const k of Object.keys(entry)) delete (entry as Record<string, unknown>)[k];
+  Object.assign(entry, before, { deployment: { state: s, target: sha, served, at: clockNow().toISOString(), why } });
+  const again = yield* Effect.try({ try: () => writeRecord(dir, "governance/publications.json", m, { agent: programWriter("naive-publish"), note: `publishing on ${channel} failed: ${why}` }), catch: (e) => (e instanceof Error ? e.message : String(e)) }).pipe(Effect.as(null), Effect.catch((e: string) => Effect.succeed(e)));
+  return yield* new Refused({ rule: "publish", message: again === null
+    ? `${why}. The entry is failed; publish again or roll back (--by ${by})`
+    : `${why}, and marking it failed did not write either (${again}): the manifest may still say deploying for ${channel}` });
+});
 
 function kindOf(ch: Channel): NonNullable<Entry["kind"]> {
   return ({ "docs-site": "docs", site: "site", blog: "site", social: "social", newsletter: "newsletter", email: "email", "app-store": "app-store", "claude-artifact": "claude-artifact" } as Record<string, NonNullable<Entry["kind"]>>)[ch.kind ?? ""] ?? "other";
 }
 
-/** naive publish rollback: restore the previous version (a two-way door). */
-export function rollback(dir: string, channel: string, { by, as = "founder" }: { by?: string, as?: string } = {}) {
-  channelOf(dir, channel);
-  const m = manifest(dir);
-  const entry = m.entries.find((e) => e.channel === channel);
-  const prev = entry?.previous?.[0];
-  // An entry has a live sha256 whenever it has a previous version.
-  if (!entry || !prev || !entry.sha256) refuse(`nothing to roll back to on ${channel}`);
-  if (!existsSync(ventureFile(dir, prev.output ?? ""))) refuse(`the previous version's output ${prev.output} is gone`);
+
+/** naive publish rollback: put the previous version back on the host, under the same gate and read-back (a two-way door). */
+export const rollback = Effect.fn("publish.rollback")(function* (dir: string, channel: string, { by, as = "founder" }: { by?: string, as?: string } = {}) {
+  const pre = yield* attempt(() => {
+    const ch = channelOf(dir, channel);
+    const target = targetOf(ch) ?? refuse(`channel ${channel} names no deploy target in governance/publication-policy.json`);
+    const m = manifest(dir);
+    const entry = m.entries.find((e) => e.channel === channel);
+    // After a failed deploy the host may serve part of the new bytes, so the version to put back is the one last
+    // verified live, which the entry still names; from live or stale it is the previous one.
+    const afterFailure = stateOf(entry) === "failed";
+    const prev = afterFailure && entry?.sha256 ? { sha256: entry.sha256, output: entry.output } : entry?.previous?.[0];
+    if (!entry || !prev || !entry.sha256) refuse(`nothing to roll back to on ${channel}`);
+    return { target, m, entry, prev, afterFailure };
+  });
+  const { target, m, entry, prev, afterFailure } = pre;
+  const bytes = yield* (yield* VentureFs).readBytes(ventureFile(dir, prev.output ?? "")).pipe(Effect.mapError(() => new Refused({ rule: "publish", message: `the previous version's output ${prev.output} is gone` })));
+  if (sha256(bytes) !== prev.sha256) return yield* new Refused({ rule: "publish", message: `the kept copy ${prev.output} no longer has the sha256 it was published with` });
   const gate = mayApprove(dir, { by, as, door: "two-way", exposure: "low" });
-  const decision = decide(dir, { channel, artifact: entry.artifact, sha256: prev.sha256, url: entry.url, action: "rollback", door: "two-way", exposure: "low",
-    reversibility: { how: "naive publish of the newer version again", takes: "minutes" }, as, by, ok: gate.ok, why: gate.why });
-  if (!gate.ok) refuse(`${gate.why} (the decision waits open in ${decision})`);
-  const undone = { sha256: entry.sha256, output: entry.output, approved_by: entry.approved_by, at: entry.at, decision: entry.decision };
-  Object.assign(entry, { sha256: prev.sha256, output: prev.output, approved_by: by, at: clockNow().toISOString(), decision });
-  entry.previous = [undone, ...(entry.previous ?? []).slice(1)];
-  writeRecord(dir, "governance/publications.json", m, { agent: { kind: "person", via: "cli", id: by }, decision, note: `rolled ${channel} back: the manifest entry` });
-  record(dir, ({ entity: prev.output, activity: "rollback", agent: { kind: "person", via: "cli", id: by }, decision, sha256: prev.sha256, note: `rolled ${channel} back from ${undone.sha256.slice(0, 12)} to ${prev.sha256.slice(0, 12)}` }) as Parameters<typeof record>[1]);
+  const decision = yield* attempt(() => decide(dir, { channel, artifact: entry.artifact, sha256: prev.sha256, url: entry.url, action: "rollback", door: "two-way", exposure: "low",
+    reversibility: { how: "naive publish of the newer version again", takes: "minutes" }, as, by, ok: gate.ok, why: gate.why }));
+  if (!gate.ok || !by) return yield* new Refused({ rule: "publish", message: `${gate.why} (the decision waits open in ${decision})` });
+  const requested = yield* ask(stateOf(entry), "rollback", firerOf(by), { had_live: true }, by);
+  const before: Entry = structuredClone(entry);
+  const live = yield* deployAndVerify(dir, channel, m, entry, target, bytes, `${entry.artifact}.md`, prev.sha256, requested, by, decision);
+  const at = clockNow().toISOString();
+  const undone = { sha256: entry.sha256 as string, output: entry.output, approved_by: entry.approved_by, at: entry.at, decision: entry.decision };
+  Object.assign(entry, { sha256: prev.sha256, output: prev.output, approved_by: by, at, decision, deployment: { state: live.state, target: prev.sha256, served: live.served, location: live.location, verified_at: at, at } });
+  if (!afterFailure) entry.previous = [undone, ...(entry.previous ?? []).slice(1)];
+  yield* recordLive(dir, channel, m, entry, before, prev.sha256, live.served, by, () => writeRecord(dir, "governance/publications.json", m, { agent: { kind: "person", via: "cli", id: by }, decision, note: `rolled ${channel} back: deployed to ${live.location} and read back` }));
+  yield* attempt(() => {
+    record(dir, ({ entity: prev.output, activity: "rollback", agent: { kind: "person", via: "cli", id: by }, decision, sha256: prev.sha256, note: `rolled ${channel} back from ${undone.sha256.slice(0, 12)} to ${prev.sha256.slice(0, 12)}, read back from the host` }) as Parameters<typeof record>[1]);
+  });
   return { decision, entry };
-}
+});
 
 /** Republish on change: every manifest entry whose artifact went stale is marked stale and listed. */
 export function stale(dir: string, { mark = true } = {}) {
@@ -257,13 +395,21 @@ if (import.meta.url === `file://${process.argv[1]}`) {
       console.log(`built ${r.artifact} for ${pos[0]}: ${r.output} (${r.sha256.slice(0, 12)}) from ${r.sources.length} MDX file${r.sources.length === 1 ? "" : "s"}${r.leaks.length ? `; ${r.leaks.length} leak${r.leaks.length === 1 ? "" : "s"}, so it cannot be published` : ""}`);
       process.exit(r.leaks.length ? 1 : 0);
     } else if (sub === "publish" || sub === "rollback") {
-      const f = sub === "publish" ? publish : rollback;
-      const r = await f(dir, pos[0], { by: opt("by"), as: opt("as"), door: opt("door"), exposure: opt("exposure"), who, reversibility: opt("reversibility"), url: opt("url") });
-      console.log(`${sub === "publish" ? "published" : "rolled back"} ${r.entry.artifact} on ${r.entry.channel} (${(r.entry.sha256 ?? "").slice(0, 12)}), approved by ${r.entry.approved_by}; decision ${r.decision}`);
+      const program = sub === "publish"
+        ? publish(dir, pos[0], { by: opt("by"), as: opt("as"), door: opt("door"), exposure: opt("exposure"), who, reversibility: opt("reversibility"), url: opt("url") })
+        : rollback(dir, pos[0], { by: opt("by"), as: opt("as") });
+      const exit = await Effect.runPromiseExit(program.pipe(Effect.provide(Layer.provideMerge(Deployer.layer, NodeFs))));
+      if (Exit.isFailure(exit)) {
+        const e = Cause.squash(exit.cause);
+        if (e instanceof Refused) { console.error(`refused: ${e.message}`); process.exit(1); }
+        throw e;
+      }
+      const r = exit.value;
+      console.log(`${sub === "publish" ? "published" : "rolled back"} ${r.entry.artifact} on ${r.entry.channel} (${(r.entry.sha256 ?? "").slice(0, 12)}), approved by ${r.entry.approved_by}, live at ${r.entry.deployment?.location ?? r.entry.url ?? "?"} and read back; decision ${r.decision}`);
     } else if (sub === "status") {
       const s = new Set(stale(dir).map((x) => x.channel));
       for (const e of manifest(dir).entries.filter((e) => !pos[0] || e.channel === pos[0]))
-        console.log(`${e.channel.padEnd(16)} ${e.artifact.padEnd(16)} ${(e.sha256 ?? "unpublished").slice(0, 12).padEnd(12)} ${e.approved_by ?? "-"}  ${s.has(e.channel) ? "stale: rebuild and republish" : "fresh"}${e.not_before ? `  not before ${e.not_before}` : ""}`);
+        console.log(`${e.channel.padEnd(16)} ${e.artifact.padEnd(16)} ${stateOf(e).padEnd(12)} ${(e.sha256 ?? "unpublished").slice(0, 12).padEnd(12)} ${e.approved_by ?? "-"}  ${s.has(e.channel) ? "stale: rebuild and republish" : "fresh"}${e.deployment?.location ? `  at ${e.deployment.location}` : ""}${e.deployment?.why ? `  (${e.deployment.why})` : ""}${e.not_before ? `  not before ${e.not_before}` : ""}`);
     } else { console.error(`unknown: ${sub}`); process.exit(2); }
   } catch (e) {
     if (e instanceof Refused) { console.error(`refused: ${e.message}`); process.exit(1); }

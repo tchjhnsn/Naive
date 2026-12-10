@@ -401,6 +401,42 @@ def phase : Table := {
     { src := "platform", event := "recycle", to := some "scale", guards := ["fresh", "to-scale", "reason", "named", "items", "decided"] }
   ]
 }
+/-- The publication kind's table, as describe in machine.ts gives it. -/
+def publication : Table := {
+  states := [
+    { name := "unpublished", stage := .absent, absorbing := false },
+    { name := "requested", stage := .proposed, absorbing := false },
+    { name := "deploying", stage := .«open», absorbing := false },
+    { name := "live", stage := .done, absorbing := false },
+    { name := "stale", stage := .«open», absorbing := false },
+    { name := "failed", stage := .«open», absorbing := false }
+  ],
+  events := [
+    { kind := "request", cls := .act, fire := .person, agent := .refuse, overridable := false },
+    { kind := "deploy", cls := .act, fire := .system "release", agent := .refuse, overridable := false },
+    { kind := "verified", cls := .observation, fire := .system "evidence", agent := .refuse, overridable := false },
+    { kind := "verify-failed", cls := .observation, fire := .system "evidence", agent := .refuse, overridable := false },
+    { kind := "rebuilt", cls := .reaction, fire := .system "projector", agent := .refuse, overridable := false },
+    { kind := "rollback", cls := .act, fire := .person, agent := .refuse, overridable := false },
+    { kind := "dropped", cls := .reaction, fire := .system "release", agent := .refuse, overridable := false }
+  ],
+  moves := [
+    { src := "unpublished", event := "request", to := some "requested", guards := ["new-bytes"] },
+    { src := "stale", event := "request", to := some "requested", guards := ["new-bytes"] },
+    { src := "failed", event := "request", to := some "requested", guards := ["new-bytes"] },
+    { src := "live", event := "request", to := some "requested", guards := ["new-bytes"] },
+    { src := "requested", event := "deploy", to := some "deploying", guards := ["decided"] },
+    { src := "deploying", event := "verified", to := some "live", guards := ["serves-target"] },
+    { src := "deploying", event := "verify-failed", to := some "failed", guards := [] },
+    { src := "live", event := "rebuilt", to := some "stale", guards := [] },
+    { src := "requested", event := "rebuilt", to := some "stale", guards := ["was-live"] },
+    { src := "requested", event := "rebuilt", to := some "unpublished", guards := [] },
+    { src := "live", event := "rollback", to := some "requested", guards := ["has-previous"] },
+    { src := "stale", event := "rollback", to := some "requested", guards := ["has-previous"] },
+    { src := "failed", event := "rollback", to := some "requested", guards := ["has-previous"] },
+    { src := "requested", event := "dropped", to := some "unpublished", guards := [] }
+  ]
+}
 /-- The risk kind's table, as describe in machine.ts gives it. -/
 def risk : Table := {
   states := [

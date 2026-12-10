@@ -52,6 +52,7 @@ export const describe = (error: NaiveError): string => {
     case "SchemaInvalid": return `${error.schema}: ${error.errors.join("; ")}`;
     case "Refused": return `refused (${error.rule}): ${error.message}${error.hint ? ` ${error.hint}` : ""}`;
     case "CannotRun": return `cannot run: ${error.message}`;
+    case "DeployFailed": return `deploy failed (${error.channel}): ${error.message}`;
     case "VersionConflict": return error.message;
   }
 };

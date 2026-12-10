@@ -28,6 +28,21 @@
           "door": { "enum": ["one-way", "two-way"] },
           "not_before": { "type": "string", "format": "date-time", "description": "An embargo: the gate refuses to publish before this time" },
           "stale": { "type": "boolean", "description": "A record it was built from changed since it was published; rebuild, re-lint and republish" },
+          "deployment": {
+            "type": "object",
+            "description": "Where the channel's publication stands on the publication kind (packages/naive/src/engine/kinds/publication.ts): the state, the sha asked for, the sha the host was last read serving, where it went, and why a deploy failed. Only the verifier's read-back makes it live.",
+            "required": ["state"],
+            "additionalProperties": false,
+            "properties": {
+              "state": { "enum": ["unpublished", "requested", "deploying", "live", "stale", "failed"] },
+              "target": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+              "served": { "type": ["string", "null"] },
+              "location": { "type": "string", "description": "The file or URL the bytes went to" },
+              "verified_at": { "type": "string", "format": "date-time" },
+              "at": { "type": "string", "format": "date-time" },
+              "why": { "type": "string" }
+            }
+          },
           "previous": {
             "type": "array",
             "description": "Earlier live versions, newest first; naive publish rollback restores the first",
