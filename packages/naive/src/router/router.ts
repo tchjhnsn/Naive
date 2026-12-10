@@ -105,7 +105,7 @@ import { staleOf } from "../engine/stale.ts";
 import { frontmatter } from "../engine/check-public.ts";
 import { readVentureDelegation } from "../core/delegation.ts";
 import { ventureFile } from "../core/venture-paths.ts";
-import { isFunction, templateOf } from "../engine/research-programs.ts";
+import { isFunction, programMethods, templateOf } from "../engine/research-programs.ts";
 import { coreOf, statementsIn, withCore } from "../engine/venture-core.ts";
 import { telosView } from "../../../../frameworks/telos/adapter.ts";
 import { migrated, scale } from "../engine/canonical.ts";
@@ -994,6 +994,9 @@ const writeProseEffect = Effect.fnUntraced(function* ({ dir, r, route, requested
   const raw = typeof input === "string" ? input : isObj(input) && typeof input.text === "string" ? input.text : null;
   if (raw === null || !raw.trim()) return { ok: false, error: `write ${route} with its whole text as input: { "text": "..." }` };
   const text = raw.endsWith("\n") ? raw : `${raw}\n`;
+  // A research program's methods are research methods (EE-233), checked before anything is written.
+  const methods = r.record === "research-program" ? programMethods(text).problems : [];
+  if (methods.length) return { ok: false, error: `${route}: ${methods.join("; ")}` };
   const gate = gateOf(r, dir);
   const configured = yield* gateWriteEffect({ dir, r, route, requested, file, actor, actor_id, provenance, gate, projector });
   if (configured?.then === "refuse") return { ok: false, error: configured.why, gate_rule: configured.rule, refused_by: configured.source };

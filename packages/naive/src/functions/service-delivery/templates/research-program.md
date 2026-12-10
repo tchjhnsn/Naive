@@ -4,6 +4,7 @@ tags: [naive, autoresearch, research-program, service-delivery]
 ai-model: claude-opus-5.5
 created: 2026-11-07T16:45:59Z
 source: hybrid
+methods: [standards, scientific, organizational, practitioner, stakeholder]
 ---
 
 # Research program: Service delivery
@@ -16,6 +17,7 @@ Only a person edits this file. Naive refuses every agent's write to it, the rese
 
 - It follows Naive's research skill (`packages/naive/src/interfaces/skills/research/SKILL.md`): read this program, change one recipe at a time, read the experiment log, and stop at the budget.
 - It reads the venture only as of the eval plan's read cut, and never sees the dev or holdout outcomes.
+- It uses only the research methods `methods` names at the top of this file, worked in the order standards, scientific, organizational, practitioner, stakeholder (EE-233). All five are named to start with: take out any you do not want it to use, and leave at least one.
 - It works only the patterns the service delivery function owns, listed below.
 
 ## What to research

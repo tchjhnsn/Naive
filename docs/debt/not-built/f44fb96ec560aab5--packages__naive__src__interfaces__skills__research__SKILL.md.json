@@ -1,6 +1,0 @@
-{
-  "file": "packages/naive/src/interfaces/skills/research/SKILL.md",
-  "anchor": "f44fb96ec560aab5",
-  "owner": "F-research-engine",
-  "text": "| Research methods: the fixed list, and every reference naming its method | built (`packages/naive/src/records/research-method.schema.json`, EE-233); a research program has no field naming its methods (not built) |"
-}

@@ -34,7 +34,7 @@ One pass of the loop is done when it has written one experiment line for one cha
 
 ## The loop
 
-1. Read the program: `mentura operations/research-program/<function> read --venture <id>`. Take one pattern from its Patterns section and note what the person says matters, what you must not trade away and when to stop. With no pattern listed, there is nothing to research yet: say so and stop.
+1. Read the program: `mentura operations/research-program/<function> read --venture <id>`. Take one pattern from its Patterns section and note what the person says matters, what you must not trade away and when to stop. Note the research methods `methods` names in its front matter: those are the only methods you may use (see Research methods below). With no pattern listed, there is nothing to research yet: say so and stop.
 2. Read the pattern's eval plan, `<pattern>.plan.json` beside the recipe (route `evidence/eval-plan`): its read cut, horizon, weights, `min_gain` and its budgets. Every read after this one is as of `read_cut`.
 3. Read the experiment log, `<pattern>.experiments.jsonl` (route `evidence/experiment`): what was tried, kept, discarded or failed against this plan's sha, the dev score and its margin, and how many dev evaluations are spent. Never repeat a discarded change.
 4. Read the recipe (route `knowledge/recipe`) and the signals and facts it hears, as of the cut.
@@ -46,7 +46,7 @@ A person accepts a kept recipe with `mentura accept recipes/<pattern>`, which ru
 
 ## Research methods
 
-Every source has a method, from the fixed list in `packages/naive/src/records/research-method.schema.json` (EE-233), worked in this order:
+Every source has a method, from the fixed list in `packages/naive/src/records/research-method.schema.json` (EE-233). The program says which ones you may use: `methods: [...]` in its front matter, which only the person writes. Use only those, worked in the order below whatever order the program lists them in, and use all five when the program names none. The router refuses a program that names anything else, and `node packages/naive/src/checks/check-research-programs.ts <venture dir>` catches one edited by hand. The order:
 
 1. `standards`: a standards body or a law that defines the thing, cited by its own term, version and clause (EE-014).
 2. `scientific`: peer-reviewed studies and systematic reviews, graded high to very low after GRADE.
@@ -83,4 +83,4 @@ A change to a recipe rests on the venture's records first. When it also rests on
 | Knob search with no model | built (`naive recipes search <pattern>`, `packages/naive/src/router/orchestration/recipe-search.ts`) |
 | Probes: a share of noise surfaced anyway and scored by inverse propensity | the draw, the mark and the estimate are built (`packages/naive/src/engine/recipes/probes.ts`), and the signal pull marks them in the reception files it writes; the outcomes of probed signals are not built |
 | The unattended loop with spend limits | Mentura, not built |
-| Research methods: the fixed list, and every reference naming its method | built (`packages/naive/src/records/research-method.schema.json`, EE-233); a research program has no field naming its methods (not built) |
+| Research methods: the fixed list, and every reference naming its method | built (`packages/naive/src/records/research-method.schema.json`, EE-233); a research program names the methods its researcher may use in its front matter (`methods`, `programMethods` in `packages/naive/src/engine/research-programs.ts`), refused at the router and checked at rest by `check-research-programs.ts` |

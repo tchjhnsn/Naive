@@ -26,6 +26,7 @@
 //   naive library import <dir>... --to <dir> | index | companies | search "<words>" | room <id> | doc <id> <doc> | people
 //                                                   the reference library: observed companies from public filings, one queryable index
 //   naive typegen                                   write .naive/types/ from the route table and the MCP tools
+//                                                   and, in a venture, the record and recipe types its recipes import
 //   naive upgrade [<venture dir>] [--framework]     move a venture onto the next Naive layout; --framework first
 //   naive upgrade --layout src [--check]          move a venture onto the src layout: src/<function>/<package>/ (EE-118 step 8)
 //   naive upgrade --layout structured [--check]   move a flat venture onto the structured layout: k-base/, meta/ (EE-086)
@@ -433,7 +434,7 @@ async function dev(dir: string): Promise<void> {
 const CHECKS = ["check-ventures", "check-venture-mode", "check-config", "check-people", "check-owners", "check-departments", "check-team", "check-roles", "check-delegation", "check-governance",
   "check-provenance", "check-traces", "check-sources", "check-records", "check-data-packages", "check-where-used", "check-private", "check-connections", "check-signals",
   "check-telos", "check-goals", "check-derivation", "check-runs", "check-timeline", "check-signatures", "check-problems", "check-validation", "check-pre-registration", "check-execution", "check-detectors", "check-documents", "check-audience",
-  "check-bets", "check-target", "check-reasons", "check-validation-study", "check-recipes", "check-assets", "check-brand", "check-publication", "check-citations", "check-anatomy", "check-graph-coverage", "check-authorship", "check-observed",
+  "check-bets", "check-target", "check-reasons", "check-validation-study", "check-recipes", "check-research-programs", "check-assets", "check-brand", "check-publication", "check-citations", "check-anatomy", "check-graph-coverage", "check-authorship", "check-observed",
   "lint-investors", "lint-product", "lint-money", "lint-customers", "lint-validation", "lint-finance", "lint-legal", "lint-people", "lint-foundation"];
 function check(dir: string): number {
   let failed = 0;
@@ -956,6 +957,15 @@ else if (cmd === "build" || cmd === "start") {
   writeFileSync(join(out, "tools.json"), JSON.stringify(TOOLS, null, 2) + "\n");
   writeFileSync(join(out, "routes.json"), JSON.stringify(routes().map((r: { route: string, actions: string[], kind: string }) => ({ route: r.route, actions: r.actions, kind: r.kind })), null, 2) + "\n");
   console.log(`wrote ${out}`);
+  // Inside a venture, or with --venture, also the types its recipes import with `import type` (engine/recipes/types.ts).
+  const venture = opt("venture") ? here() : findVenture();
+  if (venture) {
+    const { writeRecipeTypes } = await import("../../engine/recipes/types.ts");
+    const { runVenture } = await import("../../core/effect/run.ts");
+    const wrote = await runVenture(venture, writeRecipeTypes(venture));
+    if (!wrote) process.exit(1);
+    for (const f of wrote) console.log(`wrote ${join(venture, f)}`);
+  }
 } else if (cmd === "agent") {
   // list, brief and run for the function and lead agents (packages/naive/src/engine/agents/run.ts, EE-124).
   // --json, --print and --workflow pass through; a run whose --workflow is blocked is refused (EE-217).

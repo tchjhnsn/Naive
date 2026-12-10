@@ -1051,6 +1051,9 @@ What the business hears from outside, how it is rendered into records, and how t
   A person writes it whole (`mentura operations/research-program/<function> write --as person --input <file.json>` with `{ "text": "..." }`) and it lands live with provenance and its bytes in the blob store; every agent's write is refused before anything else (rule person-only in `writerRule`, `packages/naive/src/engine/gate.ts`), a `<function>-researcher` included, through the router and `packages/naive/src/router/agent-files.ts`.
   A researcher reads its own function's program live and everything else as of its cut.
   Each function module ships `templates/research-program.md`, which `packages/naive/src/engine/research-programs.ts` copies into a venture once, when venture.json departments lists the function and the file is missing: through `packages/naive/src/engine/add-department.ts` (so `init-venture.ts --type`) and `naive upgrade`.
+  A program names the research methods its researcher may use in its front matter, `methods: [...]`, each a value of `packages/naive/src/records/research-method.schema.json` (EE-233); the starters name all five, which the person narrows.
+  `programMethods` in `packages/naive/src/engine/research-programs.ts` reads them, pure, in the order the methods are worked, the router refuses a person's write that names anything else, a method twice or an empty list, and `node packages/naive/src/checks/check-research-programs.ts <venture dir> [--json]` fails on a program edited by hand that does, or that is for no function, and warns on one that names no methods, whose researcher works all five; `naive check` runs it.
+  It adds no state and no lifecycle: the field is part of the person's text.
   The loop a researcher runs is Naive's one generic research skill, `packages/naive/src/interfaces/skills/research/SKILL.md`.
 
 ## Events, provenance and proof of work
@@ -1201,6 +1204,8 @@ Code decides; the judge only answers questions, at a line a detector sets.
 Every surface is a view of the one graph, served by the router.
 
 - `node packages/naive/src/interfaces/cli/naive.ts typegen` writes `.naive/types/` from the route table and the MCP tools.
+  Run inside a venture, or with `--venture <dir>`, it also writes that venture's `.naive/types/records.d.ts`, Naive's record types, and `.naive/types/recipes.d.ts`, what a recipe is given and returns (`RecipeInput`, `SignalView`, `Reception`, `RecipeOutput`, `Render`) and `Patterns`, each projected route pattern with its record type (`packages/naive/src/engine/recipes/types.ts`).
+  A recipe imports them with `import type`, which the sandbox erases with the other types before its lint, so it still imports nothing when it runs (`node packages/naive/src/engine/recipes/types-test.ts`).
   `mentura typegen` is the same command.
 - `naive new [dir]` starts a venture (create-venture), and `naive` runs every `mentura` command it does not have itself, so one CLI covers a venture (`node packages/naive/src/interfaces/tests/naive-cli-test.ts`).
 - `node packages/naive/src/interfaces/cli/mentura.ts <route> <action> --venture <id>` reads, writes, checks or runs one route; `node packages/naive/src/interfaces/mcp/server.ts` is the MCP server and `node packages/naive/src/interfaces/api/server.ts` the local API (`naive api [--port]`, `packages/naive/src/interfaces/cli/api.ts`, starts it as a harness with the beta gate's route lock registered, because the API is part of the record store and registers no lock itself; `node packages/naive/src/interfaces/tests/naive-api-test.ts`), all over `packages/naive/src/router/router.ts` (EE-030).
