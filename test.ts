@@ -11,6 +11,9 @@
 
 import { spawn } from "node:child_process";
 import { readFileSync } from "node:fs";
+import { SHARD_SECONDS } from "./scripts/shard-seconds.ts";
+
+export { SHARD_SECONDS };
 import { availableParallelism } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -499,14 +502,9 @@ export const exclusive = new Set([
 
 for (const name of exclusive) if (!steps.some(([n]) => n === name)) throw new Error(`no step named: ${name}`);
 
-// Seconds each step took on run 48459625839, read from the pass lines. CI runners have two cores, so a shard's
-// time is the longer of its two workers, not the sum. Four shards of that work cannot finish in 20 minutes:
-// the steps add up to about 201 minutes, and 201 / 8 is 25. scripts/shard-seconds.json is that run.
-export const SHARD_SECONDS = JSON.parse(readFileSync(join(root, "scripts/shard-seconds.json"), "utf8")) as {
-  defaultSeconds: number;
-  cheapSeconds: number;
-  steps: Record<string, number>;
-};
+// Seconds each step took on run 48459625839, read from the pass lines (scripts/shard-seconds.ts). CI runners have
+// two cores, so a shard's time is the longer of its two workers, not the sum. Four shards of that work cannot
+// finish in 20 minutes: the steps add up to about 201 minutes, and 201 / 8 is 25.
 const FUNCTION_MEASURED = "function modules check: each of the 13 functions as a folder with a manifest, an agent, workflows, a decision matrix and skills that agree with decision rights, the data model and the route table";
 const WORKERS_PER_SHARD = 2;
 
