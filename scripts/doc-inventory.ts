@@ -6,8 +6,9 @@
 //   node scripts/doc-inventory.ts --naive <dir> --mentura <dir> --mentura3 <dir> --dogfood <dir>
 //
 // A missing checkout is reported and the others are still read. A rerun against the same
-// checkouts and the same open pull requests writes the same bytes. --check exits 1 when the
-// committed page is not that render.
+// checkouts writes the same bytes above the live marker. The open pull request list sits
+// below that marker and is whatever GitHub returns on that run. --check exits 2 when the
+// committed page above the marker is not that render.
 
 import { createHash } from "node:crypto";
 import { join, dirname, normalize } from "node:path";
@@ -20,6 +21,13 @@ import { VentureFs } from "../packages/naive/src/core/effect/fs.ts";
 import { runMain } from "../packages/naive/src/core/effect/run.ts";
 
 const PAGE = "docs/inventory/DOC_AND_DECISION_INVENTORY_2026-12-10.md";
+const LIVE = "\n<!-- live -->\n";
+
+/** The part a rerun must reproduce. The open pull request list is below the marker. */
+export const stablePage = (page: string): string => {
+  const at = page.indexOf(LIVE);
+  return at < 0 ? page : page.slice(0, at);
+};
 
 /** Ids PR 533 named as cited and not copied into Naive. */
 export const GAP_IDS: readonly string[] = [
@@ -476,9 +484,10 @@ const gapLine = (id: string, row: DecisionRow | undefined, mentions: readonly Me
 
 const repoLine = (report: RepoReport): string => {
   if (report.error) return `- ${report.name} could not be read. ${report.error}`;
-  const head = report.head ? `\`${report.head}\`` : "no git head";
+  if (report.name === "Naive") return "- Naive, the checkout passed to this script.";
+  const head = report.head ? `, head \`${report.head}\`` : ", no git head";
   const missed = report.sparse ? ` Not in the working tree: ${report.sparse}.` : "";
-  return `- ${report.name}, head ${head}.${missed}`;
+  return `- ${report.name}${head}.${missed}`;
 };
 
 const dumpFolders = (topics: readonly DocTopic[]): { folder: string; count: number; repos: string; identical: number }[] => {
@@ -667,7 +676,7 @@ ${mermaid(rows, topics)}
 
 Decision copies match when the id, date, status and decision text are the same after white space is collapsed. A design topic is the file name with its date removed, and Mentura3's \`docs/mentura/\` prefix is ignored so it lines up with Mentura. Newest is the latest \`YYYY-MM-DD\` in the file name, else a \`created\` field. A file with no date is not ranked. Claude artifact dumps, file names that are long ids, are counted by folder and are not topics.
 
-Regenerate this page with \`node scripts/doc-inventory.ts\`. \`--check\` exits 1 when the committed page is not that render. Pass \`--naive\`, \`--mentura\`, \`--mentura3\` and \`--dogfood\` to point at other checkouts.
+Regenerate this page with \`node scripts/doc-inventory.ts\`. \`--check\` exits 2 when the page above the live marker is not that render. The open pull request list is below the marker, so a pull request opening or merging does not fail the check. Pass \`--naive\`, \`--mentura\`, \`--mentura3\` and \`--dogfood\` to point at other checkouts.
 
 ## Repos read
 
@@ -716,6 +725,8 @@ ${staleRepoTable}
 ## Stale relative links
 
 ${staleLinkTable}
+
+<!-- live -->
 
 ## Open pull requests
 
@@ -936,7 +947,7 @@ const inventory = Effect.fnUntraced(function* (): Effect.fn.Return<void, CannotR
     const committed = (yield* fs.exists(file))
       ? yield* fs.readText(file).pipe(Effect.mapError((e) => new CannotRun({ message: `cannot read ${PAGE}`, cause: e })))
       : "";
-    if (committed !== page) return yield* new CannotRun({ message: `${PAGE} is stale. Regenerate it with node scripts/doc-inventory.ts` });
+    if (stablePage(committed) !== stablePage(page)) return yield* new CannotRun({ message: `${PAGE} is stale. Regenerate it with node scripts/doc-inventory.ts` });
     yield* out(`${PAGE} matches this render`);
     return;
   }

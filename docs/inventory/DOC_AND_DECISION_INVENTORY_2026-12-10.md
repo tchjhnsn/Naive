@@ -28,11 +28,11 @@ flowchart TD
 
 Decision copies match when the id, date, status and decision text are the same after white space is collapsed. A design topic is the file name with its date removed, and Mentura3's `docs/mentura/` prefix is ignored so it lines up with Mentura. Newest is the latest `YYYY-MM-DD` in the file name, else a `created` field. A file with no date is not ranked. Claude artifact dumps, file names that are long ids, are counted by folder and are not topics.
 
-Regenerate this page with `node scripts/doc-inventory.ts`. `--check` exits 1 when the committed page is not that render. Pass `--naive`, `--mentura`, `--mentura3` and `--dogfood` to point at other checkouts.
+Regenerate this page with `node scripts/doc-inventory.ts`. `--check` exits 2 when the page above the live marker is not that render. The open pull request list is below the marker, so a pull request opening or merging does not fail the check. Pass `--naive`, `--mentura`, `--mentura3` and `--dogfood` to point at other checkouts.
 
 ## Repos read
 
-- Naive, head `656578d42020a16e3fbde4ebc9edb2c245ec67fb`.
+- Naive, the checkout passed to this script.
 - Mentura, head `3bcedff39511468a3949f3c17f26e9ab4a10550b`.
 - Mentura3, head `5ca14765e7306ead3443acc4e12c228168de6759`.
 - Dogfood, head `dc11d8f3160191819cd120c8f5f521df9e91e3d5`.
@@ -1048,14 +1048,15 @@ These sentences name a source of truth. The November systems note says the ventu
 | Mentura3 | `docs/mentura/design/EVERYTHING_ECOSYSTEM_DOMAIN_DESIGN_PUBLIC.md` | `/artifact-types/` |
 | Mentura3 | `docs/mentura/design/STANDING_RULE_LEARNING_2026-11-02.md` | `../../lean/Naive/StandingRules.lean` |
 
+<!-- live -->
+
 ## Open pull requests
 
 Naive pull requests that are open and whose files include a design document or a decision record.
 
 | PR | title | files |
 | --- | --- | --- |
-| [#539](https://github.com/tchjhnsn/Naive/pull/539) `de51844fe1c1` | docs(design): refresh the design index | `docs/design/README.md` |
-| [#537](https://github.com/tchjhnsn/Naive/pull/537) `8bea46efead2` | perf(test): pack eight shards from the measured step seconds | `docs/design/README.md` |
+| [#540](https://github.com/tchjhnsn/Naive/pull/540) `9753140974d0` | docs(inventory): list decisions and design docs across four repos | `docs/inventory/DOC_AND_DECISION_INVENTORY_2026-12-10.md` |
 | [#528](https://github.com/tchjhnsn/Naive/pull/528) `a23b2eb7304d` | docs(knowledge): design the dynamic knowledge layer | `docs/design/DYNAMIC_KNOWLEDGE_LAYER_2026-12-09.md` |
 | [#526](https://github.com/tchjhnsn/Naive/pull/526) `93cb25383dca` | feat(identity): count a person's proof line only when its signature verifies | `docs/decisions/EE-313.json`, `docs/decisions/decisions.json`, `docs/design/LAYERS_AND_KITS_2026-10-27.md`, `docs/design/SIGNED_IDENTITY_2026-12-08.md`, `docs/design/models/identity/NoKeepLast.cfg`, `docs/design/models/identity/NoLock.cfg`, `docs/design/models/identity/NoRootGuard.cfg`, `docs/design/models/identity/SigningKey.cfg`, and 1 more |
 | [#523](https://github.com/tchjhnsn/Naive/pull/523) `d9878e51d74a` | feat(kinds): recipe as a node kind, asked by recipes/<pattern> | `docs/design/models/recipe/Chart.cfg`, `docs/design/models/recipe/README.md`, `docs/design/models/recipe/Recipe.cfg`, `docs/design/models/recipe/Recipe.tla`, `docs/design/models/recipe/ShippedGate.cfg`, `docs/design/models/recipe/ShippedMask.cfg`, `docs/design/models/recipe/ShippedRollback.cfg`, `docs/design/models/recipe/chart.mmd`, and 2 more |
@@ -1065,4 +1066,4 @@ Naive pull requests that are open and whose files include a design document or a
 | [#481](https://github.com/tchjhnsn/Naive/pull/481) `0433a1b79405` | feat(idea): the idea slot as a node kind, naive idea commands, seeding on resolve | `docs/design/IDEA_GENERATOR_2026-11-30.md` |
 | [#476](https://github.com/tchjhnsn/Naive/pull/476) `cf46a85fe831` | feat(records): serve the business's own record through the router in every layout | `docs/design/LAYERS_AND_KITS_2026-10-27.md` |
 | [#464](https://github.com/tchjhnsn/Naive/pull/464) `1a429970447e` | feat(records): 87 record types from function catalogs, each with a transitions block | `docs/design/LAYERS_AND_KITS_2026-10-27.md` |
-| [#395](https://github.com/tchjhnsn/Naive/pull/395) `f3b919909484` | docs(design): industrial stack design and multi-PR plan | `docs/design/INDUSTRIAL_STACK_2026-12-06.md`, `docs/design/INDUSTRIAL_STACK_PLAN_2026-12-06.md` |
+| [#395](https://github.com/tchjhnsn/Naive/pull/395) `9f07703673ad` | docs(design): industrial stack design and multi-PR plan | `docs/design/INDUSTRIAL_STACK_2026-12-06.md`, `docs/design/INDUSTRIAL_STACK_PLAN_2026-12-06.md`, `docs/design/README.md` |
