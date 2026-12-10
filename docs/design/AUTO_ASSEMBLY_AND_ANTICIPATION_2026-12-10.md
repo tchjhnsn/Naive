@@ -149,7 +149,7 @@ The plan was run through five steps. Question the requirements. Delete. Simplify
 - What window batches the notices in EE-330, and which settings record holds the preview notice?
 - The Wilson bounds and the floored SPRT in the operating rules are provisional, pending Lean proofs. Are those the parameters EE-327 should use?
 - Does the first slice wait for every overlapping pull request, or only for the ones that change the runner and the render path?
-- Pull request 538 splits the debt ledger and stops committing the combined decision log. If it lands first, this branch rebases onto that layout. The per-decision files stay.
+- Pull request 538 landed and removed the combined decision log. Each decision stays its own file. Readers compose the log. This branch does not put `docs/decisions/decisions.json` back.
 
 ## Which ids these records use
 
