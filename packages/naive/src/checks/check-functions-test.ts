@@ -1,9 +1,9 @@
 // Breaks check-functions.ts on copies of the repository: each rule fails when its file is wrong, and the real
 // repository passes without --complete.
+import { spawn, spawnSync } from "node:child_process";
 import { cpSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { availableParallelism, tmpdir } from "node:os";
 import { join } from "node:path";
-import { spawnSync } from "node:child_process";
 
 const repo = new URL("../../../..", import.meta.url).pathname;
 const check = join(repo, "packages/naive/src/checks/check-functions.ts");
@@ -92,11 +92,29 @@ const cases: [string, (d: string) => void, RegExp][] = [
   ["a judge step whose detector has a dot fails the schema", (d) => edit(d, `${FIN}/workflows/intake.json`, (j) => { j.steps[0].engine = "judge"; j.steps[0].judge = { questions: "packages/naive/src/engine/feed-decisions.questions.json", detector: "finance.intake.x" }; }), /detector|pattern/],
   ["a judge question whose criteria compare dates fails", (d) => edit(d, `${FIN}/workflows/intake.json`, (j) => { j.steps[0].engine = "judge"; j.steps[0].judge = { questions: [{ id: "due", type: "Noul", criteria: "Is the bill due within 30 days?" }], detector: "x" }; }), /asks question due, whose criteria need arithmetic or a date \("days"\)/],
 ];
-for (const [name, breakIt, want] of cases) {
+// Each case is its own copy and its own check, and the checks do not share a process. Running them one at a time
+// is most of this file (about seven minutes for one check of seven seconds, fifty times). They run together, one per core.
+const runP = (root: string, ...a: string[]) => new Promise<{ status: number | null, stdout: string, stderr: string }>((resolve, reject) => {
+  const child = spawn(process.execPath, [check, "--root", root, ...a]);
+  let stdout = "", stderr = "";
+  child.stdout.setEncoding("utf8").on("data", (d: string) => { stdout += d; });
+  child.stderr.setEncoding("utf8").on("data", (d: string) => { stderr += d; });
+  child.on("error", reject);
+  child.on("close", (status) => resolve({ status, stdout, stderr }));
+});
+const width = Math.max(1, Math.min(cases.length, availableParallelism()));
+let cursor = 0;
+const lane = (): Promise<void> => {
+  if (cursor >= cases.length) return Promise.resolve();
+  const [name, breakIt, want] = cases[cursor++];
   const d = copy();
-  try { breakIt(d); const r = run(d); expect(name, r.status === 1 && want.test(r.stdout), r.stdout + r.stderr); }
-  finally { rmSync(d, { recursive: true, force: true }); }
-}
+  try { breakIt(d); }
+  catch (e) { rmSync(d, { recursive: true, force: true }); return Promise.reject(e); }
+  return runP(d).then((r) => {
+    expect(name, r.status === 1 && want.test(r.stdout), r.stdout + r.stderr);
+  }).finally(() => { rmSync(d, { recursive: true, force: true }); }).then(lane);
+};
+await Promise.all(Array.from({ length: width }, lane));
 const complete = run(repo, "--complete");
 expect("every one of the 13 modules is complete", complete.status === 0 && /13 checked, every one complete/.test(complete.stdout), complete.stdout);
 {
