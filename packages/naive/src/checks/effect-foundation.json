@@ -253,7 +253,7 @@
     "packages/naive/src/platform/check-provenance.ts": { "fs-sync": 11, "console": 10 },
     "packages/naive/src/platform/check-record-paths.ts": { "fs-sync": 2, "throw-error": 1, "spawn-sync": 1 },
     "packages/naive/src/platform/check-sources.ts": { "fs-sync": 5, "console": 3 },
-    "packages/naive/src/platform/check-timeline.ts": { "fs-sync": 13 },
+    "packages/naive/src/platform/check-timeline.ts": { "fs-sync": 12 },
     "packages/naive/src/platform/check-traces.ts": { "fs-sync": 4 },
     "packages/naive/src/platform/check-where-used.ts": { "fs-sync": 5, "console": 4 },
     "packages/naive/src/platform/check-write-scope.ts": { "fs-sync": 3, "async-fn": 2 },
