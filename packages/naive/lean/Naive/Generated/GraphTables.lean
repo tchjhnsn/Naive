@@ -1012,6 +1012,32 @@ def hazardous_substance : Table := {
     { src := "proposed", event := "retire-proposed", to := some "retired", guards := [] }
   ]
 }
+/-- The idea-slot kind's table, as describe in machine.ts gives it. -/
+def idea_slot : Table := {
+  states := [
+    { name := "empty", stage := .absent, absorbing := false },
+    { name := "unconfirmed", stage := .proposed, absorbing := false },
+    { name := "confirmed", stage := .done, absorbing := false }
+  ],
+  events := [
+    { kind := "read", cls := .act, fire := .anyone, agent := .hold, overridable := false },
+    { kind := "set", cls := .act, fire := .person, agent := .refuse, overridable := false },
+    { kind := "confirm", cls := .act, fire := .person, agent := .refuse, overridable := false },
+    { kind := "clear", cls := .act, fire := .person, agent := .refuse, overridable := false }
+  ],
+  moves := [
+    { src := "empty", event := "read", to := some "unconfirmed", guards := ["quoted", "sure-enough"] },
+    { src := "unconfirmed", event := "read", to := none, guards := ["quoted", "sure-enough"] },
+    { src := "empty", event := "set", to := some "confirmed", guards := [] },
+    { src := "unconfirmed", event := "set", to := some "confirmed", guards := [] },
+    { src := "confirmed", event := "set", to := some "confirmed", guards := [] },
+    { src := "unconfirmed", event := "confirm", to := some "confirmed", guards := [] },
+    { src := "confirmed", event := "confirm", to := none, guards := [] },
+    { src := "unconfirmed", event := "clear", to := some "empty", guards := [] },
+    { src := "confirmed", event := "clear", to := some "empty", guards := [] },
+    { src := "empty", event := "clear", to := none, guards := [] }
+  ]
+}
 /-- The incident kind's table, as describe in machine.ts gives it. -/
 def incident : Table := {
   states := [

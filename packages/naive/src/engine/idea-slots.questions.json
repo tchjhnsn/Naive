@@ -1,0 +1,53 @@
+{
+  "site": "idea-slots",
+  "description": "The slots of an idea profile whose answers are a closed list, read out of a person's own words about their idea (EE-279, docs/design/IDEA_GENERATOR_2026-11-30.md plan item 7), asked by listen in packages/naive/src/engine/idea.ts in one request: a Choice over the NAICS sectors (with the subsectors in place of a sector Census publishes as a range) and none, a Choice of customer type, a Choice of ambition tier and a Noul that the business works online. Code reads each answer at the lines: a reading below the no line is not kept, and every reading kept waits for the person to confirm it. Free words and numbers are not read by the judge.",
+  "module": "packages/naive/src/engine/idea.ts",
+  "detector": "idea-slots",
+  "line": { "yes": 0.7, "no": 0.3 },
+  "state": {
+    "leaves_machine": true,
+    "consent": "The person's own listen command passes send (--send), since no business exists yet to hold judge.send.",
+    "redaction": "Nothing is removed: the state is only the words the person gave the command, sent on their own say."
+  },
+  "fills": {
+    "industries": "every NAICS sector, and the subsectors in place of a sector Census publishes as a range, each its code with its title, and none"
+  },
+  "questions": {
+    "industry": {
+      "type": "choice",
+      "instructions": "Which industry in `industries` would the business the person describes in `words` produce in, or none when the words do not say?",
+      "options_from": "industries"
+    },
+    "customer": {
+      "type": "choice",
+      "instructions": "Who would buy from the business the person describes in `words`?",
+      "criteria": {
+        "business": "Other businesses",
+        "consumer": "People buying for themselves or their households",
+        "government": "A government or a public body",
+        "mixed": "More than one of these, with none of them the main one",
+        "none": "The words do not say who would buy"
+      }
+    },
+    "ambition": {
+      "type": "choice",
+      "instructions": "How far does the person who wrote `words` mean the business to go?",
+      "criteria": {
+        "hobby": "A pastime: it need not pay",
+        "survival": "It has to pay the bills soon",
+        "lifestyle": "It should support the person's life without taking it over",
+        "managed-growth": "It should grow steadily, with people hired over time",
+        "aggressive-growth": "It should grow as fast as it can, with outside money",
+        "none": "The words do not say"
+      }
+    },
+    "online": {
+      "type": "noul",
+      "instructions": "Does the person who wrote `words` describe a business that works online, with no place of its own?",
+      "criteria": {
+        "true": "Yes: it works online, wherever its customers are",
+        "false": "No: it works in a place, or the words do not say"
+      }
+    }
+  }
+}

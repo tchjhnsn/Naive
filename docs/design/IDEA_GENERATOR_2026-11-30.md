@@ -1,6 +1,6 @@
 # Idea generator: building an idea step by step
 
-Date: 2026-11-30. A design, decided with Torian on 2026-11-30 as EE-278. Nothing here is built yet. The plan below says what is built in what order.
+Date: 2026-11-30. A design, decided with Torian on 2026-11-30 as EE-278. The plan below says what is built in what order. Built since: the NAICS reference (item 1); the idea profile and its slot engine (item 5, after EE-279 made onboarding conversation-first, so a slot is empty, unconfirmed or confirmed rather than the form-first states below), the `naive idea` commands (item 6), the judge reading the closed-answer slots (part of item 7), and seeding `venture.json` industry and ambition on resolve (part of item 9). The rest is not built.
 
 ## Goal
 

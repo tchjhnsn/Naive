@@ -1,6 +1,0 @@
-{
-  "file": "AGENTS.md",
-  "anchor": "b3cf3009557e54ab",
-  "owner": "L4",
-  "text": "Only a person confirms a slot, and no write path enforces that yet, because the router serves no workspace-level record (not built)."
-}

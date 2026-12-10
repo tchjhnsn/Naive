@@ -1,0 +1,58 @@
+{
+  "id": "idea-slots",
+  "title": "Read an idea's slots from the person's words",
+  "description": "listen reads the closed-answer slots of an idea profile (industry, customer type, ambition, and whether it works online) out of the person's own words. A reading at or above the no line is written as an unconfirmed slot, and the person confirms or changes every one; below the no line the slot stays empty and the person is asked.",
+  "call_site": "packages/naive/src/engine/idea.ts listen, lines from idea-slots.questions.json",
+  "tier": "low",
+  "question": {
+    "verb": "read",
+    "noun": "idea slot",
+    "asking_function": "strategy",
+    "text": "Does the person's own description of their idea say this slot's value?"
+  },
+  "evidence": {
+    "kind": "founder-agent",
+    "sensor": "Jev (TypeSafe System 1) through the judge seam, packages/naive/src/engine/caching.ts",
+    "sources": [
+      {
+        "source": "venture",
+        "records": "idea-profile",
+        "note": "The idea profile's slots, and whether the person confirmed, changed or cleared each reading"
+      }
+    ],
+    "scale": {
+      "min": 0,
+      "max": 1,
+      "meaning": "Jev's confidence for the picked option, or the probability that the business works online, 0 to 1",
+      "yes_when": "above"
+    }
+  },
+  "criterion": {
+    "yes": {
+      "value": 0.7,
+      "set_by": "default"
+    },
+    "no": {
+      "value": 0.3,
+      "set_by": "default"
+    }
+  },
+  "costs": {
+    "hit": 1,
+    "miss": 1,
+    "false_alarm": 1,
+    "correct_rejection": 1,
+    "set_by": "tier"
+  },
+  "base_rate": {
+    "source": "ledger"
+  },
+  "resolution": {
+    "resolver": {
+      "kind": "person",
+      "id": "founder"
+    },
+    "time_to_detect": "2w"
+  },
+  "note": "The lines are the question file's (idea-slots.questions.json, EE-253), Typesafe's default pair. The person confirms every reading, so a wrong one costs one correction."
+}

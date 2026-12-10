@@ -1,0 +1,6 @@
+{
+  "file": "AGENTS.md",
+  "anchor": "1454782481e76c08",
+  "owner": "F-onboarding",
+  "text": "Not built: the judge reading free words (offering, problem, revenue, practice) or numbers, suggestions from public data (plan item 8), seeding the records the router serves (the product cards, `foundation/problem.json`, the market, the people record, the scale goal and the target-architecture parts of plan item 9), and the MCP and API routes (plan item 10); the two fields the onboarding adds elsewhere are `revenue_description` on a product card and `skills` with `hours_per_week` on each person of `people/people.json`."
+}
