@@ -44,7 +44,7 @@ npm install
 node test.ts
 ```
 
-`npm install` runs `node scripts/build.ts`, which writes `dist/`, the compiled package (EE-159). An app installing Naive from npm or a git pin runs `dist/`; this repository's own tests and CLIs run the TypeScript source. `node test.ts` runs every test and check and reports each one. CI runs it once per pull request, when the pull request is marked ready for review, in four shards side by side. Before a push, `node scripts/quick-check.ts` runs only the tests and checks a change touches.
+`npm install` runs `node scripts/build.ts`, which writes `dist/`, the compiled package (EE-159). An app installing Naive from npm or a git pin runs `dist/`; this repository's own tests and CLIs run the TypeScript source. `node test.ts` runs every test and check and reports each one. CI runs it once per pull request, when the pull request is marked ready for review, in eight shards side by side. Before a push, `node scripts/quick-check.ts` runs only the tests and checks a change touches.
 
 `naive` is the one command a founder needs (EE-162). Run it inside a venture and it finds the `venture.json` in the current directory or a parent. Any command `naive` does not have itself runs as the same `mentura` command, which stays as an alias. `naive help` lists every command, and the header of [`packages/naive/src/interfaces/cli/naive.ts`](./packages/naive/src/interfaces/cli/naive.ts) documents each one with its flags. The sections below put each command under the object it serves.
 

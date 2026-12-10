@@ -1,7 +1,7 @@
 // Runs every test and check in the repository and reports each one (EE-017).
 //
 //   node test.ts
-//   node test.ts --shard 2/4    # one quarter of the steps, as CI runs them
+//   node test.ts --shard 2/8    # one eighth of the steps, as CI runs them
 //
 // Needs Node 22.19 or later (EE-158), npm install (typescript), and python3 with the jsonschema package. Exit code 1 if any fails.
 // Generated files are checked for staleness by regenerating them into memory and comparing.
@@ -168,7 +168,9 @@ export const steps: Step[] = [
   ["activity briefing: per function its APQC category and process groups, the activities a person performs or approves by the venture's assignment or by default, the count left to the agent, and the command's text and JSON (EE-180)", "node", ["packages/naive/src/engine/activity-briefing-test.ts"]],
   ["activity kinds: a statement's verb and terms meet a kind's clauses, the first kind wins, the shipped kinds read APQC's own names, and a kind listed twice or a clause that can never apply is refused (EE-179)", "node", ["packages/naive/src/engine/activity-kinds-test.ts"]],
   ["provenance and blobs as Effects: the lock resource, the gate chain and the blob store on memory (EE-125)", "node", ["packages/naive/src/core/provenance-effect-test.ts"]],
-  ["function modules check: each of the 13 functions as a folder with a manifest, an agent, workflows, a decision matrix and skills that agree with decision rights, the data model and the route table", "node", ["packages/naive/src/checks/check-functions-test.ts"]],
+  ["function modules check, part 1 of 3: the real modules, one third of the broken copies, and --complete", "node", ["packages/naive/src/checks/check-functions-test.ts", "--part", "1/3"]],
+  ["function modules check, part 2 of 3: one third of the broken copies", "node", ["packages/naive/src/checks/check-functions-test.ts", "--part", "2/3"]],
+  ["function modules check, part 3 of 3: one third of the broken copies", "node", ["packages/naive/src/checks/check-functions-test.ts", "--part", "3/3"]],
   ["phase modules check: each of the five phases as a folder with its subphases and their entry and exit checkpoints, its stage gate, exit evidence from a record type, active workflows that exist and function weights that sum to 1, and the only place a gate is defined (EE-126)", "node", ["packages/naive/src/checks/check-phases-test.ts"]],
   ["language rubric check: the language rubric's criteria describe scores 0 and 4, weights sum to 1, sources are reference ids, decisions are EE ids, and the worked examples name only its criteria and rank with no candidate unscored (EE-189)", "node", ["packages/naive/src/checks/check-language-rubric-test.ts"]],
   ["language rubric scorer: scoreLanguages ranks Naive's worked examples, rules out a 0 on a gate or a score below a must-have whatever the rest, leaves out a criterion weighted 0, ties totals within the band and says a person decides (EE-189)", "node", ["packages/naive/src/engine/language-rubric-test.ts"]],
@@ -497,43 +499,51 @@ export const exclusive = new Set([
 
 for (const name of exclusive) if (!steps.some(([n]) => n === name)) throw new Error(`no step named: ${name}`);
 
-// Minutes to plan a shard by. The unmarked numbers are the longest gap before that step's pass line in successful
-// runs of the test workflow on 2026-12-09 and 2026-12-10 (runs 48418983046, 48427489539, 48428032506, 48434183178,
-// 48447900943). A step with no entry is short. Round-robin by index put several of the long ones on one shard, and
-// that shard was the workflow's wall clock (35 to 46 minutes across those runs).
-export const STEP_MINUTES: Readonly<Record<string, number>> = {
-  // Was 8 to 30 minutes while each broken copy ran one after another. The copies now run together, one per core.
-  "packages/naive/src/checks/check-functions-test.ts": 15,
-  // context-test was 28 minutes while every missing route spawned need-now. After that child runs once per venture until a write, the test took 66s locally, so a slow runner is about 5 minutes.
-  "packages/naive/src/interfaces/context-test.ts": 5,
-  "packages/naive/src/platform/check-write-scope-test.ts": 10,
-  "packages/naive/src/platform/check-write-scope.ts": 8,
-  "packages/create-venture/test.ts": 7,
-  "packages/naive/src/checks/test.ts": 6,
-  "packages/naive/src/engine/workspace-init-test.ts": 6,
-  "packages/naive/src/interfaces/tests/hidden-layout-test.ts": 5,
-  "packages/naive/src/interfaces/tests/agent-files-test.ts": 4,
-  "packages/naive/src/records/validate-test.ts": 3,
-  "packages/naive/src/router/writes-test.ts": 3,
-  "packages/naive/src/engine/upgrades-test.ts": 3,
-  "packages/naive/src/engine/skipped-test.ts": 3,
-  "packages/naive/src/interfaces/tests/naive-cli-test.ts": 3,
+// Seconds each step took on run 48459625839, read from the pass lines. CI runners have two cores, so a shard's
+// time is the longer of its two workers, not the sum. Four shards of that work cannot finish in 20 minutes:
+// the steps add up to about 201 minutes, and 201 / 8 is 25. scripts/shard-seconds.json is that run.
+export const SHARD_SECONDS = JSON.parse(readFileSync(join(root, "scripts/shard-seconds.json"), "utf8")) as {
+  defaultSeconds: number;
+  cheapSeconds: number;
+  steps: Record<string, number>;
 };
-const SHORT_MINUTES = 0.05;
+const FUNCTION_MEASURED = "function modules check: each of the 13 functions as a folder with a manifest, an agent, workflows, a decision matrix and skills that agree with decision rights, the data model and the route table";
+const WORKERS_PER_SHARD = 2;
 
-/** Shard index for each step, longest first onto the lightest shard. `preload[s]` is minutes shard s already owes. */
-export function assignShards(list: readonly Step[], shards: number, preload: readonly number[] = []): number[] {
-  const weight = (step: Step) => STEP_MINUTES[step[2][0]] ?? SHORT_MINUTES;
-  const loads = Array.from({ length: shards }, (_, s) => preload[s] ?? 0);
-  const assigned = new Array<number>(list.length);
-  const order = list.map((_, i) => i).sort((a, b) => weight(list[b]) - weight(list[a]) || a - b);
-  for (const i of order) {
-    let best = 0;
-    for (let s = 1; s < shards; s++) if (loads[s] < loads[best]) best = s;
-    assigned[i] = best;
-    loads[best] += weight(list[i]);
+/** Seconds a step took on the measured run. The function-module check is split into --part pieces of that total. */
+export function stepSeconds(step: Step): number {
+  const file = step[2][0] ?? "";
+  const partAt = step[2].indexOf("--part");
+  if (file.endsWith("check-functions-test.ts") && partAt >= 0) {
+    const spec = step[2][partAt + 1] ?? "1/1";
+    const [ith, n] = spec.split("/").map(Number);
+    const total = SHARD_SECONDS.steps[FUNCTION_MEASURED] ?? 0;
+    const share = n > 0 ? total / n : total;
+    // Part 1 also runs the real repository and --complete, which the even split would spread across the parts.
+    return ith === 1 ? share + 90 : share;
   }
-  return assigned;
+  return SHARD_SECONDS.steps[step[0]] ?? SHARD_SECONDS.defaultSeconds;
+}
+
+/** Shard index for each step, longest first onto the shard whose two workers would finish soonest. `preload[s]` is seconds shard s has already spent. */
+export function planShards(list: readonly Step[], shards: number, preload: readonly number[] = []): { assigned: number[]; makespan: number[] } {
+  const loads = Array.from({ length: shards }, (_, s) => Array.from({ length: WORKERS_PER_SHARD }, () => preload[s] ?? 0));
+  const assigned = new Array<number>(list.length);
+  const order = list.map((_, i) => i).sort((a, b) => stepSeconds(list[b]) - stepSeconds(list[a]) || a - b);
+  for (const i of order) {
+    const d = stepSeconds(list[i]);
+    let best = 0;
+    let bestMake = Infinity;
+    for (let s = 0; s < shards; s++) {
+      const w = loads[s][0] <= loads[s][1] ? 0 : 1;
+      const make = Math.max(loads[s][w] + d, loads[s][1 - w]);
+      if (make < bestMake) { bestMake = make; best = s; }
+    }
+    const w = loads[best][0] <= loads[best][1] ? 0 : 1;
+    loads[best][w] += d;
+    assigned[i] = best;
+  }
+  return { assigned, makespan: loads.map((pair) => Math.max(pair[0], pair[1])) };
 }
 
 // scripts/quick-check.ts imports the lists above and runs only the steps a change touches; the whole suite runs when this file is run.
@@ -572,18 +582,18 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
 
   // --shard <i>/<n> runs one nth of the suite, so CI can run the shards side by side (.github/workflows/test.yml). Shard 1 runs
   // the cheap checks; every shard builds dist/ first, which the packed install tests need; the exclusive steps run in the last shard.
-  // Steps are packed by the minutes they took on a runner (assignShards), not by index, so the long ones do not share a shard.
+  // Steps are packed by the seconds they took on a runner (planShards), onto two workers a shard.
   const shardArg = process.argv.indexOf("--shard");
   const [shard, shards] = shardArg >= 0 ? (process.argv[shardArg + 1] ?? "").split("/").map(Number) : [1, 1];
   if (!(Number.isInteger(shard) && Number.isInteger(shards) && shard >= 1 && shard <= shards)) {
-    console.error("--shard takes <i>/<n>, for example --shard 2/4");
+    console.error("--shard takes <i>/<n>, for example --shard 2/8");
     process.exit(2);
   }
   const build = cheap.filter(([name]) => name.startsWith("the compiled package"));
   const open = steps.filter(([name]) => !exclusive.has(name));
-  // Shard 1 also runs the cheap checks (eslint and the type gate are about a minute and a half). The other shards only build.
-  const preload = Array.from({ length: shards }, (_, s) => s === 0 ? 1.5 : 0);
-  const assigned = assignShards(open, shards, preload);
+  // Shard 1 also runs the cheap checks before these steps. The other shards only build.
+  const preload = Array.from({ length: shards }, (_, s) => s === 0 ? SHARD_SECONDS.cheapSeconds : 0);
+  const { assigned } = planShards(open, shards, preload);
   const mine = open.filter((_, i) => assigned[i] === shard - 1);
   console.log(`${workers} workers${shards > 1 ? `, shard ${shard} of ${shards}, ${mine.length} steps` : ""}`);
   await runAll(shard === 1 ? cheap : build, workers);

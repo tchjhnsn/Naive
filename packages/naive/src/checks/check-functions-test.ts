@@ -11,8 +11,17 @@ let failed = 0;
 const expect = (name: string, ok: boolean, detail = "") => { console.log(`${ok ? "pass" : "FAIL"}  ${name}${ok ? "" : `  ${detail.slice(0, 800)}`}`); if (!ok) failed++; };
 const run = (root: string, ...a: string[]) => spawnSync("node", [check, "--root", root, ...a], { encoding: "utf8" });
 
-const real = run(repo);
-expect("the repository's function modules pass", real.status === 0, real.stdout + real.stderr);
+// CI splits the copies across shards (--part 2/3). With no flag the whole file runs, as before.
+const partAt = process.argv.indexOf("--part");
+const [part, parts] = partAt >= 0 ? (process.argv[partAt + 1] ?? "").split("/").map(Number) : [1, 1];
+if (!(Number.isInteger(part) && Number.isInteger(parts) && part >= 1 && part <= parts)) {
+  console.error("--part takes <i>/<n>, for example --part 2/3");
+  process.exit(2);
+}
+if (part === 1) {
+  const real = run(repo);
+  expect("the repository's function modules pass", real.status === 0, real.stdout + real.stderr);
+}
 
 const copy = (): string => {
   const d = mkdtempSync(join(tmpdir(), "check-functions-"));
@@ -102,11 +111,12 @@ const runP = (root: string, ...a: string[]) => new Promise<{ status: number | nu
   child.on("error", reject);
   child.on("close", (status) => resolve({ status, stdout, stderr }));
 });
-const width = Math.max(1, Math.min(cases.length, availableParallelism()));
+const selected = cases.filter((_, i) => i % parts === part - 1);
+const width = Math.max(1, Math.min(selected.length || 1, availableParallelism()));
 let cursor = 0;
 const lane = (): Promise<void> => {
-  if (cursor >= cases.length) return Promise.resolve();
-  const [name, breakIt, want] = cases[cursor++];
+  if (cursor >= selected.length) return Promise.resolve();
+  const [name, breakIt, want] = selected[cursor++];
   const d = copy();
   try { breakIt(d); }
   catch (e) { rmSync(d, { recursive: true, force: true }); return Promise.reject(e); }
@@ -115,12 +125,14 @@ const lane = (): Promise<void> => {
   }).finally(() => { rmSync(d, { recursive: true, force: true }); }).then(lane);
 };
 await Promise.all(Array.from({ length: width }, lane));
-const complete = run(repo, "--complete");
-expect("every one of the 13 modules is complete", complete.status === 0 && /13 checked, every one complete/.test(complete.stdout), complete.stdout);
-{
-  const d = copy();
-  try { rmSync(join(d, `${FIN}/agent.md`)); const r = run(d, "--complete"); expect("--complete names a missing piece", r.status === 1 && /finance\/agent.md: missing/.test(r.stdout), r.stdout); }
-  finally { rmSync(d, { recursive: true, force: true }); }
+if (part === 1) {
+  const complete = run(repo, "--complete");
+  expect("every one of the 13 modules is complete", complete.status === 0 && /13 checked, every one complete/.test(complete.stdout), complete.stdout);
+  {
+    const d = copy();
+    try { rmSync(join(d, `${FIN}/agent.md`)); const r = run(d, "--complete"); expect("--complete names a missing piece", r.status === 1 && /finance\/agent.md: missing/.test(r.stdout), r.stdout); }
+    finally { rmSync(d, { recursive: true, force: true }); }
+  }
 }
 
 if (failed) { console.log(`\n${failed} failing`); process.exit(1); }
