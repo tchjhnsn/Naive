@@ -38,9 +38,24 @@ t("a design-only change does not build the site", !gateFor(industrial, [], "").s
 t("run-ci forces the suite", !gateFor(industrial, ["run-ci"], "").docsOnly);
 t("a person's docs-only label skips the suite", gateFor(["packages/naive/src/engine/loop.ts"], ["docs-only"], "tchjhnsn").docsOnly);
 t("the bot's docs-only label does not hide a code change", !gateFor(["packages/naive/src/engine/loop.ts"], ["docs-only"], DOCS_LABEL_BOT).docsOnly);
-t("the bot label is removed once code lands", gateFor(["packages/naive/src/engine/loop.ts"], ["docs-only"], DOCS_LABEL_BOT).label === "remove");
-t("an all-docs change asks for the label", gateFor(["README.md"], [], "").label === "add");
+t("the bot label is removed once code lands", gateFor(["packages/naive/src/engine/loop.ts"], ["docs-only"], DOCS_LABEL_BOT).label === "code");
+t("an all-docs change is labeled docs-only", gateFor(["README.md"], [], "").label === "docs-only");
+t("a code change is labeled code", gateFor(["packages/naive/src/engine/loop.ts"], [], "").label === "code");
+t("run-ci on docs is labeled code", gateFor(["README.md"], ["run-ci"], "").label === "code");
+t("a person's docs-only label keeps that label", gateFor(["packages/naive/src/engine/loop.ts"], ["docs-only"], "tchjhnsn").label === "docs-only");
 t("an empty change runs the suite", !gateFor([], [], "").docsOnly);
+t("an empty change is labeled code", gateFor([], [], "").label === "code");
+
+t("the inventory script is docs", isDocsPath("scripts/doc-inventory.ts"));
+t("the inventory test is docs", isDocsPath("scripts/doc-inventory-test.ts"));
+t("the design check script is docs", isDocsPath("scripts/docs-suite.ts"));
+t("the design check test is docs", isDocsPath("scripts/docs-suite-test.ts"));
+t("the classifier script is not docs", !isDocsPath("scripts/ci-paths.ts"));
+t("a script the suite also runs is not docs", !isDocsPath("scripts/decisions.ts"));
+const architecture = ["AGENTS.md", "docs/master/MASTER_ARCHITECTURE.md", "scripts/doc-inventory.ts"];
+t("the architecture map and its inventory script skip the suite", gateFor(architecture, [], "").docsOnly);
+t("that pull request is labeled docs-only", gateFor(architecture, [], "").label === "docs-only");
+t("a package file beside the inventory script runs the suite", !gateFor([...architecture, "packages/naive/src/engine/loop.ts"], [], "").docsOnly);
 
 t("the site tree starts the site job", touchesSite(["site/app/page.tsx"]));
 t("a file the site imports starts the site job", touchesSite(["packages/naive/src/engine/visibility.ts"]));
@@ -84,7 +99,10 @@ const bare = designReport([{ file: "docs/design/BARE.md", text: "# Note\n\nNo fi
 t("a design with no files and no plan warns", bare.warnings.length === 1 && bare.errors.length === 0);
 
 const run = spawnSync(process.execPath, ["scripts/ci-paths.ts", "gate", "--labels", "", "--actor", "", "--", "README.md"], { cwd: repo, encoding: "utf8" });
-t("the gate command prints docs_only", run.status === 0 && run.stdout.includes("docs_only=true") && run.stdout.includes("site=false"), run.stdout);
+t("the gate command prints docs_only", run.status === 0 && run.stdout.includes("docs_only=true") && run.stdout.includes("label=docs-only") && run.stdout.includes("site=false"), run.stdout);
+const testWorkflow = readFileSync(join(repo, ".github/workflows/test.yml"), "utf8");
+t("the docs job runs the tooling test and the inventory link check", testWorkflow.includes("node scripts/docs-suite-test.ts") && testWorkflow.includes("node scripts/doc-inventory.ts --check-links"));
+t("classify applies docs-only or code", testWorkflow.includes("--add-label docs-only") && testWorkflow.includes("--add-label code"));
 
 if (failed > 0) {
   console.error(`${failed} failed`);
