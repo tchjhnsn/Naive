@@ -290,9 +290,10 @@ export function layout(r: RouteEntry, dir: string | null) {
   { const brand = brandLayout(dir, r.route); if (brand) out.brand = brand; } // Brand hook: brand, voice and package terms at this route (Y-2, Y-3, T-2).
   if (dir && r.kind === "record") {
     try {
-      // Caching hook (O-5): shared with the system/need-now command in the same action, and kept for the process
-      // until a write. A read does not change it, and a budget report reads every missing route.
-      const nn = JSON.parse(memo(`cmd:packages/naive/src/engine/need-now.ts ${dir} --json`, () => needNowStdout(dir), { dir }));
+      // Caching hook (O-5): the same memo the system/need-now command reads, so one action runs the child once.
+      // The value is the command result, { status, stdout, stderr }, never the stdout string: the command reads
+      // status and trims stdout. Kept for the process until a write. A read does not change it.
+      const nn = JSON.parse(memo(`cmd:packages/naive/src/engine/need-now.ts ${dir} --json`, () => ({ status: 0, stdout: needNowStdout(dir), stderr: "" }), { dir }).stdout);
       const row = nn.rows.find((x: { type: string }) => x.type === r.record);
       if (row) out.need_now = { phase: nn.phase, status: row.status, now: row.now, next: row.next, why: row.why };
     } catch {}
