@@ -25,6 +25,7 @@
 
 import { spawnSync, type SpawnSyncOptions } from "node:child_process";
 import type { SqlClient } from "effect/sql/SqlClient";
+import type { Act, SignedAct } from "./signing.ts";
 
 /** Whether this process runs hosted: NAIVE_RUNTIME=hosted. */
 export const isHosted = (): boolean => process.env.NAIVE_RUNTIME === "hosted";
@@ -55,13 +56,19 @@ export type AgentHook = {
   delete(sandboxId: string): AgentDone | Promise<AgentDone>;
 };
 
-export type Hooks = { judge: CommandHook; site: CommandHook; trace: CommandHook; sandbox: SandboxHook; git: GitHook; sql: SqlHook; agent: AgentHook };
+/**
+ * The `signer` hook (docs/design/SIGNED_IDENTITY_2026-12-08.md): signs one act with one of the keys named, which the
+ * business has for the act's holder, and returns null when the host holds none of them. The private key stays with the
+ * host. A laptop with no hook signs from the key store outside the business (packages/naive/src/platform/key-store.ts).
+ */
+export type SignerHook = (act: Act, keys: readonly string[]) => SignedAct | null | Promise<SignedAct | null>;
+export type Hooks = { judge: CommandHook; site: CommandHook; trace: CommandHook; sandbox: SandboxHook; git: GitHook; sql: SqlHook; agent: AgentHook; signer: SignerHook };
 export type HookName = keyof Hooks;
 
 /** The hooks a host can register, and the environment variable each stands in for (null when none does). */
-export const HOOKS = Object.freeze({ judge: "NAIVE_JUDGE_CMD", site: "NAIVE_SITE_CMD", trace: "NAIVE_TRACE_CMD", sandbox: null, git: null, sql: null, agent: null });
+export const HOOKS = Object.freeze({ judge: "NAIVE_JUDGE_CMD", site: "NAIVE_SITE_CMD", trace: "NAIVE_TRACE_CMD", sandbox: null, git: null, sql: null, agent: null, signer: null });
 
-const registered: { [K in HookName]: Hooks[K] | undefined } = { judge: undefined, site: undefined, trace: undefined, sandbox: undefined, git: undefined, sql: undefined, agent: undefined };
+const registered: { [K in HookName]: Hooks[K] | undefined } = { judge: undefined, site: undefined, trace: undefined, sandbox: undefined, git: undefined, sql: undefined, agent: undefined, signer: undefined };
 
 function isAgentHook(fn: unknown): fn is AgentHook {
   if (typeof fn !== "object" || fn === null) return false;
@@ -89,10 +96,17 @@ export function clearHooks(): void {
   registered.git = undefined;
   registered.sql = undefined;
   registered.agent = undefined;
+  registered.signer = undefined;
 }
 
 /** The hook the host registered, when hosted. Undefined on a laptop, so laptop code never sees one. */
 export const hostHook = <K extends HookName>(name: K): Hooks[K] | undefined => (isHosted() ? registered[name] : undefined);
+
+/**
+ * The signer a host registered, hosted or not: unlike the other hooks it stands in for no environment variable, so a
+ * desktop app or a test may register one on a laptop too, and it wins over the laptop's key store.
+ */
+export const signerHook = (): SignerHook | undefined => registered.signer;
 
 /** An environment command (NAIVE_JUDGE_CMD and the like): its value on a laptop, ignored when hosted. */
 export const envCommand = (name: string): string | undefined => (isHosted() ? undefined : process.env[name]);

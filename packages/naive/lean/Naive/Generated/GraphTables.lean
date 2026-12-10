@@ -486,6 +486,26 @@ def role : Table := {
     { src := "proposed", event := "drop", to := some "retired", guards := [] }
   ]
 }
+/-- The signing-key kind's table, as describe in machine.ts gives it. -/
+def signing_key : Table := {
+  states := [
+    { name := "absent", stage := .absent, absorbing := false },
+    { name := "proposed", stage := .proposed, absorbing := false },
+    { name := "active", stage := .done, absorbing := false },
+    { name := "revoked", stage := .gone, absorbing := true }
+  ],
+  events := [
+    { kind := "propose", cls := .act, fire := .anyone, agent := .hold, overridable := false },
+    { kind := "activate", cls := .act, fire := .person, agent := .refuse, overridable := false },
+    { kind := "revoke", cls := .act, fire := .person, agent := .refuse, overridable := false }
+  ],
+  moves := [
+    { src := "absent", event := "propose", to := some "proposed", guards := [] },
+    { src := "proposed", event := "activate", to := some "active", guards := ["vouched"] },
+    { src := "proposed", event := "revoke", to := some "revoked", guards := [] },
+    { src := "active", event := "revoke", to := some "revoked", guards := ["keep-last"] }
+  ]
+}
 /-- The start kind's table, as describe in machine.ts gives it. -/
 def start : Table := {
   states := [

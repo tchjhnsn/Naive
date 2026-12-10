@@ -14,7 +14,9 @@ import { AsyncLocalStorage } from "node:async_hooks";
 import { createHash } from "node:crypto";
 import { globsOf, mayReadItem, mayReadSome, roleOf, teamPlan } from "../platform/access.ts";
 import { configFor } from "../engine/naive-config.ts";
-import type { Answer, CallArgs } from "./router.ts";
+import type { Answer, CallArgs, RunEffect } from "./router.ts";
+import { withSigned } from "../core/identity.ts";
+import { identityOfCall } from "./identity.ts";
 
 export { mayReadItem, mayReadSome };
 
@@ -84,7 +86,7 @@ const last = new Map<string, { fp: string; acting: { kind: string; role: string 
  * router's own call; findDir finds a venture folder. Calls the router makes inside another call
  * (a view's read, the overview's slots) are checked too, but only the outer call tracks changes.
  */
-export async function actingCall(a: CallArgs, inner: (a: CallArgs) => Answer | Promise<Answer>, findDir: (venture: string, workspace?: string) => string | null): Promise<Answer> {
+export async function actingCall(a: CallArgs, inner: (a: CallArgs) => Answer | Promise<Answer>, findDir: (venture: string, workspace?: string) => string | null, run?: RunEffect): Promise<Answer> {
   const kind = a.actor ?? "agent", role = a.actor_id ?? process.env.MENTURA_ACTOR_ID;
   let dir: string | null = null;
   try { dir = a.venture ? findDir(a.venture, a.workspace) : null; } catch {}
@@ -97,12 +99,25 @@ export async function actingCall(a: CallArgs, inner: (a: CallArgs) => Answer | P
   const acting = { kind, role: role ?? null };
   if (!check.ok) return { ok: false, error: check.error, acting };
   if (nested.getStore()) return { ...(await inner(a)), acting };
+  // Identity hook (packages/naive/src/router/identity.ts): who the outer call is for is proven by a signature when the
+  // business requires one, and the signed act rides down to every provenance line the call writes.
+  if (dir && run && !projector) {
+    const id = await run(identityOfCall(dir, a));
+    if (id.ok === false) return { ok: false, error: id.error, gate_rule: id.rule, refused_by: "signed identity", acting };
+    if (id.signed) {
+      const signedCall = id.call;
+      return withSigned(id.signed, () => actingInner(signedCall, inner, dir, check.who, acting, role));
+    }
+  }
+  return actingInner(a, inner, dir, check.who, acting, role);
+}
+
+function actingInner(a: CallArgs, inner: (a: CallArgs) => Answer | Promise<Answer>, dir: string | null, who: Who, acting: { kind: string; role: string | null }, role: string | undefined): Promise<Answer> {
   let changed: { from: { kind: string; role: string | null }; to: { kind: string; role: string | null }; may: { read: string[]; write: string[] } } | null = null;
   if (dir) {
-    const key = `${dir}\0${a.via ?? "router"}`, fp = fingerprint(dir, check.who), prev = last.get(key);
+    const key = `${dir}\0${a.via ?? "router"}`, fp = fingerprint(dir, who), prev = last.get(key);
     if (prev && prev.fp !== fp) changed = { from: prev.acting, to: acting, may: reach(dir, role) };
     last.set(key, { fp, acting });
   }
-  const r = await nested.run(true, () => inner(a));
-  return { ...r, acting, ...(changed ? { acting_changed: changed } : {}) };
+  return Promise.resolve(nested.run(true, () => inner(a))).then((r) => ({ ...r, acting, ...(changed ? { acting_changed: changed } : {}) }));
 }

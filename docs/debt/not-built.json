@@ -249,6 +249,12 @@
     },
     {
       "file": "AGENTS.md",
+      "anchor": "d9d62a154450c2d2",
+      "owner": "F-publish",
+      "text": "Not built: an adapter that runs a command or a vendor's API (the `effect/process` spawner is not installed), hosted mode, which refuses, a route that serves publishing, and a way out for an entry left deploying when marking it failed cannot write either (`node packages/naive/src/engine/publish-test.ts`, `node packages/naive/src/engine/kinds/publication-test.ts`)."
+    },
+    {
+      "file": "AGENTS.md",
       "anchor": "b99edd9d333e6745",
       "owner": "F-routes",
       "text": "Not built: an edit to a section bound to `venture.json`, which no route takes a write to, so it is reported as not written and the page is left as it is (the mission, the competence and the tagline have `foundation/core`, which writes only those fields and confirms each statement a person names, and the industry has no route at all); a read-back on every tick of `naive watch --every`; and keeping a person's attempted answer to a question anywhere but their editor and git (`node packages/naive/src/interfaces/folders-read-test.ts`)."
@@ -372,12 +378,6 @@
       "anchor": "b378736669671f11",
       "owner": "F-research-engine",
       "text": "Running monitor on each pull is not built."
-    },
-    {
-      "file": "AGENTS.md",
-      "anchor": "74d8dd50c4e9f3b0",
-      "owner": "F-identity",
-      "text": "Signed identity is not built: a role and a session are declared through the environment (`node packages/naive/src/engine/run-proof-test.ts`, `node packages/naive/src/engine/phase-proof-test.ts`)."
     },
     {
       "file": "AGENTS.md",
@@ -2193,9 +2193,9 @@
     },
     {
       "file": "AGENTS.md",
-      "anchor": "d9d62a154450c2d2",
-      "owner": "F-publish",
-      "text": "Not built: an adapter that runs a command or a vendor's API (the `effect/process` spawner is not installed), hosted mode, which refuses, a route that serves publishing, and a way out for an entry left deploying when marking it failed cannot write either (`node packages/naive/src/engine/publish-test.ts`, `node packages/naive/src/engine/kinds/publication-test.ts`)."
+      "anchor": "2d52e2704ebf284e",
+      "owner": "L4",
+      "text": "Not built: writes that skip the router (`packages/naive/src/platform/direct-writes.json`) carry no signature, which is what that warning counts; run proof and the phase gate do not read signatures; keys in the operating system's keychain; key expiry; and a client library that signs for the HTTP API (`node packages/naive/src/core/signing-test.ts`, `node packages/naive/src/engine/kinds/signing-key-test.ts`, `node packages/naive/src/interfaces/tests/signed-identity-test.ts`)."
     }
   ]
 }
