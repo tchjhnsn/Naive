@@ -31,10 +31,22 @@
 // The HTTP client is injectable (the `http` option), so a test drives the whole flow against a stand-in server
 // and nothing here reaches the network on its own.
 //
-// Not built: syncing a record that is not JSON (a README, a handoff brief), the append-only logs, files a record
-// does not name by hash, the gate on a merged record (both sides were gated when they were written, and the
-// schema check below catches an invalid combination), and resolving a whole-record conflict from a decision
-// (EE-175). Provenance re-chaining on the host is its own pull request: push sends the lines and the host decides.
+// The sync point is a position, not a bare counter (docs/design/models/sync/SyncPosition.tla, which TLC checks): a
+// pull keeps the anchor of the row at its point, a push keeps the position and anchor of the last row it wrote, and
+// both ask the host whether it still holds those rows. A store restored from a backup that then took new writes past
+// the old head holds a different row at the copy's point, so the pull stops before it writes anything (and a push is
+// refused 409 with `diverged`), and a person recovers with `naive sync reset`. A host that sends no anchors is read
+// as a counter, as before.
+//
+// A record that is not JSON (a document's passages, a README a record route writes) syncs as text: it merges whole,
+// so the same file changed on both sides keeps the store's text and files a whole-record conflict. The run log syncs
+// too (core/log-sync.ts): a push sends this copy's own lines, the host re-chains them, and a pull appends the lines
+// of other copies through the timeline once each, keeping where each came from. A merged record that combines both
+// sides meets the gate as the sync agent's write would: a refusal keeps the store's value and files a whole-record
+// conflict, and a hold keeps the store's value and holds the merged record as a draft for a person to accept.
+//
+// A file that is no record, no synced log and named by no record's hash is not the business's data, so it stays in
+// the working copy by rule: code, notes and folders a person keeps beside the records are git's to carry.
 
 import { Effect } from "effect";
 import { blobHash, hasBlobEffect, readBlobEffect, writeBlobEffect } from "../core/blobs.ts";
@@ -54,6 +66,11 @@ import { readConfig } from "./naive-config.ts";
 import { fileConflicts } from "./sync-conflicts.ts";
 import { quarantineWhy, screenText } from "./screen.ts";
 import { readToken, saveToken, type TokenStore } from "../platform/sync-credentials.ts";
+import { importableLines, ownLinesAfter, SYNCED_LOGS, type LogLine } from "../core/log-sync.ts";
+import { appendLine } from "../platform/graph/timeline.ts";
+import { evaluate } from "./gate.ts";
+import { draftFile, writeHeld } from "./gate-drafts.ts";
+import { configFor } from "./naive-config.ts";
 import { nowMs, wallClock } from "../platform/clock.ts";
 
 /** The working copy's sync state, <venture>/.naive/sync.json. Local to one working copy and never synced. */
@@ -67,10 +84,18 @@ export type SyncState = {
   business: string;
   working_copy: string;
   point: string | null;
+  /** The anchor of the row at the point: what the store held there when this copy last pulled (SyncPosition.tla). */
+  anchor?: string | null;
+  /** The position and anchor of the last row this copy's own push wrote, which a push keeps past the point. */
+  pushed?: Position | null;
   bases: { [path: string]: Base };
   /** The hash of the last provenance line the host has, so a push sends only what is new. */
   provenance_pushed?: string;
+  /** For each synced log (core/log-sync.ts), the hash of the last line of this copy's own the host has. */
+  logs_pushed?: { [path: string]: string };
 };
+/** A place in the store's log: its position and the anchor of the row there. */
+export type Position = { seq: string; anchor: string };
 
 // ---------------------------------------------------------------------------------------------------------------
 // The HTTP boundary. One request shape, one reply shape, so a stand-in client is a function.
@@ -97,14 +122,23 @@ export type SyncFailure = Refused | IoError | NotFound | ParseError | SchemaInva
 
 /** One record as the host sends it. `content` and `sha256` null mean the record was removed there. */
 export type StoreRecord = { path: string; version: string; sha256: string | null; content: Json | null; by?: string; at?: string };
-export type ChangesReply = { business: string; point: string; records: StoreRecord[] };
+/**
+ * What a host says about its log beside the records: `anchor` names the row at `point`, and `anchors` answers, for
+ * each position the copy asked about, the anchor of the row the store holds there now, or null when it holds none.
+ * `logs` carries the lines of each synced log, each re-chained by the host with the working copy it came from.
+ */
+export type ChangesReply = { business: string; point: string; records: StoreRecord[]; anchor?: string | null; anchors?: { [seq: string]: string | null }; logs?: { [path: string]: LogLine[] } };
 /** One record as a push sends it. `base` null means the working copy believes the record is new. */
 export type PushChange = { path: string; base: string | null; content: Json | null };
-export type PushBody = { working_copy: string; changes: PushChange[]; provenance: Entry[] };
+/** The copy's position as a push carries it, so a host refuses a push from a copy whose store went back. */
+export type PushPosition = { point: string | null; anchor: string | null; pushed: Position | null };
+export type PushBody = { working_copy: string; changes: PushChange[]; provenance: Entry[]; position?: PushPosition; logs?: { [path: string]: LogLine[] } };
 export type Accepted = { path: string; version: string };
 export type StaleRow = { path: string; current: string };
 /** What a push came back with. A string tag, so the union narrows with and without strict mode. */
-export type PushReply = { status: "accepted"; point: string; accepted: Accepted[] } | { status: "stale"; stale: StaleRow[] };
+/** A position the host no longer holds as the push named it: the anchor the copy expected and the one there now. */
+export type DivergedRow = { seq: string; expected: string; found: string | null };
+export type PushReply = { status: "accepted"; point: string; accepted: Accepted[]; pushed?: Position | null } | { status: "stale"; stale: StaleRow[] } | { status: "diverged"; diverged: DivergedRow[] };
 export type DeviceCode = { device_code: string; user_code: string; verification_uri: string; verification_uri_complete?: string; expires_in: number; interval: number };
 
 const json = (b: Buffer): unknown => { try { return JSON.parse(b.toString("utf8")); } catch { return null; } };
@@ -114,7 +148,7 @@ const base = (host: string): string => host.replace(/\/+$/, "");
 
 /** Everything this client asks a host for, with the token on every call. Each answer is an Effect failing with `Refused`. */
 export type Api = {
-  changes: (since: string | null) => Effect.Effect<ChangesReply, Refused>;
+  changes: (since: string | null, ask?: readonly string[]) => Effect.Effect<ChangesReply, Refused>;
   push: (body: PushBody) => Effect.Effect<PushReply, Refused>;
   missingFiles: (hashes: string[]) => Effect.Effect<string[], Refused>;
   getFile: (sha256: string) => Effect.Effect<Buffer, Refused>;
@@ -137,8 +171,9 @@ export function api(host: string, token: string, http: Http = httpFetch): Api {
   const postJson = (path: string, body: unknown): HttpRequest =>
     ({ method: "POST", url: at(path), headers: { ...headers, "content-type": "application/json" }, body: JSON.stringify(body) });
   return {
-    changes: Effect.fnUntraced(function* (since: string | null): Effect.fn.Return<ChangesReply, Refused> {
-      const r = yield* sent({ method: "GET", url: at(`/changes${since ? `?since=${encodeURIComponent(since)}` : ""}`), headers }, "reading what changed");
+    changes: Effect.fnUntraced(function* (since: string | null, ask: readonly string[] = []): Effect.fn.Return<ChangesReply, Refused> {
+      const query = [...(since ? [`since=${encodeURIComponent(since)}`] : []), ...(ask.length ? [`anchors=${ask.map(encodeURIComponent).join(",")}`] : [])];
+      const r = yield* sent({ method: "GET", url: at(`/changes${query.length ? `?${query.join("&")}` : ""}`), headers }, "reading what changed");
       const b = json(r.body);
       if (!isObj(b) || typeof b.point !== "string" || !Array.isArray(b.records)) return yield* Effect.fail(syncRefused("the host's changes answer has no point and records"));
       const bad = b.records.findIndex((row) => !isObj(row) || typeof row.path !== "string" || !row.path || !("content" in row));
@@ -149,6 +184,7 @@ export function api(host: string, token: string, http: Http = httpFetch): Api {
       const r = yield* call(postJson("/push", body), "the push");
       if (r.status === 409) {
         const b = json(r.body);
+        if (isObj(b) && Array.isArray(b.diverged) && b.diverged.length) return { status: "diverged", diverged: b.diverged as DivergedRow[] };
         const stale = isObj(b) && Array.isArray(b.stale) ? (b.stale as StaleRow[]) : [];
         if (!stale.length) return yield* Effect.fail(syncRefused(`the push was refused by the host (409): ${errorOf(r.body)}`, 409));
         return { status: "stale", stale };
@@ -157,7 +193,8 @@ export function api(host: string, token: string, http: Http = httpFetch): Api {
       if (r.status < 200 || r.status >= 300) return yield* Effect.fail(syncRefused(`the push was refused by the host (${r.status}): ${errorOf(r.body)}`, r.status));
       const b = json(r.body);
       if (!isObj(b) || typeof b.point !== "string" || !Array.isArray(b.accepted)) return yield* Effect.fail(syncRefused("the host's push answer has no point and accepted"));
-      return { status: "accepted", point: b.point, accepted: b.accepted as Accepted[] };
+      const pushed = isObj(b.pushed) && typeof b.pushed.seq === "string" && typeof b.pushed.anchor === "string" ? { seq: b.pushed.seq, anchor: b.pushed.anchor } : null;
+      return { status: "accepted", point: b.point, accepted: b.accepted as Accepted[], pushed };
     }),
     missingFiles: Effect.fnUntraced(function* (hashes: string[]): Effect.fn.Return<string[], Refused> {
       if (!hashes.length) return [];
@@ -199,16 +236,22 @@ function routeTakes(path: string): boolean {
   return writable.some((re) => re.test(path));
 }
 
-/** A record's bytes as this client writes them: the one canonical form both sides compare. */
-export const bytesOf = (content: Json): Buffer => Buffer.from(JSON.stringify(content, null, 2) + "\n", "utf8");
+/** Is this record kept as JSON? Every other record a route writes is text (form markdown, a brief). */
+export const isJsonPath = (path: string): boolean => path.endsWith(".json");
+/**
+ * A record's bytes as this client writes them: the one canonical form both sides compare. A text record (a path that
+ * is not `.json`) is its own text.
+ */
+export const bytesOf = (content: Json, path?: string): Buffer =>
+  path !== undefined && !isJsonPath(path) && typeof content === "string" ? Buffer.from(content, "utf8") : Buffer.from(JSON.stringify(content, null, 2) + "\n", "utf8");
 
 /**
- * May this logical path be sent to a host, or written by a pull? A JSON record the data model owns, and nothing
- * else: no log, no derived file, no `.env`, no git internals, no private record and no file the data model does
+ * May this logical path be sent to a host, or written by a pull? A record the data model owns that a record route
+ * takes writes for, JSON or text, and nothing else: no log, no derived file, no `.env`, no git internals, no private record and no file the data model does
  * not name. `content` is checked too when it is given, so a record marked private or sensitive never travels.
  */
 export function syncable(path: string, content?: Json): boolean {
-  if (!path.endsWith(".json") || path.startsWith("/") || path.split("/").includes("..")) return false;
+  if (!path || path.startsWith("/") || path.split("/").includes("..")) return false;
   if (ENV.test(path) || NEVER.some((n) => path === n.slice(0, -1) || path.startsWith(n))) return false;
   let kind: string | null = null;
   try { kind = pathKind(path); } catch { return false; }
@@ -237,10 +280,14 @@ const fileBytes = Effect.fnUntraced(function* (dir: string, path: string): Effec
   return yield* Effect.catchTag(fs.readBytes(ventureFile(dir, path)), "NotFound", () => Effect.succeed(null));
 });
 
-/** The record at a logical path, through VentureFs, or undefined when the file is missing or is not JSON. */
+/**
+ * The record at a logical path, through VentureFs, or undefined when the file is missing or a `.json` file is not
+ * JSON. A text record is its text.
+ */
 export const readRecord = Effect.fnUntraced(function* (dir: string, path: string): Effect.fn.Return<Json | undefined, IoError, "naive/VentureFs"> {
   const bytes = yield* fileBytes(dir, path);
   if (bytes === null) return undefined;
+  if (!isJsonPath(path)) return bytes.toString("utf8");
   try { return JSON.parse(bytes.toString("utf8")) as Json; } catch { return undefined; }
 });
 
@@ -298,6 +345,9 @@ export const readState = Effect.fnUntraced(function* (dir: string): Effect.fn.Re
     working_copy: typeof p.working_copy === "string" ? p.working_copy : "",
     point: typeof p.point === "string" ? p.point : null,
     provenance_pushed: typeof p.provenance_pushed === "string" ? p.provenance_pushed : undefined,
+    ...(typeof p.anchor === "string" ? { anchor: p.anchor } : p.anchor === null ? { anchor: null } : {}),
+    ...(isObj(p.pushed) && typeof p.pushed.seq === "string" && typeof p.pushed.anchor === "string" ? { pushed: { seq: p.pushed.seq, anchor: p.pushed.anchor } } : {}),
+    ...(isObj(p.logs_pushed) ? { logs_pushed: Object.fromEntries(Object.entries(p.logs_pushed).filter((e): e is [string, string] => typeof e[1] === "string")) } : {}),
     bases,
   };
 });
@@ -307,7 +357,8 @@ export const readState = Effect.fnUntraced(function* (dir: string): Effect.fn.Re
 export const writeState = Effect.fnUntraced(function* (dir: string, s: SyncState): Effect.fn.Return<boolean, IoError, "naive/VentureFs"> {
   const fs = yield* VentureFs;
   const f = ventureFile(dir, STATE);
-  const text = JSON.stringify({ host: s.host, business: s.business, working_copy: s.working_copy, point: s.point, provenance_pushed: s.provenance_pushed, bases: s.bases }, null, 2) + "\n";
+  const text = JSON.stringify({ host: s.host, business: s.business, working_copy: s.working_copy, point: s.point, anchor: s.anchor, pushed: s.pushed ?? undefined,
+    provenance_pushed: s.provenance_pushed, logs_pushed: s.logs_pushed, bases: s.bases }, null, 2) + "\n";
   const was = yield* Effect.catchTag(fs.readText(f), "NotFound", () => Effect.succeed(null));
   if (was === text) return false;
   yield* fs.writeText(f, text);
@@ -388,7 +439,90 @@ export type PullResult = {
   quarantined?: { path: string; why: string; decision?: string }[];
   /** Set when the screen ran by code alone, saying what it did not screen. */
   screen_note?: string;
+  /** Merged records the gate held: the store's value stands in the file and the merged record waits as a draft for a person. */
+  held?: { path: string; draft: string; why: string }[];
+  /** For each synced log, the lines of other working copies appended, and the ones left out. */
+  logs?: { path: string; appended: number; mine: number; held: number; refused: { line: number; why: string }[] }[];
 };
+
+/**
+ * The positions the host no longer holds as this copy saw them (SyncPosition.tla, Holds): the row at the point and
+ * the row this copy's last push wrote, each compared with the anchor the host gives for it now. A host that sends no
+ * anchor for a position says nothing about it, so nothing is found there. Pure.
+ */
+export function positionProblem(s: Pick<SyncState, "point" | "anchor" | "pushed">, got: Pick<ChangesReply, "anchors">): DivergedRow[] {
+  const out: DivergedRow[] = [];
+  const check = (seq: string | null | undefined, expected: string | null | undefined) => {
+    if (!seq || typeof expected !== "string" || !got.anchors || !Object.hasOwn(got.anchors, seq)) return;
+    const found = got.anchors[seq] ?? null;
+    if (found !== expected) out.push({ seq, expected, found });
+  };
+  check(s.point, s.anchor);
+  check(s.pushed?.seq, s.pushed?.anchor);
+  return out;
+}
+
+/** Why a pull or a push stopped on a store that no longer holds this copy's position, with the one step that recovers. */
+const diverged = (rows: DivergedRow[]): Refused =>
+  new Refused({ rule: "sync-diverged", message: `the store no longer holds what it held at ${rows.map((r) => `position ${r.seq}`).join(" and ")}: it went back (a store restored from a backup) and took other writes since, so nothing was written. ` +
+    `A person runs naive sync reset --by <your name>, and the next pull reads the store from the start and merges it with the records here` });
+
+/** The record route that takes writes for a logical path, or null. */
+function writeRouteOf(path: string): RecordRoute | null {
+  for (const r of routes()) if (r.kind === "record" && r.actions.includes("write") && (r.files ?? []).some((f) => routeGlob(f).test(path))) return r;
+  return null;
+}
+
+/**
+ * What the gate says about a merged record: the sync agent wrote a combination of both sides that no one has seen,
+ * so it meets the venture's gate rules, pins and one-writer rules as that agent's write would. A record's decision
+ * class alone does not hold it: each side met its class when it was written, and fields only one side changed merge
+ * without asking (decided 2026-11-25), so only a rule the venture or the data model sets can stop the combination. `pass` writes it, `hold` keeps the store's value and holds the
+ * merged record as a draft, and `refuse` keeps the store's value and files a whole-record conflict. Code decides;
+ * the gate calls no model.
+ */
+/** The gate's answer as the held draft keeps it (gate-drafts.ts). */
+type Verdict = { then: string; rule?: string | null; why?: string; source?: string | null; owner?: string; function?: string | null; variants?: boolean };
+const mergeVerdict = (dir: string, path: string): Effect.Effect<{ then: "pass" | "hold" | "refuse"; why: string; route: string; verdict: Verdict | null }, Refused> =>
+  Effect.try({
+    try: () => {
+      const r = writeRouteOf(path);
+      if (!r) return { then: "refuse" as const, why: "no route takes writes for it", route: path, verdict: null };
+      const v: Verdict = evaluate({ config: configFor(dir), dir, route: r.route, table: r.route, record: r.record, actor: "agent", exists: true, writer: r.writer, writerFunction: r.function });
+      if (v.then === "refuse") return { then: "refuse" as const, why: v.why ?? `the gate refuses it (${v.rule})`, route: r.route, verdict: v };
+      if (v.then !== "pass") return { then: "hold" as const, why: v.why ?? `the gate holds it (${v.rule})`, route: r.route, verdict: v };
+      return { then: "pass" as const, why: "", route: r.route, verdict: null };
+    },
+    catch: (cause) => syncRefused(`the gate could not read ${path}: ${cause instanceof Error ? cause.message : String(cause)}`),
+  });
+
+/** The lines of a synced log, through VentureFs, oldest first. A line that is not JSON is skipped, as check-runs reports it. */
+const readLog = Effect.fnUntraced(function* (dir: string, path: string): Effect.fn.Return<LogLine[], IoError, "naive/VentureFs"> {
+  const fs = yield* VentureFs;
+  const text = yield* Effect.catchTag(fs.readText(ventureFile(dir, path)), "NotFound", () => Effect.succeed(""));
+  const out: LogLine[] = [];
+  for (const raw of text.split("\n")) {
+    if (!raw.trim()) continue;
+    try { const v: unknown = JSON.parse(raw); if (isObj(v)) out.push(v as LogLine); } catch { /* a broken line is check-runs' to report */ }
+  }
+  return out;
+});
+
+/** Appends the lines of other working copies the host sent, once each, through the timeline (core/log-sync.ts). */
+const importLogs = Effect.fnUntraced(function* (dir: string, s: SyncState, got: ChangesReply): Effect.fn.Return<NonNullable<PullResult["logs"]>, SyncFailure, "naive/VentureFs"> {
+  const out: NonNullable<PullResult["logs"]> = [];
+  for (const l of SYNCED_LOGS) {
+    const incoming = got.logs?.[l.path];
+    if (!incoming?.length) continue;
+    const plan = importableLines(yield* readLog(dir, l.path), incoming, s.working_copy);
+    for (const [i, line] of plan.append.entries()) {
+      yield* appendLine(dir, l.journal, line, [], plan.keys[i] ?? "").pipe(Effect.mapError((e): SyncFailure =>
+        e._tag === "Refused" || e._tag === "IoError" || e._tag === "ParseError" ? e : syncRefused(`${l.path} could not take a line from the store: ${e.message}`)));
+    }
+    out.push({ path: l.path, appended: plan.append.length, mine: plan.mine, held: plan.held, refused: plan.refused });
+  }
+  return out;
+});
 
 /** Every string in a record that is new or changed against its base, at its own path. Pure. */
 export function newText(base: Json | undefined, value: Json | undefined): string[] {
@@ -425,11 +559,15 @@ function lastWriter(log: Entry[], path: string): string | undefined {
 const pulled = Effect.fnUntraced(function* (dir: string, o: Options, s: SyncState, a: Api): Effect.fn.Return<PullResult, SyncFailure, "naive/VentureFs"> {
   const fs = yield* VentureFs;
   const log = o.log ?? quiet;
-  const got = yield* a.changes(s.point);
+  const got = yield* a.changes(s.point, [s.point, s.pushed?.seq].filter((x): x is string => typeof x === "string"));
   // A host whose point is below the copy's went back (a store restored from a backup). Merging its answer would
   // write records the point can never cover, so the pull stops here, before it writes anything, and says how a
   // person recovers. The kind's `pull-done` refuses the same move; this is that rule asked early, not a second one.
   if (!forward(s.point, got.point)) return yield* Effect.fail(behind(s.point, got.point));
+  // A host whose point is past the copy's may still have gone back and taken other writes since: the row at the
+  // point, or the row this copy pushed, is another row now (SyncPosition.tla's bug path on a counter). Same rule.
+  const moved = positionProblem(s, got);
+  if (moved.length) return yield* Effect.fail(diverged(moved));
   const out: PullResult = { point: got.point, written: [], unchanged: [], skipped: [], conflicts: [], files: [] };
   const bases = { ...s.bases };
   const provenanceLog = yield* entriesEffect(dir);
@@ -438,7 +576,7 @@ const pulled = Effect.fnUntraced(function* (dir: string, o: Options, s: SyncStat
     if (!syncable(r.path, r.content)) { out.skipped.push({ path: r.path, why: "not a record this working copy syncs" }); continue; }
     const file = ventureFile(dir, r.path);
     const had = bases[r.path];
-    const baseCopy = had ? yield* baseContent(dir, had) : undefined;
+    const baseCopy = had ? yield* baseContent(dir, had, r.path) : undefined;
     const local = yield* readRecord(dir, r.path);
     const store = r.content === null ? undefined : r.content;
     const { merged, conflicts } = mergeRecord(baseCopy, local, store);
@@ -456,7 +594,7 @@ const pulled = Effect.fnUntraced(function* (dir: string, o: Options, s: SyncStat
       for (const c of filed) out.conflicts.push({ path: r.path, field: c.path, decision: c.id });
       (out.quarantined ??= []).push({ path: r.path, why: quarantineWhy(screen), ...(filed[0] ? { decision: filed[0].id } : {}) });
       log(`  ${r.path}: ${quarantineWhy(screen)}, so the local copy stands and a decision holds the store's`);
-      if (store !== undefined) bases[r.path] = { version: r.version, sha256: yield* writeBlobEffect(dir, bytesOf(store)) };
+      if (store !== undefined) bases[r.path] = { version: r.version, sha256: yield* writeBlobEffect(dir, bytesOf(store, r.path)) };
       continue;
     }
 
@@ -464,8 +602,8 @@ const pulled = Effect.fnUntraced(function* (dir: string, o: Options, s: SyncStat
     // own value, which the store already accepted.
     let value = merged;
     let how: "store" | "merged" | "removed" = value === undefined ? "removed"
-      : store !== undefined && bytesOf(value).equals(bytesOf(store)) ? "store" : "merged";
-    const schema = how === "merged" ? schemaForPath(r.path) : null;
+      : store !== undefined && bytesOf(value, r.path).equals(bytesOf(store, r.path)) ? "store" : "merged";
+    const schema = how === "merged" && isJsonPath(r.path) ? schemaForPath(r.path) : null;
     if (schema && value !== undefined) {
       const checked = validateValue(schema, value);
       if (checked.status === 1) {
@@ -476,13 +614,35 @@ const pulled = Effect.fnUntraced(function* (dir: string, o: Options, s: SyncStat
       }
     }
 
+    // The gate on a merged record: a value that is neither the store's nor the local copy is a write no one has
+    // seen, so it meets the gate as the sync agent's write. Only the local copy, or only the store's, was gated already.
+    const combined = how === "merged" && value !== undefined && !(local !== undefined && bytesOf(local, r.path).equals(bytesOf(value, r.path)));
+    if (combined && value !== undefined) {
+      const gate = yield* mergeVerdict(dir, r.path);
+      if (gate.then === "refuse") {
+        conflicts.push({ path: [], base: baseCopy, local, store });
+        log(`  ${r.path}: the gate refuses the merged record (${gate.why}), so the store's value stands and a decision holds the local one`);
+        value = store;
+        how = store === undefined ? "removed" : "store";
+      } else if (gate.then === "hold") {
+        const draft = draftFile(r.path);
+        const text = bytesOf(value, r.path).toString("utf8");
+        const held = yield* Effect.try({ try: () => writeHeld(dir, { draft, file: r.path, text, verdict: gate.verdict, route: gate.route, agent: { kind: "agent", id: SYNC_AGENT } }),
+          catch: (cause) => syncRefused(`could not hold the merged ${r.path} as a draft: ${cause instanceof Error ? cause.message : String(cause)}`) });
+        (out.held ??= []).push({ path: r.path, draft: held.written ?? draft, why: gate.why });
+        log(`  ${r.path}: the gate holds the merged record (${gate.why}), so the store's value stands and the merged one waits as a draft`);
+        value = store;
+        how = store === undefined ? "removed" : "store";
+      }
+    }
+
     const filed = yield* fileConflictsIn(() => fileConflicts(dir, r.path, conflicts, {
       store_by: r.by, found_at: r.at, working_copy: s.working_copy, local_by: lastWriter(provenanceLog, r.path),
     }));
     for (const c of filed) out.conflicts.push({ path: r.path, field: c.path, decision: c.id });
 
     // Write only a real difference, so a pull that runs twice writes nothing the second time.
-    const bytes = value === undefined ? null : bytesOf(value);
+    const bytes = value === undefined ? null : bytesOf(value, r.path);
     const current = yield* fileBytes(dir, r.path);
     if (bytes === null ? current === null : current !== null && current.equals(bytes)) {
       out.unchanged.push(r.path);
@@ -501,8 +661,12 @@ const pulled = Effect.fnUntraced(function* (dir: string, o: Options, s: SyncStat
 
     // The base is the store's copy at the version just seen, whatever the file now holds.
     if (store === undefined) Reflect.deleteProperty(bases, r.path);
-    else bases[r.path] = { version: r.version, sha256: yield* writeBlobEffect(dir, bytesOf(store)) };
+    else bases[r.path] = { version: r.version, sha256: yield* writeBlobEffect(dir, bytesOf(store, r.path)) };
   }
+
+  // The lines of the synced logs other copies wrote, once each, before the point moves.
+  const logs = yield* importLogs(dir, s, got);
+  if (logs.length) out.logs = logs;
 
   // The files records point at, by hash (design rule 6): a file never conflicts, so a missing one is copied down.
   for (const r of got.records) {
@@ -518,8 +682,12 @@ const pulled = Effect.fnUntraced(function* (dir: string, o: Options, s: SyncStat
   // that could not be handled failed the pull above, before this line, and kept the point. The kind moves the point
   // forward only. The state after it is linked, or conflicted while a conflict decision is still open.
   const open = (yield* openConflicts(dir)).length;
-  const done = yield* ask({ s: "pulling", point: s.point }, "pull-done", "sync", { before: s.point, after: got.point, conflicts: open });
-  yield* writeState(dir, { ...s, bases, point: done.point });
+  const done = yield* ask({ s: "pulling", point: s.point }, "pull-done", "sync", { before: s.point, after: got.point, conflicts: open, held: true });
+  // The anchor at the new point, when the host names one; a push's own row stops mattering once the point passes it,
+  // because a store that still holds the row at the point holds every row below it.
+  const anchor = got.anchor !== undefined ? got.anchor : undefined;
+  const pushed = s.pushed && anchor !== undefined && forward(s.pushed.seq, done.point) ? null : s.pushed;
+  yield* writeState(dir, { ...s, bases, point: done.point, anchor, pushed });
   return { ...out, point: done.point ?? got.point };
 });
 
@@ -534,9 +702,10 @@ export const pull = Effect.fnUntraced(function* (dir: string, o: Options = {}): 
 
 
 /** The base copy of a record: the bytes the last sync recorded, from the blob store, or undefined when gone. */
-const baseContent = Effect.fnUntraced(function* (dir: string, b: Base): Effect.fn.Return<Json | undefined, IoError, "naive/VentureFs"> {
+const baseContent = Effect.fnUntraced(function* (dir: string, b: Base, path: string): Effect.fn.Return<Json | undefined, IoError, "naive/VentureFs"> {
   const bytes = yield* Effect.catchTags(readBlobEffect(dir, b.sha256), { NotFound: () => Effect.succeed(null), ParseError: () => Effect.succeed(null) });
   if (!bytes) return undefined;
+  if (!isJsonPath(path)) return bytes.toString("utf8");
   try { return JSON.parse(bytes.toString("utf8")) as Json; } catch { return undefined; }
 });
 
@@ -544,7 +713,7 @@ const baseContent = Effect.fnUntraced(function* (dir: string, b: Base): Effect.f
 // Push.
 // ---------------------------------------------------------------------------------------------------------------
 
-export type PushResult = { point: string; pushed: Accepted[]; files: string[]; retries: number };
+export type PushResult = { point: string; pushed: Accepted[]; files: string[]; retries: number; /** Run lines of this copy the host took. */ lines?: number };
 
 /** Every record whose bytes differ from the base version the store gave, and every record removed since. */
 export const localChanges = Effect.fnUntraced(function* (dir: string, s: SyncState): Effect.fn.Return<PushChange[], IoError, "naive/VentureFs"> {
@@ -555,7 +724,7 @@ export const localChanges = Effect.fnUntraced(function* (dir: string, s: SyncSta
     const content = yield* readRecord(dir, p);
     if (content === undefined) continue;
     const b = s.bases[p];
-    if (b && b.sha256 === blobHash(bytesOf(content))) continue;
+    if (b && b.sha256 === blobHash(bytesOf(content, p))) continue;
     out.push({ path: p, base: b?.version ?? null, content });
   }
   for (const [p, b] of Object.entries(s.bases)) if (!here.has(p)) out.push({ path: p, base: b.version, content: null });
@@ -590,7 +759,13 @@ export const push = Effect.fnUntraced(function* (dir: string, o: Options = {}): 
   for (let attempt = 0; ; attempt++) {
     const linked: SyncState = s;
     const changes = yield* localChanges(dir, linked);
-    if (!changes.length) return { point: linked.point ?? "", pushed: [], files, retries: attempt };
+    // This copy's own run lines the host does not have yet travel with the records, or alone when no record changed.
+    const logs: { [path: string]: LogLine[] } = {};
+    for (const l of SYNCED_LOGS) {
+      const lines = ownLinesAfter(yield* readLog(dir, l.path), linked.logs_pushed?.[l.path]);
+      if (lines.length) logs[l.path] = lines;
+    }
+    if (!changes.length && !Object.keys(logs).length) return { point: linked.point ?? "", pushed: [], files, retries: attempt };
 
     // The files those records point at, by hash: the host takes the bytes before the records that name them.
     const hashes: string[] = [];
@@ -603,7 +778,10 @@ export const push = Effect.fnUntraced(function* (dir: string, o: Options = {}): 
     }
 
     const provenance = provenanceAfter(yield* entriesEffect(dir), linked.provenance_pushed);
-    const reply = yield* a.push({ working_copy: linked.working_copy, changes, provenance });
+    // The position the push stands on, so a host that went back refuses the push instead of taking it over rows
+    // this copy never saw.
+    const position: PushPosition = { point: linked.point, anchor: linked.anchor ?? null, pushed: linked.pushed ?? null };
+    const reply = yield* a.push({ working_copy: linked.working_copy, changes, provenance, position, ...(Object.keys(logs).length ? { logs } : {}) });
     const open = (yield* openConflicts(dir)).length;
     if (reply.status === "accepted") {
       const bases = { ...linked.bases };
@@ -611,7 +789,7 @@ export const push = Effect.fnUntraced(function* (dir: string, o: Options = {}): 
         const sent = changes.find((c) => c.path === acc.path);
         if (!sent) continue;
         if (sent.content === null) Reflect.deleteProperty(bases, acc.path);
-        else bases[acc.path] = { version: acc.version, sha256: yield* writeBlobEffect(dir, bytesOf(sent.content)) };
+        else bases[acc.path] = { version: acc.version, sha256: yield* writeBlobEffect(dir, bytesOf(sent.content, acc.path)) };
       }
       // The point the kind leaves is the one this copy writes. The host's point is its head before this push, which
       // may sit above a write another copy pushed since this copy's last pull; taking it would make the next pull
@@ -619,10 +797,17 @@ export const push = Effect.fnUntraced(function* (dir: string, o: Options = {}): 
       // The kind is told the host's answer as it came, and its reduce keeps the point. The next pull brings this
       // push's own records back, and they merge to nothing.
       const kept = yield* ask({ s: "pushing", point: linked.point }, "push-accepted", "sync", { before: linked.point, after: reply.point, conflicts: open });
-      yield* writeState(dir, { ...linked, bases, point: kept.point, provenance_pushed: provenance.at(-1)?.hash ?? linked.provenance_pushed });
-      return { point: kept.point ?? "", pushed: reply.accepted, files, retries: attempt };
+      const logsPushed = { ...linked.logs_pushed };
+      for (const [path, lines] of Object.entries(logs)) { const h = lines.at(-1)?.hash; if (typeof h === "string") logsPushed[path] = h; }
+      yield* writeState(dir, { ...linked, bases, point: kept.point, pushed: reply.pushed ?? linked.pushed, provenance_pushed: provenance.at(-1)?.hash ?? linked.provenance_pushed,
+        ...(Object.keys(logsPushed).length ? { logs_pushed: logsPushed } : {}) });
+      return { point: kept.point ?? "", pushed: reply.accepted, files, retries: attempt, lines: Object.values(logs).reduce((n, l) => n + l.length, 0) };
     }
 
+    if (reply.status === "diverged") {
+      yield* ask({ s: "pushing", point: linked.point }, "push-failed", "sync", { before: linked.point, after: linked.point, conflicts: open });
+      return yield* Effect.fail(diverged(reply.diverged));
+    }
     const stale = reply.stale.map((x) => x.path).join(", ");
     const back = transition({ s: "pushing", point: linked.point }, "push-stale", "sync", { retries: attempt });
     if (back.refused) {
@@ -651,7 +836,8 @@ const behind = (mine: string | null, theirs: string): Refused =>
 export type ResetResult = { business: string; was: string | null; point: null };
 
 /**
- * The sync-copy kind's `reset`, which only a person fires: the point is cleared and every base is kept, so the next
+ * The sync-copy kind's `reset`, which only a person fires: the point, its anchor and the pushed position are cleared
+ * and every base is kept, so the next
  * pull asks the store for everything and merges each record against the base this copy last agreed on. Nothing
  * reaches the host.
  */
@@ -663,7 +849,7 @@ export const reset = Effect.fnUntraced(function* (dir: string, by: string): Effe
   const s = yield* readState(dir);
   const moved = yield* ask(yield* standing(s, dir), "reset", acting ? "agent" : "person");
   if (!s) return yield* Effect.fail(syncRefused(NOT_LINKED));
-  yield* writeState(dir, { ...s, point: moved.point });
+  yield* writeState(dir, { ...s, point: moved.point, anchor: undefined, pushed: null });
   return { business: s.business, was: s.point, point: null };
 });
 
@@ -800,13 +986,15 @@ if (import.meta.url === `file://${process.argv[1]}`) {
         for (const k of r.skipped) say(`  skipped ${k.path}: ${k.why}`);
         for (const q of r.quarantined ?? []) say(`  held    ${q.path}: ${q.why}${q.decision ? `; decide ${q.decision}` : ""}`);
         if (r.screen_note) say(`  note    ${r.screen_note}`);
+        for (const h of r.held ?? []) say(`  held    ${h.path}: ${h.why}; the merged record waits at ${h.draft}`);
+        for (const l of r.logs ?? []) say(`  log     ${l.path}: ${l.appended} line(s) from other working copies${l.refused.length ? `, ${l.refused.length} refused` : ""}`);
         say(`${r.written.length} record(s) written, ${r.unchanged.length} already current, ${r.conflicts.length} conflict(s) for a person, ${r.files.length} file(s) copied down. Sync point ${r.point}.`);
       }
     } else if (sub === "push") {
       const r = await runPromise(push(dir, { log: say }));
       if (asJson) console.log(JSON.stringify(r, null, 2));
-      else say(r.pushed.length
-        ? `${r.pushed.length} record(s) accepted, ${r.files.length} file(s) sent${r.retries ? `, after ${r.retries} retry(s)` : ""}. Sync point ${r.point}.`
+      else say(r.pushed.length || r.lines
+        ? `${r.pushed.length} record(s) accepted, ${r.lines ?? 0} run line(s) and ${r.files.length} file(s) sent${r.retries ? `, after ${r.retries} retry(s)` : ""}. Sync point ${r.point}.`
         : `nothing to push: every record matches its base version in the store.`);
     } else if (sub === "reset") {
       const r = await runPromise(reset(dir, opt("by") ?? ""));

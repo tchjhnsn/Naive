@@ -50,7 +50,7 @@ owns the work re-routes what is not its own, and the owner of an entry may chang
 | `F-routes` | Routes nothing serves for records that do exist, and the reads and writes a surface still cannot reach |
 | `F-anatomy` | The element anatomy (EE-302) for the twelve functions after strategy, and the practice and control nodes |
 | `F-research-engine` | The research engine: recipes, probes, the monitor on each pull, forecasts a person resolves, the hardened realm, and the research agents that fill cells |
-| `F-sync` | Offline sync: the append-only logs, records that are not JSON, files a record does not name, the gate on a merged record, and the sync point as a position |
+| `F-sync` | Offline sync. The client syncs text records, the run log, the gate on a merged record, a whole-record conflict through the decision door, and the sync point as a position. Other logs stay in the copy that wrote them. A file no record names stays with git. The host half is Mentura's. |
 | `F-workflows` | Workflows as Effect programs: the workflow itself as a kind, retries, a watch that survives a restart, and time boxes |
 | `F-publish` | Publishing that deploys, the site rung of the document ladder, and the capability lock around it |
 | `F-judge` | The judge client and the consent paths the Jev design lists, and the judge sites nothing asks yet |

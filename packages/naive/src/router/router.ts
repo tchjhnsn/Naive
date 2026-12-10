@@ -48,8 +48,9 @@ import { isNaiveError, ParseError, type NaiveError } from "../core/effect/errors
 import type { VentureServices } from "../core/effect/runtime.ts";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { basename, dirname, join, relative } from "node:path";
-import { actingAgent, agentFromEnv, entries as provEntries, lockFile } from "../core/provenance.ts";
 import { IDENTITY_LOCK } from "../core/identity.ts";
+import { actingAgent, agentFromEnv, entries as provEntries, lockFile } from "../core/provenance.ts";
+import { draftFile } from "../engine/gate-drafts.ts";
 import { readItem, schemaFailureEffect, writeItem } from "./write-effects.ts";
 import type { Entry } from "../core/provenance.ts";
 import { address, blobSha } from "../store/connectors/contract.ts";
@@ -210,7 +211,7 @@ const recipeRefusal = (route: string, file: string | null) => {
   return { ok: false, error: `${route} does not write a recipe: write recipes/${pattern} with { source, base }, which scores it against the tip inside the write (read recipes/${pattern} for the tip's sha)`,
     fix: { route: `recipes/${pattern}`, action: "write", input: "{ source, base }" } };
 };
-const draftPath = (file: string) => join("_drafts", `${file.replace(/\//g, "__")}.draft`);
+const draftPath = draftFile;
 
 /** Where an agent's draft of a gated record waits: { dir, file, draft, gate } or null. */
 export function draftOf(route: string, venture: string | null | undefined, workspace?: string) {

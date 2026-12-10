@@ -98,11 +98,15 @@ export type StepVerdict = "proven" | "considered" | "reasoned" | "unproven" | "s
  */
 export type Review = { answer: "yes" | "no" | "unsure"; p: number; completeness: number | null; line: string | null } | { answer: "not asked"; why: string };
 export type StepCheck = { step: string; verdict: StepVerdict; required: boolean; evidence: { hash: string; route: string | null; entity: string | null; activity: string | null; held: boolean }[]; problems: string[]; why: string | null; review?: Review };
-export type RunVerdict = "verified" | "unverified" | "not-finished";
+/** `elsewhere`: a finished run another working copy recorded and a sync pull brought down (core/log-sync.ts); its
+ *  evidence is that copy's provenance, so it settles when the workflow is due here and is proven where it ran. */
+export type RunVerdict = "verified" | "unverified" | "not-finished" | "elsewhere";
 export type RunCheck = {
   run: string; workflow: string; at: string; by: string; observed: boolean; verdict: RunVerdict;
   /** What the run was about, for a workflow that runs once per thing (`subject`), as the run line's `for` names it. */
   for?: string;
+  /** The working copy that ran it, for a run whose verdict is `elsewhere`. */
+  from?: string;
   steps: StepCheck[]; problems: string[];
   counts: Record<StepVerdict, number>;
   /** Steps the judge's review doubts (EE-261), beside the verdict, which they never change. Present once reviewed. */
@@ -205,6 +209,7 @@ function verifyRunChecks(run: WorkflowRun, workflow: DueWorkflow | undefined, fa
   const id = run.run ?? `${run.workflow}${run.for ? `#${run.for}` : ""}@${run.at}`;
   const base = { run: id, workflow: run.workflow, ...(run.for ? { for: run.for } : {}), at: run.at, by: run.by, observed: run.observed === true };
   if (run.outcome !== "done") return { ...base, verdict: "not-finished", steps: [], problems: [`the run ${run.outcome === "failed" ? "failed" : "was skipped by a person"}, so it claims no step`], counts: zero() };
+  if (run.rechained_from) return { ...base, from: run.rechained_from.working_copy, verdict: "elsewhere", steps: [], problems: [], counts: zero() };
   if (!workflow) return { ...base, verdict: "unverified", steps: [], problems: [`${run.workflow} is not a workflow of this venture's functions`], counts: zero() };
   if (!run.results) {
     return { ...base, verdict: "unverified", steps: [], counts: zero(),
@@ -330,7 +335,7 @@ const reviewText = (r: Review | undefined): string => !r ? "" : r.answer === "no
 
 const mark = (v: StepVerdict) => (OK.has(v) ? "✓" : v === "skipped" || v === "missing" ? "○" : "✗");
 export const runText = (r: RunCheck): string => [
-  `${r.verdict === "verified" ? "verified" : r.verdict === "not-finished" ? "not finished" : "NOT VERIFIED"}  ${r.workflow}${r.for ? ` for ${r.for}` : ""}  run ${r.run}  ${r.at.slice(0, 16)}  by ${r.by}${r.observed ? " (observed)" : " (reported)"}  state ${r.state.s}${r.state.waiting.length ? ` on ${r.state.waiting.join(", ")}` : ""}${r.state.failed ? ` at ${r.state.failed}` : ""}`,
+  `${r.verdict === "verified" ? "verified" : r.verdict === "not-finished" ? "not finished" : r.verdict === "elsewhere" ? `proven in working copy ${r.from ?? "another"}` : "NOT VERIFIED"}  ${r.workflow}${r.for ? ` for ${r.for}` : ""}  run ${r.run}  ${r.at.slice(0, 16)}  by ${r.by}${r.observed ? " (observed)" : " (reported)"}  state ${r.state.s}${r.state.waiting.length ? ` on ${r.state.waiting.join(", ")}` : ""}${r.state.failed ? ` at ${r.state.failed}` : ""}`,
   ...r.steps.map((s) => `  ${mark(s.verdict)} ${s.step}: ${s.verdict}${s.evidence.length ? `, ${s.evidence.length} line${s.evidence.length === 1 ? "" : "s"}${s.evidence.some((e) => e.held) ? " (held for a person)" : ""}` : ""}${s.problems.length ? `\n      ${s.problems.join("\n      ")}` : s.why && s.verdict !== "proven" ? `\n      ${s.why}` : ""}${reviewText(s.review)}`),
   ...(r.steps.length ? [] : r.problems.map((p) => `  ${p}`)),
   ...(r.flags?.length ? ["  flags from the judge's review (the verdict above stands):", ...r.flags.map((f) => `    ${f}`)] : []),
@@ -356,7 +361,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
       const flow = (yield* workflowsOf(dir)).find((w) => `${w.function}/${w.id}` === checked.workflow);
       const r = yield* Effect.promise(() => reviewRun(dir, checked, flow));
       console.log(json ? JSON.stringify(r, null, 2) : runText(r));
-      if (r.verdict !== "verified") process.exitCode = 1;
+      if (r.verdict !== "verified" && r.verdict !== "elsewhere") process.exitCode = 1;
       return;
     }
     const all = yield* verifyRuns(dir, flag("--workflow"));

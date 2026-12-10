@@ -67,8 +67,9 @@ export const EVALUATOR = Object.freeze({ kind: "agent", id: "evaluator", via: "r
 const sha = (s: string | Buffer): string => createHash("sha256").update(s).digest("hex");
 export const liveFile = (pattern: string) => `${pattern}.recipe.ts`;
 export const logFile = (pattern: string) => `${pattern}.experiments.jsonl`;
-// The router's own draft path (router.ts draftPath): _drafts/<file with / as __>.draft.
-export const draftFile = (file: string) => `_drafts/${file.replace(/\//g, "__")}.draft`;
+// The router's own draft path, the one rule in engine/gate-drafts.ts: _drafts/<file with / as __>.draft.
+import { draftFile } from "../engine/gate-drafts.ts";
+export { draftFile };
 
 /** The experiment log's lines, oldest first. */
 export function logLines(dir: string, pattern: string): Experiment[] {

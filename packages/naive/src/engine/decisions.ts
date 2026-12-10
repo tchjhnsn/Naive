@@ -28,7 +28,7 @@ import { transition } from "./kinds/decision.ts";
 export { decisionAdmission } from "./kinds/decision.ts";
 import { pathText } from "../platform/merge.ts";
 import { brief, type Candidate, type CandidateBrief, candidateFor, liveCandidates, optionsOf, proposesOf, withdrawnCandidate, writeOf } from "./decision-candidates.ts";
-import { applySyncConflict, chosenValue, type SyncConflict } from "../platform/sync-apply.ts";
+import { applySyncConflict, chosenValue, wholeRecord, type SyncConflict } from "../platform/sync-apply.ts";
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -159,7 +159,16 @@ function writeBack(dir: string, file: string, id: string, out: unknown, input: W
 
 const repo = new URL("../../../..", import.meta.url).pathname;
 /** A record as read, with the blob sha of the bytes it was parsed from: the base its door compares when it writes back. */
-function loaded(f: string) { const text = readFileSync(f, "utf8"); return { value: JSON.parse(text), base: blobSha(text) }; }
+function loaded(f: string, loose = false) {
+  const text = readFileSync(f, "utf8");
+  if (!loose) return { value: JSON.parse(text), base: blobSha(text) };
+  // A text record is not JSON. The bytes still name the base a merge compares, and the value is unused.
+  try {
+    const parsed = JSON.parse(text);
+    if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) return { value: parsed as Fields, base: blobSha(text) };
+  } catch { /* the file is text */ }
+  return { value: {} as Fields, base: blobSha(text) };
+}
 const load = (f: string) => loaded(f).value;
 const MODEL: DataModel = readDataModel();
 export const PHASES = ["discovery", "validation", "beachhead", "scale", "platform"];
@@ -571,16 +580,20 @@ export function merge(dir: string, id: string, { by, role, via = "cli", note, to
   // merge of another decision that wrote the same target in between makes this one write nothing.
   const recs = new Map<string, Fields>();
   const read = new Map<string, { value: Fields; base: string | null }>();
-  const readTarget = (rel: string): { value: Fields; base: string | null } => {
+  const readTarget = (rel: string, loose = false): { value: Fields; base: string | null } => {
     const seen = read.get(rel);
     if (seen) return seen;
     const f = ventureFile(dir, rel);
-    const got = existsSync(f) ? loaded(f) : { value: {}, base: null };
+    const got = existsSync(f) ? loaded(f, loose) : { value: {}, base: null };
     read.set(rel, got);
     return got;
   };
   const recordAt = (rel: string): Fields => recs.get(rel) ?? readTarget(rel).value;
-  for (const t of targets) readTarget(t.file);
+  // A decided whole-record sync conflict leaves a file that is not a JSON object: the text of a text record, or
+  // nothing when the chosen side removed it (null). It skips the schema and role checks, which read JSON records.
+  const raw = new Map<string, string | null>();
+  const rawBase = new Map<string, string | null>();
+  for (const t of targets) if (t.file.endsWith(".json")) readTarget(t.file);
   if (whole) recs.set(whole.file, whole.body as Fields);
   // A target architecture's part (EE-266, packages/naive/src/engine/target-parts.ts) is added by its id and stamped
   // accepted by the person who merges, never by a role: a person's decision is their acceptance.
@@ -592,9 +605,18 @@ export function merge(dir: string, id: string, { by, role, via = "cli", note, to
   else if (sc) {
     const picked = chosenValue(d.answer, sc);
     if (!picked.ok) return { ok: false, error: `${id}: ${picked.error}` };
-    const applied = applySyncConflict(readTarget(sc.file).value, sc.path, picked.value);
-    if (!applied.ok) return { ok: false, error: `${id}: ${applied.error}` };
-    recs.set(sc.file, applied.record);
+    if (sc.path.length === 0) {
+      const w = wholeRecord(picked.value);
+      rawBase.set(sc.file, readTarget(sc.file, true).base);
+      if (w.remove) raw.set(sc.file, null);
+      else if (!sc.file.endsWith(".json")) raw.set(sc.file, typeof w.value === "string" ? w.value : JSON.stringify(w.value, null, 2) + "\n");
+      else if (typeof w.value === "object" && w.value !== null && !Array.isArray(w.value)) recs.set(sc.file, w.value as Fields);
+      else return { ok: false, error: `${id}: ${sc.file} is a JSON record, so the answer is store, local or an object as JSON` };
+    } else {
+      const applied = applySyncConflict(readTarget(sc.file).value, sc.path, picked.value);
+      if (!applied.ok) return { ok: false, error: `${id}: ${applied.error}` };
+      recs.set(sc.file, applied.record);
+    }
   }
   else for (const t of targets) {
     const rec = recordAt(t.file);
@@ -626,10 +648,15 @@ export function merge(dir: string, id: string, { by, role, via = "cli", note, to
   // The targets are written under the decision's own lock, after the compare with the bytes this merge loaded and
   // before merged is set, so a merge of a version someone has since revised or merged writes nothing. Each target is
   // compared too, under its own lock, with the bytes this merge read of it, so a merge of another decision into the
-  // same target writes nothing over it. A merge that stopped after its targets left merged unset, and running it
-  // again writes the same targets and then merged. A merge may create a target, in a folder the venture does not have yet.
-  const companions = targets.map((t) => ({ logical: t.file, text: JSON.stringify(recs.get(t.file), null, 2) + "\n", base: readTarget(t.file).base,
-    input: { route: "governance/decisions", activity: "write", agent: actor, decision: id, note: `merged ${id} version ${version}${chosen ? ` candidate ${chosen.id}` : ""} into ${t.field}` } }));
+  // same target writes nothing over it. A whole-record sync conflict writes the text it chose, or removes the file,
+  // under that same lock. A merge that stopped after its targets left merged unset, and running it again writes the
+  // same targets and then merged. A merge may create a target, in a folder the venture does not have yet.
+  const noteFor = (field: string) => `merged ${id} version ${version}${chosen ? ` candidate ${chosen.id}` : ""} into ${field}`;
+  const inputFor = (field: string) => ({ route: "governance/decisions", activity: "write", agent: actor, decision: id, note: noteFor(field) });
+  const companions = [
+    ...targets.filter((t) => recs.has(t.file) && !raw.has(t.file)).map((t) => ({ logical: t.file, text: JSON.stringify(recs.get(t.file), null, 2) + "\n", base: readTarget(t.file).base, input: inputFor(t.field) })),
+    ...[...raw].map(([logical, text]) => ({ logical, text: text ?? "", base: rawBase.get(logical) ?? null, ...(text === null ? { remove: true } : {}), input: inputFor(targets.find((t) => t.file === logical)?.field ?? logical) })),
+  ];
   const files = targets.map((t) => t.file);
   const out = { ...d, merged: { version, by, at: clockNow().toISOString().replace(/\.\d+Z$/, "Z"), files } };
   const wrote = writeBack(dir, file, id, out, { route: "governance/decisions", activity: "merge", agent: actor, note: note ?? `merged ${id} version ${version}${may.grant ? ` under grant ${may.grant}` : ""}`, base: got.base, companions });

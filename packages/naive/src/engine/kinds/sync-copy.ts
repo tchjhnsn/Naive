@@ -27,7 +27,15 @@
 //   - `point-kept`: a failed push and a failed pull leave the point where it was. An accepted push carries the
 //     host's answer as it came, whatever point it names, and keeps the point because its `reduce` does, so the
 //     host's head never reaches the copy's point through a push;
-//   - `retries-left`: a push the store refused as stale (409) pulls and tries again at most `MAX_RETRIES` times.
+//   - `retries-left`: a push the store refused as stale (409) pulls and tries again at most `MAX_RETRIES` times;
+//   - `position-held`: a pull lands only while the store still holds the row at the copy's point, and the row the
+//     copy's last push wrote, as each one's anchor names it. A point that only moves forward is not enough: a store
+//     restored from a backup that then took other writes past the old head has a larger point and different rows.
+//
+// docs/design/models/sync/SyncPosition.tla with SyncPosition.cfg checks that rule (PointRule "position", Holds
+// guarding Pull and Push, Reset when it fails): SeenUpToPoint holds, and with SyncPositionCounter.cfg, the point as a
+// bare counter, TLC finds the path where a copy's next pull skips another copy's write after a restore. The same
+// model checks the run log (LogRule "origin": NoDuplicateRun; SyncPositionAppend.cfg finds a line imported twice).
 //
 // The reference is docs/design/models/sync/SyncFixed.tla with SyncFixed.cfg, which TLC checks: SeenUpToPoint, a
 // copy has seen every store write at or below its point. The model has no states of its own; it has a point per
@@ -57,6 +65,8 @@ export interface Landing {
   readonly after?: string | null;
   readonly conflicts?: number;
   readonly retries?: number;
+  /** Whether the store still holds the rows at the copy's position (SyncPosition.tla, Holds). Unsaid means it does. */
+  readonly held?: boolean;
 }
 type Empty = Record<string, never>;
 export type SyncCopyEvents = {
@@ -123,8 +133,8 @@ export const syncCopy: NodeKind<Phase, SyncCopyData, SyncCopyEvents> = {
   moves: [
     { from: "unlinked", on: "link", to: "linked" },
     { from: ["linked", "conflicted"], on: "pull-start", to: "pulling" },
-    { from: "pulling", on: "pull-done", to: "linked", when: ["point-forward", "no-conflicts"] },
-    { from: "pulling", on: "pull-done", to: "conflicted", when: ["point-forward", "conflicts-open"] },
+    { from: "pulling", on: "pull-done", to: "linked", when: ["point-forward", "position-held", "no-conflicts"] },
+    { from: "pulling", on: "pull-done", to: "conflicted", when: ["point-forward", "position-held", "conflicts-open"] },
     { from: "pulling", on: "pull-failed", to: "linked", when: ["point-kept", "no-conflicts"] },
     { from: "pulling", on: "pull-failed", to: "conflicted", when: ["point-kept", "conflicts-open"] },
     { from: ["linked", "conflicted"], on: "push-start", to: "pushing" },
@@ -138,6 +148,7 @@ export const syncCopy: NodeKind<Phase, SyncCopyData, SyncCopyEvents> = {
   ],
   guards: {
     "point-forward": ({ payload }) => (forward(landing(payload).before, landing(payload).after) ? null : "the sync point only moves forward"),
+    "position-held": ({ payload }) => (landing(payload).held === false ? "the store no longer holds the rows at this copy's position: it went back, so a person resets the point" : null),
     "point-kept": ({ payload }) => ((landing(payload).after ?? null) === (landing(payload).before ?? null) ? null : "a failed pull or push leaves the point where it was"),
     "conflicts-open": ({ payload }) => (open(payload) > 0 ? null : "no conflict decision is open"),
     "no-conflicts": ({ payload }) => (open(payload) === 0 ? null : "a conflict decision is still open for a person"),

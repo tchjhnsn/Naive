@@ -31,6 +31,12 @@ import type { Json } from "../platform/merge.ts";
 import { runPromise, runSync } from "../core/effect/run.ts";
 import * as sync from "./sync.ts";
 import { syncable, type Http, type PushBody, type SyncState } from "./sync.ts";
+import { rechainLines, type LogLine } from "../core/log-sync.ts";
+import { createHash } from "node:crypto";
+import { spawnSync } from "node:child_process";
+import { appendLine } from "../platform/graph/timeline.ts";
+/** check-runs over a working copy: the chain holds and every re-chained line names what it was. */
+const spawnSyncCheck = (dir: string): boolean => spawnSync("node", [join(new URL("../checks/check-runs.ts", import.meta.url).pathname), dir], { encoding: "utf8" }).status === 0;
 
 // The test is an entry point, so it runs the sync Effects here, as the command line does.
 const link = (...a: Parameters<typeof sync.link>) => runPromise(sync.link(...a));
@@ -72,7 +78,9 @@ delete process.env.NAIVE_RUNTIME;
 type Row = { path: string; version: string; content: Json | null; sha256: string | null; by: string; at: string; seq: number };
 type Device = { business: string | null; polls: number };
 
-const text = (c: Json): string => JSON.stringify(c, null, 2) + "\n";
+const text = (c: Json, path = ".json"): string => (!path.endsWith(".json") && typeof c === "string" ? c : JSON.stringify(c, null, 2) + "\n");
+/** The anchor of a row, as the host proposes it: the sha256 of its position, path and version. */
+const anchorOf = (r: Row): string => createHash("sha256").update(`${r.seq}\n${r.path}\n${r.version}`).digest("hex");
 
 class Store {
   rows = new Map<string, Row>();
@@ -85,12 +93,26 @@ class Store {
   seq = 0;
   interval = 1;
   issued = 0;
+  /** Every row the store wrote, by position, so the anchor at a position is checkable after a restore. */
+  log = new Map<number, Row>();
+  /** The hosted run log, each pushed line re-chained onto it with the working copy it came from. */
+  runLog: LogLine[] = [];
 
   seed(path: string, content: Json, by = "founder"): Row {
     this.seq += 1;
-    const row: Row = { path, version: `v${this.seq}`, content, sha256: blobHash(text(content)), by, at: new Date().toISOString(), seq: this.seq };
+    const row: Row = { path, version: `v${this.seq}`, content, sha256: blobHash(text(content, path)), by, at: new Date().toISOString(), seq: this.seq };
     this.rows.set(path, row);
+    this.log.set(this.seq, row);
     return row;
+  }
+  /** The anchor at a position now, or null when the store holds no row there. */
+  anchorAt(seq: number): string | null { const r = this.log.get(seq); return r ? anchorOf(r) : null; }
+  /** A restore from a backup taken at `to`: every row past it is gone, and each record is as it stood then. */
+  restore(to: number) {
+    for (const k of [...this.log.keys()]) if (k > to) this.log.delete(k);
+    this.seq = to;
+    this.rows.clear();
+    for (const r of [...this.log.values()].sort((a, b) => a.seq - b.seq)) this.rows.set(r.path, r);
   }
 }
 
@@ -149,13 +171,22 @@ function serve(store: Store): Promise<{ origin: string; close: () => Promise<voi
         const since = Number(url.searchParams.get("since") ?? 0);
         const records = [...store.rows.values()].filter((r) => r.seq > since).sort((a, b) => a.seq - b.seq)
           .map((r) => ({ path: r.path, version: r.version, sha256: r.sha256, content: r.content, by: r.by, at: r.at }));
-        return send(res, 200, { business: who, point: String(store.seq), records });
+        const asked = (url.searchParams.get("anchors") ?? "").split(",").filter(Boolean);
+        const anchors = Object.fromEntries(asked.map((a) => [a, store.anchorAt(Number(a))]));
+        return send(res, 200, { business: who, point: String(store.seq), records, anchor: store.anchorAt(store.seq), anchors,
+          ...(store.runLog.length ? { logs: { ".naive/workflow-runs.jsonl": store.runLog } } : {}) });
       }
       if (path === "/api/naive/sync/push" && req.method === "POST") {
         const asked = JSON.parse((await body(req)).toString("utf8")) as PushBody;
         store.pushes.push(asked);
         const unrouted = asked.changes.filter((c) => !routed(c.path));
         if (unrouted.length) return send(res, 422, { error: `no record route takes writes for ${unrouted.map((c) => c.path).join(", ")}` });
+        // The position the push stands on: a row the copy saw that the store no longer holds refuses it whole.
+        const p = asked.position;
+        const diverged = [p?.point && p.anchor ? { seq: p.point, expected: p.anchor } : null, p?.pushed ? { seq: p.pushed.seq, expected: p.pushed.anchor } : null]
+          .filter((x): x is { seq: string; expected: string } => x !== null)
+          .map((x) => ({ ...x, found: store.anchorAt(Number(x.seq)) })).filter((x) => x.found !== x.expected);
+        if (diverged.length) { store.refusedAt.push(store.seq); return send(res, 409, { error: "diverged", diverged }); }
         const stale = asked.changes.flatMap((c) => {
           const cur = store.rows.get(c.path);
           return (cur?.version ?? null) === (c.base ?? null) ? [] : [{ path: c.path, current: cur?.version ?? "none" }];
@@ -167,13 +198,20 @@ function serve(store: Store): Promise<{ origin: string; close: () => Promise<voi
           store.seq += 1;
           const row: Row = {
             path: c.path, version: `v${store.seq}`, content: c.content,
-            sha256: c.content === null ? null : blobHash(text(c.content)),
+            sha256: c.content === null ? null : blobHash(text(c.content, c.path)),
             by: asked.working_copy, at: new Date().toISOString(), seq: store.seq,
           };
           store.rows.set(c.path, row);
+          store.log.set(store.seq, row);
           return { path: c.path, version: row.version };
         });
-        return send(res, 200, { point: before, accepted });
+        for (const lines of Object.values(asked.logs ?? {})) {
+          const tip = typeof store.runLog.at(-1)?.hash === "string" ? store.runLog.at(-1)?.hash as string : "genesis";
+          const r = rechainLines(tip, lines, asked.working_copy);
+          if (r.ok === false) return send(res, 422, { error: r.error });
+          store.runLog.push(...r.lines);
+        }
+        return send(res, 200, { point: before, accepted, pushed: { seq: String(store.seq), anchor: store.anchorAt(store.seq) } });
       }
       if (path === "/api/naive/sync/files/missing" && req.method === "POST") {
         const asked = JSON.parse((await body(req)).toString("utf8")) as { hashes?: string[] };
@@ -498,8 +536,13 @@ try {
   expect("after the reset the next pull reads the store from the start and lands its records",
     recovered.point === String(store.seq) && readState(east)?.point === String(store.seq)
     && (read(east, CONSTRAINTS) as { updated?: string }).updated === "2026-12-07", { recovered: recovered.point, point: readState(east)?.point });
-  store.seq = headSeq + 1;
-  await pull(laptop, {}); // the laptop takes north's and south's writes, so the checks below start from a current copy
+  // The store went back and took a write at a position the laptop already saw, so the laptop's position no longer
+  // holds either: its pull stops, and a person's reset brings it current, so the checks below start from a current copy.
+  let laptopMoved = "";
+  try { await pull(laptop, {}); } catch (e) { laptopMoved = e instanceof Error ? e.message : String(e); }
+  expect("a copy whose point the restored store wrote over again is stopped too, and names the reset", /no longer holds/.test(laptopMoved) && /naive sync reset --by/.test(laptopMoved), laptopMoved);
+  await reset(laptop, "Torian");
+  await pull(laptop, {});
 
   // --- the pieces the flow above does not reach -----------------------------------------------------------------
   const darwin = keychainCli("darwin"), linux = keychainCli("linux");
@@ -527,6 +570,91 @@ try {
   rmSync(join(laptop, ".naive/blobs"), { recursive: true, force: true });
   write(laptop, CONSTRAINTS, { ...(read(laptop, CONSTRAINTS) as { [k: string]: Json }), updated: "2026-11-26" });
   expect("a record whose bytes differ from its base is what a push would send", localChanges(laptop, readState(laptop) as SyncState).some((c) => c.path === CONSTRAINTS));
+  // --- a store restored past the copy's head: a counter cannot see it, a position can -----------------------------
+  // SyncPosition.tla's bug path on a counter: west pushes and pulls; the store is restored to before west's row; another
+  // copy pushes, so the store's point is back where west's was, with another row there. A bare counter says nothing
+  // moved and west's next pull would skip the other copy's write for good. The anchor at west's point says otherwise.
+  const westy = workingCopy("westy"), easty = workingCopy("easty");
+  for (const c of [westy, easty]) { await link(c, "lumen", { host: origin, log: () => {}, sleep: async () => {} }); await pull(c, {}); }
+  const beforeWest = store.seq;
+  write(westy, people, { ...(read(westy, people) as { [k: string]: Json }), updated: "2026-12-08" });
+  await push(westy, {});
+  await pull(westy, {});
+  const westyPoint = readState(westy)?.point;
+  expect("a pull keeps the anchor of the row at its point", westyPoint === String(store.seq) && readState(westy)?.anchor === store.anchorAt(store.seq), readState(westy));
+  store.restore(beforeWest);
+  write(easty, CONSTRAINTS, { ...(read(easty, CONSTRAINTS) as { [k: string]: Json }), updated: "2026-12-09" });
+  await push(easty, {});
+  expect("the restored store's point is back at west's, with another row there", String(store.seq) === westyPoint && store.anchorAt(store.seq) !== readState(westy)?.anchor, { seq: store.seq, westyPoint });
+  const westyLines = entries(westy).length;
+  let restored = "";
+  try { await pull(westy, {}); } catch (e) { restored = e instanceof Error ? e.message : String(e); }
+  expect("a pull from a store that holds another row at the copy's point writes nothing, keeps the point and names the reset",
+    /no longer holds/.test(restored) && /naive sync reset --by/.test(restored) && entries(westy).length === westyLines && readState(westy)?.point === westyPoint, restored);
+  write(westy, people, { ...(read(westy, people) as { [k: string]: Json }), updated: "2026-12-10" });
+  const refusedBefore = store.refusedAt.length;
+  let pushRefused = "";
+  try { await push(westy, {}); } catch (e) { pushRefused = e instanceof Error ? e.message : String(e); }
+  expect("a push from that copy is refused whole by the host, and names the reset", /no longer holds/.test(pushRefused) && store.refusedAt.length === refusedBefore + 1, pushRefused);
+  await reset(westy, "Torian");
+  expect("a reset clears the point, its anchor and the pushed position", readState(westy)?.point === null && readState(westy)?.anchor === undefined && !readState(westy)?.pushed, readState(westy));
+  await pull(westy, {});
+  expect("after the reset the copy receives the write the counter would have skipped", (read(westy, CONSTRAINTS) as { updated?: string }).updated === "2026-12-09", read(westy, CONSTRAINTS));
+  expect("its own edit to a record the restore wrote over is an open decision for a person, not lost",
+    openConflicts(westy).some((c) => (read(westy, c) as { sync_conflict?: { file?: string; local?: unknown } }).sync_conflict?.local === "2026-12-10"), openConflicts(westy));
+
+  // --- a record that is not JSON syncs as text ------------------------------------------------------------------
+  const pager = "documents/one-pager.md";
+  expect("a text record a route writes is syncable", syncable(pager) && !syncable("README.md"));
+  mkdirSync(join(westy, "documents"), { recursive: true });
+  writeFileSync(join(westy, pager), "# One pager\n\nWhat Lumen is.\n");
+  await push(westy, {});
+  expect("a text record is pushed as its text", store.rows.get(pager)?.content === "# One pager\n\nWhat Lumen is.\n", store.rows.get(pager));
+  await pull(easty, {});
+  expect("a text record is pulled as its own bytes", readFileSync(join(easty, pager), "utf8") === "# One pager\n\nWhat Lumen is.\n");
+  writeFileSync(join(westy, pager), "# One pager\n\nWhat Lumen is, from the west.\n");
+  writeFileSync(join(easty, pager), "# One pager\n\nWhat Lumen is, from the east.\n");
+  await push(easty, {});
+  const textMerge = await push(westy, {});
+  const textConflict = (await pull(westy, {})).conflicts.concat(textMerge.retries ? [{ path: pager, field: "", decision: "" }] : []);
+  expect("the same text changed on both sides keeps the store's text and files a whole-record conflict",
+    readFileSync(join(westy, pager), "utf8").includes("from the east") && openConflicts(westy).some((c) => read(westy, c) && (read(westy, c) as { sync_conflict?: { file?: string } }).sync_conflict?.file === pager), { textConflict, open: openConflicts(westy) });
+
+  // --- the gate on a merged record ------------------------------------------------------------------------------
+  // A venture whose gate holds an agent's write of its constraints: a merge of both sides' changes is held as a
+  // draft, and the file keeps the store's value until a person accepts the merged record.
+  const gated = workingCopy("gated");
+  writeFileSync(join(gated, "naive.config.json"), text({ gate: { fail_closed: ["foundation/constraints"] } }));
+  await link(gated, "lumen", { host: origin, log: () => {}, sleep: async () => {} });
+  await pull(gated, {});
+  const gatedNow = read(gated, CONSTRAINTS) as { must_not: Json[] };
+  write(gated, CONSTRAINTS, { ...gatedNow, must_not: [...gatedNow.must_not, { id: "no-spam", statement: "never send spam" }] });
+  write(easty, CONSTRAINTS, { ...(read(easty, CONSTRAINTS) as { [k: string]: Json }), updated: "2026-12-11" });
+  await pull(easty, {}).catch(() => undefined);
+  await push(easty, {});
+  const heldPull = await pull(gated, {});
+  const draft = join(gated, "_drafts/foundation__constraints.json.draft");
+  expect("a merged record the gate holds keeps the store's value in the file", (read(gated, CONSTRAINTS) as { updated?: string }).updated === "2026-12-11" && !JSON.stringify(read(gated, CONSTRAINTS)).includes("no-spam"), read(gated, CONSTRAINTS));
+  expect("and waits as a draft holding both sides' changes", heldPull.held?.some((h) => h.path === CONSTRAINTS) && existsSync(draft)
+    && /no-spam/.test(readFileSync(draft, "utf8")) && /"updated": "2026-12-11"/.test(readFileSync(draft, "utf8")), heldPull.held);
+
+  // --- the run log syncs, once each, both ways ------------------------------------------------------------------
+  const runLine = (wf: string) => runSync(appendLine(westy, "runs", { workflow: wf, outcome: "done", by: "strategy-agent", at: "2026-12-08T10:00:00Z" }, [], `test:${wf}`));
+  runLine("strategy/intake");
+  await push(westy, {});
+  expect("a push sends this copy's own run lines, and the host re-chains them", store.runLog.length === 1 && (store.runLog[0]?.rechained_from as { working_copy?: string })?.working_copy === readState(westy)?.working_copy, store.runLog);
+  const runsOf = (dir: string): LogLine[] => existsSync(join(dir, ".naive/workflow-runs.jsonl")) ? readFileSync(join(dir, ".naive/workflow-runs.jsonl"), "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l) as LogLine) : [];
+  const easyPull = await pull(easty, {});
+  expect("a pull appends another copy's run line to this copy's log, keeping where it came from",
+    runsOf(easty).length === 1 && runsOf(easty)[0]?.workflow === "strategy/intake" && Boolean(runsOf(easty)[0]?.rechained_from) && easyPull.logs?.[0]?.appended === 1, { runs: runsOf(easty), logs: easyPull.logs });
+  await pull(easty, {});
+  expect("a second pull appends nothing twice", runsOf(easty).length === 1, runsOf(easty).length);
+  await pull(westy, {});
+  expect("a copy never imports its own line back", runsOf(westy).length === 1, runsOf(westy).length);
+  await push(westy, {});
+  expect("a push sends a line once", store.runLog.length === 1, store.runLog.length);
+  expect("the imported line passes the run log's checks", spawnSyncCheck(easty), "");
+
 } finally {
   await close();
   if (!failed) rmSync(root, { recursive: true, force: true });
