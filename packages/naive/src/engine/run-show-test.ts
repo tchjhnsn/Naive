@@ -7,8 +7,8 @@
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { runSync } from "../core/effect/run.ts";
-import { openRun } from "../core/effect/durable.ts";
+import { runPromise, runSync } from "../core/effect/run.ts";
+import { openRunEffect } from "../core/effect/durable.ts";
 import type { DueWorkflow, WorkflowRun } from "./due.ts";
 import { workflowRun } from "./kinds/workflow-run.ts";
 import { childrenOf, runChart, runReportText, runShow, showRun } from "./run-show.ts";
@@ -106,7 +106,7 @@ if (step === "read-what-exists") {
 try {
   mkdirSync(dir, { recursive: true });
   writeFileSync(join(dir, "venture.json"), JSON.stringify({ id: "v", name: "V", type: "software-startup", parent: null, owner: "self", status: "active", layers: {}, phase: "discovery", departments: ["strategy"] }));
-  const id = openRun(dir, "workflows", "strategy/intake");
+  const id = await runPromise(openRunEffect(dir, "workflows", "strategy/intake"));
   const ran = finished(await runWorkflow(dir, "strategy/intake", { harness: `${process.execPath} ${harness}`, log: () => {} }));
   const report = runSync(showRun(dir, id));
   expect("the report is of the run the runner recorded, with its state marked on the chart",
