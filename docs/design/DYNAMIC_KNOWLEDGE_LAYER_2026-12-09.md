@@ -271,7 +271,7 @@ flowchart TD
 
 **Derived.** A rule that already holds its inputs is a plain function. The term engine is that shape. A rule that must read the venture is an Effect over `VentureLayer` (`packages/naive/src/core/effect/runtime.ts`). It may ask `VentureFs`, `NaiveConfig`, `Provenance`, and `naiveClock`. It does not call a model. The same recorded inputs and the same clock return the same value, so a replay recomputes it. A code step of a workflow module is already this shape. `code` in `packages/naive/src/engine/workflow-module.ts` takes an Effect body over `VentureFs`, and `ruledStep` settles the step before any agent runs.
 
-**Generated.** The observed runner is already an Effect workflow. `Workflow.make("naive/workflow-run")` in `packages/naive/src/engine/workflow-run.ts` runs every step as one activity, through `activityStep` in `packages/naive/src/core/effect/durable.ts`. The activity stores its JSON result under the step's name. A resume answers a finished activity from that store and does not run it again. A generated slot is that activity, keyed by the slot id and the hash of its inputs, so a new input is a new activity and the same input is not filled again. The activity writes the record through the router. The gate and the provenance line still apply. The workflow tables are execution state. The log is the record. Dropping the tables does not drop the record, and the activity has to be idempotent so a rebuild does not write it twice.
+**Generated.** The observed runner is already an Effect workflow. `Workflow.make("naive/workflow-run")` in `packages/naive/src/engine/workflow-run.ts` runs every step as one activity, through `activityStep` in `packages/naive/src/core/effect/durable.ts`. The activity stores its JSON result under the step's name. A resume answers a finished activity from that store and does not run it again. A generated slot is that activity. The key is the content address in the section below, so a new address is a new activity and the same address is not filled again. The activity writes the record through the router. The gate and the provenance line still apply. The workflow tables are execution state. The log is the record. Dropping the tables does not drop the record, and the activity has to be idempotent so a rebuild does not write it twice.
 
 The runner is a workflow on every engine. `durable.engine` chooses where the activity result is kept. `memory` is the default and does not keep that result across a process. `sqlite` and `postgres` do. On memory, `stepBegan` and the provenance lines are what stop a later pass from doing finished work again. That is storage, not a switch that turns the workflow off.
 
@@ -315,19 +315,181 @@ Read from main `086155e4`. The root `README.md` still says there is no single no
 
 The document rung is the nearest behavior. A bound record changes, the rung is marked stale, and the ladder above it follows. The target is that behavior for every generated slot, not only for a document rung. The element graph's propagation is the nearest pure fixpoint, and it moves harm, not prose.
 
+## Event sourcing and CQRS
+
+The knowledge layer is an event-sourced system. The hash-chained provenance log is the event store. A record's bytes and the graph's state are projections of that log. This is CQRS in the narrow sense. A write appends a line. A read folds the lines. Nothing else is the authority.
+
+Today a new provenance line carries `seq`, `timeline_key`, `events`, `prev`, and `hash` (`packages/naive/src/records/provenance-entry.schema.json`). `packages/naive/src/core/provenance.ts` puts one event on a line whose entity has no `#`. The node is `record/<entity>`, the kind is the activity, and the payload is the entity and the content hash. `readAsOf` in `packages/naive/src/store/as-of.ts` walks the lines up to a time, takes the last line for that entity, and reads the blob that hash names. The graph checkpoint in `packages/naive/src/platform/graph/checkpoints.ts` stores a fold of own state. Its keys are the chain head, the kind table's hash, and the clock window. Derived causes are not cached.
+
+Content events are more events on that same line. There is no second log.
+
+| Event kind | Who appends it | Payload | What a projection does with it |
+|---|---|---|---|
+| `given` | The router, when a person writes a value | The record type, the field path, the content hash | The record bytes, from the blob. The hole, if this write fills one, is filled |
+| `generated` | The slot activity, after the router accepts the record | The slot id, the content address, the content hash, the input hashes, the generator id | The same bytes. The hole is filled and current for that address |
+| `derived` | The projection, after it recomputes | The rule id and the hashes of the inputs and of the output | A verifying trace. The fold recomputes the output. If the hashes disagree, the recompute is the value and the line is an anomaly |
+| `gate` | The router, when a person decides | The gate id, the decision id, the answer | The gate place holds that answer. The walk may continue |
+
+A derived line is not a second authority. It is the verifying trace from the build-system prior art. The pure function still defines the value. A gate line is the decision record's provenance line, named as a content event, so a projection does not have to guess which decision stopped the walk.
+
+A projection rebuilds by folding the log in `seq` order up to the cut, then running the derived rules. `readAsOf` stays the way a record's own bytes are read. A content as-of is that fold at the cut. A hole filled after the cut is empty at the cut. A stale mark after the cut does not apply. Own content, the given, generated, and gate events, may use the checkpoint cache the graph already has, with the same three keys. Derived content is recomputed on each read, which is what the graph already does for causes and levels. There is no second snapshot store.
+
+```mermaid
+flowchart LR
+  write[A write through the router] --> line[One provenance line]
+  line --> blob[The blob, by sha256]
+  line --> fold[Fold lines with seq at most the cut]
+  fold --> own[Own projection: records and hole states]
+  own --> der[Derived projection: pure rules]
+  own --> ck[Checkpoint of the own fold]
+  ck --> fold
+  der --> read[The read]
+  blob --> read
+```
+
+## Typed holes
+
+A generated slot is a typed hole. The type is the JSON Schema fragment of the record the slot writes, a whole record or one field path. `validate.ts` is the checker. The schema file is the type. An Effect `Schema` view is not a second type.
+
+The hole has four states.
+
+| State | What is true | What a read returns |
+|---|---|---|
+| empty | The template declares the slot. No generated line exists | No value. The type is known |
+| filling | An activity for one content address is in flight | No current value yet. The activity store remembers the attempt. The log does not |
+| filled | A generated line for the current address was accepted | The frozen bytes |
+| stale | A generated line exists, and the current address is different | The old bytes, marked not current |
+
+`filling` is execution state, the activity in `effect/workflow`. It is not an event. A crash during filling leaves the hole empty or filled, whichever the log says. The activity store may still say the attempt is open.
+
+Hazel evaluates a program that still contains holes. A subexpression that is a hole does not fail the whole program. The dependent expression is a hole, and the rest evaluates. Agda and Idris keep a hole as a goal of a known type and type-check the context around it. Naive takes the type and the surrounding check. It does not take a structure editor.
+
+What a derived node does when it reads an empty hole is open question 7. What it does when it reads a stale hole is open question 1. The two are not the same, because a stale hole has a frozen value and an empty hole has none.
+
+```mermaid
+stateDiagram-v2
+  [*] --> empty: the template declares the slot
+  empty --> filling: an activity starts for one address
+  filling --> empty: the activity fails or the process dies before the line
+  filling --> filled: the router accepts the record
+  filled --> stale: the content address changes
+  stale --> filling: a new address is queued
+  filled --> filled: a retry of the same address returns the line
+```
+
+## Content-addressed slots
+
+The activity name and the provenance `timeline_key` are one content address. It is the sha256 of the sorted JSON of four parts, using `sorted` in `packages/naive/src/core/line-hash.ts`, the same key order the log already hashes with.
+
+| Part | What it is | A change does what |
+|---|---|---|
+| Slot id | The template's id for the hole | A different slot is a different address |
+| Input hashes | The sha256 of each input the signature names, by id | A new input value is a new address. The old line stays |
+| Template version | The version of the slot signature | A new signature version is a new address |
+| Generator spec | The signature version, the model id, and the parameters | A new model or a new parameter is a new address |
+
+These do not change the address. The clock moving. A replay. A derived node recomputing. A gate decision that does not change an input. Losing the activity store. A second attempt with the same address.
+
+Frozen-once is per address, not per slot. The first accepted line for an address is the value of that address. A retry returns that line and does not call the model. A new address does not overwrite the old line. The hole's current address moves only when a new line is admitted. Whether that admission is automatic, or a person keeps it at `costly` and `one_way_door`, is open question 2. Temperature and the other sampling parameters are part of the generator spec, so they are part of the address. They are not a reason to sample the same address again.
+
+```mermaid
+flowchart TD
+  parts[Slot id, input hashes, template version, generator spec]
+  parts --> key[sha256 of the sorted JSON]
+  key --> hit{A line already has this timeline key}
+  hit -->|yes| old[Return that line. Do not call the model]
+  hit -->|no| run[Run the activity once]
+  run --> write[Router write, one generated event]
+  write --> key
+```
+
+## Slot signatures
+
+A slot signature is a declared, versioned artifact in the function module or the phase module. It is a new file. `function.json` and `phase.json` refuse unknown keys. The signature is the DSPy signature in the narrow sense. It names the inputs, the output, and the instructions. It is not a prompt string hidden in a workflow step.
+
+The output is a JSON Schema fragment, the hole's type. The activity may ask a generator that constrains its tokens to that schema. Naive does not ship LMQL, Guidance, or Outlines. The contract is that `validate.ts` accepts the output before the router writes it. A generator that cannot meet the schema fails the activity. The hole stays empty.
+
+A signature version is part of the content address. Editing the instructions, the schema, or the generator spec is a new version and a new address. The old fills stay in the log under the old address.
+
+DSPy also compiles a signature into a better prompt from examples. That compiler is not part of this design yet. Whether it is in scope is open question 8. A person's edit of a signature version is in scope. An optimizer that writes a new version by itself is not decided here.
+
+```mermaid
+flowchart LR
+  mod[Function or phase module]
+  sig[Slot signature, versioned]
+  sch[JSON Schema fragment]
+  act[The slot activity]
+  val[validate.ts]
+  rec[The record, through the router]
+  mod --> sig
+  sig --> sch
+  sig --> act
+  act --> val
+  val -->|accepts| rec
+  val -->|rejects| act
+```
+
+## A workflow net for the walk
+
+The content walk is a workflow net. A place is a hole state or a gate. A transition is fill, derive, or decide. A token on a place means that place holds a current value. The net is a reading of the slots and the gates the templates declare. It is not a second interpreter beside `step`.
+
+| Net | Naive |
+|---|---|
+| Place, empty or filled or stale | The hole states |
+| Place, gate | A gate waiting or decided |
+| Transition fill | The slot activity. Enabled when every input the signature requires has a token, and the hole is empty or stale |
+| Transition derive | The pure rule. Enabled when every input it reads has a token |
+| Transition decide | A person's act. An agent does not fire it |
+| Token | One current value |
+
+Soundness, in the sense of van der Aalst, is the property to prove. Three clauses.
+
+- No deadlock before a gate. If no gate place is waiting, then a fill or a derive is enabled, or every token is in a completed place.
+- Every finite walk ends in a gate or in completion. It does not stop in a hole with no enabled transition and no waiting gate.
+- Proper completion. A completed marking has no token left in a gate that is still waiting, and no transition remains enabled.
+
+`packages/naive/lean/Naive/Graph/Machine.lean` proves the control of `step` for a registered kind. `packages/naive/lean/Naive/Graph/Propagate.lean` proves the cause fixpoint. `packages/naive/lean/Naive/Terms.lean` proves the term engine's relations. None of those is this soundness theorem. What could be checked, and is not checked today, is a theorem for a finite template. The declared net has no deadlock before a gate, and a gate transition is a person's act. The term engine can name the derive rules. It cannot prove the net.
+
+Whether an empty hole counts as a token, which is what makes derive enabled, is open question 7. The soundness statement is the same either way. The enabling rule is not.
+
+```mermaid
+flowchart LR
+  in[Inputs have tokens]
+  fill[fill]
+  hole[Hole place]
+  derive[derive]
+  out[Derived place]
+  gate[Gate place]
+  decide[decide, a person]
+  done[Completed]
+  in --> fill
+  fill --> hole
+  hole --> derive
+  derive --> out
+  out --> gate
+  gate --> decide
+  decide --> done
+```
+
 ## Prior art
 
 Each line says what Naive takes and what it does not copy.
 
-**Incremental computation.** A spreadsheet recomputes a formula cell when an input changes, and leaves a cell a person typed alone. Make rebuilds a target when an input is newer. "Build Systems à la Carte" (Mokhov, Mitchell, and Peyton Jones, 2018) separates the scheduler from the rebuilder, so one system can use a dirty bit and another can use a verifying trace. Salsa, the incremental query library rust-analyzer uses, memoizes a query and reruns it when an input revision changes. Adapton (Hammer and others, PLDI 2014) propagates a change through a demand-driven graph. Naive takes the declared inputs, the dirty mark, and the pure recompute. The new part is that the nondeterministic step is not a task to rebuild. It is frozen as an input, the way a person's cell is frozen, and a gate stops the walk. A build system has no person-gate of this kind.
+**Event sourcing and CQRS.** Fowler's event sourcing stores every change as an event and rebuilds state by folding the log. CQRS separates that write from the read model. Naive takes both. The provenance log is the store, and records, holes, and derived values are projections. Naive does not take a second write model, a command bus, or a database of projections that can disagree with the log.
 
-**Rules and Datalog.** Forward chaining takes facts and rules and derives new facts to a fixpoint. Naive takes that for derived nodes only, and only for a pure function. A model call is not a rule. A gate is not a rule. The EE-095 term engine and the Lean proofs cover the function. They do not cover the model's text.
+**Typed holes.** Hazelnut and the live-holes calculus give an empty expression a type and keep type-checking the program around it. Agda and Idris do the same with a hole as a goal. Naive takes the typed hole as the state of a generated slot, and the JSON Schema fragment as its type. Naive does not take a structure editor, or a tactic language, or Hazel's choice of what a dependent expression returns. That choice is open question 7 for an empty hole and open question 1 for a stale one.
 
-**Truth maintenance.** Doyle's truth maintenance system (Artificial Intelligence, 1979) keeps a belief in or out according to its justifications, and retracts it when a justification fails. Naive takes the justification. A generated or derived value remembers which inputs it came from. Naive does not retract. The old line stays in the log. Stale means the line is not the current value. It does not mean the line is deleted.
+**Incremental computation and content addresses.** A spreadsheet recomputes a formula and leaves a typed cell alone. "Build Systems à la Carte" separates the scheduler from the rebuilder, including a verifying trace that reruns a task and checks the recorded output. Nix and Bazel name a build by the hash of its inputs. Salsa memoizes a query by its inputs. Adapton propagates a change through a demand-driven graph. Naive takes the content address, the dirty mark, and the verifying trace for a derived line. Naive does not take a rebuild that calls the model again for an address already in the log. Frozen-once is per address.
 
-**Durable workflows with a person in the middle.** A Temporal workflow is deterministic on replay because each activity result was recorded. A BPMN user task holds the token until a person completes it. A LangGraph interrupt pauses the graph and resumes with the person's value. Naive takes the recorded boundary and the wait. Replay must not call the model again. The new part is that the walk is not a procedure written for one run. The templates declare the slots, and the edges decide what runs next, until a gate.
+**Language-model programming.** DSPy names a module by its inputs, its output, and its instructions, and can compile that signature into a prompt. LMQL, Guidance, and Outlines constrain a model's tokens to a schema. Naive takes the signature as a versioned template artifact, and takes the schema check `validate.ts` already runs. Naive does not ship those runtimes, and it does not decide whether a compiler may write a new signature version. That is open question 8.
 
-**Blackboards.** Hearsay-II (Erman, Hayes-Roth, Lesser, and Reddy, Computing Surveys, 1980) and Barbara Hayes-Roth's blackboard control (Artificial Intelligence, 1985) share one board. A knowledge source writes when its precondition matches, and a controller picks the next source. Naive takes the one shared graph. It does not let a source write wherever it can. A slot is declared, filled once, and frozen. Control is the edges and the gates, not a salience scheduler.
+**Rules and Datalog.** Forward chaining derives facts from rules until a fixpoint. Naive takes that for derived nodes only. A model call is not a rule. A gate is not a rule. The term engine and the Lean proofs cover the function. They do not cover the model's text, and they do not yet cover the workflow net.
+
+**Truth maintenance.** Doyle's system keeps a belief in or out from its justifications, and retracts it when a justification fails. Naive takes the justification, the input hashes on the generated line. Naive does not retract. The old line stays. Stale means it is not current.
+
+**Workflow nets and durable waits.** A workflow net is a Petri net with a soundness theorem. A Temporal workflow is deterministic on replay because each activity result was recorded. A BPMN user task holds a token until a person completes it. A LangGraph interrupt pauses a graph for a person. Naive takes the net as the model of the content walk, the recorded activity as the freeze, and the `DurableDeferred` as the gate. Naive does not take a second token engine, and it does not use the `AwaitingReview` name from the November note.
+
+**Blackboards.** Hearsay-II and Hayes-Roth's blackboard share one board. A knowledge source writes when its precondition matches, and a controller picks the next source. Naive takes the one shared graph. Naive does not let a source write wherever it can. A slot is declared, filled once for an address, and frozen. Control is the net, not a salience score.
 
 ## The five steps
 
@@ -345,6 +507,20 @@ The plan was run through five steps, in order. Question the requirement, delete,
 
 What remains is this document's design. Slots, rules, and gates on the 13 function templates and the 5 phase templates. A model at the declared slots only. Derivation until a person.
 
+The additions above were run through the same five steps.
+
+**Question.** "Adopt each prior system" is the wrong requirement. The requirement is that each gap is a design on the log, the schema, and the workflow runner that already exist.
+
+**Delete.** Delete a second event store. Delete a second schema language. Delete a structure editor. Delete a shipped copy of LMQL, Guidance, Outlines, or a DSPy compiler. Delete a Petri-net interpreter beside `step`. Delete a snapshot store beside the graph checkpoint.
+
+**Simplify.** One log, and content events are kinds on its lines. One hole type, the JSON Schema fragment. One address, four parts, hashed like a provenance line. One signature file per slot. One net, read off the templates.
+
+**Accelerate.** `readAsOf` and the checkpoint keys already cut a fold. A derived rule does not wait on a model. An address that is already in the log does not call the model.
+
+**Automate.** Automate the projection and the verifying trace. Do not automate a gate. Do not automate a new signature version.
+
+What the additions add is the event model, the hole states, the address, the signature, and the soundness statement. They do not add a store.
+
 ## Open questions
 
 Only Torian decides these. This document does not.
@@ -355,6 +531,8 @@ Only Torian decides these. This document does not.
 4. Do the four content kinds register on the one machine beside the lifecycle kinds, or does a record keep its lifecycle kind and carry a content kind beside it?
 5. The templates are the source of slots and gates. May a venture add a slot the template does not declare? May a venture add a gate, and not remove one the template declared?
 6. The operating rules say an agent may raise a tier and only the founder may lower one, and that this is not enforced. Does that rule bind these gates?
+7. When a derived node reads an empty hole, a slot that has never been filled, does the derived node become an empty hole and let the rest of the walk evaluate, or does the walk stop until the hole is filled? A stale hole, which has a frozen value, is question 1 and is not this question.
+8. May an optimizer write a new signature version the way a DSPy compiler writes a prompt, or is a new signature version only a person's edit? The signature artifact itself is in this design either way.
 
 ## What this design leaves out
 
@@ -363,3 +541,32 @@ The edge producer that reads a venture and emits lifecycle edges is a separate g
 Signing who acted is not part of this design. A person and an agent are still named the way the provenance line names them today.
 
 The five agent layers other than knowledge stay as AGENT_STACK defined them. This document does not redesign the model, the harness, the runtime, or the tools.
+
+## References
+
+Checked from this environment on 10 December 2026. Each URL below returned HTTP 200, except the ACM DOI links, which returned 403 to this client. Those DOIs are the publisher's identifiers. The open copy listed beside one is the page that resolved.
+
+- Fowler, Martin. "Event Sourcing." 2005. https://martinfowler.com/eaaDev/EventSourcing.html
+- Fowler, Martin. "CQRS." 2011. https://martinfowler.com/bliki/CQRS.html
+- Omar, Cyrus, Ian Voysey, Michael Hilton, Jonathan Aldrich, and Matthew A. Hammer. "Hazelnut: A Bidirectionally Typed Structure Editor Calculus." POPL 2017. https://arxiv.org/abs/1607.04180 and https://doi.org/10.1145/3009837.3009900
+- Omar, Cyrus, Ian Voysey, Ravi Chugh, and Matthew A. Hammer. "Live Functional Programming with Typed Holes." POPL 2019. https://arxiv.org/abs/1805.00155 and https://doi.org/10.1145/3290327
+- Agda documentation. "Emacs interaction." The hole commands are in the editor section. https://agda.readthedocs.io/en/latest/tools/emacs-mode.html
+- Idris 2 documentation. "Interactive editing." https://idris2.readthedocs.io/en/latest/tutorial/interactive.html
+- Dolstra, Eelco. "The Purely Functional Software Deployment Model." PhD thesis, Utrecht, 2006. https://edolstra.github.io/pubs/phd-thesis.pdf
+- Bazel. "Remote caching." https://bazel.build/remote/caching
+- Mokhov, Andrey, Neil Mitchell, and Simon Peyton Jones. "Build Systems à la Carte." ICFP 2018. https://www.microsoft.com/en-us/research/publication/build-systems-la-carte/ and https://www.microsoft.com/en-us/research/wp-content/uploads/2018/03/build-systems.pdf and https://doi.org/10.1145/3236774
+- Salsa. The incremental query library. https://salsa-rs.github.io/salsa/
+- Hammer, Matthew A., Khoo Yit Phang, Michael Hicks, and Jeffrey S. Foster. "Adapton: Composable, Demand-Driven Incremental Computation." PLDI 2014. https://doi.org/10.1145/2594291.2594324 and the implementation https://github.com/plum-umd/adapton
+- Ceri, Stefano, Georg Gottlob, and Letizia Tanca. "What You Always Wanted to Know About Datalog (And Never Dared to Ask)." IEEE Transactions on Knowledge and Data Engineering 1(1), 1989. https://doi.org/10.1109/69.43410
+- Doyle, Jon. "A Truth Maintenance System." Artificial Intelligence 12(3), 1979. https://doi.org/10.1016/0004-3702(79)90008-0
+- Temporal. "Workflow definition." Determinism on replay. https://docs.temporal.io/workflow-definition
+- Object Management Group. Business Process Model and Notation (BPMN), version 2.0.2. https://www.omg.org/spec/BPMN/2.0.2/
+- LangChain. "Interrupts." LangGraph. https://docs.langchain.com/oss/python/langgraph/interrupts
+- Erman, Lee D., Frederick Hayes-Roth, Victor R. Lesser, and D. Raj Reddy. "The Hearsay-II Speech-Understanding System: Integrating Knowledge to Resolve Uncertainty." ACM Computing Surveys 12(2), 1980. https://doi.org/10.1145/356810.356816
+- Hayes-Roth, Barbara. "A Blackboard Architecture for Control." Artificial Intelligence 26(3), 1985. https://doi.org/10.1016/0004-3702(85)90063-3
+- van der Aalst, Wil M. P. "The Application of Petri Nets to Workflow Management." Journal of Circuits, Systems, and Computers 8(1), 1998. https://www.vdaalst.com/publications/p53.pdf and https://doi.org/10.1142/S0218126698000043
+- Khattab, Omar, Arnav Singhvi, Paridhi Maheshwari, Zhiyuan Zhang, Keshav Santhanam, Sri Vardhamanan, Saiful Haq, Ashutosh Sharma, Thomas T. Joshi, Hanna Moazam, Heather Miller, Matei Zaharia, and Christopher Potts. "DSPy: Compiling Declarative Language Model Calls into Self-Improving Pipelines." 2023. https://arxiv.org/abs/2310.03714
+- JSON Schema. The specification, including draft 2020-12, which is the dialect of Naive's record schemas. https://json-schema.org/specification
+- Beurer-Kellner, Luca, Marc Fischer, and Martin Vechev. "Prompting Is Programming: A Query Language for Large Language Models." PLDI 2023. LMQL. https://arxiv.org/abs/2212.06094 and https://doi.org/10.1145/3591300
+- Guidance. https://github.com/guidance-ai/guidance
+- Outlines. https://dottxt-ai.github.io/outlines/
