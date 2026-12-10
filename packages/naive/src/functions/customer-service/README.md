@@ -12,7 +12,29 @@ The customer service function (APQC 6.0, Manage Customer Service). Its governanc
 
 Every workflow listed below has a TypeScript module beside its JSON, `workflows/<id>.ts`, which is the source the JSON is
 generated from (`node scripts/workflow-json.ts`, [`../../engine/workflow-module.ts`](../../engine/workflow-module.ts)). `node scripts/workflow-module.ts` wrote the ones
-that were JSON alone, and those carry no code body and no test yet, so each of their steps goes to its engine as before.
+that were JSON alone, and a step with no code body and no test goes to its engine as before.
+
+The rules those modules run are in [`workflow-rules.ts`](./workflow-rules.ts) beside this file, and
+[`workflows/customer-service-code-test.ts`](./workflows/customer-service-code-test.ts) runs each of them on an in-memory
+business for a case that holds and one that does not. Of this function's 16 code steps, 3 carry a body: `cost-each-channel`
+counts what each channel brought and how much of it was answered inside the support policy's own first response target,
+`analyze-complaints` counts the complaints by their recorded cause and the days each took to redress, and
+`weekly-contact-review`'s `measure` counts the week's cases by reason, per customer record, against the policy's targets and
+for repeat contacts. The other 13 carry none. Five of them record something on a case or a handoff (`validate-claim` and
+`close-claim`, `ensure-quality`, `identify-common-complaints`, `send-to-product`), and a code body writes no record: a write
+goes through the router like any other step's, and no router entry is open to a body, so those steps keep their agents.
+Four need judgment the arithmetic cannot give, so they should become judge or generate steps rather than carry a body:
+`count-what-customers-need` and `analyze-service-data` name what a count implies, `forecast-volume` forecasts from a trend
+plus what is planned, and `analyze-complaint-data` names where the handling lost the customer. Four more name something no
+record holds: support time per contact (`track-utilization`), who a recall reached (`count-reach` and `gather-the-numbers`),
+and which case is a warranty claim and how many units were sold (`report-warranty-metrics`).
+
+Six of the 24 steps to consider carry a test, so the runner settles them by rule instead of asking: whether any tool is
+connected (6.1.6), whether a person has authorized a refund (6.2.4), whether the venture records its spending (6.3.2),
+whether customers are answered on more than one channel (6.5.3), and the two intake questions that turn on the phase and the
+cases. A test says a step is not needed only when its `when` is certainly false; where no record can answer part of a `when`
+the test holds and the step goes to its engine. The intake's `ask-refunds` carries none for that reason: whether the venture
+already takes payment is in no record this workflow reads.
 
 | Path | Holds |
 |---|---|

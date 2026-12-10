@@ -12,7 +12,29 @@ The information technology function (APQC 8.0, Manage Information Technology (IT
 
 Every workflow listed below has a TypeScript module beside its JSON, `workflows/<id>.ts`, which is the source the JSON is
 generated from (`node scripts/workflow-json.ts`, [`../../engine/workflow-module.ts`](../../engine/workflow-module.ts)). `node scripts/workflow-module.ts` wrote the ones
-that were JSON alone, and those carry no code body and no test yet, so each of their steps goes to its engine as before.
+that were JSON alone, and a step with no code body and no test goes to its engine as before.
+
+The rules those modules run are in [`workflow-rules.ts`](./workflow-rules.ts) beside this file, and
+[`workflows/it-code-test.ts`](./workflows/it-code-test.ts) runs each of them on an in-memory business for a case that holds
+and one that does not. None of this function's 15 code steps carries a body. Eleven record something on a connection or a
+handoff, and a code body writes no record: a write goes through the router like any other step's, and no router entry is
+open to a body, so those steps keep their agents. The other four need something a count cannot give.
+`build-and-maintain-it-strategic-intelligence` gathers release, deprecation, licence and pricing notices from public
+sources, which is a generate step's work rather than a body's, and `determine-it-performance-measures`,
+`determine-and-evaluate-it-regulatory-and-audit-requirements` and
+`create-and-maintain-it-security-policies-standards-and-procedures` each judge what binds the venture and what is worth
+keeping, so they should become judge or generate steps.
+
+Nine of the 42 steps to consider carry a test, so the runner settles them by rule instead of asking: the intake's three
+questions, which turn on the phase and whether any connection is recorded; whether the business is past Validation or pays
+for more than three outside systems (8.1.2); whether more than three outside systems hold its records (8.2.1); whether this
+process has run before or there is an architecture to maintain at all (8.4.2); whether any case could have run long since
+the last run, and whether the business pays anyone or depends on an outside system (8.7.5); and whether a connection is
+failing (8.7.8). A test says a step is not needed only when its `when` is certainly false, so a count is used only where
+the records can only overstate it: the business cannot pay for more outside systems than it has vendors, nor keep its
+records in more systems than it has connections. The other 33 steps to consider turn on something no record holds, such as
+a deployment, a service level, an auditor's request or who holds a credential, so each keeps its prose `when` and goes to
+its engine.
 
 | Path | Holds |
 |---|---|

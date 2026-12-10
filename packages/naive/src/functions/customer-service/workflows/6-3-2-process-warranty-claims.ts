@@ -1,11 +1,24 @@
 // customer-service/6-3-2-process-warranty-claims as a TypeScript module (docs/design/WORKFLOWS_AS_EFFECT_PROGRAMS_2026-12-07.md, shape A).
 // 6-3-2-process-warranty-claims.json beside it is generated from this module by scripts/workflow-json.ts and must not be edited by hand.
 //
-// scripts/workflow-module.ts wrote this module from that JSON. Every step keeps the engine the JSON declared, and
-// no step carries a code body or a test yet, so each one goes to its engine as it did before. A rule a step's
-// sentence states in prose belongs in a body or a test here, written one step at a time.
+// What moved from prose into code: whether the venture records its spending is the spend register itself, so
+// `reconcile-disposition` carries a test.
+//
+// The code steps keep their agents. `validate-claim` and `close-claim` each record their answer on the case, and a
+// body writes no record: a write goes through the router like any other step's, and no router entry is open to a
+// body.
 
-import { code, consider, generate, judge, person, workflow } from "../../../engine/workflow-module.ts";
+import { Effect } from "effect";
+import { spendOf } from "../workflow-rules.ts";
+import { code, consider, generate, judge, person, workflow, type StepContext } from "../../../engine/workflow-module.ts";
+
+/** Whether the business records its spending, which is whether the spend register holds a line. */
+export const recordsItsSpending = Effect.fn("recordsItsSpending")(function* (ctx: StepContext) {
+  const spend = yield* spendOf(ctx.dir);
+  return spend.length
+    ? { holds: true, why: `the spend register holds ${spend.length} line${spend.length === 1 ? "" : "s"}, so the venture records its spending` }
+    : { holds: false, why: "the spend register holds no line, so the venture does not record its spending and there is nothing to reconcile against" };
+});
 
 export default workflow({
   id: "6-3-2-process-warranty-claims",
@@ -28,7 +41,7 @@ export default workflow({
     generate("notify-originator", { do: "Draft the message telling the customer the decision, the reason in plain words and what happens next and by when, and record on the case when the founder sent it.", skill: "service-products-after-sales", activity: "6.3.2.7", writes: ["support/cases/[id]"], raises: ["public-commitment"] }),
     consider(person("authorize-payment", { do: "Prepare the payment for the founder to authorize: the amount, the payee, the claim it settles and the approval it follows, and leave the paying to the founder.", skill: "service-products-after-sales", activity: "6.3.2.8", raises: ["spend-money"] }), { why: "Money leaves the venture only on the founder's word, and the record must say which decision it followed.", when: "An approved claim is settled with a refund, a credit or a payment to a repairer." }),
     code("close-claim", { do: "Mark the case resolved once the customer confirms the outcome arrived, recording the outcome, the money given and the days from claim to close.", skill: "service-products-after-sales", activity: "6.3.2.9", writes: ["support/cases/[id]"], raises: ["domain-fact"] }),
-    consider(judge("reconcile-disposition", { do: "Check each closed claim's recorded outcome against the spend records and the unit or part it concerned, and list every claim where the two disagree.", judge: { questions: [{ id: "meets", type: "Noul", criteria: "Check each closed claim's recorded outcome against the spend records and the unit or part it concerned, and list every claim where the two disagree." }], detector: "step-criteria" }, skill: "service-products-after-sales", activity: "6.3.2.10" }), { why: "A claim closed as paid with no spend record behind it hides what the warranty actually costs.", when: "The venture records its spending." }),
+    consider(judge("reconcile-disposition", { do: "Check each closed claim's recorded outcome against the spend records and the unit or part it concerned, and list every claim where the two disagree.", judge: { questions: [{ id: "meets", type: "Noul", criteria: "Check each closed claim's recorded outcome against the spend records and the unit or part it concerned, and list every claim where the two disagree." }], detector: "step-criteria" }, skill: "service-products-after-sales", activity: "6.3.2.10" }), { why: "A claim closed as paid with no spend record behind it hides what the warranty actually costs.", when: "The venture records its spending." }, recordsItsSpending),
     judge("feed-decisions", { do: "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.", judge: { questions: "packages/naive/src/engine/feed-decisions.questions.json", detector: "feed-decisions" }, writes: ["decisions/*"] }),
     generate("feed-decisions-write", { do: "Report the open and closed claims with their causes and costs, name the decision the top cause bears on, and recommend to the growth lead whether to fix the product, change the terms or keep paying claims.", writes: ["decisions/*"], raises: ["set-priorities"] }),
   ],
