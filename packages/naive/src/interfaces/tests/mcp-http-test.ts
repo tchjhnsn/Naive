@@ -36,6 +36,24 @@ function startApi(port: number, args: string[] = []): ChildProcess {
   return child;
 }
 
+/** A free port. A taken one is EADDRINUSE and the next draw is tried, so two shards never share one. */
+async function listenApi(args: string[] = []): Promise<{ child: ChildProcess; port: number }> {
+  let last: unknown;
+  for (let n = 0; n < 5; n++) {
+    const port = 20000 + Math.floor(Math.random() * 20000);
+    const child = startApi(port, args);
+    try {
+      await ready(child, port);
+      return { child, port };
+    } catch (e) {
+      stop(child);
+      last = e;
+      if (!String(e instanceof Error ? e.message : e).includes("EADDRINUSE")) throw e;
+    }
+  }
+  throw last;
+}
+
 async function ready(child: ChildProcess, port: number): Promise<void> {
   let log = "";
   let exited: number | null = null;
@@ -80,9 +98,7 @@ try {
   const live = runSync(move(dir, proposed.id, { event: "activate", by: PERSON }));
   const issued = issueWorkerToken(dir, live.id, PERSON);
 
-  const port = 46000 + Math.floor(Math.random() * 1000);
-  const api = startApi(port);
-  await ready(api, port);
+  const { child: api, port } = await listenApi();
 
   const init = await post(port, rpc(1, "initialize", { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "test", version: "0" } }));
   const initResult = init.body.result as { protocolVersion?: string; serverInfo?: { name?: string } } | undefined;
@@ -153,9 +169,7 @@ try {
   await noAccept.arrayBuffer();
 
   stop(api);
-  const locked = 47000 + Math.floor(Math.random() * 1000);
-  const required = startApi(locked, ["--require-token"]);
-  await ready(required, locked);
+  const { child: required, port: locked } = await listenApi(["--require-token"]);
   const open = await post(locked, rpc(1, "initialize", { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "test", version: "0" } }));
   expect("--require-token with no Authorization is 401", open.status === 401, { status: open.status, error: open.body.error });
   const getLocked = await fetch(`http://127.0.0.1:${locked}/mcp`, { method: "GET" });

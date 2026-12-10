@@ -356,6 +356,7 @@ export const steps: Step[] = [
   ["rendering through recipes end to end: two ventures, naive recipes init and the example recipe, receptions beside each record, hindsight past the horizon; a second pull writes nothing", "node", ["packages/naive/src/interfaces/tests/recipe-render-test.ts"]],
   ["check-signals: Naive's packages and the example library (types, worked cases, signals, the day log, listeners)", "node", ["packages/naive/src/checks/check-signals.ts"]],
   ["check-signals breaks on copies: each rule of signal libraries, types and listeners", "node", ["packages/naive/src/checks/check-signals-test.ts"]],
+  ["kits' listeners: merged after packages and before frames and config, listeners_off, a listed kit not installed, a listener outside the kit's boundary, check-signals over installed kits", "node", ["packages/naive/src/checks/signals-kits-test.ts"]],
   ["competitors package: its open signal types and listeners hold together, its projections write records it owns, and every worked case matches its type and its records", "node", ["packages/naive/src/checks/competitors-package-test.ts"]],
   ["raw triage: the Jev request, sure labels file, unsure ones are held, a possible one-way door goes to a person", "node", ["packages/naive/src/engine/triage-test.ts"]],
   ["customer case triage: severity, reason, what it concerns, duplicates, escalations and the route through the judge seam, writing nothing (EE-258)", "node", ["packages/naive/src/engine/case-triage-test.ts"]],

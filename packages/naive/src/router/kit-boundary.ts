@@ -24,7 +24,7 @@ import type { Declared } from "./orchestration/model-steps.ts";
 type Boundary = { reads: string[]; writes: string[]; use_model: Omit<Declared, "package">[] };
 /**
  * A kit.json as this module reads it: its name, the package it extends and its boundary. kit.schema.json
- * has no boundary field, so this shape is written here.
+ * declares boundary loosely (its model steps as objects); model-steps.ts checks their shape, so this one is written here.
  */
 export type BoundedKit = { name: string; package?: string; boundary?: Boundary };
 

@@ -8,8 +8,9 @@
 //                                        carries signals (one that is not a folder needs confirmed_by first), and
 //                                        Naive's packages as the implicit library naive (types only)
 //   typesIn(lib), mergeTypes(sets)       the signal types each library holds, merged
-//   listenersOf(dir)                     listeners merged from packages, frames (listens) and naive.config.json,
-//                                        less listeners_off
+//   listenersOf(dir), listenersOfEffect  listeners merged from packages, the kits naive.config.json lists, frames
+//                                        (listens) and naive.config.json, less listeners_off; the Effect reads the
+//                                        config and the kits through VentureFs, and both run the pure mergeListeners
 //   heardTypes(listeners, types)         the type ids a pull reads: what the listeners hear and every composite of it
 //   newLines(lib, types, seen)           the log lines a library published after the cursor
 //   signalsOf(lib, types, subjects)      the signals of those types about those subjects, each checked
@@ -20,16 +21,20 @@
 // Nothing here calls a model, the network beyond a library's own connector, or a clock: `now` is an argument.
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
+import { Effect } from "effect";
+import { configOf } from "../core/effect/config.ts";
+import type { IoError, ParseError } from "../core/effect/errors.ts";
 import { canonicalJson, idHolds, signalId } from "../core/signal-id.ts";
 import { ventureFile } from "../core/venture-paths.ts";
 import { globRegExp } from "../records/index.ts";
-import { routes } from "../records/routes/routes.ts";
+import { glob, routes } from "../records/routes/routes.ts";
 import { Validator, registryOf, validateValue } from "../records/validate.ts";
 import { address, safePath } from "../store/connectors/contract.ts";
 import { LOCAL, connect, sourcesOf } from "../store/connectors/index.ts";
 import { frames } from "./frames.ts";
+import { kitEffect, kits } from "./kits.ts";
 import { namedPerson, packageDefs, readConfig } from "./naive-config.ts";
-import { hears, isEdge, receive, resolveType, satisfies, splitRange, typeOfView, viewsOf, withdraw } from "./signals/render.ts";
+import { fill, hears, isEdge, receive, resolveType, satisfies, splitRange, typeOfView, viewsOf, withdraw } from "./signals/render.ts";
 import type { Facts, Received, Reception, View } from "./signals/render.ts";
 import type { Listener, ListenerPredicate, Signal, SignalType } from "../records/types/records.d.ts";
 
@@ -171,27 +176,95 @@ export function newest(types: readonly SignalType[], id: string, range?: string)
 export type Merged = Listener & { readonly from: string };
 type WithListeners = { name?: string; folder?: string; listeners?: Listener[] };
 type FrameWithListens = { id: string; listens?: Listener[] };
+/** A kit as the merge reads it: its name, its listeners as written and the routes its boundary writes. */
+export type KitListeners = { readonly name: string; readonly listeners?: readonly unknown[]; readonly boundary?: { readonly writes?: readonly string[] } };
+/** A kit naive.config.json lists: what was found for it, or null when it is not installed, or why it could not be read. */
+export type ListedKit = { readonly name: string; readonly kit: KitListeners | null; readonly problem?: string };
+/** Everything the merge reads, already read: the pure half of listenersOf. */
+export type ListenerSources = {
+  readonly packages: readonly WithListeners[];
+  readonly kits: readonly ListedKit[];
+  readonly frames: readonly FrameWithListens[];
+  readonly config: { readonly listeners?: readonly Listener[]; readonly listeners_off?: readonly string[] };
+};
 
 /**
- * The venture's listeners, merged like triggers: each installed package's listeners, then each frame's listens (the
- * frame is the consumer), then naive.config.json listeners, where a same id replaces any other. listeners_off turns
- * one off. Kits' listeners are build item 13 (not built).
+ * A kit's listeners that may join the merge, and what is wrong with the rest. Each must match listener.schema.json, and
+ * one that projects must project to a route its boundary declares in writes, the boundary
+ * packages/naive/src/router/kit-boundary.ts holds the kit's workflow to; any other is left out and reported, so a kit
+ * never projects where it declared no write. Pure.
  */
-export function listenersOf(dir: string): { listeners: Merged[]; problems: string[] } {
-  const cfg = readConfig(dir) as { listeners?: Listener[]; listeners_off?: string[] };
+export function kitListeners(kit: KitListeners): { listeners: Listener[]; problems: string[] } {
+  const listeners: Listener[] = [];
+  const problems: string[] = [];
+  const writes = kit.boundary?.writes ?? [];
+  for (const [i, l] of (kit.listeners ?? []).entries()) {
+    const v = validateValue("listener.schema.json", l);
+    if (v.status !== 0) { problems.push(`kit ${kit.name}: listener ${i + 1} does not match listener.schema.json: ${(v.stdout + v.stderr).trim().split("\n")[0]}`); continue; }
+    const listener = l as Listener; // validated just above
+    const route = listener.then === "project" && listener.consumer && "route" in listener.consumer ? listener.consumer.route : null;
+    if (route && !writes.some((g) => glob(g).test(route) || glob(g).test(fill(route, "x")))) {
+      problems.push(`kit ${kit.name}: listener ${listener.id} projects to ${route}, which its boundary does not declare in writes (boundary.writes in its kit.json), so it is left out`);
+      continue;
+    }
+    listeners.push(listener);
+  }
+  return { listeners, problems };
+}
+
+/**
+ * The venture's listeners, merged like triggers, in this order: each installed package's listeners, then each listed
+ * kit's (a kit enhances a package, so a same id replaces a package's), then each frame's listens (the frame is the
+ * consumer), then naive.config.json listeners, where a same id replaces any other. Any other same id is reported and
+ * the first is kept. listeners_off turns one off. A listed kit that is not installed is reported, as triggers report it.
+ * Pure: listenersOf and listenersOfEffect read the sources.
+ */
+export function mergeListeners(s: ListenerSources): { listeners: Merged[]; problems: string[] } {
   const problems: string[] = [];
   const byId = new Map<string, Merged>();
-  const add = (l: Listener, from: string, replace = false) => {
+  const add = (l: Listener, from: string, replaces: (_had: Merged) => boolean) => {
     const had = byId.get(l.id);
-    if (had && !replace) { problems.push(`listener ${l.id} comes from ${had.from} and ${from}; ${had.from}'s is used`); return; }
+    if (had && !replaces(had)) { problems.push(`listener ${l.id} comes from ${had.from} and ${from}; ${had.from}'s is used`); return; }
     byId.set(l.id, { ...l, from });
   };
-  for (const p of packageDefs() as WithListeners[]) for (const l of p.listeners ?? []) add(l, `package ${p.name ?? p.folder}`);
-  for (const f of frames() as FrameWithListens[]) for (const l of f.listens ?? []) add({ ...l, consumer: { frame: f.id } }, `frame ${f.id}`);
-  for (const l of cfg.listeners ?? []) add(l, "naive.config.json", true);
-  const off = new Set(cfg.listeners_off ?? []);
-  for (const id of off) if (!byId.has(id)) problems.push(`listeners_off names ${id}, which no package, frame or naive.config.json defines`);
+  for (const p of s.packages) for (const l of p.listeners ?? []) add(l, `package ${p.name ?? p.folder}`, () => false);
+  for (const k of s.kits) {
+    if (k.problem) { problems.push(`kit ${k.name}: ${k.problem}`); continue; }
+    if (!k.kit) { problems.push(`kit ${k.name} is listed in naive.config.json kits but is not installed (no ${k.name}/kit.json in the folder NAIVE_KITS names)`); continue; }
+    const found = kitListeners(k.kit);
+    problems.push(...found.problems);
+    for (const l of found.listeners) add(l, `kit ${k.name}`, (had) => had.from.startsWith("package "));
+  }
+  for (const f of s.frames) for (const l of f.listens ?? []) add({ ...l, consumer: { frame: f.id } }, `frame ${f.id}`, () => false);
+  for (const l of s.config.listeners ?? []) add(l, "naive.config.json", () => true);
+  const off = new Set(s.config.listeners_off ?? []);
+  for (const id of off) if (!byId.has(id)) problems.push(`listeners_off names ${id}, which no package, kit, frame or naive.config.json defines`);
   return { listeners: [...byId.values()].filter((l) => !off.has(l.id)).sort((a, b) => (a.id < b.id ? -1 : 1)), problems };
+}
+
+type ListenerConfig = ListenerSources["config"] & { kits?: string[] };
+
+/** The venture's listeners, read through VentureFs: its naive.config.json and each kit it lists under NAIVE_KITS. */
+export const listenersOfEffect = Effect.fn("listenersOf")(function* (dir: string, kitsRoot: string | undefined = process.env.NAIVE_KITS): Effect.fn.Return<{ listeners: Merged[]; problems: string[] }, IoError | ParseError, "naive/VentureFs" | "naive/NaiveConfig"> {
+  const cfg: ListenerConfig = yield* configOf(dir);
+  const listed: ListedKit[] = [];
+  for (const name of cfg.kits ?? []) {
+    listed.push(yield* kitEffect(name, kitsRoot).pipe(
+      Effect.map((kit): ListedKit => ({ name, kit })),
+      Effect.catchTag("ParseError", (e) => Effect.succeed<ListedKit>({ name, kit: null, problem: e.message })),
+    ));
+  }
+  return mergeListeners({ packages: packageDefs(), kits: listed, frames: frames(), config: cfg });
+});
+
+/** listenersOf for a caller that is not Effect yet: the same merge over the config and the kits read in place. */
+export function listenersOf(dir: string, kitsRoot: string | undefined = process.env.NAIVE_KITS): { listeners: Merged[]; problems: string[] } {
+  const cfg = readConfig(dir) as ListenerConfig;
+  let installed: KitListeners[] = [];
+  let unread: string | undefined;
+  try { installed = (cfg.kits ?? []).length ? kits(kitsRoot) : []; } catch (e) { unread = `a kit.json in the folder NAIVE_KITS names is not valid JSON: ${e instanceof Error ? e.message : String(e)}`; }
+  const listed = (cfg.kits ?? []).map((name): ListedKit => ({ name, kit: installed.find((k) => k.name === name) ?? null, ...(unread ? { problem: unread } : {}) }));
+  return mergeListeners({ packages: packageDefs(), kits: listed, frames: frames(), config: cfg });
 }
 
 /** The type ids a pull reads: every id a listener hears, and every type that composes one of them, transitively. */

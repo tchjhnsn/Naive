@@ -4099,7 +4099,7 @@ export type Judgment = {
   asked_at?: string;
 };
 
-/** A Mentura kit (EE-071): an enhanced package, at platform/kits/<name>/kit.json. It extends one Naive package (automations, agent workflows, skills, connectors on top of it) or one framework command (an agent-run upgrade), and never replaces it. The framework reads this manifest as data and runs the kit's entry as its own process; it never imports platform code (packages/naive/src/engine/kits.ts). Automations are triggers a venture turns on by listing the kit in naive.config.json kits; each runs only once the package it needs is complete (packages/naive/src/router/orchestration/triggers.ts). */
+/** A Mentura kit (EE-071): an enhanced package, at platform/kits/<name>/kit.json. It extends one Naive package (automations, agent workflows, skills, connectors on top of it) or one framework command (an agent-run upgrade), and never replaces it. The framework reads this manifest as data and runs the kit's entry as its own process; it never imports platform code (packages/naive/src/engine/kits.ts). Automations are triggers a venture turns on by listing the kit in naive.config.json kits; each runs only once the package it needs is complete (packages/naive/src/router/orchestration/triggers.ts). Its listeners join the venture's signal listeners the same way (packages/naive/src/engine/signals.ts). */
 export type Kit = {
   name: string;
   title: string;
@@ -4120,6 +4120,19 @@ export type Kit = {
   };
   /** Triggers the kit brings; each names the package it needs (needs) */
   automations?: Trigger[];
+  /** Signal listeners the kit brings, merged when a venture lists the kit in naive.config.json kits: after the installed packages' (a same-id listener replaces a package's) and before frames' and naive.config.json's. A listener that projects must project to a route boundary.writes declares, or it is left out and reported (packages/naive/src/engine/signals.ts) */
+  listeners?: Listener[];
+  /** What the kit's agent workflow reads, writes and asks a model (S-15, packages/naive/src/router/kit-boundary.ts); a kit listener projects only to a route writes declares */
+  boundary?: {
+    /** Route globs it reads */
+    reads?: string[];
+    /** Route globs it writes */
+    writes?: string[];
+    /** Its model steps, as packages/naive/src/router/orchestration/model-steps.ts declares them */
+    use_model?: {
+      [key: string]: unknown;
+    }[];
+  };
   /** The steps that call a model ("use model", S-9); empty when none does */
   use_model: string[];
   /** What decides whether the kit's work lands; always framework code */
@@ -4578,7 +4591,7 @@ export type LintFinding = {
   waived?: boolean;
 };
 
-/** The edge between a signal type and one consumer (everything-ecosystem docs/design/SIGNAL_LIBRARY_2026-11-06.md): the type range it hears, the consumer's criterion, and what happens to a signal that meets it. Noise is not a property of a signal: it is the outcome of one signal at one listener, so the same signal can be salient at one consumer and noise at another. A listener is not a file of its own. Listeners merge, like triggers, from naive.config.json listeners (a same-id listener replaces any other), each installed package's listeners, each frame's listens and each listed kit's listeners; naive.config.json listeners_off turns one off. The types a pull reads are derived from the listeners, so there is no subscription list. packages/naive/src/engine/signals/render.ts evaluates listeners and packages/naive/src/engine/signals.ts merges them from packages, frames and naive.config.json; kits' listeners are not built. */
+/** The edge between a signal type and one consumer (everything-ecosystem docs/design/SIGNAL_LIBRARY_2026-11-06.md): the type range it hears, the consumer's criterion, and what happens to a signal that meets it. Noise is not a property of a signal: it is the outcome of one signal at one listener, so the same signal can be salient at one consumer and noise at another. A listener is not a file of its own. Listeners merge, like triggers, from naive.config.json listeners (a same-id listener replaces any other), each installed package's listeners, each frame's listens and each listed kit's listeners; naive.config.json listeners_off turns one off. The types a pull reads are derived from the listeners, so there is no subscription list. packages/naive/src/engine/signals/render.ts evaluates listeners and packages/naive/src/engine/signals.ts merges them from packages, listed kits, frames and naive.config.json. */
 export type Listener = {
   /** Unique among the venture's listeners once merged; a same-id listener in naive.config.json replaces any other */
   id: string;
