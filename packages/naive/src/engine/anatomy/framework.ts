@@ -5,9 +5,9 @@
 // type except as a node the graph already holds.
 //
 // Business cells are business.ts. This report is the framework layer, so its business field stays "not built".
-// Practice and control have no source. A part whose framework
-// text starts with "not built", and whose cell has no members, is reported as not built. No record is
-// invented for it.
+// Practice and control come from the element-anatomy records. A control the catalog says is not enforced yet
+// is a declared member, so it holds the cell at declared. A part whose framework text starts with "not built",
+// and whose cell has no members, is reported as not built. No record is invented for it.
 //
 //   frameworkCells(graph, "3.5.1.6", parts, profiles, "agent")
 //   node packages/naive/src/engine/anatomy/framework.ts show <element> [--json]
@@ -86,7 +86,8 @@ const membersAlong = (g: ElementGraph, element: ElementNode, part: AnatomyParts[
     if (node.kind === "element" && node.id === element.id) return;
     if (part.id === "stakeholders" && edge.kind === "raci" && edge.raci !== "consulted" && edge.raci !== "informed") return;
     const key = `${node.kind}:${node.id}`;
-    if (!found.has(key)) found.set(key, { id: node.id, state: "built" });
+    // A control the catalog says is not enforced yet is declared, not built.
+    if (!found.has(key)) found.set(key, { id: node.id, state: node.kind === "control" && !node.built ? "declared" : "built" });
   };
 
   for (const hop of hops(g, index)) if (wantEdge.has(hop.edge.data.kind)) add(hop.other, hop.edge.data);

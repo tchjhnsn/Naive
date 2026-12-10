@@ -38,8 +38,9 @@
 // active only once a person activates it (the hook the staffing gate, EE-236, uses), suspended and resumed, and ended
 // for good. Its reach is reach.ts: the record's globs narrowed on every write to its role's reach and its deployer's,
 // only while it is active and unexpired. An element (EE-302) narrows that further to the routes the element's steps
-// write. Activation reads that element's controls cell from frameworkCells. The shipped graph has no control node,
-// so an agent-performed element is refused until that cell is built or verified. Practice and control have no source.
+// write. Activation reads that element's controls cell from frameworkCells. Controls come from the element-anatomy
+// records, and the harness and sandbox controls are declared until they are enforced, so an agent-performed element is
+// refused until that cell is built or verified.
 // A person role is never deployed, and a worker never deploys another.
 //
 // naive agent spawn (EE-213) deploys a temporary worker of a function agent. When a person spawns it, it is activated

@@ -6,7 +6,7 @@
 // a copy that drops it, the links derived from shipped facts, and naive graph --element 3.5.1.6 --json against a fixture.
 import { spawnSync } from "node:child_process";
 import { runSync } from "../core/effect/run.ts";
-import { buildGraph, downstream, elementNeighbours, elementOf, elementWork, frameworkLinks, functionMermaid, narrowTo, roleCycles, roleMermaid, roleView, shippedInput, skillProcessGroup, toJson, unfed, unread, upstream } from "./element-graph.ts";
+import { anatomyLinks, buildGraph, downstream, elementNeighbours, elementOf, elementWork, frameworkLinks, functionMermaid, narrowTo, roleCycles, roleMermaid, roleView, shippedInput, skillProcessGroup, toJson, unfed, unread, upstream } from "./element-graph.ts";
 import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -204,7 +204,7 @@ const near = elementNeighbours(buildGraph(anatomy), "2.1.1.1");
 expect("neighbours of the activity are the skill, the measure, the class, the worker, the practice and the control", near.skills.map((s) => s.id).join() === "pipeline" && near.measures.map((s) => s.id).join() === "revenue" && near.decision_classes.map((s) => s.id).join() === "domain-fact" && near.workers.map((s) => s.id).join() === "seller-worker-ada" && near.practices.map((s) => s.id).join() === "spin" && near.controls.map((s) => s.id).join() === "router-reach" && near.tools.length === 0, near);
 expect("the same anatomy links in another order give the same graph", JSON.stringify(toJson(buildGraph({ ...anatomy, skills: [...anatomy.skills!].reverse(), workers: [...anatomy.workers!].reverse() }))) === JSON.stringify(aj));
 expect("narrowed to another function, the worker and the skill of the unlisted one leave", !toJson(buildGraph(narrowTo(anatomy, ["plan"]))).nodes.some((n) => n.kind === "worker" || n.kind === "skill"));
-expect("the shipped graph holds skills, measures, decision classes and tools, and no practice or control", (() => { const kinds = new Set(toJson(shipped).nodes.map((n) => n.kind)); return kinds.has("skill") && kinds.has("measure") && kinds.has("decision-class") && kinds.has("tool") && !kinds.has("practice") && !kinds.has("control") && !kinds.has("worker"); })());
+expect("the shipped graph holds skills, measures, decision classes, tools, practices and controls, and no worker", (() => { const kinds = new Set(toJson(shipped).nodes.map((n) => n.kind)); return kinds.has("skill") && kinds.has("measure") && kinds.has("decision-class") && kinds.has("tool") && kinds.has("practice") && kinds.has("control") && !kinds.has("worker"); })());
 
 const want = JSON.parse(readFileSync(new URL("./fixtures/graph-3.5.1.6-neighbours.json", import.meta.url), "utf8")) as unknown;
 const got = JSON.parse(out.stdout).neighbours;
@@ -221,6 +221,18 @@ expect("a business's active worker whose element is the pipeline is a neighbour"
 writeFileSync(workerFile, JSON.stringify({ id: "growth-worker-ada", role: "growth-lead", status: "active" }));
 const unplaced = naive("--venture", sales, "--element", "3.5.1.6", "--json");
 expect("a copy of that worker with no element is not deployed for the pipeline", unplaced.status === 0 && JSON.parse(unplaced.stdout).neighbours.workers.length === 0, unplaced.stderr);
+
+const control = (id: "router" | "harness" | "os-sandbox", state: "built" | "not-built") => ({ id, engine: "code" as const, state, fact: "f" });
+const anatomyLinked = anatomyLinks([
+  { element: "1.1", practices: [{ name: "Telos", ref: "frameworks/telos/framework.json" }], controls: [control("router", "built"), control("harness", "not-built")] },
+  { element: "1.0", practices: [{ name: "Telos", ref: "frameworks/telos/framework.json" }], controls: [control("router", "built")] },
+]);
+expect("anatomy links key a practice by the file it names and grade each control by the catalog", JSON.stringify(anatomyLinked) === JSON.stringify({
+  practices: [{ id: "frameworks/telos/framework.json", elements: ["1.0", "1.1"] }],
+  controls: [{ id: "harness", elements: ["1.1"], built: false }, { id: "router", elements: ["1.0", "1.1"], built: true }],
+}), anatomyLinked);
+const shippedNear = elementNeighbours(buildGraph(runSync(shippedInput())), "1.1");
+expect("the shipped graph reads strategy 1.1's practices and controls from its element-anatomy record", shippedNear !== null && shippedNear.practices.some((p) => p.id === "frameworks/telos/framework.json") && shippedNear.controls.some((c) => c.id === "router" && c.built) && shippedNear.controls.some((c) => c.id === "harness" && !c.built), shippedNear);
 
 if (failed) { console.error(`${failed} failed`); process.exit(1); }
 console.log("element graph: all passed");

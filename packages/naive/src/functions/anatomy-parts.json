@@ -213,7 +213,7 @@
       "group": "work",
       "name": "Practices",
       "definition": "The methods, frameworks and standards the element follows.",
-      "framework": "not built: the graph has practice nodes and follows edges and does not read them yet; the element-anatomy record at packages/naive/src/functions/<function>/anatomy/<element>.json holds each practice",
+      "framework": "the element-anatomy record at packages/naive/src/functions/<function>/anatomy/<element>.json, one practice node per file a practice names",
       "business": "inherited from the framework",
       "nodes": [
         "practice"
@@ -241,7 +241,7 @@
       "group": "work",
       "name": "Controls",
       "definition": "The rules, enforced in code, that limit what the element's work may do: router reach and gate, harness settings and the operating system sandbox.",
-      "framework": "not built: the graph has control nodes and governed-by edges and does not read them yet; gate rules, write reach and the sandbox policy hold controls, and control facts no other record holds are on the element-anatomy record",
+      "framework": "the element-anatomy record's controls, graded by the control catalog in packages/naive/src/engine/element-anatomy.ts: the router is built, and the harness settings and the operating system sandbox are declared until they are enforced",
       "business": "the business's gate config and the installed policy",
       "nodes": [
         "control"

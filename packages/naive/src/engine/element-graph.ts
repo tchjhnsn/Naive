@@ -38,8 +38,8 @@
 //
 // The element anatomy (EE-302) adds the node kinds the parts name and the graph lacked. An element points at what it
 // uses, what measures it, the decision classes it raises, the practices it follows and the controls that govern it.
-// A worker points at the element it is deployed for. Practice and control have no source yet, so the kinds exist and
-// a caller can name them, and the shipped graph holds none.
+// A worker points at the element it is deployed for. Practices and controls come from the element-anatomy records, so
+// only an element that has one follows a practice or is governed by a control.
 //
 //   uses           element -> skill          a SKILL.md whose process_group names the element, and a step's skill on
 //                                            each element that step is attached to
@@ -48,8 +48,8 @@
 //                                            workflow's measures, on each element its steps are attached to
 //   raises         element -> decision-class a class in the function's decisions.json, on its category, and a class
 //                                            a step raises, on each element that step is attached to
-//   follows        element -> practice       no source yet (not built)
-//   governed-by    element -> control        no source yet (not built)
+//   follows        element -> practice       the element-anatomy record's practices, keyed by the file each names
+//   governed-by    element -> control        the element-anatomy record's controls, each built or not as the control catalog says
 //   deployed-for   worker -> element         an active worker of a business (--venture) whose element names it
 //
 // A step is attached to its activity and every ancestor of it, and always to its function's category. A workflow is
@@ -73,7 +73,7 @@ import { CannotRun } from "../core/effect/errors.ts";
 import type { NaiveError } from "../core/effect/errors.ts";
 import { runMain } from "../core/effect/run.ts";
 import { routes } from "../records/routes/routes.ts";
-import type { ActivityCatalog, FunctionWorkflow, Pcf, Role } from "../records/types/records.d.ts";
+import type { ActivityCatalog, ElementAnatomy, FunctionWorkflow, Pcf, Role } from "../records/types/records.d.ts";
 import { readDataModel } from "../records/index.ts";
 import { readCatalog, readPcf } from "./activity-proposals.ts";
 import { functionAgent, functionIds, naivePath } from "./agents/function-spec.ts";
@@ -84,6 +84,8 @@ import { catalog as documentCatalog } from "./documents.ts";
 import { kindRecordTypes, recordPaths } from "./document-sources.ts";
 import { routeMatches } from "./due.ts";
 import { functionsOf } from "./research-programs.ts";
+import { CONTROL_STATE, loadAnatomy } from "./element-anatomy.ts";
+import type { ControlId } from "./element-anatomy.ts";
 
 /** The part of a function workflow the graph reads. `measures` is optional so a fixture that names none still builds. */
 export type GraphWorkflow = Pick<FunctionWorkflow, "id" | "function" | "title" | "trigger" | "reads" | "steps"> & {
@@ -91,6 +93,8 @@ export type GraphWorkflow = Pick<FunctionWorkflow, "id" | "function" | "title" |
 };
 /** One anatomy fact and the elements it attaches to. The element ids are hierarchy ids or catalog activity ids. */
 export type GraphLink = { readonly id: string, readonly elements: readonly string[] };
+/** A control and the elements it governs. `built` is false for a control the catalog says is not enforced yet; absent means built. */
+export type GraphControl = GraphLink & { readonly built?: boolean };
 /** A skill and the function module it comes from. */
 export type GraphSkill = GraphLink & { readonly function: string };
 /** A worker of one business. `element` is the hierarchy id it is deployed for, or null when it names none. */
@@ -119,10 +123,10 @@ export interface GraphInput {
   readonly tools?: readonly GraphLink[],
   /** Workers of one business (EE-302). The shipped graph has none. A venture passes its own. */
   readonly workers?: readonly GraphWorker[],
-  /** Practices (EE-302). No source is shipped, so this stays empty. Not built. */
+  /** Practices (EE-302), from the element-anatomy records: one per file a practice names, with the elements that follow it. */
   readonly practices?: readonly GraphLink[],
-  /** Controls (EE-302). No source is shipped, so this stays empty. Not built. */
-  readonly controls?: readonly GraphLink[],
+  /** Controls (EE-302), from the element-anatomy records, with whether the control catalog says each is built. */
+  readonly controls?: readonly GraphControl[],
 }
 /** The part of a role the graph reads. */
 export type GraphRole = Pick<Role, "id" | "name" | "kind"> & {
@@ -144,7 +148,8 @@ export type DecisionClassNode = { readonly kind: "decision-class", readonly id: 
 export type ToolNode = { readonly kind: "tool", readonly id: string };
 export type WorkerNode = { readonly kind: "worker", readonly id: string, readonly role: string, readonly status: string };
 export type PracticeNode = { readonly kind: "practice", readonly id: string };
-export type ControlNode = { readonly kind: "control", readonly id: string };
+/** `built` false marks a control that is declared and not enforced in code yet, which grades its cell declared. */
+export type ControlNode = { readonly kind: "control", readonly id: string, readonly built: boolean };
 export type GraphNode = ElementNode | WorkflowNode | RouteNode | RecordNode | DocumentNode | RoleNode | SkillNode | MeasureNode | DecisionClassNode | ToolNode | WorkerNode | PracticeNode | ControlNode;
 /** Every node kind of the element graph, which checks/check-graph-coverage.ts holds to the venture graph's kinds. */
 export const NODE_KINDS = ["element", "workflow", "route", "record", "document", "role", "skill", "measure", "decision-class", "tool", "worker", "practice", "control"] as const satisfies readonly GraphNode["kind"][];
@@ -340,7 +345,7 @@ export function buildGraph(input: GraphInput): ElementGraph {
     for (const t of tools) add({ kind: "tool", id: t.id });
     for (const w of workers) add({ kind: "worker", id: w.id, role: w.role, status: w.status });
     for (const p of practices) add({ kind: "practice", id: p.id });
-    for (const c of controls) add({ kind: "control", id: c.id });
+    for (const c of controls) add({ kind: "control", id: c.id, built: c.built !== false });
     for (const e of elements) { const parent = all.get(e.id)?.parent; if (parent && used.has(parent)) edge(at("element", parent), at("element", e.id), { kind: "contains" }); }
     for (const w of workflows) {
       const wi = at("workflow", `${w.function}/${w.id}`);
@@ -666,7 +671,8 @@ export const readWorkers = Effect.fn("readWorkers")(function* (dir: string): Eff
 });
 
 /** The input for the shipped function modules: PCF 8.0, the activity catalog, every workflow, the route table, the role
- *  library, the document catalog, and the anatomy links (EE-302). Practice, control and worker stay empty here. */
+ *  library, the document catalog, the anatomy links and the element-anatomy records' practices and controls (EE-302).
+ *  Workers stay empty here: they belong to one business. */
 export const shippedInput = Effect.fn("shippedInput")(function* (): Effect.fn.Return<GraphInput, NaiveError, "naive/VentureFs"> {
   const fs = yield* VentureFs;
   const pcf: Pcf = yield* readPcf();
@@ -704,9 +710,23 @@ export const shippedInput = Effect.fn("shippedInput")(function* (): Effect.fn.Re
   return {
     elements, functions, workflows, records: resolveRecords(workflows), ...shippedRoles(),
     ...frameworkLinks({ elements, functions, workflows, skills: skillFacts, functionMeasures, decisionRows, tools: toolFacts }),
-    workers: [], practices: [], controls: [],
+    workers: [], ...anatomyLinks((yield* loadAnatomy).rows.map((r) => r.record)),
   };
 });
+
+/** The practices and controls the element-anatomy records name, each with the elements that name it. A practice is keyed
+ *  by the file it names, so two elements following one framework share one node. A control is built when the control
+ *  catalog says so. Pure. */
+export function anatomyLinks(records: readonly Pick<ElementAnatomy, "element" | "practices" | "controls">[]): { practices: GraphLink[], controls: GraphControl[] } {
+  const practices = new Map<string, Set<string>>(), controls = new Map<string, Set<string>>();
+  const put = (m: Map<string, Set<string>>, id: string, element: string) => { const set = m.get(id) ?? new Set<string>(); set.add(element); m.set(id, set); };
+  for (const r of records) {
+    for (const p of r.practices) put(practices, p.ref, r.element);
+    for (const c of r.controls) put(controls, c.id, r.element);
+  }
+  const rows = (m: Map<string, Set<string>>) => [...m.entries()].sort(([a], [b]) => byString(a, b)).map(([id, set]) => ({ id, elements: [...set].sort(byElement) }));
+  return { practices: rows(practices), controls: rows(controls).map((c) => ({ ...c, built: CONTROL_STATE[c.id as ControlId] === "built" })) };
+}
 
 let cachedGraph: ElementGraph | undefined;
 /** The shipped element graph, built once per process. The read is an Effect; the graph after it is pure. */
@@ -732,7 +752,7 @@ export function narrowTo(input: GraphInput, listed: readonly string[]): GraphInp
     return r.pcf.length && !pcf.length ? [] : [{ ...r, pcf }];
   });
   const under = (id: string) => categories.has(categoryOf(id));
-  const links = (rows: readonly GraphLink[] | undefined): GraphLink[] => (rows ?? []).flatMap((row) => {
+  const links = <T extends GraphLink>(rows: readonly T[] | undefined): T[] => (rows ?? []).flatMap((row) => {
     if (!row.elements.length) return [row];
     const elements = row.elements.filter(under);
     return elements.length ? [{ ...row, elements }] : [];
