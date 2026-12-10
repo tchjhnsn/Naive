@@ -1,0 +1,6 @@
+{
+  "file": "AGENTS.md",
+  "anchor": "2527d7db8ef13a2f",
+  "owner": "V5",
+  "text": "Not built: signals as a journal, because a signal is content-addressed and the pull's provenance line is the moment the business took it in; and detector ledgers, experiment logs and the definitions ledger as one file (`node packages/naive/src/platform/graph/machine-test.ts`, `node packages/naive/src/platform/graph/timeline-test.ts`, `node packages/naive/src/platform/check-timeline-test.ts`)."
+}

@@ -1,0 +1,6 @@
+{
+  "file": "packages/naive/src/functions/assets/skills/maintain-assets/SKILL.md",
+  "anchor": "0ad136ee33772be1",
+  "owner": "F-record-types",
+  "text": "Not built: Naive has no record for a maintenance policy, a work order, a job history, a service contract or a maintenance target. Each lives on the handoff as evidence and, for anything the founder must settle, in the decision; the asset record carries the next due date and a short history in its note, which is what the schema allows."
+}

@@ -1,0 +1,6 @@
+{
+  "file": "packages/naive/src/interfaces/README.md",
+  "anchor": "3851be0b3f6a4ddf",
+  "owner": "V1",
+  "text": "So a document page is rendered with `markers: \"sections\"`, which wraps each section in `<!-- naive:section <id> -->` and `<!-- naive:end -->` and leaves out the rows marker, one line of up to forty-six record paths that nothing reads: the read-back works out each table row's record from the records themselves. Every page ends with one line naming the document kind or the question it renders. A sidecar under `.naive/` mapping sections to records was the alternative and is not built, because it would be a second derived copy of what the records already say."
+}

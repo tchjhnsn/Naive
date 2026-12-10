@@ -1,0 +1,6 @@
+{
+  "file": "packages/naive/src/engine/kinds/README.md",
+  "anchor": "535469f782f251b8",
+  "owner": "V5",
+  "text": "- The sync copy's events are not written to the timeline, so its state is not replayed; the client asks the table at each move and keeps only the point in `.naive/sync.json`. Its `pull-failed` row is in the table but the client does not fire it, because a failed pull writes no state. The client does not fire `conflicts-settled` either: a copy is `conflicted` because `phaseOf` counts the open conflict decisions, so a person deciding the last one makes it `linked` on the next read."
+}

@@ -1,0 +1,6 @@
+{
+  "file": "scripts/effect-codemods/README.md",
+  "anchor": "f6b6db18ac86ea3e",
+  "owner": "V3",
+  "text": "- The codemods do not add `const fs = yield* VentureFs` to a function that is already an Effect, so an `fs` call"
+}

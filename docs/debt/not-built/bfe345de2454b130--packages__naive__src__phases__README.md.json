@@ -1,0 +1,6 @@
+{
+  "file": "packages/naive/src/phases/README.md",
+  "anchor": "bfe345de2454b130",
+  "owner": "F-phases-gates",
+  "text": "- Gate policies cover discovery only; the later phases have no gate items yet."
+}

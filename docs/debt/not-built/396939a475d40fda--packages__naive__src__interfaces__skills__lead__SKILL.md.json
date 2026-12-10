@@ -1,0 +1,6 @@
+{
+  "file": "packages/naive/src/interfaces/skills/lead/SKILL.md",
+  "anchor": "396939a475d40fda",
+  "owner": "L4",
+  "text": "| Seam detectors that open a decision for a lead | built for tools against spend (`packages/naive/src/router/orchestration/seams.ts`); the other seams are listed there as not built |"
+}

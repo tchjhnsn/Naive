@@ -1,0 +1,6 @@
+{
+  "file": "packages/naive/src/core/README.md",
+  "anchor": "5a9a7bfe056ca023",
+  "owner": "F-config",
+  "text": "| [`scope.ts`](./scope.ts) | The three scope levels (EE-264): `SCOPE_LEVELS` is `global`, `project` and `local`, widest first, with the type `ScopeLevel`; `SCOPE_NAME` gives Naive's own name for each (the workspace, the venture, local); `WORKSPACE_FILE` is `naive-workspace.json`, which [`../engine/workspace.ts`](../engine/README.md) re-exports; and `scopeOf(dir)` says which level a folder is. `scopeOf` is total: a folder that declares a workspace is global, one holding a `venture.json` is project, and one that declares neither is local, so it stays plain and is not an Effect. A folder that is both, a venture at the root of its workspace, is global. Settings flow down a level and a lower level may tighten a rule but never loosen it; [`../engine/workspace-rules.ts`](../engine/README.md) enforces that for workspace decisions over a venture's lint levels and fail-closed routes, and for no other setting (not built). Imports nothing in the repository. |"
+}

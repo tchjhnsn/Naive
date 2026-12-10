@@ -1,0 +1,6 @@
+{
+  "file": "packages/naive/src/engine/recipes/README.md",
+  "anchor": "b82b55c7006ed29a",
+  "owner": "F-research-engine",
+  "text": "- **Losses.** Each field's loss is from the closed catalog in the record type's `settles`: `exact` (canonical JSON equal), `set-jaccard` (1 minus the Jaccard index of the two lists as sets; an entry's `signal` field is left out, so entries match by what they say) and `abs-scaled` (the difference over the scale, capped at 1). A forecast field is scored by Brier against whether a settled signal of its resolving types arrived within its window; a missing forecast counts as 0. A row's loss is the weighted mean of its fields; a null prediction of a settled record loses every field. A forecast resolved by a decision has outcome null and is left out (not built)."
+}

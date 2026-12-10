@@ -1,0 +1,6 @@
+{
+  "file": "packages/naive/src/records/README.md",
+  "anchor": "f793bd00d9fdf973",
+  "owner": "L4",
+  "text": "- The spend register (lead agents design, build plan item 2, `docs/design/LEAD_AGENTS_2026-11-08.md`). `spend-register.schema.json` is one spend line, `finance/spend/<id>.json`, owned by the finance package with function `finance`: vendor, purpose, amount, currency, cadence, renewal and last charge dates, the paying account as a money record id that must start with a letter (so a card or account number is refused), the using function (a `departments.json` id), optional `cluster` and `connection` ids (their record types are build item 7, not built), `approval` (the id of IT's tool record) and status (active, cancel-requested, cancelled). The data model marks it `writer: \"function\"`, a new value of `writer` in `data-model.schema.json`: only the record type's function agent (`<function>-agent`, EE-123) or a person writes it, and the router refuses every other agent role, or none, before the team plan (`writerRule` in `packages/naive/src/engine/gate.ts`). The it function's `connection` (`it/connections/<id>.json`) has `writer: \"function\"` too, so only `it-agent` or a person writes one. `knowledge-sources` also covers `packages/naive/template/knowledge/sources.json`, the template's source map, which holds the register's access matrix."
+}

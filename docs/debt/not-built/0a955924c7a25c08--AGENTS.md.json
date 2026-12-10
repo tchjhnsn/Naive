@@ -1,0 +1,6 @@
+{
+  "file": "AGENTS.md",
+  "anchor": "0a955924c7a25c08",
+  "owner": "F-record-types",
+  "text": "The other seams are listed as not built with the record each one misses (`node packages/naive/src/interfaces/tests/seams-test.ts`)."
+}

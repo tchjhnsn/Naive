@@ -1,0 +1,6 @@
+{
+  "file": "packages/naive/src/functions/service-delivery/skills/manage-and-operate-service-delivery-system/SKILL.md",
+  "anchor": "51689ba1f7a560e9",
+  "owner": "F-record-types",
+  "text": "Naive has no record type for a service level or an availability promise, for an incident, or for the delivery system's own inventory, so a promise is read from the offer and the statement of work, an interruption is recorded on the handoff as evidence, and the parts list lives there too: not built. A customer's own report of a problem belongs to the customer service function in `support/cases`, which you read and do not write."
+}

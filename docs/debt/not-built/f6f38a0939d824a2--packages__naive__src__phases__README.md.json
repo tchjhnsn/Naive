@@ -1,0 +1,6 @@
+{
+  "file": "packages/naive/src/phases/README.md",
+  "anchor": "f6f38a0939d824a2",
+  "owner": "F-record-types",
+  "text": "| [`spec-gates.json`](./spec-gates.json) | The specification gates and the staffing gate (EE-236): SAD's gate questions for 0A, 0B, 0C, 1A and 1B, each gate named by its question and each answer by the record type and field it is read from, a hole for each question no record type answers yet (reported as not built, never blocking), and the staffing plan a lead drafts once 1B is reached, with its decision, question and candidates. Its 1B `design-written` question is answered by an artifact whose `document_kind` is `software-requirements-spec`, `system-requirements-spec` or `adr` (EE-264). Its schema is `packages/naive/src/records/spec-gates.schema.json` and its generator [`spec-gates.ts`](../engine/generators/spec-gates.ts). Read by [`spec-gates.ts`](../engine/spec-gates.ts) and [`staffing.ts`](../engine/staffing.ts). |"
+}

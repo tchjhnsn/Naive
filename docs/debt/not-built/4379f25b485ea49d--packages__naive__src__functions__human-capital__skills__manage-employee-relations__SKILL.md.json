@@ -1,0 +1,6 @@
+{
+  "file": "packages/naive/src/functions/human-capital/skills/manage-employee-relations/SKILL.md",
+  "anchor": "4379f25b485ea49d",
+  "owner": "L4",
+  "text": "A grievance record, a collective agreement record and an employment obligation register owned by this function: not built. `legal/obligations` and `legal/risks` are read here and written by the legal function, so an obligation this work finds is raised as a decision rather than written directly, and a grievance file lives on the handoff with access kept narrow."
+}

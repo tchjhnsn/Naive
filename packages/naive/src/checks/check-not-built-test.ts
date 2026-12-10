@@ -9,8 +9,8 @@ import { Effect } from "effect";
 import { MemoryFs } from "../core/effect/fs.ts";
 import { runMain } from "../core/effect/run.ts";
 import {
-  anchorOf, checkNotBuilt, foundItems, inScope, itemsIn, LEDGER, livingDocs, notBuiltErrors, OWNERS, ownerIds,
-  report, shrunk, formatLedger, withoutCode, type Item, type Ledger,
+  anchorOf, checkNotBuilt, entryId, formatEntry, foundItems, inScope, itemsIn, LEDGER, ledgerBytes, livingDocs,
+  notBuiltErrors, OWNERS, ownerIds, readLedger, report, sameEntries, shrunk, formatLedger, withoutCode, type Item, type Ledger,
 } from "./check-not-built.ts";
 
 const run = <A, E>(effect: Effect.Effect<A, E, "naive/VentureFs">, files: Record<string, string> = {}) =>
@@ -97,13 +97,13 @@ test("a line the ledger holds passes, and one it does not fails, naming the owne
   assert.deepEqual(notBuiltErrors([a], [], ledger([a]), owners), []);
   const out = notBuiltErrors([a, item("The timer is not built.", { line: 7 })], [], ledger([a]), owners);
   assert.equal(out.length, 1);
-  assert.match(out[0], /a\/README\.md:7: "The timer is not built\." is not in docs\/debt\/not-built\.json; add it with the workstream that builds it \(docs\/debt\/README\.md lists them\)/);
+  assert.match(out[0], /a\/README\.md:7: "The timer is not built\." is not in docs\/debt\/not-built; add it with the workstream that builds it \(docs\/debt\/README\.md lists them\)/);
 });
 
 test("an entry whose line is gone fails, so the ledger only shrinks", () => {
   const out = notBuiltErrors([], [], ledger([item("The lock is not built.")]), owners);
   assert.equal(out.length, 1);
-  assert.match(out[0], /no line says "The lock is not built\." any more; drop its entry from docs\/debt\/not-built\.json \(--fix does it\)/);
+  assert.match(out[0], /no line says "The lock is not built\." any more; drop its entry from docs\/debt\/not-built \(--fix does it\)/);
 });
 
 test("an entry whose anchor is not the hash of its text fails", () => {
@@ -111,7 +111,7 @@ test("an entry whose anchor is not the hash of its text fails", () => {
   const bad: Ledger = { items: [{ file: a.file, anchor: "0000000000000000", owner: "V1", text: a.text }] };
   const out = notBuiltErrors([a], [], bad, owners);
   assert.equal(out.length, 1, out.join("\n"));
-  assert.match(out[0], /the anchor of "The lock is not built\." is \w{16} and docs\/debt\/not-built\.json says 0000000000000000; the anchor is the hash of the text/);
+  assert.match(out[0], /the anchor of "The lock is not built\." is \w{16} and docs\/debt\/not-built says 0000000000000000; the anchor is the hash of the text/);
 });
 
 test("an owner the owners doc does not list fails, and names the ones it lists", () => {
@@ -124,7 +124,7 @@ test("an owner the owners doc does not list fails, and names the ones it lists",
 test("one line entered twice fails, and a doc problem is a finding of its own", () => {
   const a = item("The lock is not built.");
   const twice: Ledger = { items: [...ledger([a]).items, ...ledger([a]).items] };
-  assert.match(notBuiltErrors([a], [], twice, owners).join("\n"), /is in docs\/debt\/not-built\.json twice/);
+  assert.match(notBuiltErrors([a], [], twice, owners).join("\n"), /is in docs\/debt\/not-built twice/);
   assert.deepEqual(notBuiltErrors([a], ["a/README.md:1: a fenced block is never closed, so every line after it is hidden from this check; close it"], ledger([a]), owners), [
     "a/README.md:1: a fenced block is never closed, so every line after it is hidden from this check; close it",
   ]);
@@ -164,17 +164,40 @@ test("the report counts the items per owner and names the files holding the most
   const a = item("The lock is not built.");
   const b = item("The timer is not built.", { file: "b/README.md" });
   const lines = report([a, b], { items: [...ledger([a]).items, ...ledger([b], "F-sync").items] }).join("\n");
-  assert.match(lines, /2 items in 2 living docs, 2 in docs\/debt\/not-built\.json/);
+  assert.match(lines, /2 items in 2 living docs, 2 in docs\/debt\/not-built/);
   assert.match(lines, /1 {2}F-sync/);
   assert.match(lines, /1 {2}V1/);
 });
 
-test("a ledger that is not an object with items, and an owners doc with no row, cannot run", async () => {
+test("a ledger that is not a directory of entries, and an owners doc with no row, cannot run", async () => {
   const good = "| Owner | What it is |\n|---|---|\n| `V1` | a workstream |\n";
-  for (const [led, own] of [["[]", good], ["{}", good], ['{"items": 3}', good], ['{"items": []}', "no table here"]]) {
-    const exit = await Effect.runPromise(Effect.exit(Effect.provide(checkNotBuilt("/r"), MemoryFs({ [`/r/${LEDGER}`]: led, [`/r/${OWNERS}`]: own }))));
-    assert.equal(exit._tag, "Failure", `${led} ${own}`);
-  }
+  const missing = await Effect.runPromise(Effect.exit(Effect.provide(checkNotBuilt("/r"), MemoryFs({ [`/r/${OWNERS}`]: good }))));
+  assert.equal(missing._tag, "Failure");
+  const bad = await Effect.runPromise(Effect.exit(Effect.provide(checkNotBuilt("/r"), MemoryFs({
+    [`/r/${LEDGER}/bad.json`]: "[]\n",
+    [`/r/${OWNERS}`]: good,
+  }))));
+  assert.equal(bad._tag, "Failure");
+  const noOwner = await Effect.runPromise(Effect.exit(Effect.provide(checkNotBuilt("/r"), MemoryFs({
+    [`/r/${LEDGER}/x.json`]: formatEntry({ file: "a/README.md", anchor: "x", owner: "V1", text: "The lock is not built." }),
+    [`/r/${OWNERS}`]: "no table here",
+  }))));
+  assert.equal(noOwner._tag, "Failure");
+});
+
+test("splitting a ledger and reading it back keeps every entry, and the bytes match the old file", async () => {
+  const items = [
+    { file: "b/README.md", anchor: anchorOf("The timer is not built."), owner: "F-sync", text: "The timer is not built." },
+    { file: "a/README.md", anchor: anchorOf("The lock is not built."), owner: "V1", text: "A word with «» in it is not built." },
+  ];
+  const source = { says: "why this ledger exists", items };
+  const bytes = ledgerBytes(source);
+  assert.equal(ledgerBytes(JSON.parse(bytes) as Ledger), bytes);
+  const files: Record<string, string> = {};
+  for (const e of items) files[`/r/${LEDGER}/${entryId(e)}.json`] = formatEntry(e);
+  const read = await run(readLedger("/r"), files);
+  assert.equal(sameEntries(read.items, items), true);
+  assert.equal(ledgerBytes({ says: source.says, items: (JSON.parse(bytes) as Ledger).items }), bytes);
 });
 
 test("the repository passes as it is, and every owner the ledger names is a row of the owners doc", async () => {

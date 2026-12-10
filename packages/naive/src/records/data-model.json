@@ -1252,10 +1252,8 @@
       "function": null,
       "level": "method",
       "schema": "packages/naive/src/records/decision.schema.json",
-      "paths": [
-        "docs/decisions/decisions.json"
-      ],
-      "note": "A decision log. The schema's own is EE-NNN; a venture keeps its own log under its knowledge layer"
+      "paths": [],
+      "note": "A decision log. The schema's own is one file per id under docs/decisions/, composed when it is read, so the log is not stored as one file. A venture keeps its own log under its knowledge layer"
     },
     {
       "id": "decision-record",
@@ -4560,11 +4558,11 @@
     },
     {
       "path": "docs/decisions/EE-*.json",
-      "reason": "One decision of the schema's log, the source scripts/decisions.ts generates docs/decisions/decisions.json from, so that two pull requests adding a decision write different files. The log is the record the decision type covers and the file every reader loads; an entry of it is not a record of its own"
+      "reason": "One decision of the schema's log. Readers compose the log from these files and from docs/decisions/log.json, so two pull requests that each add a decision write different files. An entry is not a record of its own"
     },
     {
       "path": "docs/decisions/log.json",
-      "reason": "The envelope of the schema's decision log (log, prefix), read by scripts/decisions.ts and written into docs/decisions/decisions.json, which is the decision record; not a record itself"
+      "reason": "The envelope of the schema's decision log (log, prefix). Readers compose it with the decision files. Not a record itself"
     },
     {
       "path": "docs/design/preserved/**/*.json",
@@ -4607,8 +4605,8 @@
       "reason": "The counts of code outside Effect per source file, a baseline that may only shrink, read by packages/naive/src/checks/check-effect-foundation.ts (EE-125); repository tooling, not a record"
     },
     {
-      "path": "docs/debt/not-built.json",
-      "reason": "The ledger of the gaps the living docs admit, one entry per line with its hash and the workstream that owns it, a list that may only shrink, read by packages/naive/src/checks/check-not-built.ts; repository tooling, not a record"
+      "path": "docs/debt/not-built/*.json",
+      "reason": "One line of a living doc that says a thing is not built, with its hash and the workstream that owns it. The directory is the ledger, read by packages/naive/src/checks/check-not-built.ts, and it may only shrink. One file per line, so two pull requests do not edit one file. Repository tooling, not a record"
     },
     {
       "path": "packages/naive/src/checks/graph-coverage.json",

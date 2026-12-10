@@ -1,0 +1,6 @@
+{
+  "file": "packages/naive/src/engine/kinds/README.md",
+  "anchor": "d89ed803dad48c01",
+  "owner": "V1",
+  "text": "Most record types are not kinds. A record schema declares a status as an enum, and any write may set it to any word in that enum: a bug goes from `open` straight to `wont-fix` and back, a support case is reopened after it was dropped, and nothing says who may do it. Those statuses are the long tail of [`../../checks/graph-coverage.json`](../../checks/README.md), each listed as not built. Beside them sit hand-written rules off the machine, each with its own refusal wording and its own idea of who decides: the bet's and the pre-registration's are still there, and the goal's was, until its block replaced it."
+}

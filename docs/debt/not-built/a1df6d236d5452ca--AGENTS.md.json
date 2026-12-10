@@ -1,0 +1,6 @@
+{
+  "file": "AGENTS.md",
+  "anchor": "a1df6d236d5452ca",
+  "owner": "V1",
+  "text": "`naive workers role`, `naive workers promote` and a decision merged into `governance/roles/<id>/role.json` all go through `roleAdmission`, and a command that retires a role is not built (`node packages/naive/src/engine/kinds/role-test.ts`)."
+}

@@ -1,0 +1,6 @@
+{
+  "file": "packages/naive/src/engine/recipes/README.md",
+  "anchor": "6e2bb6b04e28817a",
+  "owner": "F-research-engine",
+  "text": "- Forecasts resolved by a person's decision have outcome null, a plan for a pattern without `[id]`, and libraries in connectors other than filesystem are not built. Their schemas exist (item 3, `packages/naive/src/records/recipe.schema.json`, `eval-plan.schema.json`, `experiment.schema.json` and `reception.schema.json`), and the data model's recipe record type covers this folder's fixture."
+}

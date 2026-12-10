@@ -1,0 +1,6 @@
+{
+  "file": "packages/naive/test/verification/write-chain/README.md",
+  "anchor": "273796aa620a7ecd",
+  "owner": "F-research-engine",
+  "text": "TLC reached 88 states and 122 steps; the chart draws 17 states and 26 arrows. The research branch from the first step is designed, not built (EE-100) and hides the `Done` step (an end state that changes nothing)."
+}

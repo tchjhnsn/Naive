@@ -1,0 +1,6 @@
+{
+  "file": "packages/naive/src/engine/kinds/README.md",
+  "anchor": "e408a447a57d7363",
+  "owner": "V1",
+  "text": "- A block says who may fire an event and not which fields only a person changes: the goal's lifecycle fields and the worker's are still rules of their own, outside the block."
+}

@@ -1,0 +1,6 @@
+{
+  "file": "AGENTS.md",
+  "anchor": "7c25cd6224fcd8da",
+  "owner": "F-concurrency",
+  "text": "A write of any other record through the router names no base, so a write of a merge's target through the router can still land over a merge (not built)."
+}

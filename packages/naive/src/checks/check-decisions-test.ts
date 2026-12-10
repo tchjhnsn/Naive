@@ -1,17 +1,16 @@
-// The decision-id check passes the schema log, as the folder of one file per decision and as the generated array,
-// and fails a copy whose first id is repeated, a folder where two files share an id, and a file misnamed for its id.
+// The decision-id check passes the schema log, as the folder of one file per decision and as one log's array,
+// and fails a log whose first id is repeated, a folder where two files share an id, and a file misnamed for its id.
 //
 //   node packages/naive/src/checks/check-decisions-test.ts
 
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = fileURLToPath(new URL("../../../..", import.meta.url));
 const check = join(root, "packages/naive/src/checks/check-decisions.ts");
-const real = join(root, "docs/decisions/decisions.json");
 
 const run = (...args: string[]): { status: number | null; stderr: string } => {
   const child = spawnSync(process.execPath, [check, ...args], { encoding: "utf8" });
@@ -31,17 +30,16 @@ const expect = (name: string, ok: boolean, detail = ""): void => {
   if (!ok) failed++;
 };
 
-const clean = run(real);
-expect("the schema decision log has unique ids", clean.status === 0, clean.stderr);
-
-const log = JSON.parse(readFileSync(real, "utf8")) as { decisions: { id: string }[] };
-const id = log.decisions[0]?.id ?? "";
-log.decisions.push(log.decisions[0]);
+const one = { log: "Fixture", prefix: "EE", decisions: [{ id: "EE-001" }, { id: "EE-002" }] };
 const copy = join(mkdtempSync(join(tmpdir(), "decisions-")), "decisions.json");
-writeFileSync(copy, JSON.stringify(log));
+writeFileSync(copy, JSON.stringify(one));
+const clean = run(copy);
+expect("a log file with unique ids passes", clean.status === 0, clean.stderr);
+one.decisions.push(one.decisions[0]);
+writeFileSync(copy, JSON.stringify(one));
 const dup = run(copy);
 expect("a duplicated id fails", dup.status === 1, String(dup.status));
-expect("the failure names the id", id.length > 0 && dup.stderr.includes(id), dup.stderr);
+expect("the failure names the id", dup.stderr.includes("EE-001"), dup.stderr);
 
 // Folder mode: the schema's own log is one file per decision, and with no argument the check reads that folder.
 const own = run();

@@ -1,0 +1,6 @@
+{
+  "file": "AGENTS.md",
+  "anchor": "5606198432882291",
+  "owner": "F-research-engine",
+  "text": "Probes (`packages/naive/src/engine/recipes/probes.ts`, `research.probe_rate` in `naive.config.json`, 0 by default): a deterministic share of noise receptions per record marked `probe: { rate }`, and `ipwEstimate` scores a candidate on them by inverse propensity (`node packages/naive/src/engine/recipes/probes-test.ts`); the pull marking them in reception files is not built."
+}

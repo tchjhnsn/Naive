@@ -1,0 +1,6 @@
+{
+  "file": "AGENTS.md",
+  "anchor": "f9400d1075214401",
+  "owner": "F-sandbox-mcp",
+  "text": "The bridge runs only when `naive workers sandbox sync` runs, so until then a sandbox keeps the state it had; running it on every status change is not built."
+}

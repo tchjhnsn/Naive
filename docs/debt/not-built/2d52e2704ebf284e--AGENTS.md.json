@@ -1,0 +1,6 @@
+{
+  "file": "AGENTS.md",
+  "anchor": "2d52e2704ebf284e",
+  "owner": "L4",
+  "text": "Not built: writes that skip the router (`packages/naive/src/platform/direct-writes.json`) carry no signature, which is what that warning counts; run proof and the phase gate do not read signatures; keys in the operating system's keychain; key expiry; and a client library that signs for the HTTP API (`node packages/naive/src/core/signing-test.ts`, `node packages/naive/src/engine/kinds/signing-key-test.ts`, `node packages/naive/src/interfaces/tests/signed-identity-test.ts`)."
+}

@@ -1,0 +1,6 @@
+{
+  "file": "AGENTS.md",
+  "anchor": "f00dae9cf442caf3",
+  "owner": "F-record-types",
+  "text": "No element is derived retired, since retirement has no record (not built) (`node packages/naive/src/engine/element-state-test.ts`, `node packages/naive/src/engine/element-effects-test.ts`)."
+}

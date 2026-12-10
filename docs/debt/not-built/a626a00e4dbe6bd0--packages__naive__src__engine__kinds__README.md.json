@@ -1,0 +1,6 @@
+{
+  "file": "packages/naive/src/engine/kinds/README.md",
+  "anchor": "a626a00e4dbe6bd0",
+  "owner": "V1",
+  "text": "- The worker kind's `stored.intents`, so its writes are not decoded into events the way the role's, the target part's and the permission configuration's are, and `stored.write` projects the status alone while `movePlan` still stamps who activated or ended a worker and when; the tenth unit owns both. The connection has no `stored.intents` either."
+}

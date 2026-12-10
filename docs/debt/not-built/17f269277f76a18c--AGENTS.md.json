@@ -1,0 +1,6 @@
+{
+  "file": "AGENTS.md",
+  "anchor": "17f269277f76a18c",
+  "owner": "F-concurrency",
+  "text": "A router write of `operations/teams/<id>` sends no base, so one built from a team read before a seat take still drops the seat: not built."
+}

@@ -1,0 +1,6 @@
+{
+  "file": "packages/naive/src/platform/graph/README.md",
+  "anchor": "0c8f1bf349aef09f",
+  "owner": "L3",
+  "text": "- The field path parser: the machine holds the `FieldPath` type alone and the one parser lives with the document resolver."
+}

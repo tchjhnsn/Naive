@@ -1,0 +1,6 @@
+{
+  "file": "README.md",
+  "anchor": "8a91643d47bb224c",
+  "owner": "V5",
+  "text": "4. **One event stream drives it.** Every write is a line in the venture's hash-chained provenance log, every run a line in the run log, and business time comes from one clock. State is replayed from those lines, so a record reads as it stood at any past time (`naive goals history`, `naive goals show <id> --at <iso>`) and the elements read as of a date (`naive effects --at <iso>`). The whole business as of a date is not built."
+}

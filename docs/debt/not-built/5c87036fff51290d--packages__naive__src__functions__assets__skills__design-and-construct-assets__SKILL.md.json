@@ -1,0 +1,6 @@
+{
+  "file": "packages/naive/src/functions/assets/skills/design-and-construct-assets/SKILL.md",
+  "anchor": "5c87036fff51290d",
+  "owner": "F-record-types",
+  "text": "Not built: Naive has no record for a capital plan, a construction schedule, a work order, a milestone, a defect list, a permission or a commissioning result. Each of those goes on the handoff as evidence and into the decision it serves, and the asset record carries only what its schema holds (cost, dates, warranty, useful life, status and a note). Purchase orders belong to the supply chain function, so an order is a handoff to it rather than a record you write."
+}

@@ -1,0 +1,6 @@
+{
+  "file": "packages/naive/src/platform/graph/README.md",
+  "anchor": "aef95e8892980662",
+  "owner": "V1",
+  "text": "| [`admit.ts`](./admit.ts) | The door (EE-300). `admit` is the one place a write is judged: the table has a row, the guards hold, and the actor may fire it. `authorityTable` is the rows `naive authority` prints. `admitWrite` is the router's entry: it reads who is acting and calls `admitRecord`, passing `where`, what the caller read for a decoder whose rule is measured against that business's own records: `dir`, the business folder, and `delegation`, that business's `governance/delegation.json`. The permission configuration's ceiling is the one such rule today, and the delegation is read by the write path and not here, so this door still does no I/O; it never looks inside the value, which is why it is typed `unknown`. Field rules and the worker's own-name rule are judged here too, because decoding a write into events (`stored.intents`) is not built for every kind. |"
+}

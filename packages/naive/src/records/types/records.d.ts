@@ -1712,7 +1712,7 @@ export type DecisionRoadmap = {
   }[];
 };
 
-/** A decision log: the schema's own (docs/decisions/decisions.json, ids EE-NNN), or any venture's, with its own id prefix. Entries are appended, never rewritten; a changed decision is a new entry that supersedes the old one. */
+/** A decision log: the schema's own is one file per decision in docs/decisions/ (ids EE-NNN), composed when it is read, and a venture keeps its own log in one file, with its own id prefix. Entries are appended, never rewritten; a changed decision is a new entry that supersedes the old one. */
 export type Decision = {
   /** Whose decisions these are */
   log: string;

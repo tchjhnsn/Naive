@@ -1,0 +1,6 @@
+{
+  "file": "packages/naive/src/functions/finance/skills/manage-fixed-asset-project-accounting/SKILL.md",
+  "anchor": "31df2b2aeecb1ba6",
+  "owner": "F-record-types",
+  "text": "Not built: Naive has no record for a capital project, a project approval or a project's cost-to-date, and the finance agent does not write `assets/register`, which the assets function owns. A project lives as its own spend category plus the case and the close-out on the handoff, and the entry that capitalizes it is prepared for the founder or the bookkeeper to post."
+}

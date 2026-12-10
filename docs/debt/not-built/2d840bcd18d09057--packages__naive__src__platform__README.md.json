@@ -1,0 +1,6 @@
+{
+  "file": "packages/naive/src/platform/README.md",
+  "anchor": "2d840bcd18d09057",
+  "owner": "F-sync",
+  "text": "| [`check-write-scope.ts`](./check-write-scope.ts) | Naive writes only inside the venture (docs/design/HOSTED_WORKING_COPY_2026-11-07.md, point 1). Runs the router's writes test, the interfaces tests (router, CLI, MCP and API, agent files, the gate, freshness, the decision index, connectors through the router), the engine's lifecycle, decision versions and upgrades tests, the traces test, the as-of read test, the researcher read clamp test, the research programs test, the recipe render test and the offline sync test, with the preload in every Node process they start. Fails on a failing test or a write outside the venture under test and the OS temp dir, unless the check names the path as an exception with its reason. It names none today. Writes from programs that are not Node, such as git and python, are not seen. The hosted mode, not built, will turn the exceptions off. |"
+}

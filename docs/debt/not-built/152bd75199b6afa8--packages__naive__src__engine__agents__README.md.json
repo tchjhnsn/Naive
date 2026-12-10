@@ -1,0 +1,6 @@
+{
+  "file": "packages/naive/src/engine/agents/README.md",
+  "anchor": "152bd75199b6afa8",
+  "owner": "F-concurrency",
+  "text": "A router write of `operations/teams/<id>` carries no base its caller read, and the router's own compare holds the filesystem connector's lock beside the file rather than the record lock `writeRecord` holds, so a router write built from a team read before a seat take still writes the team back without the seat: not built."
+}

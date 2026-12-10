@@ -1,0 +1,6 @@
+{
+  "file": "packages/naive/src/roles/README.md",
+  "anchor": "dd3e317a3b88acaa",
+  "owner": "F-roles",
+  "text": "- A role is deployed as a digital worker (EE-235, `naive workers deploy <role> --sponsor <person>`), and only a person activates one. Deploying Naive's own roles against Naive's records is not built (`agents/README.md`)."
+}

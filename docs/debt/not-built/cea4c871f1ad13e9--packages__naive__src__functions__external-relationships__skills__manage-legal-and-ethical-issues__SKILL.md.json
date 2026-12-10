@@ -1,0 +1,6 @@
+{
+  "file": "packages/naive/src/functions/external-relationships/skills/manage-legal-and-ethical-issues/SKILL.md",
+  "anchor": "cea4c871f1ad13e9",
+  "owner": "F-record-types",
+  "text": "`legal/obligations` and `legal/risks` are risk and compliance's to write, so a gap found here is handed to it. An ethics policy, a contract register, a matter file for outside counsel, an intellectual property register, a litigation hold and a dispute record have no record type at all: these are not built, and each lives on the handoff as evidence until one exists."
+}

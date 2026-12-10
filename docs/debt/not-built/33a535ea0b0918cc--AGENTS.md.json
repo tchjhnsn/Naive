@@ -1,0 +1,6 @@
+{
+  "file": "AGENTS.md",
+  "anchor": "33a535ea0b0918cc",
+  "owner": "F-workflows",
+  "text": "A person reads APQC levels 1 and 2 as a briefing (EE-180, `packages/naive/src/engine/activity-briefing.ts`): `naive activities briefing [--venture <dir>] [--function <id>] [--json]` gives each function the venture lists with its APQC category and process groups, and under each group the activities a person performs or approves, by the venture's assignment or by default, and how many are left to the agent; it also lists each workflow step the function marks as one to consider (EE-181), with why and when; it writes nothing, and open decisions, handoffs and results are not in it (not built)."
+}

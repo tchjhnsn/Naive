@@ -1,0 +1,6 @@
+{
+  "file": "AGENTS.md",
+  "anchor": "0feb0d7b84f98641",
+  "owner": "L4",
+  "text": "Not built: the pipeline's own wrappers (the action scope, vitals, who is acting, `around` in `packages/naive/src/router/writes.ts`) are Promise code over `AsyncLocalStorage`, so they are not interruptible in themselves, and the reach rule, the detection ledger hook and the recipe route still run an Effect mid-program."
+}

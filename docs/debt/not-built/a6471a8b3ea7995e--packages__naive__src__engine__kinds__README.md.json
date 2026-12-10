@@ -1,0 +1,6 @@
+{
+  "file": "packages/naive/src/engine/kinds/README.md",
+  "anchor": "a6471a8b3ea7995e",
+  "owner": "V1",
+  "text": "- The worker kind's `timers`, so nothing fires the expiry on its own; the eleventh unit owns it. The connection has no timer either, so a connection that stops answering is failing only once something reports it."
+}

@@ -1,0 +1,6 @@
+{
+  "file": "packages/naive/src/functions/supply-chain/skills/plan-for-and-align-supply-chain-resources/SKILL.md",
+  "anchor": "c49a52e06283ad5b",
+  "owner": "F-record-types",
+  "text": "Naive has no record type for a bill of materials, a demand forecast, a master production schedule, a distribution or materials plan, an acceptance standard or a test procedure: not built. Until there is one, each of those lives on the handoff (`operations/handoff/*`) as the run's evidence, and the figures a later run depends on, a confirmed lead time, a capacity, a minimum order quantity, go on the supplier record where the router keeps them."
+}

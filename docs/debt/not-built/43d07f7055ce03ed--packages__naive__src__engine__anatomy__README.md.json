@@ -1,0 +1,6 @@
+{
+  "file": "packages/naive/src/engine/anatomy/README.md",
+  "anchor": "43d07f7055ce03ed",
+  "owner": "F-anatomy",
+  "text": "- A command that prints one function's roll-up. `naive anatomy show` prints one element."
+}

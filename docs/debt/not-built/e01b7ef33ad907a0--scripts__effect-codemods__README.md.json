@@ -1,0 +1,6 @@
+{
+  "file": "scripts/effect-codemods/README.md",
+  "anchor": "e01b7ef33ad907a0",
+  "owner": "V3",
+  "text": "- `run-effect` lifts a run only when its caller is already an Effect. Otherwise it lists the run with the chain of"
+}

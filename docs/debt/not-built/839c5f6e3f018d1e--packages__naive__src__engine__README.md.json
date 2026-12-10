@@ -1,0 +1,6 @@
+{
+  "file": "packages/naive/src/engine/README.md",
+  "anchor": "839c5f6e3f018d1e",
+  "owner": "F-concurrency",
+  "text": "What the model does not cover, and what is not built. The router's sync conflicts, target-architecture parts and impact maps are outside the model. Replay of a decision from the timeline is not built."
+}

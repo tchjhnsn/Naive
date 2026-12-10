@@ -1,0 +1,6 @@
+{
+  "file": "packages/naive/src/records/README.md",
+  "anchor": "36ae108e9fafc861",
+  "owner": "F-workspace-packages",
+  "text": "- This folder is not an npm workspace package yet, like `packages/naive/src/core`."
+}

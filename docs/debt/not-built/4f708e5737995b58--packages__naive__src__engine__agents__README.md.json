@@ -1,0 +1,6 @@
+{
+  "file": "packages/naive/src/engine/agents/README.md",
+  "anchor": "4f708e5737995b58",
+  "owner": "L4",
+  "text": "| [`assignments.ts`](./assignments.ts) | What a venture's activity assignments (`operations/activity-assignments.json`, EE-172) mean for a function agent (EE-173): `assignedActivities` gives the catalog activities under the function's process groups that the venture has assigned, each with `performer`, `approval` and a `rule` in plain sentences (`ruleFor`), and `assignedSteps` marks a workflow step whose `activity` is assigned. `agentBrief` for a function agent in a venture carries both, and `naive agent run` lists them in the prompt. An assigned activity is one in the catalog or an APQC level 4 activity (EE-176): the brief lists APQC's first, with APQC's name, and each entry says where it is from. Each entry also says whether it is `assigned` or a `default` (EE-179): an activity the venture has not assigned, whose kind is a decision, a value, a commitment or a relationship, is a person's by default, and the venture's own assignment replaces the default. The gate does not enforce an assignment (not built). Tested in [`assignments-test.ts`](./assignments-test.ts) |"
+}

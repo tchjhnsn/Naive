@@ -1,0 +1,6 @@
+{
+  "file": "packages/naive/src/records/README.md",
+  "anchor": "3c284c5780164450",
+  "owner": "V1",
+  "text": "- `decision-record.schema.json` carries `phase_change` on a decision that records a lifecycle phase change (EE-264): the `kind` of gate outcome, after Cooper's Stage-Gate (go, kill, hold, recycle), the phase it came `from`, the phase it went `to`, and the `gate_items` of the phase it left that motivated it, by id. Only `recycle` is built, a person's move back to an earlier phase, written as a decided decision by `naive phase recycle` ([`lifecycle.ts`](../engine/lifecycle.ts)) because the person has made the move; go is a plain advance and records no decision of its own, and kill and hold are not built."
+}

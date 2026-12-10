@@ -61,7 +61,10 @@ item("brief has no placeholders left", !holes.length, holes.slice(0, 3).join(", 
 const products = new Set(["products", "product"].flatMap((folder) => existsSync(ventureFile(dir, folder)) ? readdirSync(ventureFile(dir, folder)).filter((f) => f.endsWith(".json")).map((f) => f.slice(0, -5)) : []));
 const missingProducts = (h.products ?? []).filter((p) => !products.has(p));
 item("every product it serves exists", !missingProducts.length, missingProducts.join(", "));
-const logs = [join(root, "docs/decisions/decisions.json"), join(ventureFile(dir, "knowledge/decisions.json"))].filter(existsSync).flatMap((f) => load<Decision>(f).decisions);
+const decisionDir = join(root, "docs/decisions");
+const schemaDecisions = readdirSync(decisionDir).filter((f) => f.endsWith(".json") && f !== "log.json" && f !== "decisions.json").map((f) => load<{ id?: string; status?: string }>(join(decisionDir, f)));
+const ventureDecisions = join(ventureFile(dir, "knowledge/decisions.json"));
+const logs = [...schemaDecisions, ...([ventureDecisions].filter(existsSync).flatMap((f) => load<Decision>(f).decisions))];
 const decisions = new Map(logs.map((d) => [d.id, d]));
 const badDecisions = (h.governed_by ?? []).filter((d) => !decisions.has(d) || (["withdrawn", "superseded"] as (string | undefined)[]).includes(decisions.get(d)?.status));
 item("every governing decision exists and is in force or proposed", !badDecisions.length, badDecisions.join(", "));
@@ -78,7 +81,8 @@ item("every input it needs exists", !missingInputs.length, missingInputs.join(",
 const roles = knownRoles(dir);
 const classes = new Map(load<DecisionRights>(join(root, "packages/naive/template/governance/decision-rights.json")).classes.map((c) => [c.id, c]));
 const own = join(ventureFile(dir, "governance/decision-rights.json"));
-if (existsSync(own)) for (const c of load<DecisionRights>(own).classes) classes.set(c.id, { ...classes.get(c.id), ...c });
+const ownRights = (() => { try { return load<DecisionRights>(own); } catch { return undefined; } })();
+if (ownRights) for (const c of ownRights.classes) classes.set(c.id, { ...classes.get(c.id), ...c });
 item(`role ${h.role} exists`, roles.has(h.role));
 const foreign = h.decision_classes.filter((c) => classes.get(c)?.owner !== h.role);
 item("every decision class it carries belongs to its role", !foreign.length, foreign.join(", "));

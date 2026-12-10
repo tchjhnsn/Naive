@@ -1,0 +1,6 @@
+{
+  "file": "AGENTS.md",
+  "anchor": "19fd94f1fafc0ad6",
+  "owner": "L5",
+  "text": "Moving the frozen files under `interfaces/` is not built, and confining `tools` the same way is not built."
+}

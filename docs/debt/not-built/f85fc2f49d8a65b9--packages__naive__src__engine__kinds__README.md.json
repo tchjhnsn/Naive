@@ -1,0 +1,6 @@
+{
+  "file": "packages/naive/src/engine/kinds/README.md",
+  "anchor": "f85fc2f49d8a65b9",
+  "owner": "V5",
+  "text": "- The loop occurrence has no record of its own, so it has no `stored` and no coverage key, and its events are not logged on the timeline, so nothing replays it; `occurrenceState` reads it each tick from its question and from the run log's lines for it, a skip named by its decision or a run after the last one."
+}

@@ -1,0 +1,6 @@
+{
+  "file": "AGENTS.md",
+  "anchor": "86b9b8b151e5c2c2",
+  "owner": "V1",
+  "text": "Its SKILL.md states the principles: layout first, every word in a named container and never loose, a container's kind is the sitemap section's component, each kind fixes its landmark, layout and slots, the stack is the Next.js App Router with shadcn/ui and Tailwind utilities that read design tokens and no other CSS framework or component kit, no stylesheet, raw colour, colour function, palette colour, inline style or `<style>` in a container, one h1 a page, and phone width with no sideways scroll; the rules move to Virtu once it is stable (not built)."
+}

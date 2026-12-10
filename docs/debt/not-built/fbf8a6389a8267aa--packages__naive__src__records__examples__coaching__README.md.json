@@ -1,0 +1,6 @@
+{
+  "file": "packages/naive/src/records/examples/coaching/README.md",
+  "anchor": "fbf8a6389a8267aa",
+  "owner": "F-templates",
+  "text": "- The 42 business record types it leaves out: those a coaching service would not keep (fund terms, deals, investors, raises, board, leases), the newest master records (parties, worker memory), the machine logs (telemetry, traces, lint findings, judge answers), signals and recipes, releases and packages, and a few derived records (decision impact, where-used, freshness log, activity summaries)."
+}

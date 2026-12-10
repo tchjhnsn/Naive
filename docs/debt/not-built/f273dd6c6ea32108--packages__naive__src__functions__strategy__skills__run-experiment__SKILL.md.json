@@ -1,0 +1,6 @@
+{
+  "file": "packages/naive/src/functions/strategy/skills/run-experiment/SKILL.md",
+  "anchor": "f273dd6c6ea32108",
+  "owner": "F-publish",
+  "text": "4. **The page comes before a public run.** When the catalog marks the experiment public, hand the page to `marketing-and-sales/site-copy`, which has the founder approve each element's words as a record first. That approval is the gate on a public run today. The capabilities `site-build` and `site-publish` are the ones a checkpoint unlocks (`packages/naive/src/phases/discovery/phase.json`), and `naive publish` refuses a site channel while `site-publish` is locked, then deploys only what the founder decided and calls it live only once the host serves it. A route lock on the site build is not built, so the founder's approval of the words is still the gate on drafting the page. Build no page yourself."
+}

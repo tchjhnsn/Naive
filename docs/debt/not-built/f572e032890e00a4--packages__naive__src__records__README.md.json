@@ -1,0 +1,6 @@
+{
+  "file": "packages/naive/src/records/README.md",
+  "anchor": "f572e032890e00a4",
+  "owner": "F-routes",
+  "text": "- Meetings (EE-200). `meeting.schema.json` is one meeting at `operations/meetings/<id>.json` (route `operations/meeting/[id]`), in the operations layer with function null, data transactional and writer any: a `goal` and `outcome_expected` stated before it opens, `called_by`, `attendees` (people and agents), an `agenda` worked in order whose items may name a `step` of the `workflow` it walks, each item pending, done, skipped or handed-off, then `minutes`, the `outcome`, per-attendee `takeaways` and the `recording`. Status planned, open, closed or abandoned; an open meeting has `opened_at`, and a closed one has its outcome, `closed_at` and no pending item. A command that runs a meeting is not built in Naive."
+}

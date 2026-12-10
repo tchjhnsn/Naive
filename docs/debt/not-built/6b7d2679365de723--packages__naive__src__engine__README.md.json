@@ -1,0 +1,6 @@
+{
+  "file": "packages/naive/src/engine/README.md",
+  "anchor": "6b7d2679365de723",
+  "owner": "L4",
+  "text": "`node packages/naive/src/interfaces/tests/decision-candidates-test.ts` tests it on a goal: two agents' ideas coexisting, a patch idea, the matrix and the route read, one command withdrawing an idea and a person putting it back, the chosen body written and the rest kept, a body that breaks the record's schema refused, and reopening in Discovery, past Validation and through a one-way door. Not built: a route action for adding an option (the CLI is the surface, and an MCP tool over `addCandidate` is a small follow-up), reopening through the router, and ranking a decision by how many ideas are on it."
+}

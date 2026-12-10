@@ -1,0 +1,6 @@
+{
+  "file": "packages/naive/template/governance/README.md",
+  "anchor": "c3b28fef8e9859aa",
+  "owner": "F-templates",
+  "text": "- There is no variant of the company template per entity class. `index.md` assumes a default modern technology company; an open-source tool, a service company or a content company has no variant, and none is built."
+}

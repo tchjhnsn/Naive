@@ -1,0 +1,6 @@
+{
+  "file": "packages/naive/src/engine/README.md",
+  "anchor": "cea42d71e57de323",
+  "owner": "F-anatomy",
+  "text": "| [`element-anatomy.ts`](./element-anatomy.ts) | The seven cells of an element-anatomy record (EE-302): purpose, outcome, practices, service offered, external links, skills and controls, each built or absent. Pure `cellsOf`. The route is `system/element-anatomy`. Strategy's category and process groups read built. The other functions are not built. |"
+}

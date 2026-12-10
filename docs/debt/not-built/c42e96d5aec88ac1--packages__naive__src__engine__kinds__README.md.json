@@ -1,0 +1,6 @@
+{
+  "file": "packages/naive/src/engine/kinds/README.md",
+  "anchor": "c42e96d5aec88ac1",
+  "owner": "V1",
+  "text": "- The door does not admit an artifact write through the document kind, so that kind has no `stored.intents` and [`../../checks/check-documents.ts`](../../checks/README.md) still holds the ladder at rest. A `superseded` state, for a rung a newer document replaces, is not built, and nothing reads a section's `requires.status` at a write."
+}

@@ -1,0 +1,6 @@
+{
+  "file": "packages/naive/src/core/effect/README.md",
+  "anchor": "ef2496509bbc9d7d",
+  "owner": "V3",
+  "text": "- The router's write path is one Effect program, and `callEffect` lets an Effect caller yield into it. The engine and the rest of the checks are not written in Effect yet; each unit moves in its own pull request."
+}

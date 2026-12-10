@@ -1,0 +1,6 @@
+{
+  "file": "packages/naive/src/platform/graph/README.md",
+  "anchor": "dbf62bec7660d10c",
+  "owner": "F-research-engine",
+  "text": "- Signals as a journal. A signal is content-addressed, and the pull's provenance line is the moment the business took it in."
+}

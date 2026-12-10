@@ -1,0 +1,6 @@
+{
+  "file": "AGENTS.md",
+  "anchor": "483f6a617ed97144",
+  "owner": "F-sandbox-mcp",
+  "text": "Practice and control are read from the element-anatomy records (`anatomyLinks` in `packages/naive/src/engine/element-graph.ts`): a practice is one node per file a record names, and a control the catalog in `packages/naive/src/engine/element-anatomy.ts` has not built is a declared member, so a controls cell that names the harness or the sandbox reads declared."
+}

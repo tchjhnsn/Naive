@@ -1,0 +1,6 @@
+{
+  "file": "packages/naive/src/engine/README.md",
+  "anchor": "eda583db2806b5d8",
+  "owner": "F-record-types",
+  "text": "| Governance | Authorship: licence and contributors (EE-264) | Two optional fields on a product card (`packages/naive/src/records/product.schema.json`) and an artifact (`packages/naive/src/records/artifact.schema.json`): `license`, an SPDX license expression, and `contributors`, each a person of the venture or the role that ran an agent with the CRediT roles it holds. The 14 CRediT roles of ANSI/NISO Z39.104-2022 are written once, as the enum of `packages/naive/src/records/contributor.schema.json`, the part schema both records reference, so nothing can drift from the taxonomy. [`spdx.ts`](./spdx.ts) is the pure expression parser (the SPDX grammar: AND, OR, WITH, parentheses, a trailing `+` and `LicenseRef-`, with the identifiers passed in and nothing read from disk), and [`check-authorship.ts`](../checks/check-authorship.ts) checks what crosses files. A venture that records neither passes. Enforcement at the write and a licence on any other record type are not built | built |"
+}

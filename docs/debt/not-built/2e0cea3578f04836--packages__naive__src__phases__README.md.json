@@ -1,0 +1,6 @@
+{
+  "file": "packages/naive/src/phases/README.md",
+  "anchor": "2e0cea3578f04836",
+  "owner": "V5",
+  "text": "- A checkpoint's `requires` says only that a record is live, so a result's verdict or a count a pre-registration set is named in the checkpoint's `note` and read by what comes next, not by the lock."
+}

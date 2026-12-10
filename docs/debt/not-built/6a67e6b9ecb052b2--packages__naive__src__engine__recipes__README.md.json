@@ -1,0 +1,6 @@
+{
+  "file": "packages/naive/src/engine/recipes/README.md",
+  "anchor": "6a67e6b9ecb052b2",
+  "owner": "F-research-engine",
+  "text": "- Type stripping needs Node 22.13 or later. On an older Node every recipe fails closed with that reason."
+}

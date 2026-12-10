@@ -1,0 +1,6 @@
+{
+  "file": "packages/naive/src/platform/graph/README.md",
+  "anchor": "09d7a296ced97042",
+  "owner": "V5",
+  "text": "- An edge producer. `graphOf` takes its edges from the caller, and nothing yet reads a venture and emits them, so the only edges in use are the ones [`../../engine/kinds/document.ts`](../../engine/kinds/document.ts) emits for its own rungs. The route kind is resolved from whatever edges it is given, but its `requires` edges would point at a capability and a prerequisite, and neither is a node kind yet, so no producer can honestly emit them."
+}

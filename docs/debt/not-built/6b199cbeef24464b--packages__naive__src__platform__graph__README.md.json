@@ -1,0 +1,6 @@
+{
+  "file": "packages/naive/src/platform/graph/README.md",
+  "anchor": "6b199cbeef24464b",
+  "owner": "V5",
+  "text": "- The `deprecated` note the design's table puts on `instance-of` and `on`. `Raise.when` reads a dependency's stage, its standing and its pin, and a definition that is deprecated rather than retired is none of the three."
+}

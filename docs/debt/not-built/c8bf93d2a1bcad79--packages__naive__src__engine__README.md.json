@@ -1,0 +1,6 @@
+{
+  "file": "packages/naive/src/engine/README.md",
+  "anchor": "c8bf93d2a1bcad79",
+  "owner": "V1",
+  "text": "| Operations | Element owners (EE-187) | [`element-owners.ts`](./element-owners.ts): one accountable owner, a role or a person, for each element of APQC's framework (`packages/naive/src/functions/pcf.json`) under a function the venture lists. An owner the venture names in `operations/element-owners.json` wins (record type `element-owners`, generator `generators/element-owners.ts`); else an activity a person performs or approves, by the venture's assignment or by its kind, goes to the delegation root when the owner it would inherit is an agent; else the parent's owner; and a category is owned by `<function>-agent` by default. The owner answers for the element and is not the performer, which `operations/activity-assignments.json` or the kind says. `naive owners [--function <id>] [--level <n>] [--json]` lists each element with its owner, kind and source, and [`check-owners.ts`](../checks/check-owners.ts) fails on an element left unowned and on an owner that names no role or answers outside its reach. No route serves the list (not built). |"
+}

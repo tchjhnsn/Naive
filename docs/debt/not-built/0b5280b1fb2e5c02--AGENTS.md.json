@@ -1,0 +1,6 @@
+{
+  "file": "AGENTS.md",
+  "anchor": "0b5280b1fb2e5c02",
+  "owner": "F-obsidian",
+  "text": "Reading back an edit to a record note is not built (`node packages/naive/src/interfaces/harness/obsidian-test.ts`, `node packages/naive/src/interfaces/harness/obsidian-read-test.ts`)."
+}

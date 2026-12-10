@@ -1,0 +1,6 @@
+{
+  "file": "packages/naive/src/engine/README.md",
+  "anchor": "ae35d0444a70ad59",
+  "owner": "V1",
+  "text": "| Interface | Document passages (EE-282) | Markdown at `<venture>/documents/<kind>.md` (form markdown, no schema), route `documents/[id]`, function null, which any actor writes whole under the gate: the prose of each written section of one document kind and each passage that fills a hole, under its heading in catalog order with the section id in an HTML comment a reader never sees (`passagesMarkdown` writes it, `passagesFrom` reads it and a whole rendered document alike), which `documents.ts` renders and cites; who wrote it and when is on its provenance line; drafted by `packages/naive/src/engine/generators/document-passages.ts` | built; the Obsidian read-back that writes an edited section here is not built |"
+}

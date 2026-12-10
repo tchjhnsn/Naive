@@ -1,0 +1,6 @@
+{
+  "file": "AGENTS.md",
+  "anchor": "eb6e7db7cd35513f",
+  "owner": "L4",
+  "text": "A rule's `sets` names the field of the venture's `operations/activity-assignments.json` its answer sets, `performer` (agent or person) or `approval` (person or none): the decision offers those values as options and names one field per activity in `applies_to`, and once a person decides it `mentura merge <decision>` writes the answer for each activity and refuses an answer outside the options (EE-172); a function agent's brief for the venture carries its function's assigned activities, each with the rule to follow, and a workflow step that names an assigned activity carries the same rule (EE-173, `packages/naive/src/engine/agents/assignments.ts`, `node packages/naive/src/engine/agents/assignments-test.ts`); the gate does not enforce an assignment (not built)."
+}

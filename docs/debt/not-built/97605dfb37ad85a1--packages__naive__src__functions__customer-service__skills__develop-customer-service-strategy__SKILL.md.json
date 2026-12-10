@@ -1,0 +1,6 @@
+{
+  "file": "packages/naive/src/functions/customer-service/skills/develop-customer-service-strategy/SKILL.md",
+  "anchor": "97605dfb37ad85a1",
+  "owner": "F-record-types",
+  "text": "A record for one service level agreement per customer, separate from the policy, is not built; a per-segment target in the policy is as far as the records go."
+}

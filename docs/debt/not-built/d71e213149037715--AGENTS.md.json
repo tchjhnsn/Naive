@@ -1,0 +1,6 @@
+{
+  "file": "AGENTS.md",
+  "anchor": "d71e213149037715",
+  "owner": "V1",
+  "text": "Agent harnesses (Claude Code, Cursor, Codex) are the default kind; the operator console is a custom one, listed as a candidate and not built (`packages/naive/src/interfaces/operator-console/` holds a README only)."
+}

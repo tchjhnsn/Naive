@@ -304,7 +304,6 @@
     "packages/naive/src/store/connectors/index.ts": { "run-effect": 5 },
     "packages/naive/src/store/record-write.ts": { "run-effect": 1 },
     "scripts/build.ts": { "fs-sync": 25, "throw-error": 4, "spawn-sync": 2 },
-    "scripts/decisions.ts": { "fs-sync": 4 },
     "scripts/dependency-rules.ts": { "fs-sync": 15, "throw-error": 1, "spawn-sync": 1 },
     "scripts/diagnose-transcripts.ts": { "fs-sync": 26, "throw-error": 2, "async-fn": 1 },
     "scripts/fill-engines.ts": { "fs-sync": 5, "throw-error": 2 },

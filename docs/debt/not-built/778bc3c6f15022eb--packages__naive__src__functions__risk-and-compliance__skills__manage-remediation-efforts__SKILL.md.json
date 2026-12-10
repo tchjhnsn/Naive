@@ -1,0 +1,6 @@
+{
+  "file": "packages/naive/src/functions/risk-and-compliance/skills/manage-remediation-efforts/SKILL.md",
+  "anchor": "778bc3c6f15022eb",
+  "owner": "F-record-types",
+  "text": "There is no record type for a remediation plan, an incident, a timeline, an expert's opinion, a legal hold or a policy document: that is not built. All of it lives on the handoff as evidence and in the decisions the founder settles, and the lasting part lands as a risk or an obligation. `capabilities/postmortems` exists but belongs to the capabilities function, so hand the write-up over rather than writing it."
+}

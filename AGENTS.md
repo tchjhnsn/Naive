@@ -1311,7 +1311,7 @@ How a business folder begins, moves to a newer Naive and takes in what was made 
   The site has no docs pages for now: they were removed on 2026-12-04.
 - The docs (docs/, every README.md and every SKILL.md) state only what is decided and built.
   A thing the code does not do yet says `not built` in that sentence.
-- Every such line is owned (V4 of the debt program): `node packages/naive/src/checks/check-not-built.ts` reads every living doc, each README.md, AGENTS.md and SKILL.md outside `repos/`, `docs/archive/` and the dotted folders, takes one item per line holding that phrase outside a code span and outside a fenced block and per bullet under a heading named `Not built`, and holds the set to `docs/debt/not-built.json`, where each entry names the workstream that builds it.
+- Every such line is owned (V4 of the debt program): `node packages/naive/src/checks/check-not-built.ts` reads every living doc, each README.md, AGENTS.md and SKILL.md outside `repos/`, `docs/archive/` and the dotted folders, takes one item per line holding that phrase outside a code span and outside a fenced block and per bullet under a heading named `Not built`, and holds the set to `docs/debt/not-built/`, one file per line, where each entry names the workstream that builds it.
   A writer who adds such a line adds its entry in the same change, with an owner `docs/debt/README.md` lists; the ledger never grows by itself, and `--fix` drops only the entries whose line is gone.
   `--report` prints the count per owner and the files holding the most, and a doc whose fences do not close is a finding, because an unclosed fence hides the lines after it.
   A dated design under `docs/design/` is a record of what was true when it was written and not a living doc, so none is read (Torian, 2026-12-08).
@@ -1386,9 +1386,11 @@ Until the renaming is done:
 ## Rules
 
 - Never read or print `.env*` files.
-- Schema decisions are logged one file per decision in `docs/decisions/`: write `docs/decisions/EE-<NNN>.json` (the next free id, the file named for it) and run `node scripts/decisions.ts`, which regenerates `docs/decisions/decisions.json`, the array every reader loads, generated and checked (`node scripts/decisions.ts --check`) and never edited by hand.
-  Of two pull requests that each add a decision, only the generated `decisions.json` can conflict, and two that take the same id conflict in that decision file as well.
-  Resolving either is mechanical: run `node scripts/decisions.ts`, after renaming the file to the next free id when another pull request took it.
+- Schema decisions are logged one file per decision in `docs/decisions/`: write `docs/decisions/EE-<NNN>.json` (the next free id, the file named for it).
+  Readers compose the log from those files and from `docs/decisions/log.json`.
+  `node scripts/decisions.ts --check` fails when `docs/decisions/decisions.json` is back and when a decision file's id is not its name.
+  Two pull requests conflict on a decision only when they take the same id.
+  Resolving that is mechanical: rename the file to the next free id.
   A decision is cited by id (`EE-NNN`).
   The schema never cites a decision from any instance.
 - Torian merges.

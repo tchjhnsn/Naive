@@ -1,0 +1,6 @@
+{
+  "file": "scripts/effect-codemods/README.md",
+  "anchor": "3d713829c36db531",
+  "owner": "V3",
+  "text": "- `async-fn` does not read types, so it decides whether an awaited call gives an Effect from its shape: a call on"
+}

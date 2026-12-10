@@ -1,0 +1,6 @@
+{
+  "file": "packages/naive/src/functions/it/skills/create-and-manage-support-services-solutions/SKILL.md",
+  "anchor": "87f86c19f8a09b7c",
+  "owner": "F-record-types",
+  "text": "There is no record type for a service catalog, a service level target, an incident, an operating schedule, a configuration item or a support knowledge article: those are not built. The service list and the schedule go on the handoff, an incident is recorded on the handoff and raised as a decision where it needs one, and a support request is kept in `support/cases`, which this function reads but does not own."
+}

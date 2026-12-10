@@ -13,10 +13,6 @@
       "writes": 1,
       "why": "With --fix, this repository's effect-foundation.json baseline, lowered to what the code holds; no record"
     },
-    "packages/naive/src/checks/check-not-built.ts": {
-      "writes": 1,
-      "why": "With --fix, this repository's docs/debt/not-built.json ledger, less the entries whose line is gone; no record"
-    },
     "packages/naive/src/checks/check-nextjs-status.ts": {
       "writes": 1,
       "why": "A generated docs page in this repository"

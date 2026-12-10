@@ -1,0 +1,6 @@
+{
+  "file": "AGENTS.md",
+  "anchor": "6c50f9624fff4969",
+  "owner": "F-judge",
+  "text": "An agent's transcript outside a meeting is not built (`node packages/naive/src/engine/meeting-memory-test.ts`)."
+}

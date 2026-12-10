@@ -1,0 +1,6 @@
+{
+  "file": "AGENTS.md",
+  "anchor": "31f3652c9a9f24d1",
+  "owner": "L4",
+  "text": "Not built: the fail-open and fail-closed modes of the other lints, gate rules, delegation and decision rights flowing down, and a venture passing its own decisions to the ventures it holds (`node packages/naive/src/interfaces/tests/workspace-rules-test.ts`)."
+}

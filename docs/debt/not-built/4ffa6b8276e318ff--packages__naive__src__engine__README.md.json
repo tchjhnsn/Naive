@@ -1,0 +1,6 @@
+{
+  "file": "packages/naive/src/engine/README.md",
+  "anchor": "4ffa6b8276e318ff",
+  "owner": "F-routes",
+  "text": "| Operations | Meetings (EE-200) | `packages/naive/src/records/meeting.schema.json` at `<venture>/operations/meetings/<id>.json`, route `operations/meeting/[id]`, function null, data transactional: one meeting with a goal and expected outcome, attendees, an agenda that may walk a function workflow step by step (each item pending, done, skipped or handed-off), minutes, the outcome and per-attendee takeaways. Drafted by `packages/naive/src/engine/generators/meeting.ts`. Running a meeting is an app's (Mentura's agent runtime); a Naive command for it is not built | built |"
+}

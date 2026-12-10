@@ -1,0 +1,6 @@
+{
+  "file": "packages/naive/src/functions/service-delivery/skills/deliver-service-to-customer/SKILL.md",
+  "anchor": "3b41b0e976ac3528",
+  "owner": "F-record-types",
+  "text": "Naive has no invoice, payment or revenue record in this function's reach, so the final amount goes to the finance function as a handoff: not built here. The statement of work itself is a document in the venture, and the engagement record only carries the date it was signed."
+}

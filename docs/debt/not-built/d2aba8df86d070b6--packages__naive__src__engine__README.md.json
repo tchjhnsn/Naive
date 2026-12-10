@@ -1,0 +1,6 @@
+{
+  "file": "packages/naive/src/engine/README.md",
+  "anchor": "d2aba8df86d070b6",
+  "owner": "L4",
+  "text": "`node packages/naive/src/engine/permissions-test.ts` tests the three ceilings, the rights a record and a matrix give, the tooling in force, the rule both rights are held to, a business with no record, a permission file and a delegation that do not read, without the router; `node packages/naive/src/interfaces/tests/permission-config-test.ts` drives the router for the door, the widening path, the rights in force and the tooling cap; `node packages/naive/src/engine/kinds/permission-test.ts` tests the table. Not built: a command that drafts, activates or widens a record, so a person's write through the router does it; and a widening that asks for a decision right rather than a glob, so the `widening` block's `writes` is what the reach the record keeps is compared with, while its `tooling` is the connection ids a widening asks for."
+}
