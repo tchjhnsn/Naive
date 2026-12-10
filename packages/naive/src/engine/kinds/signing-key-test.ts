@@ -25,7 +25,7 @@ const ctxOf = (who: Who): StepCtx => ({
   actor: who === "system" ? { kind: "system", id: "clock" } : actorOf(who, who === "person" ? "p1" : "some-agent"),
   at, depends: () => [], override: null, party: () => false, admitted: false,
 });
-const OPEN = { signer_vouches: true, last: false };
+const OPEN = { signer_vouches: true, last: false, due: true };
 const step = (from: SigningKeyState, event: SigningKeyEvent, who: Who, payload: unknown = { id: "k", ...OPEN }) => {
   const out = described.stepRaw({ s: from, data: signingKey.initial.data, causes: [] }, event, payload, ctxOf(who));
   return { to: out.to.s as SigningKeyState, moved: out.moved, held: out.held, why: out.refused?.why ?? null };
@@ -33,13 +33,13 @@ const step = (from: SigningKeyState, event: SigningKeyEvent, who: Who, payload: 
 const all = STATES.flatMap((s) => EVENTS.flatMap((e) => ACTORS.map((a) => ({ s, e, a, r: step(s, e, a) }))));
 
 expect("the table breaks none of the machine's rules", kindProblems(new Map([[described.id, described]])).length === 0, kindProblems(new Map([[described.id, described]])));
-expect("the machine is total: every state, event and actor gives a state", all.length === 36 && all.every((x) => STATES.includes(x.r.to)));
-expect("revoked is absorbing (NeverReopens)", all.filter((x) => x.s === "revoked").every((x) => !x.r.moved));
+expect("the machine is total: every state, event and actor gives a state", all.length === 60 && all.every((x) => STATES.includes(x.r.to)));
+expect("revoked and expired are absorbing (NeverReopens)", all.filter((x) => x.s === "revoked" || x.s === "expired").every((x) => !x.r.moved));
 expect("a key is born only by propose, and starts proposed", all.filter((x) => x.s === "absent" && x.r.moved).every((x) => x.e === "propose" && x.r.to === "proposed"));
 expect("only a person activates a key (ActivatedByAPerson)", all.filter((x) => x.e === "activate" && x.r.moved).every((x) => x.a === "person" && x.s === "proposed"));
 expect("an agent's activation or revocation is refused, never held", all.filter((x) => x.a === "agent" && x.e !== "propose").every((x) => !x.r.moved && !x.r.held));
 expect("anyone may propose a key, an agent included, because a public key alone grants nothing", ACTORS.every((a) => step("absent", "propose", a).to === "proposed"));
-expect("statusOf knows the three words and nothing else", statusOf("active") === "active" && statusOf("enabled") === null);
+expect("statusOf knows the four words and nothing else", statusOf("active") === "active" && statusOf("expired") === "expired" && statusOf("enabled") === null);
 expect("eventBetween names the one event between two statuses", eventBetween("proposed", "active") === "activate" && eventBetween("active", "proposed") === null);
 
 const unvouched = step("proposed", "activate", "person", { id: "k2", holder: "p2", holder_kind: "person", signed_by: null, signer_vouches: false, no_person_key: false, actor_is_root: false, actor: "p1" });
@@ -52,6 +52,13 @@ const someoneElses = step("proposed", "activate", "person", { id: "k1", holder: 
 expect("vouched: the root cannot bootstrap a key someone else holds", !someoneElses.moved, someoneElses);
 const lastOne = step("active", "revoke", "person", { id: "k1", last: true });
 expect("keep-last: the last active person key is never revoked (the NoKeepLast bug path)", !lastOne.moved && /last active person key/.test(lastOne.why ?? ""), lastOne);
+const expired = step("active", "expire", "system", { id: "k1", last: false, due: true });
+expect("the clock expires an active key once its time has passed and another person key remains", expired.moved && expired.to === "expired", expired);
+const early = step("active", "expire", "system", { id: "k1", last: false, due: false });
+expect("due: the clock does not expire a key before its expires time", !early.moved && /has not reached/.test(early.why ?? ""), early);
+const lastExpires = step("active", "expire", "system", { id: "k1", last: true, due: true });
+expect("keep-last: the last active person key does not expire (the NoKeepLast bug path)", !lastExpires.moved && /last active person key/.test(lastExpires.why ?? ""), lastExpires);
+expect("a person cannot fire the clock's expiry", !step("active", "expire", "person", { id: "k1", last: false, due: true }).moved);
 
 // The door, with real keys: what it reads from the records and the signed act.
 const pair = (holder: string) => { const p = newKeyPair(); return { ...p, id: keyIdOf(p.publicKey), holder }; };
@@ -88,6 +95,13 @@ const okRev = signingKeyAdmission(bootRec, rev1, p2, { identity: facts(both), si
 expect("p2 revokes p1's key while two person keys are active, signed with p2's key", okRev.then === "pass", okRev);
 const reopen = signingKeyAdmission(rev1, { ...rev1, status: "active" }, p1, { identity: facts(both), signed: null });
 expect("a revoked key is never active again", reopen.then === "refuse", reopen);
+const past = "2020-01-01T00:00:00.000Z";
+const dueStored = rec(k2, "active", { expires: past, activated: act2.activated });
+const dueNext = rec(k2, "expired", { expires: past, activated: act2.activated });
+const expDoor = signingKeyAdmission(dueStored, dueNext, p1, { identity: facts([bootRec, dueStored]), signed: signed(k1, dueNext) });
+expect("the door expires a key whose time has passed while another person key is active", expDoor.then === "pass", expDoor);
+const soleDoor = signingKeyAdmission(dueStored, dueNext, p1, { identity: facts([dueStored]), signed: null });
+expect("the door does not expire the last active person key", soleDoor.then === "refuse" && /last active person key/.test(soleDoor.why), soleDoor);
 
 console.log(failed ? `\n${failed} failing` : "\nall passing");
 process.exit(failed ? 1 : 0);

@@ -7,14 +7,17 @@
 //   signingKeyAdmission(stored, input, actor, facts)   pass or refuse: the door's decision on one write
 //   statusOf("active")                                "active"; a word the kind does not know gives null
 //
-// Three states and an absent one. A key is `proposed` once it is written for its holder, `active` once a person
-// activated it, and `revoked` for good. Anyone may propose a key for a holder, because a public key alone grants
-// nothing. Activating and revoking are a person's acts, refused for an agent rather than held, because an active key
-// is what makes a signature count (`grants-reach`). Three guards, each one a TLC bug path when it is left out:
+// Four states and an absent one. A key is `proposed` once it is written for its holder, `active` once a person
+// activated it, `expired` once the clock passes its `expires` time, and `revoked` for good. Expired and revoked are
+// absorbing. Anyone may propose a key for a holder, because a public key alone grants nothing. Activating and
+// revoking are a person's acts, refused for an agent rather than held, because an active key is what makes a
+// signature count (`grants-reach`). The clock expires one (`expire`), whoever ran the sweep. Four guards, each one
+// a TLC bug path when it is left out:
 //
 //   vouched    the activation is signed by an active key the activating person holds, or it is the business's first
 //              person key and the delegation root activates their own key signing with it (bootstrap)
-//   keep-last  the last active person key is never revoked, so person acts never go unsigned again
+//   keep-last  the last active person key is never revoked or expired, so person acts never go unsigned again
+//   due        the clock expires a key only once its expires time has passed
 //   the lock   the router re-reads the keys under .naive/identity.lock before it admits a key write, so two revokes
 //              never both pass on what each read (router.ts, the signing-key block)
 //
@@ -27,13 +30,14 @@ import type { Admission, Where } from "../../platform/graph/admit.ts";
 import { admit, registerDecoder, registerReader } from "../../platform/graph/admit.ts";
 import { activePersonKeys, currentSigned, KEY_STATUSES, readIdentity, type IdentityFacts, type KeyStatus } from "../../core/identity.ts";
 import type { SignedAct } from "../../core/signing.ts";
+import { nowIso } from "../../platform/clock.ts";
 
 const KIND = "signing-key" as KindId;
 const NO_CLOCK = "" as Instant;
 
 export const STATUSES = KEY_STATUSES;
 export type SigningKeyState = "absent" | KeyStatus;
-export const EVENTS = ["propose", "activate", "revoke"] as const;
+export const EVENTS = ["propose", "activate", "revoke", "expire"] as const;
 export type SigningKeyEvent = typeof EVENTS[number];
 
 export const statusOf = (word: unknown): KeyStatus | null =>
@@ -55,10 +59,12 @@ export interface ActivatePayload {
   readonly actor: string;
 }
 export interface RevokePayload { readonly id: string; readonly last: boolean }
+/** What the clock's expiry carries. `due` is whether `expires` has passed; `last` is keep-last. */
+export interface ExpirePayload { readonly id: string; readonly last: boolean; readonly due: boolean }
 type Empty = Record<string, never>;
-export type SigningKeyEvents = { propose: { readonly id: string }; activate: ActivatePayload; revoke: RevokePayload };
+export type SigningKeyEvents = { propose: { readonly id: string }; activate: ActivatePayload; revoke: RevokePayload; expire: ExpirePayload };
 
-const asIs = <P,>(): ((raw: unknown) => Parsed<P>) => (raw: unknown): Parsed<P> => ({ ok: true, value: raw as P });
+const asIs = <P,>(): ((_: unknown) => Parsed<P>) => (_raw: unknown): Parsed<P> => ({ ok: true, value: _raw as P });
 const personAct = <P,>(why: string): EventSpec<P> =>
   ({ class: "act", by: { who: "person" }, agent: "refuse", refuse_rule: "grants-reach", why, parse: asIs<P>() });
 const payload = <P,>(raw: unknown): Partial<P> => (raw !== null && typeof raw === "object" ? raw as Partial<P> : {});
@@ -70,6 +76,7 @@ export const signingKey: NodeKind<SigningKeyState, Empty, SigningKeyEvents> = {
     absent: { stage: "absent" },
     proposed: { stage: "proposed" },
     active: { stage: "done" },
+    expired: { stage: "gone", absorbing: true },
     revoked: { stage: "gone", absorbing: true },
   },
   initial: { s: "absent", data: {} },
@@ -77,12 +84,15 @@ export const signingKey: NodeKind<SigningKeyState, Empty, SigningKeyEvents> = {
     propose: { class: "act", by: { who: "anyone" }, agent: "hold", refuse_rule: null, why: "anyone may propose a signing key for a holder; activating it is a person's signed act", parse: asIs() },
     activate: personAct("only a person activates signing key {id}, signing with an active key they hold (naive keys activate {id} --by <person>)"),
     revoke: personAct("only a person revokes signing key {id}, and a revoked key stays revoked: make a new one (naive keys new)"),
+    expire: { class: "timer", by: { who: "system", id: "clock" }, agent: "refuse", refuse_rule: "wrong-party", why: "a signing key expires when business time passes its expires field (naive keys sweep)", parse: asIs() },
   },
   moves: [
     { from: "absent", on: "propose", to: "proposed" },
     { from: "proposed", on: "activate", to: "active", when: ["vouched"] },
     { from: "proposed", on: "revoke", to: "revoked" },
+    { from: "proposed", on: "expire", to: "expired", when: ["due"] },
     { from: "active", on: "revoke", to: "revoked", when: ["keep-last"] },
+    { from: "active", on: "expire", to: "expired", when: ["due", "keep-last"] },
   ],
   guards: {
     vouched: ({ payload: raw }) => {
@@ -93,8 +103,11 @@ export const signingKey: NodeKind<SigningKeyState, Empty, SigningKeyEvents> = {
       return `${String(p.id)} is activated by a person signing with an active key they hold${p.signed_by ? `; ${p.signed_by} is not one` : ", and this act is unsigned"}`;
     },
     "keep-last": ({ payload: raw }) => (payload<RevokePayload>(raw).last === true
-      ? `${String(payload<RevokePayload>(raw).id)} is the business's last active person key, so revoking it would let person acts go unsigned again: activate another person key first`
+      ? `${String(payload<RevokePayload>(raw).id)} is the business's last active person key, so revoking or expiring it would let person acts go unsigned again: activate another person key first`
       : null),
+    due: ({ payload: raw }) => (payload<ExpirePayload>(raw).due === true
+      ? null
+      : `${String(payload<ExpirePayload>(raw).id)} has not reached its expires time, so the clock does not expire it`),
   },
   stored: {
     record: "signing-key",
@@ -115,7 +128,7 @@ export function eventBetween(from: SigningKeyState, to: SigningKeyState): Signin
   return hit ? hit.on : null;
 }
 
-const FIXED = ["id", "holder", "alg", "public_key", "proposed_at"] as const;
+const FIXED = ["id", "holder", "alg", "public_key", "proposed_at", "expires"] as const;
 const refused = (rule: string, why: string): Admission => ({ then: "refuse", rule, why, run: null });
 const obj = (x: unknown): Record<string, unknown> | null => (x !== null && typeof x === "object" && !Array.isArray(x) ? x as Record<string, unknown> : null);
 const same = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.stringify(b);
@@ -171,9 +184,19 @@ export function signingKeyAdmission(stored: unknown, input: unknown, actor: Acto
     if (signedBy && signer?.status !== "active") return refused("identity-revoked-key", `${signedBy} is no longer active, so it does not sign the revocation of ${name}: sign with an active key`);
     eventPayload = { id: name, last: from === "active" && holder?.["kind"] === "person" && live.length === 1 && live[0]!.id === name } satisfies RevokePayload;
   }
+  if (event === "expire") {
+    const expires = typeof after["expires"] === "string" ? Date.parse(after["expires"]) : NaN;
+    eventPayload = {
+      id: name,
+      last: from === "active" && holder?.["kind"] === "person" && live.length === 1 && live[0]!.id === name,
+      due: Number.isFinite(expires) && expires <= Date.parse(nowIso()),
+    } satisfies ExpirePayload;
+  }
   const node = nodeId(KIND, name);
+  // A timer is the clock's event whoever ran the sweep, so expire is fired as the clock.
+  const who: Actor = event === "expire" ? { kind: "system", id: "clock" } : actor;
   return admit({ intents: [{ node, kind: event, payload: eventPayload }], states: new Map([[node, { s: from, data: {}, causes: [] }]]),
-    actor, at: NO_CLOCK, override: null, unverified_counts: true }, KINDS);
+    actor: who, at: NO_CLOCK, override: null, unverified_counts: true }, KINDS);
 }
 
 // The door's registry: the router reads the facts with this reader under the identity lock, then decodes the write.

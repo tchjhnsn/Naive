@@ -42,6 +42,10 @@ expect("a key the business does not have is unknown", rule(facts([]), signed) ==
 expect("a key held by someone else is the wrong holder", rule(facts([key("active", { holder: { kind: "person", id: "p2" } })]), signed) === "identity-wrong-holder");
 expect("a forged signature is a bad signature", rule(facts([key("active")]), { ...signed, sig: signAct(act, other.privateKeyPem, other.publicKey).sig }) === "identity-bad-signature");
 expect("a revoked key no longer signs", rule(facts([key("revoked")]), signed) === "identity-revoked-key");
+expect("an expired key no longer signs", rule(facts([key("expired")]), signed) === "identity-expired");
+expect("the last active person key still signs after its expires time", rule(facts([key("active", { expires: "2020-01-01T00:00:00.000Z" })]), signed) === "ok");
+const otherKey: SigningKey = { id: keyIdOf(other.publicKey), holder: { kind: "person", id: "p2" }, alg: "ed25519", public_key: other.publicKey, status: "active", proposed_at: at, activated: { by: id, person: "p1", at } };
+expect("a key past its expires does not sign once another person key is active", rule(facts([key("active", { expires: "2020-01-01T00:00:00.000Z" }), otherKey]), signed) === "identity-expired");
 expect("a proposed key does not sign another route", rule(facts([key("proposed")]), signed) === "identity-inactive-key");
 expect("an act more than five minutes off the clock is stale", rule(facts([key("active")]), signed, call, now + 6 * 60 * 1000) === "identity-stale");
 expect("a person must sign once any person key is active, and not before", mustSign(facts([key("active")]), call.holder) && !mustSign(facts([key("proposed")]), call.holder));

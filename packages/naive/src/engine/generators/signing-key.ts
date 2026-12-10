@@ -9,7 +9,7 @@ import type { SigningKey } from "../../records/types/records.d.ts";
 
 export const record = "signing-key";
 
-export type Answers = { holder?: SigningKey["holder"]; public_key?: string; label?: string; proposed_at?: string };
+export type Answers = { holder?: SigningKey["holder"]; public_key?: string; label?: string; proposed_at?: string; expires?: string };
 const DERIVED = ["id", "alg", "status", "activated", "revoked", "proposed_at"];
 export const describe = () => ({ record, ask: questions(schemaOf(record)).filter((q: { field: string }) => !DERIVED.includes(q.field)),
   derived: { id: "key- and the first 16 hex of the sha256 of the public key", alg: "ed25519", status: "proposed", proposed_at: "now unless given" } });
@@ -19,7 +19,7 @@ export function draft(a: Answers) {
   let id: string;
   try { id = keyIdOf(a.public_key); } catch { return { ok: false, record, errors: ["public_key is not a base64 key"] }; }
   const rec = drop({ id, holder: { kind: a.holder.kind, id: a.holder.id }, alg: "ed25519" as const, public_key: a.public_key, label: a.label, status: "proposed" as const,
-    proposed_at: a.proposed_at ?? nowIso() }) as SigningKey;
+    proposed_at: a.proposed_at ?? nowIso(), expires: a.expires }) as SigningKey;
   const v = validate(record, rec);
   return { ok: v.ok, record, route: `governance/keys/${id}`, draft: rec, errors: v.errors };
 }

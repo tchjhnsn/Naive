@@ -65,6 +65,13 @@ WorkerEnded(k) == /\ holder[k] \in Workers /\ status[k] \in {"proposed", "active
                   /\ status' = [status EXCEPT ![k] = "revoked"]
                   /\ UNCHANGED <<holder, by, pc, seen, acts, target>>
 
+\* The clock expires an active key. KeepLast applies, as it does to a revoke: the last active
+\* person key does not expire, or the unsigned door would open again.
+Expire(k) == /\ status[k] = "active"
+             /\ (~KeepLast \/ ~Last(k, ActivePersonKeys))
+             /\ status' = [status EXCEPT ![k] = "expired"]
+             /\ UNCHANGED <<holder, by, pc, seen, acts, target>>
+
 \* An act named for holder h is accepted only when it is signed with a key h holds that is active now,
 \* or, before any person key is active, a person's act may go unsigned (the business has not turned identity on).
 SignedAct(h, k) == /\ status[k] = "active" /\ holder[k] = h
@@ -78,7 +85,7 @@ Next == \/ \E k \in Keys, h \in Holders : Propose(k, h)
         \/ \E k, j \in Keys, p \in People : Activate(k, p, j) \/ StartRevoke(k, p, j)
         \/ \E p \in People : StartBootstrap(p) \/ GiveUp(p) \/ UnsignedAct(p) \/ FinishRevoke(p) \/ RevokeRefused(p)
         \/ \E p \in People, k \in Keys : Bootstrap(p, k)
-        \/ \E k \in Keys : WorkerEnded(k)
+        \/ \E k \in Keys : WorkerEnded(k) \/ Expire(k)
         \/ \E h \in Holders, k \in Keys : SignedAct(h, k)
 
 \* ---- Rules ----

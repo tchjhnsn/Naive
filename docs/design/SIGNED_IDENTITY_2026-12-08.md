@@ -145,4 +145,15 @@ flowchart TD
   sig -->|no| drop
 ```
 
-Not built: keys in the operating system's keychain (the file store is the laptop default), key expiry, signing a write that skips the router (those writes are the L4 ledger, and `check-signatures.ts` reports each unsigned person line they leave), and a client library for signing over the HTTP API, which today takes a signed act in the `x-naive-signature` header that a caller builds itself with `core/signing.ts`.
+## 7. A key expires
+
+A key may name `expires`. `naive keys sweep --by <person>` is the clock: each proposed or active key whose time has passed moves to `expired`, which is absorbing, and the door fires that move as the system. The last active person key does not expire. Expiring it would open the unsigned door again, which is the same `NeverReopens` failure TLC finds when `KeepLast` is false: bootstrap the only person key, then `Expire` it, in 5 steps. With every guard on, TLC 1.8.0 finds no error (2,856,496 distinct states). A key with no `expires` does not expire. The last person key still signs after its time, so it can activate the key that replaces it. Once another person key is active, a signature at or after `expires` does not stand.
+
+```mermaid
+stateDiagram-v2
+  proposed --> expired: expire (the clock, once expires has passed)
+  active --> expired: expire (the clock, once expires has passed, not the last person key)
+  expired --> [*]
+```
+
+Not built: keys in the operating system's keychain (the file store is the laptop default), signing a write that skips the router (those writes are the L4 ledger, and `check-signatures.ts` reports each unsigned person line they leave), and a client library for signing over the HTTP API, which today takes a signed act in the `x-naive-signature` header that a caller builds itself with `core/signing.ts`. The sweep is what fires the timer. One node's replay does not, because whether the last person key may expire depends on the other keys.

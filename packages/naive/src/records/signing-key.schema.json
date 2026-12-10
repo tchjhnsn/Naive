@@ -18,7 +18,8 @@
     "alg": { "const": "ed25519" },
     "public_key": { "type": "string", "minLength": 1, "description": "The public key, base64 of its SPKI DER bytes" },
     "label": { "type": "string", "minLength": 1, "description": "Where the private key lives, in its holder's words (this laptop, a phone), so a person knows which key to revoke" },
-    "status": { "enum": ["proposed", "active", "revoked"], "description": "proposed: written, signs nothing yet. active: its signatures count. revoked: for good; a new key replaces it" },
+    "status": { "enum": ["proposed", "active", "revoked", "expired"], "description": "proposed: written, signs nothing yet. active: its signatures count. expired: the clock passed expires, and it was not the last active person key. revoked: for good; a new key replaces it" },
+    "expires": { "type": "string", "format": "date-time", "description": "When the clock may expire this key (naive keys sweep). Absent means it does not expire. The last active person key does not expire, so person acts never go unsigned again" },
     "proposed_at": { "type": "string", "format": "date-time" },
     "activated": {
       "type": "object",
