@@ -1,0 +1,19 @@
+{
+  "id": "EE-329",
+  "date": "2026-12-10",
+  "decision": "Auto assembly is an engine module on the existing workflow runner, not a new runtime. It is a build-system pattern. A dependency map, staleness detection, and a rebuild of only what changed.",
+  "why": "Recorded 2026-12-10 as a recommendation from the same conversation. Torian has not decided it.",
+  "status": "proposed",
+  "related": [
+    "EE-256",
+    "EE-319"
+  ],
+  "affects": [
+    {
+      "kind": "path",
+      "target": "docs/design/AUTO_ASSEMBLY_AND_ANTICIPATION_2026-12-10.md",
+      "root": "repo",
+      "expect": "exists"
+    }
+  ]
+}

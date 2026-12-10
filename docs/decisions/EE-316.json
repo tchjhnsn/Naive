@@ -1,0 +1,19 @@
+{
+  "id": "EE-316",
+  "date": "2026-12-10",
+  "decision": "The founder can still request a document. The founder can also request that the same document be assembled again as its records change. An approved version is not edited by that request. EE-317 says a change after approval is a new version.",
+  "why": "Torian, 2026-12-09/10, in words",
+  "status": "in-force",
+  "related": [
+    "EE-314",
+    "EE-317"
+  ],
+  "affects": [
+    {
+      "kind": "path",
+      "target": "docs/design/AUTO_ASSEMBLY_AND_ANTICIPATION_2026-12-10.md",
+      "root": "repo",
+      "expect": "exists"
+    }
+  ]
+}

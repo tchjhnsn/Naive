@@ -1,0 +1,19 @@
+{
+  "id": "EE-321",
+  "date": "2026-12-10",
+  "decision": "Each one-pager section is a fact record held once. The sections are problem, solution, customer and market, business model, traction, competition, go-to-market, team, and ask. Audience wording is a variant record that cites its fact and goes stale when the fact changes. The shipped one-pager kind binds six sections to venture.json and foundation/problem.json, and this proposal would replace that binding.",
+  "why": "Recorded 2026-12-10 as a recommendation from the same conversation. Torian has not decided it.",
+  "status": "proposed",
+  "related": [
+    "EE-322",
+    "EE-104"
+  ],
+  "affects": [
+    {
+      "kind": "path",
+      "target": "docs/design/AUTO_ASSEMBLY_AND_ANTICIPATION_2026-12-10.md",
+      "root": "repo",
+      "expect": "exists"
+    }
+  ]
+}

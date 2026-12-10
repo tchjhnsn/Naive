@@ -1,0 +1,22 @@
+{
+  "id": "EE-317",
+  "date": "2026-12-10",
+  "decision": "An approved document never changes. Changing the same document makes a new version under source control, and the approved version stays as it was. The document rung in packages/naive/src/engine/kinds/document.ts still marks the same artifact stale when a bound record moves. That table changes only when this rule is built. EE-286 and EE-220 already keep an issued forecast and a registered pre-registration by writing a new record instead of editing the frozen one.",
+  "why": "Torian, 2026-12-09/10, in words",
+  "status": "in-force",
+  "related": [
+    "EE-218",
+    "EE-220",
+    "EE-286",
+    "EE-316",
+    "EE-323"
+  ],
+  "affects": [
+    {
+      "kind": "path",
+      "target": "docs/design/AUTO_ASSEMBLY_AND_ANTICIPATION_2026-12-10.md",
+      "root": "repo",
+      "expect": "exists"
+    }
+  ]
+}

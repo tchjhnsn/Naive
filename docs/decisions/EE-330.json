@@ -1,0 +1,20 @@
+{
+  "id": "EE-330",
+  "date": "2026-12-10",
+  "decision": "Every sentence of an assembled document cites its source record. A missing part is shown as a visible hole and is never filled. Each section carries a visibility level. Notices are batched. The reading copy already cites records and shows a missing record as missing. Visibility levels and batched notices are the parts this proposal adds.",
+  "why": "Recorded 2026-12-10 as a recommendation from the same conversation. Torian has not decided it.",
+  "status": "proposed",
+  "related": [
+    "EE-218",
+    "EE-260",
+    "EE-315"
+  ],
+  "affects": [
+    {
+      "kind": "path",
+      "target": "docs/design/AUTO_ASSEMBLY_AND_ANTICIPATION_2026-12-10.md",
+      "root": "repo",
+      "expect": "exists"
+    }
+  ]
+}

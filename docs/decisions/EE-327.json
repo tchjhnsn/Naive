@@ -1,0 +1,21 @@
+{
+  "id": "EE-327",
+  "date": "2026-12-10",
+  "decision": "Anticipation draws on dependency edges, needed_in phase rules (EE-057), lifecycle playbooks, deadlines, the periodic schedule, and readiness. Readiness means every input is present and current, so the document can be assembled, and the missing inputs are the next asks. Driver arithmetic is code. Next-likely comes from counted history, using Wilson intervals and the floored SPRT. Anticipation has three parts, which are impact forecasts, decision prefetch, and document prefetch. Document prefetch is the new part. EE-057 is still proposed, so this recommendation has no phase rule in force to read. The Wilson bounds and SPRT rates in the operating rules are provisional, pending Lean proofs.",
+  "why": "Recorded 2026-12-10 as a recommendation from the same conversation. Torian has not decided it.",
+  "status": "proposed",
+  "related": [
+    "EE-057",
+    "EE-286",
+    "EE-320",
+    "EE-326"
+  ],
+  "affects": [
+    {
+      "kind": "path",
+      "target": "docs/design/AUTO_ASSEMBLY_AND_ANTICIPATION_2026-12-10.md",
+      "root": "repo",
+      "expect": "exists"
+    }
+  ]
+}

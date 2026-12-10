@@ -1,0 +1,28 @@
+{
+  "id": "EE-104",
+  "date": "2026-12-10",
+  "decision": "The capability is anticipation, Rosen's anticipatory system. The internal codename is Deluminator. The public name is still open. Precog is retired, and this record is the pointer. This narrows the precog sentence of EE-098 and does not replace the rest of that decision. The research note docs/design/PRECOG_DEFINITION_2026-11-02.md recommended keeping the word precog, and that recommendation is not in force. The earlier source is preserved pull request 158 in everything-ecosystem, stored in Mentura at docs/design/preserved/framework/pr-158/pr-158.json (head 5e24e94aba92683362305f35ce5647a6efcaaed4) and named by merged ledger row N-112 in Mentura docs/reviews/2026-11-03-preservation/merged-ledger.md. That patch was stored and not applied. This record does not apply its ontology edits. Impact forecast, decision prefetch, and the driver-of relation remain proposals in EE-326 and EE-327.",
+  "why": "Torian, 2026-12-09/10, in words",
+  "status": "in-force",
+  "related": [
+    "EE-098",
+    "EE-314",
+    "EE-320",
+    "EE-326",
+    "EE-327"
+  ],
+  "affects": [
+    {
+      "kind": "path",
+      "target": "docs/design/AUTO_ASSEMBLY_AND_ANTICIPATION_2026-12-10.md",
+      "root": "repo",
+      "expect": "exists"
+    },
+    {
+      "kind": "path",
+      "target": "docs/design/PRECOG_DEFINITION_2026-11-02.md",
+      "root": "repo",
+      "expect": "exists"
+    }
+  ]
+}

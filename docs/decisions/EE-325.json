@@ -1,0 +1,20 @@
+{
+  "id": "EE-325",
+  "date": "2026-12-10",
+  "decision": "Models only write records. Anticipation and assembly only read the graph. Anything that needs new prose, such as a new variant, a decision draft, or a missing record, is a separate workflow step. Anticipation queues that step, and a person turns it on. Today's judge sites answer questions and do not all write records. Adopting this proposal would move that prose work onto workflow steps.",
+  "why": "Recorded 2026-12-10 as a recommendation from the same conversation. Torian has not decided it.",
+  "status": "proposed",
+  "related": [
+    "EE-252",
+    "EE-319",
+    "EE-320"
+  ],
+  "affects": [
+    {
+      "kind": "path",
+      "target": "docs/design/AUTO_ASSEMBLY_AND_ANTICIPATION_2026-12-10.md",
+      "root": "repo",
+      "expect": "exists"
+    }
+  ]
+}

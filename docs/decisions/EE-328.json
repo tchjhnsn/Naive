@@ -1,0 +1,19 @@
+{
+  "id": "EE-328",
+  "date": "2026-12-10",
+  "decision": "PDF and the other non-Markdown formats use a deterministic renderer, Pandoc or Typst, and not a model. Today naive render --format pdf prints instructions and the Claude Code adapter names the pdf skill. Adopting this proposal would replace that handoff.",
+  "why": "Recorded 2026-12-10 as a recommendation from the same conversation. Torian has not decided it.",
+  "status": "proposed",
+  "related": [
+    "EE-218",
+    "EE-319"
+  ],
+  "affects": [
+    {
+      "kind": "path",
+      "target": "docs/design/AUTO_ASSEMBLY_AND_ANTICIPATION_2026-12-10.md",
+      "root": "repo",
+      "expect": "exists"
+    }
+  ]
+}
