@@ -2,11 +2,13 @@
 //
 //   naive languages [criteria] [--json]        each criterion with its weight, whether it is a gate, and its question
 //   naive languages score <file.json> [--json] ranks a system's candidates with scoreLanguages
+//   node packages/naive/src/engine/languages.ts <business dir> (criteria | --score <file>) --json
+//                                              the routes it/languages and it/languages/score; the file is in the business
 //
 // The score file is { "system"?: string, "candidates": [{ "id", "language", "scores": { <criterion>: 0..4 } }],
 // "weights"?: { <criterion>: number }, "must"?: { <criterion>: 0..4 } }. It reads only and writes nothing, and the
 // ranking names no winner: a person decides. Scoring is pure in language-rubric.ts; this file reads the two files.
-import { join } from "node:path";
+import { isAbsolute, join, relative, resolve } from "node:path";
 import { Effect } from "effect";
 import { CannotRun } from "../core/effect/errors.ts";
 import type { NaiveError } from "../core/effect/errors.ts";
@@ -45,9 +47,16 @@ const line = (r: Ranking["results"][number]): string =>
 if (import.meta.url === `file://${process.argv[1]}`) {
   const args = process.argv.slice(2);
   const json = args.includes("--json");
-  const [what = "criteria", file, ...stray] = args.filter((a) => a !== "--json");
+  // The routes it/languages and it/languages/score call it as <business dir> criteria and <business dir> --score <file>,
+  // and a score file named there is read from the business folder.
+  const at = args.indexOf("--score");
+  const scored = at < 0 ? undefined : args[at + 1];
+  const words = args.filter((a, i) => a !== "--json" && !(at >= 0 && (i === at || i === at + 1)));
+  const dir = words.length && words[0] !== "criteria" && words[0] !== "score" && (words.length > 1 || scored !== undefined) ? words.shift() : undefined;
+  const [what = scored !== undefined ? "score" : "criteria", given, ...stray] = words;
+  const file = scored !== undefined ? (given === undefined ? scored : undefined) : given;
   const program: Effect.Effect<void, NaiveError, "naive/VentureFs"> = Effect.gen(function* () {
-    if (stray.length || args.some((a) => a.startsWith("--") && a !== "--json") || !(what === "criteria" ? file === undefined : what === "score" && file !== undefined))
+    if (stray.length || (scored !== undefined && (what !== "score" || given !== undefined)) || args.some((a, i) => a.startsWith("--") && a !== "--json" && i !== at) || !(what === "criteria" ? file === undefined : what === "score" && file !== undefined))
       return yield* new CannotRun({ message: USAGE });
     const rubric = (yield* readJson(join(root, RUBRIC))) as LanguageRubric;
     if (what === "criteria") {
@@ -56,7 +65,12 @@ if (import.meta.url === `file://${process.argv[1]}`) {
       for (const c of rubric.criteria) console.log(`  ${c.id}  ${c.weight.toFixed(2)}${c.gate ? "  gate" : ""}  ${c.question}`);
       return;
     }
-    const parsed = parseSystem(yield* readJson(file!));
+    const scorePath = dir === undefined ? file! : resolve(dir, file!);
+    if (dir !== undefined) {
+      const rel = relative(resolve(dir), scorePath);
+      if (rel.startsWith("..") || isAbsolute(rel)) return yield* new CannotRun({ message: `${file}: the score file is outside the business folder` });
+    }
+    const parsed = parseSystem(yield* readJson(scorePath));
     if (typeof parsed === "string") return yield* new CannotRun({ message: `${file}: ${parsed}` });
     const ranking = yield* Effect.try({ try: () => scoreLanguages(rubric, parsed.candidates, parsed.opts), catch: (e) => new CannotRun({ message: `${file}: ${(e as Error).message}` }) });
     if (json) { console.log(JSON.stringify({ system: parsed.system, ...ranking }, null, 2)); return; }

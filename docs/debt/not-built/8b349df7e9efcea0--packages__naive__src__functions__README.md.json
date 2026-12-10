@@ -1,6 +1,0 @@
-{
-  "file": "packages/naive/src/functions/README.md",
-  "anchor": "8b349df7e9efcea0",
-  "owner": "F-routes",
-  "text": "| [`audiences.json`](./audiences.json) | The audience catalog (EE-303): who a document is written for. One id enum, shared by document kinds, artifacts and stakeholder updates. `node packages/naive/src/checks/check-audience.ts` holds the catalog to the enum. A route that serves it is not built |"
-}

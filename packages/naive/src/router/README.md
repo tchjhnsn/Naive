@@ -65,7 +65,7 @@ flowchart TD
 
 Still plain, run inside the program as they are: the hooks that read files themselves (`ownerOfWrite`, `reachOfWrite`, `heldDraft`, `ledgerHook` and the decision lookups in `../engine/decisions.ts`), the recipe route (`recipes.ts`) and `around` in `writes.ts`, which adds what a write changed and what comes next. Reads, layouts, checks and command routes are plain async code too. Each of those is a place where an Effect still runs mid-program: `reachOfWrite` reads the shipped element graph with `runSync`, `ledgerHook`'s `after` calls `call` rather than `callEffect`, and the recipe route asks the gate with the plain `gateWrite`. Turning them around is not built.
 
-`system/anatomy/[element]` is a command route (EE-302). The router passes the element id to the script as `--element`. The route reads and does not write.
+`system/anatomy/[element]` is a command route (EE-302). The router passes the element id to the script as `--element`. The route reads and does not write. Any other command route ending in `[id]`, such as `foundation/goal-history/[id]`, gets the id as the next positional argument after its `args`.
 
 ## Where things are
 

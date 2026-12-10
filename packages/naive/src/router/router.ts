@@ -422,8 +422,9 @@ async function callInAction({ venture, route, action, input, actor = "agent", ac
     // Every command route without a script is one the router answers itself, above (records/routes).
     const script = r.script;
     if (script === null) return { ok: false, error: `${route} has no script` };
-    // system/anatomy/[element] carries the hierarchy id in the route. The script reads it as --element.
-    const element = r.route.endsWith("/[element]") && params.id ? ["--element", String(params.id)] : [];
+    // system/anatomy/[element] carries the hierarchy id in the route. The script reads it as --element. A command
+    // route ending in [id] (foundation/goal-history/[id]) hands the id to the script as the next positional argument.
+    const element = r.route.endsWith("/[element]") && params.id ? ["--element", String(params.id)] : r.route.endsWith("/[id]") && params.id ? [String(params.id)] : [];
     const args = r.venture_arg === "id" ? [dir, ...(inp?.value ? [String(inp.value)] : []), ...element, "--json"] : r.value_flag ? [dir, r.value_flag, String(inp?.value), ...element, "--json"] : [dir, ...(r.args ?? []), ...(r.as_is && inp?.as_is ? ["--as-is"] : []), ...element, "--json"];
     // Caching hook (C-3, H-3): a declared command's result comes from the record-level cache; the spawn is memoized per action (O-5).
     const p = await cachedCommand({ dir, route, script, args, input: inp, actor, actor_id }, () => memo(`cmd:${script} ${args.join(" ")}`, () => spawnSync("node", [join(repo, script), ...args], { encoding: "utf8" }), { dir }));
