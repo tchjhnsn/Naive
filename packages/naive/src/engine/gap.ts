@@ -20,7 +20,7 @@
 //   - a part that names no cell is unknown: a whole sub-matrix holds no single value to compare.
 //   - a linked part reads its record's own status: a goal met matches and missed differs, a bet supported matches and
 //     refuted differs, and any other status is unknown. The telos is the goal of kind venture the telos framework
-//     renders it from (telosRecord in packages/naive/src/engine/canonical.ts), so it reads that goal's status the same way;
+//     renders it from (telosRecord in packages/naive/src/engine/telos-record.ts), so it reads that goal's status the same way;
 //     an unmigrated foundation/telos.json keeps no status and is unknown. A requirement's status says only whether it
 //     is in force (active or deleted), and verified_by names how it is verified while no record says it was, so a
 //     requirement is unknown (not built).
@@ -70,7 +70,7 @@ import { gapStateOf, holds, type GapState } from "./kinds/gap.ts";
 import { CANVAS } from "./lean-canvas.ts";
 import { filesFor } from "./phase-gate.ts";
 import { SETTLES } from "./phase-proof.ts";
-import { TELOS_ROUTE, telosRecord } from "./canonical.ts";
+import { TELOS_ROUTE, telosRecord } from "./telos-record.ts";
 import { productTargets, readTarget, where, type Level } from "./target.ts";
 import { isAccepted, partsById, slotText, unaccepted, type Part } from "./target-parts.ts";
 import { cellNamesOf, definitionEffect, recordsOf } from "./venture-anatomy.ts";
