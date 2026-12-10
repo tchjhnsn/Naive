@@ -1319,6 +1319,7 @@ How a business folder begins, moves to a newer Naive and takes in what was made 
 ## Docs
 
 - Naive's documentation is the README.md beside each piece of code and this AGENTS.md, read on GitHub.
+- The master architecture map is [docs/master/MASTER_ARCHITECTURE.md](docs/master/MASTER_ARCHITECTURE.md).
   The site has no docs pages for now: they were removed on 2026-12-04.
 - The docs (docs/, every README.md and every SKILL.md) state only what is decided and built.
   A thing the code does not do yet says `not built` in that sentence.

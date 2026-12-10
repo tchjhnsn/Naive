@@ -3,12 +3,15 @@
 //
 //   node scripts/doc-inventory.ts
 //   node scripts/doc-inventory.ts --check
+//   node scripts/doc-inventory.ts --check-links
 //   node scripts/doc-inventory.ts --naive <dir> --mentura <dir> --mentura3 <dir> --dogfood <dir>
 //
 // A missing checkout is reported and the others are still read. A rerun against the same
 // checkouts writes the same bytes above the live marker. The open pull request list sits
 // below that marker and is whatever GitHub returns on that run. --check exits 2 when the
-// committed page above the marker is not that render.
+// committed page above the marker is not that render. --check also runs the architecture
+// link check. --check-links runs only that check. It fails when docs/master/MASTER_ARCHITECTURE.md
+// links an EE id or a design path that is not in this repository.
 
 import { createHash } from "node:crypto";
 import { join, dirname, normalize } from "node:path";
@@ -22,6 +25,8 @@ import { runMain } from "../packages/naive/src/core/effect/run.ts";
 
 const PAGE = "docs/inventory/DOC_AND_DECISION_INVENTORY_2026-12-10.md";
 const LIVE = "\n<!-- live -->\n";
+const ARCHITECTURE_PAGE = "docs/master/MASTER_ARCHITECTURE.md";
+const DECISION_FILE = /^docs\/decisions\/EE-\d+\.json$/;
 
 /** The part a rerun must reproduce. The open pull request list is below the marker. */
 export const stablePage = (page: string): string => {
@@ -470,6 +475,52 @@ const resolveLink = (fromFile: string, target: string): string | null => {
   return rel.replace(/\\/g, "/");
 };
 
+export type ArchitectureLink = { readonly line: number; readonly target: string; readonly rel: string };
+
+/** Links on the architecture page that name an EE id or a design path. Absolute URLs are skipped. */
+export const architectureLinkPaths = (fromFile: string, text: string): ArchitectureLink[] => {
+  const links: ArchitectureLink[] = [];
+  let fenced = false;
+  let lineNo = 0;
+  for (const line of text.split("\n")) {
+    lineNo++;
+    if (line.startsWith("```")) { fenced = !fenced; continue; }
+    if (fenced) continue;
+    const found: { label: string; target: string }[] = [];
+    for (const match of line.matchAll(/\[([^\]]*)\]\(([^)\s]+)\)/g)) {
+      found.push({ label: match[1] ?? "", target: match[2] ?? "" });
+    }
+    for (const match of line.matchAll(/^ {0,3}\[([^\]]+)\]:\s+(\S+)/g)) {
+      found.push({ label: match[1] ?? "", target: match[2] ?? "" });
+    }
+    for (const item of found) {
+      const rel = resolveLink(fromFile, item.target);
+      if (rel === null) continue;
+      const namesEe = /^EE-\d+$/.test(item.label.trim()) || DECISION_FILE.test(rel);
+      const namesDesign = rel === "docs/design" || rel.startsWith("docs/design/");
+      if (!namesEe && !namesDesign) continue;
+      links.push({ line: lineNo, target: item.target, rel });
+    }
+  }
+  return links;
+};
+
+const reportArchitectureLinks = Effect.fnUntraced(function* (naiveRoot: string): Effect.fn.Return<void, CannotRun, "naive/VentureFs"> {
+  const fs = yield* VentureFs;
+  const path = join(naiveRoot, ARCHITECTURE_PAGE);
+  if (!(yield* fs.exists(path))) return yield* new CannotRun({ message: `${ARCHITECTURE_PAGE} is missing` });
+  const text = yield* fs.readText(path).pipe(Effect.mapError((e) => new CannotRun({ message: `cannot read ${ARCHITECTURE_PAGE}`, cause: e })));
+  const required = architectureLinkPaths(ARCHITECTURE_PAGE, text);
+  const missing: string[] = [];
+  for (const link of required) {
+    if (!(yield* fs.exists(join(naiveRoot, link.rel)))) missing.push(`${ARCHITECTURE_PAGE}:${link.line}: ${link.target}`);
+  }
+  if (missing.length > 0) {
+    return yield* new CannotRun({ message: `architecture links do not resolve\n${missing.join("\n")}` });
+  }
+  yield* out(`${ARCHITECTURE_PAGE} links resolve (${required.length})`);
+});
+
 export type Mention = { readonly repo: RepoName; readonly path: string };
 
 const gapLine = (id: string, row: DecisionRow | undefined, mentions: readonly Mention[]): string => {
@@ -892,6 +943,10 @@ const candidateRoots = (name: RepoName, naiveRoot: string): string[] => {
 const inventory = Effect.fnUntraced(function* (): Effect.fn.Return<void, CannotRun | Refused, "naive/VentureFs" | "naive/NaiveProcess"> {
   const fs = yield* VentureFs;
   const naiveRoot = flag("--naive") ?? fileURLToPath(new URL("..", import.meta.url));
+  const checkLinks = process.argv.includes("--check-links");
+  const checkPage = process.argv.includes("--check");
+  if (checkLinks || checkPage) yield* reportArchitectureLinks(naiveRoot);
+  if (checkLinks && !checkPage) return;
   const reports: RepoReport[] = [];
   const copies: DecisionCopy[] = [];
   const docs: DocCopy[] = [];
