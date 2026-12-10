@@ -1,6 +1,0 @@
-{
-  "file": "packages/naive/src/engine/recipes/README.md",
-  "anchor": "41611f0b1d143d58",
-  "owner": "V1",
-  "text": "- **Receptions.** Beside each record it renders, `<record>.reception.json` through the reception generator: the record, the recipe's sha256, the render's as-of time, and per heard signal its kind, fields or reasons, valid and transaction times, `withdrawn_at` as known then, and the factors lag, age and the producer's confirmed and withdrawn shares (of the producer's signals observed before this one whose horizon passed by the render, the share a second producer or a person confirmed and the share retracted or superseded; null with none, or with no horizon). Uptake is null (not built). It is written with a new or changed record, and with an unchanged one only when what it says changed, so a pull after a pull writes nothing."
-}

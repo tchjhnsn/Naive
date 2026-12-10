@@ -1,6 +1,0 @@
-{
-  "file": "packages/naive/src/interfaces/skills/research/SKILL.md",
-  "anchor": "645ccfcbf08ea8ae",
-  "owner": "F-research-engine",
-  "text": "| Accept with the holdout check, and the forward monitor | built (`mentura accept recipes/<pattern>`, `mentura recipes/<pattern> monitor`, build plan item 8); running monitor on each pull is not built |"
-}

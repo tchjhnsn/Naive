@@ -3,9 +3,9 @@
 // decision. An agent's smaller keep passes the one-bit holdout check and goes live; a recipe overfit to the time before
 // the holdout window is kept on dev, fails the check and stays a draft; a retry reuses the bit and spends nothing; an
 // override is logged and spends no second check; an agent never accepts. Then, with the clock pinned later (NAIVE_NOW),
-// monitor scores the forward points since the override against the recipe live before it, finds the regression and
-// proposes one open rollback decision, and check-recipes finds nothing wrong with the log. The venture is a temporary
-// folder.
+// a signal pull that commits runs monitor for the live recipe: it scores the forward points since the override against
+// the recipe live before it, finds the regression and proposes one open rollback decision; monitor run again files
+// nothing new, and check-recipes finds nothing wrong with the log. The venture is a temporary folder.
 //
 //   node packages/naive/src/interfaces/tests/recipe-accept-test.ts
 
@@ -20,6 +20,7 @@ import { planRecipe } from "../../engine/recipes/eval-set.ts";
 import { decisionFile } from "../../engine/decisions.ts";
 import { checkRecipes } from "../../checks/check-recipes.ts";
 import { call as routerCall } from "../../router/router.ts";
+import { pull } from "../../router/orchestration/signals.ts";
 import { read, typed } from "./answer.ts";
 
 let failed = 0;
@@ -51,10 +52,20 @@ const signal = (subject: string, producer: string, series: string, time: string,
     props: { org: { name: subject }, round: { series, amount: 1000000, currency: "USD" } }, rating: { reliability: rating[0], credibility: rating[1] }, cites: [] };
   return { ...body, id: signalId(body) };
 };
+const logged: [string, string][] = [];
 const put = (root: string, s: ReturnType<typeof signal>) => {
-  const f = join(dir, root, "signals/competitor-funding", s.subject, `${s.time}-${s.id}.json`);
+  const path = `signals/competitor-funding/${s.subject}/${s.time}-${s.id}.json`;
+  const f = join(dir, root, path);
   mkdirSync(dirname(f), { recursive: true });
   writeFileSync(f, JSON.stringify(s, null, 2) + "\n");
+  logged.push([root, JSON.stringify({ id: s.id, subject: s.subject, path, published: s.observed })]);
+};
+/** Each library's log, so a signal pull finds the signals as new. */
+const publishLogs = () => {
+  for (const root of new Set(logged.map(([r]) => r))) {
+    mkdirSync(join(dir, root, "log/competitor-funding"), { recursive: true });
+    writeFileSync(join(dir, root, "log/competitor-funding/2027-03-01.jsonl"), logged.filter(([r]) => r === root).map(([, l]) => l).join("\n") + "\n");
+  }
 };
 
 const example = readFileSync(join(examples, "competitors/[id]/signals.recipe.ts"), "utf8");
@@ -146,17 +157,21 @@ try {
     && new Set(holdouts().map((l) => l.candidate)).size === 2);
 
   // Regression: later, the forward points since the override settle, and the overfit recipe forecasts 0.99 on them.
+  // A signal pull that commits runs monitor for each live recipe, as it labels hindsight.
   process.env.NAIVE_NOW = "2027-03-01T00:00:00Z";
-  const regressed = await monitor();
-  const id = regressed.result?.decision as string | undefined;
+  publishLogs();
+  const pulled = await pull(dir);
+  const m = pulled.monitored.find((x) => x.pattern === PATTERN);
+  const id = m?.decision;
   const file = id ? decisionFile(dir, id) : null;
   const filed = file ? JSON.parse(readFileSync(join(dir, file), "utf8")) : null;
+  expect("pull: a pull that commits runs monitor, which finds the live recipe regressed and proposes a rollback", pulled.ok && pulled.written.length > 0 && m?.status === "regressed" && m.proposed === true && !!id, pulled);
+  expect("regression: one open rollback decision is proposed by the monitor, naming the pattern, and nothing rolls back", filed?.status === "open"
+    && filed?.provenance?.drafted_by?.id === "recipe-monitor" && String(filed?.question).includes(PATTERN) && liveNow() === overfit, filed ?? pulled);
+  const regressed = await monitor();
   expect("regression: monitor finds the live recipe worse on forward points than the one live before it", regressed.ok && regressed.result.status === "regressed" && regressed.result.live === sha(overfit)
     && regressed.result.previous === sha(smaller) && regressed.result.previous_score < regressed.result.live_score && regressed.result.rows >= 10, regressed);
-  expect("regression: one open rollback decision is proposed by the monitor, naming the pattern, and nothing rolls back", regressed.result?.proposed === true && filed?.status === "open"
-    && filed?.provenance?.drafted_by?.id === "recipe-monitor" && String(filed?.question).includes(PATTERN) && liveNow() === overfit, filed ?? regressed);
-  const twice = await monitor();
-  expect("regression: a rerun files nothing new", twice.ok && twice.result.decision === id && twice.result.kept === true, twice);
+  expect("regression: a rerun files nothing new", regressed.result.decision === id && regressed.result.kept === true, regressed);
 
   const checked = await checkRecipes(dir);
   expect("check-recipes: the log the route wrote, with its holdout lines and override, agrees", checked.recipes === 1 && checked.findings.length === 0, checked.findings);

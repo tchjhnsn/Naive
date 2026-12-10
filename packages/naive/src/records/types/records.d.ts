@@ -7567,7 +7567,7 @@ export type ReceptionReception = {
     producer_confirmed: number | null;
     /** The share of the producer's earlier signals later retracted or superseded, or null with none settled yet */
     producer_withdrawn: number | null;
-    /** How often a person acted on what this record surfaced, from decisions and the traces of the runs behind them, or null with no history (computing it is not built, so it is null) */
+    /** How often a person acted on what this record surfaced: of the record's versions written before the render, the share a person acted on before the next version, read from the provenance log (a person's line on another file whose derived_from names the record), or null with no earlier version. The traces of the runs behind a decision are not read (not built) */
     uptake: number | null;
   };
   /** Set by a signal pull once the render's as-of point plus the record type's horizon has passed: the loss without the signal against the loss with it, each against the settled record at that point */

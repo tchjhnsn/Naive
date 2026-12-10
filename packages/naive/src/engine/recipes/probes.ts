@@ -10,7 +10,7 @@
 //
 // The draw depends on the consumer (the record's path) and the signal's id only, not on the recipe, so the share a
 // consumer probes holds still while recipes change, and two consumers that hear one signal draw apart. Who reads it:
-// the pull marks probes when it writes reception files, which is build plan item 9 (not built).
+// the signal pull marks probes when it writes reception files (build plan item 9, render.ts receptionsDoc).
 import { createHash } from "node:crypto";
 import { rawConfig } from "../naive-config.ts";
 

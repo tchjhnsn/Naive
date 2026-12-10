@@ -11,11 +11,14 @@
 //             A pattern with a live recipe (<pattern>.recipe.ts, autoresearch design, everything-ecosystem
 //             docs/design/AUTORESEARCH_RECORDS_2026-11-06.md, build plan item 9) renders through it in the sandbox
 //             instead of the plain fold, and its receptions go beside each record (<record>.reception.json); once a
-//             render's horizon has passed, a pull fills each reception's hindsight label. With durable.engine set
+//             render's horizon has passed, a pull fills each reception's hindsight label. Each noise reception the
+//             record draws below research.probe_rate is marked as a probe, each record's uptake comes from the
+//             provenance log, and a pull that committed runs recipes/<pattern> monitor for each live recipe with an
+//             eval plan, reporting a failure without failing the pull. With durable.engine set
 //             in naive.config.json the pull runs as a durable workflow (pullDurable, EE-161 phase 12b): a pull that
 //             dies resumes with the plan it made and writes nothing twice. It takes the run's claim first, so a
 //             second pull while one runs is refused at once (rule one-run) and exits 5, opening nothing.
-//   explain   one signal at every listener: salient or noise, and why
+//   explain   one signal at every listener: salient or noise, and why; and what each live recipe's receptions say of it
 //   replay    render every projected record again from what it cites and report drift; writes nothing
 //   emit      a person records a signal in the venture's local library (raw/signals/), its address computed
 //
@@ -46,7 +49,8 @@ import { quarantineWhy, screenText } from "../../engine/screen.ts";
 import type { Change, Facts, Library, Merged, ProvLine, Pulled, Rendered, Typed } from "../../engine/signals.ts";
 import { receptionPath } from "../../engine/generators/reception.ts";
 import { loadSignals } from "../../engine/recipes/eval-set.ts";
-import { factsAsOf, hindsightDoc, hindsightDue, liveRecipes, rangeIds, receptionsDoc, renderSubjects, sameReceptions, subjectIn } from "../../engine/recipes/render.ts";
+import { factsAsOf, hindsightDoc, hindsightDue, liveRecipes, rangeIds, receptionOf, receptionsDoc, renderSubjects, sameReceptions, subjectIn } from "../../engine/recipes/render.ts";
+import { probeRate } from "../../engine/recipes/probes.ts";
 import type { LiveRecipe, SubjectRender } from "../../engine/recipes/render.ts";
 import { recipeExports } from "../../engine/recipes/sandbox.ts";
 import { durationMs } from "../../engine/recipes/scoring.ts";
@@ -214,17 +218,18 @@ async function writeProjected(dir: string, store: Store, file: string, value: un
 type ReceptionWrite = { file: string; doc: unknown; derived_from: string[]; note: string };
 
 /** Each recipe record's receptions beside it: written with a new or changed record, and with an unchanged one only
- *  when what the receptions say changed. A record a person keeps gets none. Built before anything is written, so the
- *  commit only writes; a document that cannot be built stops the list there, as an error the commit reports after
- *  the records and the receptions before it are written. */
-async function receptionsPlan(store: Store, t: Extract<Through, { ok: true }>, changes: readonly Change[], now: string): Promise<{ writes: ReceptionWrite[]; error?: string }> {
+ *  when what the receptions say changed. A record a person keeps gets none. Each noise reception is marked as a probe
+ *  at the venture's research.probe_rate, and each record's uptake is read from the provenance log as it stood before
+ *  this pull. Built before anything is written, so the commit only writes; a document that cannot be built stops the
+ *  list there, as an error the commit reports after the records and the receptions before it are written. */
+async function receptionsPlan(store: Store, t: Extract<Through, { ok: true }>, changes: readonly Change[], now: string, rate: number, log: readonly ProvLine[]): Promise<{ writes: ReceptionWrite[]; error?: string }> {
   const writes: ReceptionWrite[] = [];
   for (const { recipe, render } of t.rendered) {
     const ch = changes.find((c) => c.route === render.route);
     if (render.record === null || !ch || ch.kind === "kept") continue;
     const recordFile = S.recordFile(render.route);
     const file = receptionPath(recordFile);
-    const built = receptionsDoc({ record: recordFile, recipe: recipe.sha256, asOf: Date.parse(now), rendered: render, known: t.known, types: t.types, horizon: recipe.type.settles ? durationMs(recipe.type.settles.horizon) : null });
+    const built = receptionsDoc({ record: recordFile, recipe: recipe.sha256, asOf: Date.parse(now), rendered: render, known: t.known, types: t.types, horizon: recipe.type.settles ? durationMs(recipe.type.settles.horizon) : null, probeRate: rate, log });
     if (!built.ok) return { writes, error: `${file}: ${built.errors.join("; ")}` };
     const held = await store.read(file);
     if (held && ch.kind === "unchanged") { try { if (sameReceptions(JSON.parse(held.content) as Receptions, built.doc)) continue; } catch { /* rewrite a file that is not JSON */ } }
@@ -308,6 +313,23 @@ async function fillHindsight(dir: string, store: Store, recipes: readonly LiveRe
   return { written, problems };
 }
 
+/** What the forward check of one live recipe answered after a pull committed (recipes/<pattern> monitor). */
+export type Monitored = { pattern: string; status: string; decision?: string; proposed?: boolean; error?: string };
+
+/**
+ * The forward check of one live recipe, run through the router as the projector, as a person or an agent would run
+ * mentura recipes/<pattern> monitor. A recipe with no eval plan has no margin to judge by, so it is not monitored and
+ * answers null. A regression proposes one open rollback decision, which monitor files once, so a rerun files nothing
+ * new; nothing rolls back. A monitor that fails or throws answers failed with why, for the pull to report.
+ */
+const monitorOne = (dir: string, v: Venture, store: Store, pattern: string): Promise<Monitored | null> => store.read(`${pattern}.plan.json`)
+  .then((held) => (held === null ? null : projector(v, dir, `recipes/${pattern}`, "monitor").then((r): Monitored => {
+    if (!r.ok) return { pattern, status: "failed", error: r.error ?? "monitor failed" };
+    const x = (r.result ?? {}) as { status?: string; decision?: string; proposed?: boolean };
+    return { pattern, status: x.status ?? "unknown", ...(x.decision ? { decision: x.decision } : {}), ...(x.proposed ? { proposed: true } : {}) };
+  })))
+  .catch((e: unknown): Monitored => ({ pattern, status: "failed", error: e instanceof Error ? e.message : String(e) }));
+
 export type PullResult = {
   ok: boolean;
   status: "pulled" | "nothing new" | "raised" | "failed";
@@ -320,6 +342,8 @@ export type PullResult = {
   /** Receptions files written beside recipe records, and those given hindsight labels. */
   receptions: string[];
   hindsight: string[];
+  /** The forward check of each live recipe with an eval plan, run once the pull committed. */
+  monitored: Monitored[];
   noise: number;
   problems: string[];
   /** Signals from a source that is not a folder that the guardrail screen kept out of this pull, each with why (EE-259). */
@@ -348,7 +372,7 @@ type Plan =
 async function planPull(dir: string, store: Store, now: string, keep: (_l: Loaded) => void): Promise<Plan> {
   const c = await context(dir);
   const cursor = S.readCursor(dir);
-  const out: PullResult = { ok: true, status: "pulled", touched: {}, written: [], verified: [], kept: [], proposed: [], marked: [], receptions: [], hindsight: [], noise: 0, problems: [...c.problems] };
+  const out: PullResult = { ok: true, status: "pulled", touched: {}, written: [], verified: [], kept: [], proposed: [], marked: [], receptions: [], hindsight: [], monitored: [], noise: 0, problems: [...c.problems] };
   const live = await liveRecipes(readText(store));
   if (live.failures.length) return { at: "done", out: { ...out, ok: false, status: "failed", error: `a live recipe cannot be read, so its pattern is not rendered: ${live.failures.join("; ")}` } };
   const heard = [...new Set([...c.heard, ...live.recipes.flatMap((r) => rangeIds(r.ranges))])].sort();
@@ -404,7 +428,7 @@ async function planPull(dir: string, store: Store, now: string, keep: (_l: Loade
     if (ch.kind === "kept" || ch.kind === "unchanged") return { kind: ch.kind === "kept" ? "kept" : "verify", file };
     return { kind: "write", file, route, record: ch.record, derived: derived(ch), note: `signal pull: ${ch.kind} from ${ch.cites.length} signal${ch.cites.length === 1 ? "" : "s"}` };
   });
-  const rw = await receptionsPlan(store, t, d.changes, now);
+  const rw = await receptionsPlan(store, t, d.changes, now, probeRate(dir), log);
   const proposals = d.proposals.map((p) => {
     const l = c.listeners.find((x) => x.id === p.listener);
     return { id: p.id, input: { id: p.id, question: `Signal ${p.view.id} (${p.view.type}@${p.view.version} about ${p.view.subject}, ${p.view.time}) is salient at listener ${p.listener}${l?.note ? `: ${l.note}` : ""}. What does it change?`,
@@ -499,6 +523,13 @@ export async function pull(dir: string, { now: asked }: { now?: string } = {}, s
   const hs = await fillHindsight(dir, store, plan.recipes, now, loaded, step, durable);
   out.hindsight = hs.written;
   out.problems.push(...hs.problems);
+  // The forward check of every live recipe, as hindsight runs: a failure is reported, never fatal, and rolls nothing back.
+  for (const recipe of plan.recipes) {
+    const m = await step(`monitor/${recipe.pattern}`, () => monitorOne(dir, v, store, recipe.pattern));
+    if (!m) continue;
+    out.monitored.push(m);
+    if (m.status === "failed") out.problems.push(`recipes/${recipe.pattern} monitor failed, and nothing was rolled back: ${m.error}`);
+  }
   await step("cursor", async () => { saveCursor(dir, { libraries: plan.libraries, provenance: (entries(dir) as ProvLine[]).at(-1)?.hash ?? null, pulled_at: now }); return true; });
   return out;
 }
@@ -544,7 +575,11 @@ function saveCursor(dir: string, c: S.Cursor) {
   writeFileSync(ventureFile(dir, S.CURSOR), JSON.stringify(c, null, 2) + "\n");
 }
 
-/** One signal at every listener. */
+/** What a live recipe said of a signal at the record it rendered: the recipe file, and receptionOf the file beside it (whose recipe is the sha that rendered it). */
+export type RecipeReception = { recipe_file: string; pattern: string; receptions: string } & NonNullable<ReturnType<typeof receptionOf>>;
+
+/** One signal at every listener, and at every live recipe that heard it: what the receptions file beside the record
+ *  it rendered says of the signal (salient or noise, fields or reasons, probe and hindsight). */
 export async function explainSignal(dir: string, id: string, { now = iso(nowMs()) }: { now?: string } = {}) {
   const c = await context(dir);
   const found = await S.findSignal(c.libs, id, c.types);
@@ -552,7 +587,20 @@ export async function explainSignal(dir: string, id: string, { now = iso(nowMs()
   const [typeId] = found.signal.signal.type.split("@");
   const g = await gather(c.libs, [...new Set([...c.heard, typeId])], new Set([found.signal.signal.subject]), c.types, []);
   const f = await factsOf(dir, c.v, c.listeners);
-  return { ok: true, result: S.explain(found.signal, S.dedupeSignals([[found.signal], g.signals]), c.types, c.listeners, f.facts, now), problems: [...c.problems, ...g.problems, ...f.problems] };
+  const store = await ventureStore(dir);
+  const live = await liveRecipes(readText(store));
+  const problems = [...c.problems, ...g.problems, ...f.problems, ...live.failures.map((x) => `a live recipe cannot be read, so its receptions are not shown: ${x}`)];
+  const recipes: RecipeReception[] = [];
+  for (const recipe of live.recipes.filter((r) => rangeIds(r.ranges).includes(typeId))) {
+    const file = receptionPath(S.recordFile(S.fill(recipe.pattern, found.signal.signal.subject)));
+    const held = await store.read(file);
+    if (!held) continue;
+    let doc: Receptions;
+    try { doc = JSON.parse(held.content) as Receptions; } catch { problems.push(`${file} is not JSON`); continue; }
+    const r = receptionOf(doc, id);
+    if (r) recipes.push({ recipe_file: recipe.file, pattern: recipe.pattern, receptions: file, ...r });
+  }
+  return { ok: true, result: { ...S.explain(found.signal, S.dedupeSignals([[found.signal], g.signals]), c.types, c.listeners, f.facts, now), recipes }, problems };
 }
 
 /** Every projected record rendered again from what its subjects' signals say; drift is any that would change. */
@@ -617,31 +665,34 @@ export async function emit(dir: string, typeRef: string, o: EmitOptions) {
 
 // ---- The command ----
 
-function print(what: string, r: { ok: boolean; error?: string; result?: unknown; problems?: string[] } & Record<string, unknown>) {
-  if (!r.ok) console.error(r.error ?? r.why ?? "failed");
+/** The lines the command prints for one answer: errors for stderr, the rest for stdout. Only the entry point prints. */
+function lines(what: string, r: { ok: boolean; error?: string; result?: unknown; problems?: string[] } & Record<string, unknown>): { out: string[]; err: string[] } {
+  const out: string[] = [];
+  const err = r.ok ? [] : [String(r.error ?? r.why ?? "failed")];
   if (what === "pull" && r.ok) {
     const p = r as unknown as PullResult;
-    console.log(p.status === "nothing new" ? "nothing new: no record to render again" : `pulled: ${Object.keys(p.touched).length} subject(s) rendered; wrote ${p.written.length}, verified ${p.verified.length}, kept ${p.kept.length}, proposed ${p.proposed.length}, marked ${p.marked.length}; ${p.noise} reception(s) were noise`);
-    for (const f of p.written) console.log(`  wrote     ${f}`);
-    for (const f of p.verified) console.log(`  verified  ${f}`);
-    for (const x of p.proposed) console.log(`  proposed  ${x}`);
-    for (const f of p.marked) console.log(`  marked    ${f}`);
-    for (const f of p.receptions) console.log(`  received  ${f}`);
-    for (const f of p.hindsight) console.log(`  hindsight ${f}`);
+    out.push(p.status === "nothing new" ? "nothing new: no record to render again" : `pulled: ${Object.keys(p.touched).length} subject(s) rendered; wrote ${p.written.length}, verified ${p.verified.length}, kept ${p.kept.length}, proposed ${p.proposed.length}, marked ${p.marked.length}; ${p.noise} reception(s) were noise`);
+    out.push(...p.written.map((f) => `  wrote     ${f}`), ...p.verified.map((f) => `  verified  ${f}`), ...p.proposed.map((x) => `  proposed  ${x}`), ...p.marked.map((f) => `  marked    ${f}`),
+      ...p.receptions.map((f) => `  received  ${f}`), ...p.hindsight.map((f) => `  hindsight ${f}`),
+      ...(p.monitored ?? []).map((m) => `  monitor   recipes/${m.pattern}: ${m.status}${m.decision ? ` (${m.proposed ? "proposed" : "already filed"} ${m.decision})` : ""}`));
   } else if (what === "explain" && r.ok) {
-    const e = r.result as ReturnType<typeof S.explain>;
-    console.log(`${e.signal} (${e.library})${e.withdrawn_by ? `, withdrawn by ${e.withdrawn_by}` : ""}`);
-    for (const l of e.lines) console.log(`  ${l.kind.padEnd(7)} at ${l.listener} (${l.then}, ${l.view})${l.kind === "noise" ? `: ${(l.failed ?? []).map((x) => `${x.predicate}: ${x.why}`).join("; ")}` : ""}`);
-    for (const id of e.deaf) console.log(`  deaf    at ${id}: it hears none of this signal's types`);
+    const e = r.result as ReturnType<typeof S.explain> & { recipes?: RecipeReception[] };
+    out.push(`${e.signal} (${e.library})${e.withdrawn_by ? `, withdrawn by ${e.withdrawn_by}` : ""}`);
+    for (const l of e.lines) out.push(`  ${l.kind.padEnd(7)} at ${l.listener} (${l.then}, ${l.view})${l.kind === "noise" ? `: ${(l.failed ?? []).map((x) => `${x.predicate}: ${x.why}`).join("; ")}` : ""}`);
+    for (const id of e.deaf) out.push(`  deaf    at ${id}: it hears none of this signal's types`);
+    for (const x of e.recipes ?? []) {
+      const said = x.kind === "salient" ? (x.fields?.length ? `: fed ${x.fields.join(", ")}` : "") : `: ${(x.failed ?? []).map((w) => (w.predicate ? `${w.predicate}: ${w.why}` : w.why)).join("; ")}`;
+      out.push(`  ${x.kind.padEnd(7)} at ${x.recipe_file} for ${x.record} as of ${x.as_of}${said}${x.probe ? `; probed at rate ${x.probe.rate}` : ""}${x.hindsight ? `; hindsight ${x.hindsight.label}` : ""}`);
+    }
   } else if (what === "replay" && r.ok) {
     const x = r.result as { records: number; drift: { file: string; kind: string }[] };
-    console.log(x.drift.length ? `${x.drift.length} of ${x.records} projected record(s) drifted:` : `no drift: ${x.records} projected record(s) render as they are held`);
-    for (const d of x.drift) console.log(`  ${d.kind.padEnd(7)} ${d.file}`);
+    out.push(x.drift.length ? `${x.drift.length} of ${x.records} projected record(s) drifted:` : `no drift: ${x.records} projected record(s) render as they are held`, ...x.drift.map((d) => `  ${d.kind.padEnd(7)} ${d.file}`));
   } else if (what === "emit" && r.ok) {
     const x = r.result as { signal: string; file: string; already?: boolean };
-    console.log(x.already ? `already emitted: ${x.signal} at ${x.file}` : `emitted ${x.signal} at ${x.file}; run naive signals pull to render it`);
+    out.push(x.already ? `already emitted: ${x.signal} at ${x.file}` : `emitted ${x.signal} at ${x.file}; run naive signals pull to render it`);
   }
-  for (const p of r.problems ?? []) console.log(`  problem: ${p}`);
+  out.push(...(r.problems ?? []).map((p) => `  problem: ${p}`));
+  return { out, err };
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
@@ -669,6 +720,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     try { props = opt("props") ? JSON.parse(opt("props") as string) as Record<string, unknown> : undefined; } catch { console.error("--props is not JSON"); process.exit(2); }
     r = await emit(dir, a[1], { props, subject: opt("subject"), time: opt("time"), rating: opt("rating"), by: opt("by"), cites: all("cite"), supersedes: opt("supersedes"), retracts: opt("retracts"), now });
   } else { console.error(usage); process.exit(2); }
-  if (json) console.log(JSON.stringify(r, null, 2)); else print(what, r);
+  if (json) console.log(JSON.stringify(r, null, 2));
+  else { const said = lines(what, r); if (said.err.length) console.error(said.err.join("\n")); if (said.out.length) console.log(said.out.join("\n")); }
   process.exit(r.ok ? 0 : 1);
 }

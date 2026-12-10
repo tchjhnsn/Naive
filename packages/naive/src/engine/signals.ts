@@ -304,7 +304,7 @@ export async function findSignal(libs: readonly Library[], id: string, types: re
 
 // ---- Touched records ----
 
-export type ProvLine = { readonly entity: string; readonly route?: string; readonly activity: string; readonly agent?: { readonly kind?: string; readonly id?: string }; readonly derived_from?: readonly string[]; readonly hash: string };
+export type ProvLine = { readonly at: string; readonly entity: string; readonly route?: string; readonly activity: string; readonly agent?: { readonly kind?: string; readonly id?: string }; readonly derived_from?: readonly string[]; readonly hash: string };
 const byProjector = (e: ProvLine) => e.agent?.kind === "agent" && e.agent.id === PROJECTOR_AGENT.id;
 
 /**
