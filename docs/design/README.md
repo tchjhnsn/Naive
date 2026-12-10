@@ -6,7 +6,7 @@ Up: [Naive](../../README.md)
 
 Dated designs, handoffs, and the reports of checked models. A dated design records what was true when it was written. The living docs are the READMEs, `AGENTS.md`, and each `SKILL.md`.
 
-This index lists 115 files: 107 dated designs, 3 handoffs, and 5 model reports.
+This index lists 133 files: 120 dated designs, 3 handoffs, and 10 model reports.
 
 ```mermaid
 flowchart TD
@@ -28,17 +28,30 @@ flowchart TD
 - 2026-12-09 [One engine, many graphs](./MONOREPO_LAYOUT_2026-12-09.md)
 - 2026-12-08 [Clearing all of Naive's debt as one program](./DEBT_PROGRAM_2026-12-08.md)
 - 2026-12-08 [A publish that deploys, 2026-12-08](./PUBLISH_THAT_DEPLOYS_2026-12-08.md)
+- 2026-12-08 [Naive's missing record types: the full list](./RECORD_TYPES_2026-12-08.md)
 - 2026-12-08 [Signed identity for persons and workers](./SIGNED_IDENTITY_2026-12-08.md)
+- 2026-12-08 [The transitions block: the shape, settled and committed](./TRANSITIONS_BLOCK_SHAPE_2026-12-08.md)
 - 2026-12-07 [A harness of our own, headless first](./HEADLESS_HARNESS_2026-12-07.md)
 - 2026-12-07 [How Naive uses Effect: the generator, gaps and uses](./HOW_NAIVE_USES_EFFECT_2026-12-07.md)
 - 2026-12-07 [Naive's judge on Effect's DecisionModel](./JUDGE_ON_DECISION_MODEL_2026-12-07.md)
 - 2026-12-07 [Workflows as Effect programs: the pilot on competitor review](./WORKFLOWS_AS_EFFECT_PROGRAMS_2026-12-07.md)
 - 2026-12-06 [The plugin as the front door, and the business folder a person sees](./PLUGIN_SETUP_AND_BUSINESS_FOLDER_2026-12-06.md)
 - 2026-12-06 [Build plan: agents, permissions and the business folder on the stateful graph](./PLUGIN_SETUP_BUILD_PLAN_2026-12-06.md)
+- 2026-12-06 [A stateful graph machine for every project](./STATEFUL_GRAPH_EVERY_PROJECT_2026-12-06.md)
 - 2026-12-06 [A stateful graph machine for every project](./STATEFUL_GRAPH_MACHINE_2026-12-06.md)
 - 2026-12-04 [Element anatomy](./ELEMENT_ANATOMY_2026-12-04.md)
 - 2026-12-04 [Element anatomy spec](./ELEMENT_ANATOMY_SPEC_2026-12-04.md)
+- 2026-12-03 [Chart of accounts](./CHART_OF_ACCOUNTS_2026-12-03.md)
+- 2026-12-03 [Data quality by ISO/IEC 25012](./DATA_QUALITY_2026-12-03.md)
+- 2026-12-03 [Document gaps](./DOCUMENT_GAPS_2026-12-03.md)
+- 2026-12-03 [Financial facts](./FINANCIAL_FACTS_2026-12-03.md)
+- 2026-12-03 [Financial statements](./FINANCIAL_STATEMENTS_2026-12-03.md)
+- 2026-12-03 [Fiscal calendar](./FISCAL_CALENDAR_2026-12-03.md)
+- 2026-12-03 [Invoices and payments](./INVOICES_AND_PAYMENTS_2026-12-03.md)
+- 2026-12-03 [Language tags](./LANGUAGE_TAGS_2026-12-03.md)
+- 2026-12-03 [Product classification](./PRODUCT_CLASSIFICATION_2026-12-03.md)
 - 2026-12-03 [The reference library as an app: companies and key people, one index, queryable](./REFERENCE_LIBRARY_APP_2026-12-03.md)
+- 2026-12-03 [Sustainability disclosures](./SUSTAINABILITY_DISCLOSURES_2026-12-03.md)
 - 2026-12-03 [The venture graph](./VENTURE_GRAPH_2026-12-03.md)
 - 2026-12-03 [A venture in a box](./VENTURE_IN_A_BOX_2026-12-03.md)
 - 2026-12-02 [Forecasts with a lifecycle, events, and machine verification](./FORECASTS_AND_MACHINE_VERIFICATION_2026-12-02.md)
@@ -144,6 +157,11 @@ flowchart TD
 
 ### Checked models
 
+- [Business](./models/audit-2026-12-06/business.report.md)
+- [DocRung](./models/audit-2026-12-06/docrung.report.md)
+- [Session](./models/headless-harness/report-Session.md)
+- [Session](./models/headless-harness/report-SessionLose.md)
+- [Session](./models/headless-harness/report-SessionNoDrain.md)
 - [Run](./models/workflows-as-effect/report-fixed.md)
 - [Reason](./models/workflows-as-effect/report-reason.md)
 - [RunPlus](./models/workflows-as-effect/report-runplus-nokey.md)
