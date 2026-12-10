@@ -6,17 +6,122 @@ One row is one event of one kind. `by` is who may fire it. `agent` is what an ac
 
 | Kind | Event | By | Agent | Refuse rule | Why |
 |---|---|---|---|---|---|
+| access-grant | create | anyone | hold |  | anyone writes {id} first as proposed |
+| access-grant | activate | person | hold |  | Only a person puts {id} in force. |
+| access-grant | retire | person | hold |  | Only a person retires {id}, because retiring takes it out of force. |
+| access-grant | retire-proposed | anyone | hold |  | Only a person retires {id}, because retiring takes it out of force. |
+| advocacy-position | create | anyone | hold |  | anyone writes {id} first as draft |
+| advocacy-position | submit | anyone | hold |  | Anyone puts {id} forward for a person to look at. |
+| advocacy-position | revise | anyone | hold |  | Anyone takes {id} back to rework it. |
+| advocacy-position | approve | person | hold |  | Only a person approves {id}, because approving is the business standing behind it. |
+| advocacy-position | supersede | person | hold |  | Only a person replaces an approved {id} with a newer one. |
+| advocacy-position | retire | person | hold |  | Only a person retires {id}, because retiring takes it out of force. |
+| architecture-principle | create | anyone | hold |  | anyone writes {id} first as proposed |
+| architecture-principle | activate | person | hold |  | Only a person puts {id} in force. |
+| architecture-principle | retire | person | hold |  | Only a person retires {id}, because retiring takes it out of force. |
+| architecture-principle | retire-proposed | anyone | hold |  | Only a person retires {id}, because retiring takes it out of force. |
+| audit | create | anyone | hold |  | anyone writes {id} first as proposed |
+| audit | activate | person | hold |  | Only a person puts {id} in force. |
+| audit | pause | anyone | hold |  | Anyone pauses {id}. |
+| audit | resume | person | hold |  | Only a person resumes {id}. |
+| audit | complete | anyone | hold |  | Anyone marks {id} completed. |
+| audit | cancel | person | hold |  | Only a person cancels {id} once it is past a draft; anyone may drop a draft. |
+| audit-finding | create | anyone | hold |  | anyone writes {id} first as open |
+| audit-finding | start | anyone | hold |  | Anyone starts work on {id}. |
+| audit-finding | resolve | anyone | hold |  | Anyone marks {id} resolved once the work is done. |
+| audit-finding | reopen | anyone | hold |  | Anyone reopens {id} when the resolution did not hold. |
+| audit-finding | close | person | hold |  | Only a person closes {id}, confirming the resolution. |
+| audit-finding | withdraw | person | hold |  | Only a person withdraws {id}. |
+| authority-notice | create | anyone | hold |  | anyone writes {id} first as open |
+| authority-notice | start | anyone | hold |  | Anyone starts work on {id}. |
+| authority-notice | resolve | anyone | hold |  | Anyone marks {id} resolved once the work is done. |
+| authority-notice | reopen | anyone | hold |  | Anyone reopens {id} when the resolution did not hold. |
+| authority-notice | close | person | hold |  | Only a person closes {id}, confirming the resolution. |
+| authority-notice | withdraw | person | hold |  | Only a person withdraws {id}. |
+| bill-of-materials | create | anyone | hold |  | anyone writes {id} first as draft |
+| bill-of-materials | submit | anyone | hold |  | Anyone puts {id} forward for a person to look at. |
+| bill-of-materials | revise | anyone | hold |  | Anyone takes {id} back to rework it. |
+| bill-of-materials | approve | person | hold |  | Only a person approves {id}, because approving is the business standing behind it. |
+| bill-of-materials | supersede | person | hold |  | Only a person replaces an approved {id} with a newer one. |
+| bill-of-materials | retire | person | hold |  | Only a person retires {id}, because retiring takes it out of force. |
+| board-meeting | create | anyone | hold |  | anyone writes {id} first as proposed |
+| board-meeting | activate | person | hold |  | Only a person puts {id} in force. |
+| board-meeting | pause | anyone | hold |  | Anyone pauses {id}. |
+| board-meeting | resume | person | hold |  | Only a person resumes {id}. |
+| board-meeting | complete | anyone | hold |  | Anyone marks {id} completed. |
+| board-meeting | cancel | person | hold |  | Only a person cancels {id} once it is past a draft; anyone may drop a draft. |
 | bug | file | anyone | hold |  | anyone files {id} |
 | bug | start | anyone | hold |  | anyone starts working {id} |
 | bug | resolve | anyone | hold |  | anyone resolves {id} |
 | bug | reopen | anyone | hold |  | anyone reopens {id} when it comes back |
 | bug | drop | person | hold |  | only a person decides {id} will not be worked |
 | bug | mark-duplicate | anyone | hold |  | anyone marks {id} a duplicate of another bug |
+| campaign | create | anyone | hold |  | anyone writes {id} first as proposed |
+| campaign | activate | person | hold |  | Only a person puts {id} in force. |
+| campaign | pause | anyone | hold |  | Anyone pauses {id}. |
+| campaign | resume | person | hold |  | Only a person resumes {id}. |
+| campaign | complete | anyone | hold |  | Anyone marks {id} completed. |
+| campaign | cancel | person | hold |  | Only a person cancels {id} once it is past a draft; anyone may drop a draft. |
+| change-request | create | anyone | hold |  | anyone writes {id} first as draft |
+| change-request | submit | anyone | hold |  | Anyone puts {id} forward for a person to look at. |
+| change-request | approve | person | hold |  | Only a person approves {id}, because approving is the business standing behind it. |
+| change-request | reject | person | hold |  | Only a person turns {id} down. |
+| change-request | fulfil | anyone | hold |  | Anyone records that an approved {id} was carried out. |
+| change-request | cancel | person | hold |  | Only a person cancels {id} once it is past a draft; anyone may drop a draft. |
+| change-request | cancel-draft | anyone | hold |  | Only a person cancels {id} once it is past a draft; anyone may drop a draft. |
+| channel | create | anyone | hold |  | anyone writes {id} first as proposed |
+| channel | activate | person | hold |  | Only a person puts {id} in force. |
+| channel | retire | person | hold |  | Only a person retires {id}, because retiring takes it out of force. |
+| channel | retire-proposed | anyone | hold |  | Only a person retires {id}, because retiring takes it out of force. |
+| configuration-item | create | anyone | hold |  | anyone writes {id} first as proposed |
+| configuration-item | activate | person | hold |  | Only a person puts {id} in force. |
+| configuration-item | retire | person | hold |  | Only a person retires {id}, because retiring takes it out of force. |
+| configuration-item | retire-proposed | anyone | hold |  | Only a person retires {id}, because retiring takes it out of force. |
 | connection | declare | anyone | hold |  | anyone may declare a connection a capability cluster needs; connecting it is a person's act |
 | connection | connect | person | refuse | grants-reach | only a person connects a tool for connection {id}: a person connects it by writing the connection with status connected (mentura it/connections/{id} write --as person), and the credential stays in the host's secret store |
 | connection | fail | system evidence | refuse | wrong-party | a connection is failing once calls to it fail, which whatever called it reports |
 | connection | recover | system evidence | refuse | wrong-party | a failing connection is connected again once calls to it succeed, which whatever called it reports |
 | connection | revoke | person | refuse | grants-reach | only a person revokes connection {id}, and a revoked connection stays revoked: declare a new one |
+| continuity-plan | create | anyone | hold |  | anyone writes {id} first as draft |
+| continuity-plan | submit | anyone | hold |  | Anyone puts {id} forward for a person to look at. |
+| continuity-plan | revise | anyone | hold |  | Anyone takes {id} back to rework it. |
+| continuity-plan | approve | person | hold |  | Only a person approves {id}, because approving is the business standing behind it. |
+| continuity-plan | supersede | person | hold |  | Only a person replaces an approved {id} with a newer one. |
+| continuity-plan | retire | person | hold |  | Only a person retires {id}, because retiring takes it out of force. |
+| contract | create | anyone | hold |  | anyone writes {id} first as draft |
+| contract | issue | person | hold |  | Only a person issues {id}, because issuing commits the business to it. |
+| contract | settle | system evidence | refuse | wrong-party | {id} is settled when the records that settle it show it; the system reports it. |
+| contract | dispute | anyone | hold |  | Anyone records that {id} is disputed. |
+| contract | void | person | hold |  | Only a person voids {id} once it is issued; anyone may void a draft. |
+| contract | void-draft | anyone | hold |  | Only a person voids {id} once it is issued; anyone may void a draft. |
+| control | create | anyone | hold |  | anyone writes {id} first as proposed |
+| control | activate | person | hold |  | Only a person puts {id} in force. |
+| control | retire | person | hold |  | Only a person retires {id}, because retiring takes it out of force. |
+| control | retire-proposed | anyone | hold |  | Only a person retires {id}, because retiring takes it out of force. |
+| corporate-transaction | create | anyone | hold |  | anyone writes {id} first as proposed |
+| corporate-transaction | activate | person | hold |  | Only a person puts {id} in force. |
+| corporate-transaction | pause | anyone | hold |  | Anyone pauses {id}. |
+| corporate-transaction | resume | person | hold |  | Only a person resumes {id}. |
+| corporate-transaction | complete | anyone | hold |  | Anyone marks {id} completed. |
+| corporate-transaction | cancel | person | hold |  | Only a person cancels {id} once it is past a draft; anyone may drop a draft. |
+| corrective-action | create | anyone | hold |  | anyone writes {id} first as proposed |
+| corrective-action | activate | person | hold |  | Only a person puts {id} in force. |
+| corrective-action | pause | anyone | hold |  | Anyone pauses {id}. |
+| corrective-action | resume | person | hold |  | Only a person resumes {id}. |
+| corrective-action | complete | anyone | hold |  | Anyone marks {id} completed. |
+| corrective-action | cancel | person | hold |  | Only a person cancels {id} once it is past a draft; anyone may drop a draft. |
+| customer-journey | create | anyone | hold |  | anyone writes {id} first as draft |
+| customer-journey | submit | anyone | hold |  | Anyone puts {id} forward for a person to look at. |
+| customer-journey | revise | anyone | hold |  | Anyone takes {id} back to rework it. |
+| customer-journey | approve | person | hold |  | Only a person approves {id}, because approving is the business standing behind it. |
+| customer-journey | supersede | person | hold |  | Only a person replaces an approved {id} with a newer one. |
+| customer-journey | retire | person | hold |  | Only a person retires {id}, because retiring takes it out of force. |
+| customs-declaration | create | anyone | hold |  | anyone writes {id} first as draft |
+| customs-declaration | issue | person | hold |  | Only a person issues {id}, because issuing commits the business to it. |
+| customs-declaration | settle | system evidence | refuse | wrong-party | {id} is settled when the records that settle it show it; the system reports it. |
+| customs-declaration | dispute | anyone | hold |  | Anyone records that {id} is disputed. |
+| customs-declaration | void | person | hold |  | Only a person voids {id} once it is issued; anyone may void a draft. |
+| customs-declaration | void-draft | anyone | hold |  | Only a person voids {id} once it is issued; anyone may void a draft. |
 | decision | propose | anyone | hold |  | anyone proposes a decision; an agent's wording waits for a person to approve it |
 | decision | amend | anyone | hold |  | anyone rewords an open decision or adds an idea to it |
 | decision | defer | anyone | hold |  | anyone sets an open decision aside |
@@ -25,6 +130,54 @@ One row is one event of one kind. `by` is who may fire it. `agent` is what an ac
 | decision | revise | person | hold |  | only a person changes a decided answer, as its next version |
 | decision | withdraw | person | hold |  | only a person withdraws a decision |
 | decision | reopen | person | hold |  | only a person reopens a decided decision |
+| element-retirement | create | anyone | hold |  | anyone writes {id} first as draft |
+| element-retirement | submit | anyone | hold |  | Anyone puts {id} forward for a person to look at. |
+| element-retirement | approve | person | hold |  | Only a person approves {id}, because approving is the business standing behind it. |
+| element-retirement | reject | person | hold |  | Only a person turns {id} down. |
+| element-retirement | fulfil | anyone | hold |  | Anyone records that an approved {id} was carried out. |
+| element-retirement | cancel | person | hold |  | Only a person cancels {id} once it is past a draft; anyone may drop a draft. |
+| element-retirement | cancel-draft | anyone | hold |  | Only a person cancels {id} once it is past a draft; anyone may drop a draft. |
+| exercise | create | anyone | hold |  | anyone writes {id} first as planned |
+| exercise | approve | person | hold |  | Only a person approves {id}, because approving is the business standing behind it. |
+| exercise | start | anyone | hold |  | Anyone starts work on {id}. |
+| exercise | finish | system runner | refuse | wrong-party | The runner reports that {id} finished. |
+| exercise | fail | system runner | refuse | wrong-party | The runner reports that {id} failed. |
+| exercise | cancel | person | hold |  | Only a person cancels {id} once it is past a draft; anyone may drop a draft. |
+| expense-claim | create | anyone | hold |  | anyone writes {id} first as draft |
+| expense-claim | submit | anyone | hold |  | Anyone puts {id} forward for a person to look at. |
+| expense-claim | approve | person | hold |  | Only a person approves {id}, because approving is the business standing behind it. |
+| expense-claim | reject | person | hold |  | Only a person turns {id} down. |
+| expense-claim | fulfil | anyone | hold |  | Anyone records that an approved {id} was carried out. |
+| expense-claim | cancel | person | hold |  | Only a person cancels {id} once it is past a draft; anyone may drop a draft. |
+| expense-claim | cancel-draft | anyone | hold |  | Only a person cancels {id} once it is past a draft; anyone may drop a draft. |
+| filing | create | anyone | hold |  | anyone writes {id} first as draft |
+| filing | issue | person | hold |  | Only a person issues {id}, because issuing commits the business to it. |
+| filing | settle | system evidence | refuse | wrong-party | {id} is settled when the records that settle it show it; the system reports it. |
+| filing | dispute | anyone | hold |  | Anyone records that {id} is disputed. |
+| filing | void | person | hold |  | Only a person voids {id} once it is issued; anyone may void a draft. |
+| filing | void-draft | anyone | hold |  | Only a person voids {id} once it is issued; anyone may void a draft. |
+| financial-instrument | create | anyone | hold |  | anyone writes {id} first as proposed |
+| financial-instrument | activate | person | hold |  | Only a person puts {id} in force. |
+| financial-instrument | retire | person | hold |  | Only a person retires {id}, because retiring takes it out of force. |
+| financial-instrument | retire-proposed | anyone | hold |  | Only a person retires {id}, because retiring takes it out of force. |
+| financial-statement | create | anyone | hold |  | anyone writes {id} first as draft |
+| financial-statement | submit | anyone | hold |  | Anyone puts {id} forward for a person to look at. |
+| financial-statement | revise | anyone | hold |  | Anyone takes {id} back to rework it. |
+| financial-statement | approve | person | hold |  | Only a person approves {id}, because approving is the business standing behind it. |
+| financial-statement | supersede | person | hold |  | Only a person replaces an approved {id} with a newer one. |
+| financial-statement | retire | person | hold |  | Only a person retires {id}, because retiring takes it out of force. |
+| forecast | create | anyone | hold |  | anyone writes {id} first as draft |
+| forecast | submit | anyone | hold |  | Anyone puts {id} forward for a person to look at. |
+| forecast | revise | anyone | hold |  | Anyone takes {id} back to rework it. |
+| forecast | approve | person | hold |  | Only a person approves {id}, because approving is the business standing behind it. |
+| forecast | supersede | person | hold |  | Only a person replaces an approved {id} with a newer one. |
+| forecast | retire | person | hold |  | Only a person retires {id}, because retiring takes it out of force. |
+| fraud-case | create | anyone | hold |  | anyone writes {id} first as open |
+| fraud-case | start | anyone | hold |  | Anyone starts work on {id}. |
+| fraud-case | resolve | anyone | hold |  | Anyone marks {id} resolved once the work is done. |
+| fraud-case | reopen | anyone | hold |  | Anyone reopens {id} when the resolution did not hold. |
+| fraud-case | close | person | hold |  | Only a person closes {id}, confirming the resolution. |
+| fraud-case | withdraw | person | hold |  | Only a person withdraws {id}. |
 | goal | propose | anyone | hold |  | anyone writes {id} |
 | goal | activate | person | hold |  | only a person adopts {id} |
 | goal | meet | person | hold |  | only a person says {id} was met |
@@ -32,6 +185,94 @@ One row is one event of one kind. `by` is who may fire it. `agent` is what an ac
 | goal | drop | person | hold |  | only a person gives {id} up |
 | goal | reopen | person | hold |  | only a person reopens {id}, which is how a status set by mistake is corrected |
 | goal | supersede | person | hold |  | only a person supersedes {id}, naming the goal that replaces it |
+| hazardous-substance | create | anyone | hold |  | anyone writes {id} first as proposed |
+| hazardous-substance | activate | person | hold |  | Only a person puts {id} in force. |
+| hazardous-substance | retire | person | hold |  | Only a person retires {id}, because retiring takes it out of force. |
+| hazardous-substance | retire-proposed | anyone | hold |  | Only a person retires {id}, because retiring takes it out of force. |
+| incident | create | anyone | hold |  | anyone writes {id} first as open |
+| incident | start | anyone | hold |  | Anyone starts work on {id}. |
+| incident | resolve | anyone | hold |  | Anyone marks {id} resolved once the work is done. |
+| incident | reopen | anyone | hold |  | Anyone reopens {id} when the resolution did not hold. |
+| incident | close | person | hold |  | Only a person closes {id}, confirming the resolution. |
+| incident | withdraw | person | hold |  | Only a person withdraws {id}. |
+| instruction-file | create | anyone | hold |  | anyone writes {id} first as proposed |
+| instruction-file | activate | person | hold |  | Only a person puts {id} in force. |
+| instruction-file | retire | person | hold |  | Only a person retires {id}, because retiring takes it out of force. |
+| instruction-file | retire-proposed | anyone | hold |  | Only a person retires {id}, because retiring takes it out of force. |
+| inventory-item | create | anyone | hold |  | anyone writes {id} first as proposed |
+| inventory-item | activate | person | hold |  | Only a person puts {id} in force. |
+| inventory-item | retire | person | hold |  | Only a person retires {id}, because retiring takes it out of force. |
+| inventory-item | retire-proposed | anyone | hold |  | Only a person retires {id}, because retiring takes it out of force. |
+| invoice | create | anyone | hold |  | anyone writes {id} first as draft |
+| invoice | issue | person | hold |  | Only a person issues {id}, because issuing commits the business to it. |
+| invoice | settle | system evidence | refuse | wrong-party | {id} is settled when the records that settle it show it; the system reports it. |
+| invoice | dispute | anyone | hold |  | Anyone records that {id} is disputed. |
+| invoice | void | person | hold |  | Only a person voids {id} once it is issued; anyone may void a draft. |
+| invoice | void-draft | anyone | hold |  | Only a person voids {id} once it is issued; anyone may void a draft. |
+| ip-asset | create | anyone | hold |  | anyone writes {id} first as proposed |
+| ip-asset | activate | person | hold |  | Only a person puts {id} in force. |
+| ip-asset | retire | person | hold |  | Only a person retires {id}, because retiring takes it out of force. |
+| ip-asset | retire-proposed | anyone | hold |  | Only a person retires {id}, because retiring takes it out of force. |
+| journal-entry | create | anyone | hold |  | anyone writes {id} first as draft |
+| journal-entry | issue | person | hold |  | Only a person issues {id}, because issuing commits the business to it. |
+| journal-entry | settle | system evidence | refuse | wrong-party | {id} is settled when the records that settle it show it; the system reports it. |
+| journal-entry | dispute | anyone | hold |  | Anyone records that {id} is disputed. |
+| journal-entry | void | person | hold |  | Only a person voids {id} once it is issued; anyone may void a draft. |
+| journal-entry | void-draft | anyone | hold |  | Only a person voids {id} once it is issued; anyone may void a draft. |
+| knowledge-article | create | anyone | hold |  | anyone writes {id} first as draft |
+| knowledge-article | submit | anyone | hold |  | Anyone puts {id} forward for a person to look at. |
+| knowledge-article | revise | anyone | hold |  | Anyone takes {id} back to rework it. |
+| knowledge-article | approve | person | hold |  | Only a person approves {id}, because approving is the business standing behind it. |
+| knowledge-article | supersede | person | hold |  | Only a person replaces an approved {id} with a newer one. |
+| knowledge-article | retire | person | hold |  | Only a person retires {id}, because retiring takes it out of force. |
+| ledger-account | create | anyone | hold |  | anyone writes {id} first as proposed |
+| ledger-account | activate | person | hold |  | Only a person puts {id} in force. |
+| ledger-account | retire | person | hold |  | Only a person retires {id}, because retiring takes it out of force. |
+| ledger-account | retire-proposed | anyone | hold |  | Only a person retires {id}, because retiring takes it out of force. |
+| legal-hold | create | anyone | hold |  | anyone writes {id} first as proposed |
+| legal-hold | activate | person | hold |  | Only a person puts {id} in force. |
+| legal-hold | pause | anyone | hold |  | Anyone pauses {id}. |
+| legal-hold | resume | person | hold |  | Only a person resumes {id}. |
+| legal-hold | complete | anyone | hold |  | Anyone marks {id} completed. |
+| legal-hold | cancel | person | hold |  | Only a person cancels {id} once it is past a draft; anyone may drop a draft. |
+| legal-matter | create | anyone | hold |  | anyone writes {id} first as open |
+| legal-matter | start | anyone | hold |  | Anyone starts work on {id}. |
+| legal-matter | resolve | anyone | hold |  | Anyone marks {id} resolved once the work is done. |
+| legal-matter | reopen | anyone | hold |  | Anyone reopens {id} when the resolution did not hold. |
+| legal-matter | close | person | hold |  | Only a person closes {id}, confirming the resolution. |
+| legal-matter | withdraw | person | hold |  | Only a person withdraws {id}. |
+| lot | create | anyone | hold |  | anyone writes {id} first as proposed |
+| lot | activate | person | hold |  | Only a person puts {id} in force. |
+| lot | retire | person | hold |  | Only a person retires {id}, because retiring takes it out of force. |
+| lot | retire-proposed | anyone | hold |  | Only a person retires {id}, because retiring takes it out of force. |
+| loyalty-program | create | anyone | hold |  | anyone writes {id} first as proposed |
+| loyalty-program | activate | person | hold |  | Only a person puts {id} in force. |
+| loyalty-program | pause | anyone | hold |  | Anyone pauses {id}. |
+| loyalty-program | resume | person | hold |  | Only a person resumes {id}. |
+| loyalty-program | complete | anyone | hold |  | Anyone marks {id} completed. |
+| loyalty-program | cancel | person | hold |  | Only a person cancels {id} once it is past a draft; anyone may drop a draft. |
+| maintenance-plan | create | anyone | hold |  | anyone writes {id} first as draft |
+| maintenance-plan | submit | anyone | hold |  | Anyone puts {id} forward for a person to look at. |
+| maintenance-plan | revise | anyone | hold |  | Anyone takes {id} back to rework it. |
+| maintenance-plan | approve | person | hold |  | Only a person approves {id}, because approving is the business standing behind it. |
+| maintenance-plan | supersede | person | hold |  | Only a person replaces an approved {id} with a newer one. |
+| maintenance-plan | retire | person | hold |  | Only a person retires {id}, because retiring takes it out of force. |
+| market-study | create | anyone | hold |  | anyone writes {id} first as draft |
+| market-study | submit | anyone | hold |  | Anyone puts {id} forward for a person to look at. |
+| market-study | revise | anyone | hold |  | Anyone takes {id} back to rework it. |
+| market-study | approve | person | hold |  | Only a person approves {id}, because approving is the business standing behind it. |
+| market-study | supersede | person | hold |  | Only a person replaces an approved {id} with a newer one. |
+| market-study | retire | person | hold |  | Only a person retires {id}, because retiring takes it out of force. |
+| marketing-plan | create | anyone | hold |  | anyone writes {id} first as draft |
+| marketing-plan | submit | anyone | hold |  | Anyone puts {id} forward for a person to look at. |
+| marketing-plan | revise | anyone | hold |  | Anyone takes {id} back to rework it. |
+| marketing-plan | approve | person | hold |  | Only a person approves {id}, because approving is the business standing behind it. |
+| marketing-plan | supersede | person | hold |  | Only a person replaces an approved {id} with a newer one. |
+| marketing-plan | retire | person | hold |  | Only a person retires {id}, because retiring takes it out of force. |
+| measure | create | anyone | hold |  | anyone writes {id} first as proposed |
+| measure | activate | person | hold |  | Only a person puts {id} in force. |
+| measure | retire | person | hold |  | Only a person retires {id}, because retiring takes it out of force. |
+| measure | retire-proposed | anyone | hold |  | Only a person retires {id}, because retiring takes it out of force. |
 | meeting | call | anyone | hold |  | anyone calls a meeting with its goal and agenda |
 | meeting | start | anyone | hold |  | anyone opens a called meeting and the agenda is worked |
 | meeting | close | person | hold |  | only a person ends a meeting with its outcome |
@@ -41,6 +282,27 @@ One row is one event of one kind. `by` is who may fire it. `agent` is what an ac
 | meeting-agenda-item | skip | anyone | hold |  | the item is passed over for now |
 | meeting-agenda-item | hand-off | anyone | hold |  | the item is given to someone to recommend or finish |
 | meeting-agenda-item | revisit | anyone | hold |  | the meeting loops back to an item it passed over or handed off |
+| org-unit | create | anyone | hold |  | anyone writes {id} first as proposed |
+| org-unit | activate | person | hold |  | Only a person puts {id} in force. |
+| org-unit | retire | person | hold |  | Only a person retires {id}, because retiring takes it out of force. |
+| org-unit | retire-proposed | anyone | hold |  | Only a person retires {id}, because retiring takes it out of force. |
+| partner | create | anyone | hold |  | anyone writes {id} first as proposed |
+| partner | activate | person | hold |  | Only a person puts {id} in force. |
+| partner | retire | person | hold |  | Only a person retires {id}, because retiring takes it out of force. |
+| partner | retire-proposed | anyone | hold |  | Only a person retires {id}, because retiring takes it out of force. |
+| pay-run | create | anyone | hold |  | anyone writes {id} first as planned |
+| pay-run | approve | person | hold |  | Only a person approves {id}, because approving is the business standing behind it. |
+| pay-run | start | anyone | hold |  | Anyone starts work on {id}. |
+| pay-run | finish | system runner | refuse | wrong-party | The runner reports that {id} finished. |
+| pay-run | fail | system runner | refuse | wrong-party | The runner reports that {id} failed. |
+| pay-run | cancel | person | hold |  | Only a person cancels {id} once it is past a draft; anyone may drop a draft. |
+| payment | create | anyone | hold |  | anyone writes {id} first as draft |
+| payment | submit | anyone | hold |  | Anyone puts {id} forward for a person to look at. |
+| payment | approve | person | hold |  | Only a person approves {id}, because approving is the business standing behind it. |
+| payment | reject | person | hold |  | Only a person turns {id} down. |
+| payment | fulfil | anyone | hold |  | Anyone records that an approved {id} was carried out. |
+| payment | cancel | person | hold |  | Only a person cancels {id} once it is past a draft; anyone may drop a draft. |
+| payment | cancel-draft | anyone | hold |  | Only a person cancels {id} once it is past a draft; anyone may drop a draft. |
 | permission | draft | anyone | hold |  | it-agent or a person drafts a permission configuration for a role; a drafted record grants nothing, so the event itself asks for no person |
 | permission | activate | person | refuse | grants-reach | only a person activates a permission configuration ({role}): an active record is what gives the role its reach, so a person puts it in place with mentura it/permissions/{role} write --as person |
 | permission | tighten | anyone | hold |  | it-agent or a person narrows a role's reach; tightening a permission configuration is a plain write |
@@ -48,6 +310,92 @@ One row is one event of one kind. `by` is who may fire it. `agent` is what an ac
 | permission | allow | person | refuse | grants-reach | only a person allows a role more than it has: answer the security-loosening decision {decision}, and mentura merge writes the wider reach |
 | permission | deny | person | refuse | person-originates | only a person answers the security-loosening decision {decision} for {role} |
 | permission | supersede | anyone | hold |  | it-agent or a person replaces a role's permissions with a new version |
+| permit | create | anyone | hold |  | anyone writes {id} first as draft |
+| permit | submit | anyone | hold |  | Anyone puts {id} forward for a person to look at. |
+| permit | approve | person | hold |  | Only a person approves {id}, because approving is the business standing behind it. |
+| permit | reject | person | hold |  | Only a person turns {id} down. |
+| permit | fulfil | anyone | hold |  | Anyone records that an approved {id} was carried out. |
+| permit | cancel | person | hold |  | Only a person cancels {id} once it is past a draft; anyone may drop a draft. |
+| permit | cancel-draft | anyone | hold |  | Only a person cancels {id} once it is past a draft; anyone may drop a draft. |
+| policy | create | anyone | hold |  | anyone writes {id} first as draft |
+| policy | submit | anyone | hold |  | Anyone puts {id} forward for a person to look at. |
+| policy | revise | anyone | hold |  | Anyone takes {id} back to rework it. |
+| policy | approve | person | hold |  | Only a person approves {id}, because approving is the business standing behind it. |
+| policy | supersede | person | hold |  | Only a person replaces an approved {id} with a newer one. |
+| policy | retire | person | hold |  | Only a person retires {id}, because retiring takes it out of force. |
+| policy-exception | create | anyone | hold |  | anyone writes {id} first as draft |
+| policy-exception | submit | anyone | hold |  | Anyone puts {id} forward for a person to look at. |
+| policy-exception | approve | person | hold |  | Only a person approves {id}, because approving is the business standing behind it. |
+| policy-exception | reject | person | hold |  | Only a person turns {id} down. |
+| policy-exception | fulfil | anyone | hold |  | Anyone records that an approved {id} was carried out. |
+| policy-exception | cancel | person | hold |  | Only a person cancels {id} once it is past a draft; anyone may drop a draft. |
+| policy-exception | cancel-draft | anyone | hold |  | Only a person cancels {id} once it is past a draft; anyone may drop a draft. |
+| press-release | create | anyone | hold |  | anyone writes {id} first as draft |
+| press-release | issue | person | hold |  | Only a person issues {id}, because issuing commits the business to it. |
+| press-release | settle | system evidence | refuse | wrong-party | {id} is settled when the records that settle it show it; the system reports it. |
+| press-release | dispute | anyone | hold |  | Anyone records that {id} is disputed. |
+| press-release | void | person | hold |  | Only a person voids {id} once it is issued; anyone may void a draft. |
+| press-release | void-draft | anyone | hold |  | Only a person voids {id} once it is issued; anyone may void a draft. |
+| price-list | create | anyone | hold |  | anyone writes {id} first as draft |
+| price-list | submit | anyone | hold |  | Anyone puts {id} forward for a person to look at. |
+| price-list | revise | anyone | hold |  | Anyone takes {id} back to rework it. |
+| price-list | approve | person | hold |  | Only a person approves {id}, because approving is the business standing behind it. |
+| price-list | supersede | person | hold |  | Only a person replaces an approved {id} with a newer one. |
+| price-list | retire | person | hold |  | Only a person retires {id}, because retiring takes it out of force. |
+| procurement-plan | create | anyone | hold |  | anyone writes {id} first as draft |
+| procurement-plan | submit | anyone | hold |  | Anyone puts {id} forward for a person to look at. |
+| procurement-plan | revise | anyone | hold |  | Anyone takes {id} back to rework it. |
+| procurement-plan | approve | person | hold |  | Only a person approves {id}, because approving is the business standing behind it. |
+| procurement-plan | supersede | person | hold |  | Only a person replaces an approved {id} with a newer one. |
+| procurement-plan | retire | person | hold |  | Only a person retires {id}, because retiring takes it out of force. |
+| production-order | create | anyone | hold |  | anyone writes {id} first as planned |
+| production-order | approve | person | hold |  | Only a person approves {id}, because approving is the business standing behind it. |
+| production-order | start | anyone | hold |  | Anyone starts work on {id}. |
+| production-order | finish | system runner | refuse | wrong-party | The runner reports that {id} finished. |
+| production-order | fail | system runner | refuse | wrong-party | The runner reports that {id} failed. |
+| production-order | cancel | person | hold |  | Only a person cancels {id} once it is past a draft; anyone may drop a draft. |
+| project | create | anyone | hold |  | anyone writes {id} first as proposed |
+| project | activate | person | hold |  | Only a person puts {id} in force. |
+| project | pause | anyone | hold |  | Anyone pauses {id}. |
+| project | resume | person | hold |  | Only a person resumes {id}. |
+| project | complete | anyone | hold |  | Anyone marks {id} completed. |
+| project | cancel | person | hold |  | Only a person cancels {id} once it is past a draft; anyone may drop a draft. |
+| property-option | create | anyone | hold |  | anyone writes {id} first as proposed |
+| property-option | activate | person | hold |  | Only a person puts {id} in force. |
+| property-option | retire | person | hold |  | Only a person retires {id}, because retiring takes it out of force. |
+| property-option | retire-proposed | anyone | hold |  | Only a person retires {id}, because retiring takes it out of force. |
+| quote | create | anyone | hold |  | anyone writes {id} first as draft |
+| quote | issue | person | hold |  | Only a person issues {id}, because issuing commits the business to it. |
+| quote | settle | system evidence | refuse | wrong-party | {id} is settled when the records that settle it show it; the system reports it. |
+| quote | dispute | anyone | hold |  | Anyone records that {id} is disputed. |
+| quote | void | person | hold |  | Only a person voids {id} once it is issued; anyone may void a draft. |
+| quote | void-draft | anyone | hold |  | Only a person voids {id} once it is issued; anyone may void a draft. |
+| recall | create | anyone | hold |  | anyone writes {id} first as open |
+| recall | start | anyone | hold |  | Anyone starts work on {id}. |
+| recall | resolve | anyone | hold |  | Anyone marks {id} resolved once the work is done. |
+| recall | reopen | anyone | hold |  | Anyone reopens {id} when the resolution did not hold. |
+| recall | close | person | hold |  | Only a person closes {id}, confirming the resolution. |
+| recall | withdraw | person | hold |  | Only a person withdraws {id}. |
+| requisition | create | anyone | hold |  | anyone writes {id} first as draft |
+| requisition | submit | anyone | hold |  | Anyone puts {id} forward for a person to look at. |
+| requisition | approve | person | hold |  | Only a person approves {id}, because approving is the business standing behind it. |
+| requisition | reject | person | hold |  | Only a person turns {id} down. |
+| requisition | fulfil | anyone | hold |  | Anyone records that an approved {id} was carried out. |
+| requisition | cancel | person | hold |  | Only a person cancels {id} once it is past a draft; anyone may drop a draft. |
+| requisition | cancel-draft | anyone | hold |  | Only a person cancels {id} once it is past a draft; anyone may drop a draft. |
+| research-synthesis | create | anyone | hold |  | anyone writes {id} first as draft |
+| research-synthesis | submit | anyone | hold |  | Anyone puts {id} forward for a person to look at. |
+| research-synthesis | revise | anyone | hold |  | Anyone takes {id} back to rework it. |
+| research-synthesis | approve | person | hold |  | Only a person approves {id}, because approving is the business standing behind it. |
+| research-synthesis | supersede | person | hold |  | Only a person replaces an approved {id} with a newer one. |
+| research-synthesis | retire | person | hold |  | Only a person retires {id}, because retiring takes it out of force. |
+| return-authorisation | create | anyone | hold |  | anyone writes {id} first as draft |
+| return-authorisation | submit | anyone | hold |  | Anyone puts {id} forward for a person to look at. |
+| return-authorisation | approve | person | hold |  | Only a person approves {id}, because approving is the business standing behind it. |
+| return-authorisation | reject | person | hold |  | Only a person turns {id} down. |
+| return-authorisation | fulfil | anyone | hold |  | Anyone records that an approved {id} was carried out. |
+| return-authorisation | cancel | person | hold |  | Only a person cancels {id} once it is past a draft; anyone may drop a draft. |
+| return-authorisation | cancel-draft | anyone | hold |  | Only a person cancels {id} once it is past a draft; anyone may drop a draft. |
 | risk | file | anyone | hold |  | anyone files {id} |
 | risk | start | anyone | hold |  | anyone starts working {id} |
 | risk | resolve | anyone | hold |  | anyone resolves {id} |
@@ -57,6 +405,59 @@ One row is one event of one kind. `by` is who may fire it. `agent` is what an ac
 | role | promote | person | refuse | door-elsewhere | only a person makes a role durable: a lead proposes it with naive workers promotions --propose, and a person accepts it with naive workers promote {id} --by <person> |
 | role | retire | person | refuse | person-originates | only a person retires a role ({id}): a retired role stays retired |
 | role | drop | person | refuse | person-originates | only a person drops a proposed role ({id}) |
+| sales-order | create | anyone | hold |  | anyone writes {id} first as draft |
+| sales-order | issue | person | hold |  | Only a person issues {id}, because issuing commits the business to it. |
+| sales-order | settle | system evidence | refuse | wrong-party | {id} is settled when the records that settle it show it; the system reports it. |
+| sales-order | dispute | anyone | hold |  | Anyone records that {id} is disputed. |
+| sales-order | void | person | hold |  | Only a person voids {id} once it is issued; anyone may void a draft. |
+| sales-order | void-draft | anyone | hold |  | Only a person voids {id} once it is issued; anyone may void a draft. |
+| segment | create | anyone | hold |  | anyone writes {id} first as proposed |
+| segment | activate | person | hold |  | Only a person puts {id} in force. |
+| segment | retire | person | hold |  | Only a person retires {id}, because retiring takes it out of force. |
+| segment | retire-proposed | anyone | hold |  | Only a person retires {id}, because retiring takes it out of force. |
+| service | create | anyone | hold |  | anyone writes {id} first as proposed |
+| service | activate | person | hold |  | Only a person puts {id} in force. |
+| service | retire | person | hold |  | Only a person retires {id}, because retiring takes it out of force. |
+| service | retire-proposed | anyone | hold |  | Only a person retires {id}, because retiring takes it out of force. |
+| service-level | create | anyone | hold |  | anyone writes {id} first as draft |
+| service-level | submit | anyone | hold |  | Anyone puts {id} forward for a person to look at. |
+| service-level | revise | anyone | hold |  | Anyone takes {id} back to rework it. |
+| service-level | approve | person | hold |  | Only a person approves {id}, because approving is the business standing behind it. |
+| service-level | supersede | person | hold |  | Only a person replaces an approved {id} with a newer one. |
+| service-level | retire | person | hold |  | Only a person retires {id}, because retiring takes it out of force. |
+| service-request | create | anyone | hold |  | anyone writes {id} first as draft |
+| service-request | submit | anyone | hold |  | Anyone puts {id} forward for a person to look at. |
+| service-request | approve | person | hold |  | Only a person approves {id}, because approving is the business standing behind it. |
+| service-request | reject | person | hold |  | Only a person turns {id} down. |
+| service-request | fulfil | anyone | hold |  | Anyone records that an approved {id} was carried out. |
+| service-request | cancel | person | hold |  | Only a person cancels {id} once it is past a draft; anyone may drop a draft. |
+| service-request | cancel-draft | anyone | hold |  | Only a person cancels {id} once it is past a draft; anyone may drop a draft. |
+| shift-schedule | create | anyone | hold |  | anyone writes {id} first as draft |
+| shift-schedule | submit | anyone | hold |  | Anyone puts {id} forward for a person to look at. |
+| shift-schedule | revise | anyone | hold |  | Anyone takes {id} back to rework it. |
+| shift-schedule | approve | person | hold |  | Only a person approves {id}, because approving is the business standing behind it. |
+| shift-schedule | supersede | person | hold |  | Only a person replaces an approved {id} with a newer one. |
+| shift-schedule | retire | person | hold |  | Only a person retires {id}, because retiring takes it out of force. |
+| shipment | create | anyone | hold |  | anyone writes {id} first as planned |
+| shipment | approve | person | hold |  | Only a person approves {id}, because approving is the business standing behind it. |
+| shipment | start | anyone | hold |  | Anyone starts work on {id}. |
+| shipment | finish | system runner | refuse | wrong-party | The runner reports that {id} finished. |
+| shipment | fail | system runner | refuse | wrong-party | The runner reports that {id} failed. |
+| shipment | cancel | person | hold |  | Only a person cancels {id} once it is past a draft; anyone may drop a draft. |
+| skill | create | anyone | hold |  | anyone writes {id} first as proposed |
+| skill | activate | person | hold |  | Only a person puts {id} in force. |
+| skill | retire | person | hold |  | Only a person retires {id}, because retiring takes it out of force. |
+| skill | retire-proposed | anyone | hold |  | Only a person retires {id}, because retiring takes it out of force. |
+| software-release | create | anyone | hold |  | anyone writes {id} first as planned |
+| software-release | approve | person | hold |  | Only a person approves {id}, because approving is the business standing behind it. |
+| software-release | start | anyone | hold |  | Anyone starts work on {id}. |
+| software-release | finish | system runner | refuse | wrong-party | The runner reports that {id} finished. |
+| software-release | fail | system runner | refuse | wrong-party | The runner reports that {id} failed. |
+| software-release | cancel | person | hold |  | Only a person cancels {id} once it is past a draft; anyone may drop a draft. |
+| stakeholder | create | anyone | hold |  | anyone writes {id} first as proposed |
+| stakeholder | activate | person | hold |  | Only a person puts {id} in force. |
+| stakeholder | retire | person | hold |  | Only a person retires {id}, because retiring takes it out of force. |
+| stakeholder | retire-proposed | anyone | hold |  | Only a person retires {id}, because retiring takes it out of force. |
 | support-case | file | anyone | hold |  | anyone files {id} |
 | support-case | start | anyone | hold |  | anyone starts working {id} |
 | support-case | resolve | anyone | hold |  | anyone resolves {id} |
@@ -64,10 +465,52 @@ One row is one event of one kind. `by` is who may fire it. `agent` is what an ac
 | support-case | close | person | hold |  | only a person finally closes {id}, because a closed case is never worked again |
 | support-case | wait | anyone | hold |  | anyone puts {id} on the customer |
 | support-case | hear | anyone | hold |  | anyone records that the customer answered {id} |
+| survey | create | anyone | hold |  | anyone writes {id} first as proposed |
+| survey | activate | person | hold |  | Only a person puts {id} in force. |
+| survey | pause | anyone | hold |  | Anyone pauses {id}. |
+| survey | resume | person | hold |  | Only a person resumes {id}. |
+| survey | complete | anyone | hold |  | Anyone marks {id} completed. |
+| survey | cancel | person | hold |  | Only a person cancels {id} once it is past a draft; anyone may drop a draft. |
 | target-part | add | anyone | hold |  | anyone may add a part nobody has accepted |
 | target-part | accept | person | refuse | door-elsewhere | only a person accepts a part of the target: an agent may not set or change accepted_by or accepted_at (part {id}). Propose it with naive target propose --part <file.json>, and a person accepts it with naive target accept {id} --by <person> |
 | target-part | amend | person | refuse | door-elsewhere | part {id} was accepted by {by}, so an agent may not change it: propose the change as a new part with naive target propose --part <file.json>, and a person accepts it |
 | target-part | remove | person | refuse | door-elsewhere | part {id} was accepted by {by}, so an agent may not remove it: a person removes it |
+| tax-registration | create | anyone | hold |  | anyone writes {id} first as proposed |
+| tax-registration | activate | person | hold |  | Only a person puts {id} in force. |
+| tax-registration | retire | person | hold |  | Only a person retires {id}, because retiring takes it out of force. |
+| tax-registration | retire-proposed | anyone | hold |  | Only a person retires {id}, because retiring takes it out of force. |
+| timesheet | create | anyone | hold |  | anyone writes {id} first as draft |
+| timesheet | submit | anyone | hold |  | Anyone puts {id} forward for a person to look at. |
+| timesheet | approve | person | hold |  | Only a person approves {id}, because approving is the business standing behind it. |
+| timesheet | reject | person | hold |  | Only a person turns {id} down. |
+| timesheet | fulfil | anyone | hold |  | Anyone records that an approved {id} was carried out. |
+| timesheet | cancel | person | hold |  | Only a person cancels {id} once it is past a draft; anyone may drop a draft. |
+| timesheet | cancel-draft | anyone | hold |  | Only a person cancels {id} once it is past a draft; anyone may drop a draft. |
+| training-plan | create | anyone | hold |  | anyone writes {id} first as draft |
+| training-plan | submit | anyone | hold |  | Anyone puts {id} forward for a person to look at. |
+| training-plan | revise | anyone | hold |  | Anyone takes {id} back to rework it. |
+| training-plan | approve | person | hold |  | Only a person approves {id}, because approving is the business standing behind it. |
+| training-plan | supersede | person | hold |  | Only a person replaces an approved {id} with a newer one. |
+| training-plan | retire | person | hold |  | Only a person retires {id}, because retiring takes it out of force. |
+| venture-data-model | create | anyone | hold |  | anyone writes {id} first as draft |
+| venture-data-model | submit | anyone | hold |  | Anyone puts {id} forward for a person to look at. |
+| venture-data-model | revise | anyone | hold |  | Anyone takes {id} back to rework it. |
+| venture-data-model | approve | person | hold |  | Only a person approves {id}, because approving is the business standing behind it. |
+| venture-data-model | supersede | person | hold |  | Only a person replaces an approved {id} with a newer one. |
+| venture-data-model | retire | person | hold |  | Only a person retires {id}, because retiring takes it out of force. |
+| waste-manifest | create | anyone | hold |  | anyone writes {id} first as draft |
+| waste-manifest | issue | person | hold |  | Only a person issues {id}, because issuing commits the business to it. |
+| waste-manifest | settle | system evidence | refuse | wrong-party | {id} is settled when the records that settle it show it; the system reports it. |
+| waste-manifest | dispute | anyone | hold |  | Anyone records that {id} is disputed. |
+| waste-manifest | void | person | hold |  | Only a person voids {id} once it is issued; anyone may void a draft. |
+| waste-manifest | void-draft | anyone | hold |  | Only a person voids {id} once it is issued; anyone may void a draft. |
+| work-order | create | anyone | hold |  | anyone writes {id} first as draft |
+| work-order | submit | anyone | hold |  | Anyone puts {id} forward for a person to look at. |
+| work-order | approve | person | hold |  | Only a person approves {id}, because approving is the business standing behind it. |
+| work-order | reject | person | hold |  | Only a person turns {id} down. |
+| work-order | fulfil | anyone | hold |  | Anyone records that an approved {id} was carried out. |
+| work-order | cancel | person | hold |  | Only a person cancels {id} once it is past a draft; anyone may drop a draft. |
+| work-order | cancel-draft | anyone | hold |  | Only a person cancels {id} once it is past a draft; anyone may drop a draft. |
 | worker | propose | anyone | hold |  | a function agent deploys only itself, a lead or a person any agent role |
 | worker | activate | person | refuse | grants-reach | only a person activates a worker |
 | worker | suspend | anyone | hold |  | its deployer, the worker itself or a person suspends it |
