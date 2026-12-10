@@ -42,6 +42,7 @@ import { refusedPerson } from "./decisions.ts";
 import type { FounderIdea, IdeaProfile, Venture } from "../records/types/records.d.ts";
 import { slotStatus } from "./kinds/idea-slot.ts";
 import { now as clockNow } from "../platform/clock.ts";
+import { ventureFile } from "../core/venture-paths.ts";
 import { isVentureDirEffect } from "../core/venture-paths-effect.ts";
 
 /** The resolution an idea carries. */
@@ -154,7 +155,7 @@ const seedVenture = Effect.fn("seedVenture")(function* (ws: string, dir: string,
   const profilePath = join(ws, path.replace(/\.json$/, ".profile.json"));
   if (!(yield* fs.exists(profilePath))) return [];
   const profile = (yield* readJson(profilePath)) as IdeaProfile;
-  const venture = (yield* readJson(join(dir, "venture.json"))) as Venture;
+  const venture = (yield* readJson(ventureFile(dir, "venture.json"))) as Venture;
   const { patch, seeded } = seedPlan(profile, venture);
   if (!Object.keys(patch).length) return seeded;
   const next = { ...venture, ...patch };

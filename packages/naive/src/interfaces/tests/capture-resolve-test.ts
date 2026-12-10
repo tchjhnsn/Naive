@@ -108,6 +108,21 @@ try {
   expect("the override keeps the earlier resolution in replaces", twice.resolved?.replaces?.at === once.resolved?.at && twice.resolved?.replaces?.by === "founder" && twice.resolved?.at !== once.resolved?.at, twice);
   const second = lines()[1] as { prev?: string; override?: { rule?: string; by?: string; why?: string } };
   expect("the second line chains onto the first and records the override", lines().length === 2 && second.prev === line.hash && second.override?.rule === "idea-resolved" && second.override.by === "founder" && second.override.why === "the business was renamed", second);
+
+  // A hidden-layout business keeps its record at .naive/business.json. Seeding must read that file, not a venture.json at the top.
+  const hid = join(ws, "hidden-kettle");
+  const initHidden = spawnSync(process.execPath, [join(src, "engine/init-venture.ts"), hid, "hidden-kettle", "--layout", "hidden"], { encoding: "utf8", env: env() });
+  expect("init-venture makes a hidden business", initHidden.status === 0, initHidden.stderr);
+  mkdirSync(join(hid, ".naive/records/people"), { recursive: true });
+  writeFileSync(join(hid, ".naive/records/people/people.json"), JSON.stringify({ venture: "hidden-kettle", mode: "solo", people: [{ id: "founder", name: "Torian", role: "founder" }] }, null, 2));
+  writeFileSync(join(ws, "people/p-0a0a0a0a/ideas/plan-hidden.json"), JSON.stringify({ id: "plan-hidden", text: "A second idea, for the hidden layout.", captured: "2026-11-01", status: "open" }, null, 2));
+  writeFileSync(join(ws, "people/p-0a0a0a0a/ideas/plan-hidden.profile.json"), JSON.stringify({ idea: "plan-hidden", slots: {
+    industry: { value: { system: "naics", code: "513210", label: "Software Publishers" }, ...confirmedBy },
+  } }, null, 2));
+  const hidden = naive(["capture", "resolve", "plan-hidden", "--venture", hid, "--by", "founder", "--json"]);
+  const hiddenVenture = join(hid, ".naive/business.json");
+  const hiddenRecord = existsSync(hiddenVenture) ? JSON.parse(readFileSync(hiddenVenture, "utf8")) as { industry?: { code?: string } } : {};
+  expect("a hidden business is seeded from the profile, and no venture.json is written at the top", hidden.status === 0 && hiddenRecord.industry?.code === "513210" && !existsSync(join(hid, "venture.json")), hidden);
 } finally {
   rmSync(ws, { recursive: true, force: true });
 }
