@@ -1,0 +1,40 @@
+Error: Invariant NeverOverpaid is violated.
+State 1: <Initial predicate>
+/\ paid = 0
+/\ inv = "draft"
+/\ pay = (p1 :> "draft" @@ p2 :> "draft" @@ p3 :> "draft")
+State 2: <Issue line 11, col 10 to line 11, col 68 of module InvoicePaymentNaive>
+/\ paid = 0
+/\ inv = "issued"
+/\ pay = (p1 :> "draft" @@ p2 :> "draft" @@ p3 :> "draft")
+State 3: <Submit(p1) line 17, col 14 to line 17, col 132 of module InvoicePaymentNaive>
+/\ paid = 0
+/\ inv = "issued"
+/\ pay = (p1 :> "submitted" @@ p2 :> "draft" @@ p3 :> "draft")
+State 4: <Approve(p1) line 20, col 15 to line 21, col 81 of module InvoicePaymentNaive>
+/\ paid = 0
+/\ inv = "issued"
+/\ pay = (p1 :> "approved" @@ p2 :> "draft" @@ p3 :> "draft")
+State 5: <Execute(p1) line 24, col 15 to line 26, col 75 of module InvoicePaymentNaive>
+/\ paid = 1
+/\ inv = "issued"
+/\ pay = (p1 :> "executed" @@ p2 :> "draft" @@ p3 :> "draft")
+State 6: <Submit(p2) line 17, col 14 to line 17, col 132 of module InvoicePaymentNaive>
+/\ paid = 1
+/\ inv = "issued"
+/\ pay = (p1 :> "executed" @@ p2 :> "submitted" @@ p3 :> "draft")
+State 7: <Approve(p2) line 20, col 15 to line 21, col 81 of module InvoicePaymentNaive>
+/\ paid = 1
+/\ inv = "issued"
+/\ pay = (p1 :> "executed" @@ p2 :> "approved" @@ p3 :> "draft")
+State 8: <Submit(p3) line 17, col 14 to line 17, col 132 of module InvoicePaymentNaive>
+/\ paid = 1
+/\ inv = "issued"
+/\ pay = (p1 :> "executed" @@ p2 :> "approved" @@ p3 :> "submitted")
+State 9: <Approve(p3) line 20, col 15 to line 21, col 81 of module InvoicePaymentNaive>
+/\ paid = 1
+/\ inv = "issued"
+/\ pay = (p1 :> "executed" @@ p2 :> "approved" @@ p3 :> "approved")
+State 10: <Execute(p2) line 24, col 15 to line 26, col 75 of module InvoicePaymentNaive>
+/\ paid = 2
+/\ inv = "settled"
