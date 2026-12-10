@@ -843,6 +843,27 @@
         }
       }
     },
+    "role_lint": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Role programs (packages/naive/src/checks/role-program.ts, EE-237): each of their own design rules off, warn (the default) or error. A protocol rule is always an error; the artifact lint's findings follow artifact_lint and a lint suite's follow that suite's own modes.",
+      "properties": {
+        "rules": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "reads-present": { "enum": ["off", "warn", "error"] },
+            "capability-names-goal": { "enum": ["off", "warn", "error"] },
+            "required-empty": { "enum": ["off", "warn", "error"] },
+            "leads-nowhere": { "enum": ["off", "warn", "error"] }
+          }
+        },
+        "set_by": {
+          "type": "string",
+          "description": "The person who set these levels"
+        }
+      }
+    },
     "premise_lint": {
       "type": "object",
       "additionalProperties": false,

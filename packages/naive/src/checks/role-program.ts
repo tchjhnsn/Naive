@@ -11,6 +11,10 @@
 //                             at least one record of it
 //   lint-suites     protocol  every suite in lint_suites is a command route; in a venture, each suite runs and its
 //                             findings are design findings, an error when the suite's rule is fail-closed
+// A role program's own design rules (reads-present and the design rules a library role.ts reports, ROLE_DESIGN_RULES)
+// are off, warn (the default) or error under role_lint.rules in naive.config.json. The artifact lint's findings keep
+// artifact_lint.rules and a lint suite's keep that suite's own modes. A check other than those two that reports a
+// design rule ROLE_DESIGN_RULES does not list is a protocol error, so a new design rule cannot slip past the setting.
 // A library role may add checks in role.ts beside its role.json: a default export { id, checks } whose id is the role's.
 // Its checks run after the default ones and never replace them, so a check id may not repeat a default one.
 //
@@ -29,17 +33,17 @@ import { join, relative } from "node:path";
 import { pathToFileURL } from "node:url";
 import { Cause, Effect, Exit } from "effect";
 import { readJson, VentureFs } from "../core/effect/fs.ts";
-import { CannotRun, NotFound, type NaiveError } from "../core/effect/errors.ts";
+import { CannotRun, IoError, NotFound, type NaiveError } from "../core/effect/errors.ts";
 import { ventureFile } from "../core/venture-paths.ts";
 import { artifactKind, type ArtifactRef } from "../engine/artifact-kind.ts";
 import { loadRoles, LIBRARY, VENTURE_ROLES, type Role } from "../roles/roles.ts";
 import { catalog as readCatalog } from "../engine/documents.ts";
 import { adapters as readAdapters } from "../engine/adapters.ts";
-import { readConfig } from "../engine/naive-config.ts";
+import { inheritedConfig } from "../engine/naive-config.ts";
 import { appendFindings, LOG, type LintFinding } from "../engine/lint-findings.ts";
 import { globRegExp, readDataModel, venturePaths } from "../records/index.ts";
 import { routes } from "../records/routes/routes.ts";
-import { levels as levelsOf, lintArtifact, readArtifacts, type DesignRule, type Family, type Level, type LintContext, type LintInput } from "./artifact-lint.ts";
+import { LEVELS, levels as levelsOf, lintArtifact, readArtifacts, type DesignRule, type Family, type Level, type LintContext, type LintInput } from "./artifact-lint.ts";
 import type { DataModel, NaiveConfig } from "../records/types/records.d.ts";
 import { now } from "../platform/clock.ts";
 
@@ -59,6 +63,8 @@ export type RoleContext = {
   readonly lint: LintContext;
   /** The artifact lint's design levels, from artifact_lint.rules in naive.config.json. */
   readonly levels: Record<DesignRule, Level>;
+  /** The role programs' own design levels, from role_lint.rules in naive.config.json. */
+  readonly roleLevels: Record<RoleDesignRule, Level>;
   /** The venture's artifact records of a document kind the role names, made by this role or by no named role. */
   readonly artifacts: readonly LintInput[];
   /** Runs one lint suite on the venture. */
@@ -83,22 +89,60 @@ export interface RoleProgram {
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 const KEBAB = /^[a-z][a-z0-9-]*$/;
 
-/** A venture's records of one type, read through VentureFs: each file at the type's venture paths whose folder has no wildcard. */
+/** The design rules role programs report, each set off, warn or error under role_lint.rules: the default program's
+ *  reads-present, then each library role.ts's, named once here and in naive-config.schema.json. */
+export const ROLE_DESIGN_RULES = ["reads-present", "capability-names-goal", "required-empty", "leads-nowhere"] as const;
+export type RoleDesignRule = typeof ROLE_DESIGN_RULES[number];
+// The checks whose findings follow another setting: the artifact lint's rules and each lint suite's own modes.
+const SET_ELSEWHERE = new Set(["artifact-types", "lint-suites"]);
+const isRoleDesignRule = (r: string): r is RoleDesignRule => (ROLE_DESIGN_RULES as readonly string[]).includes(r);
+
+/** The level of each role design rule: role_lint.rules in naive.config.json, default warn. Pure. */
+export function roleLevels(config: NaiveConfig = {}): Record<RoleDesignRule, Level> {
+  const set: Record<string, unknown> = config.role_lint?.rules ?? {};
+  return Object.fromEntries(ROLE_DESIGN_RULES.map((r) => [r, LEVELS.includes(set[r] as Level) ? set[r] : "warn"])) as Record<RoleDesignRule, Level>;
+}
+
+// Names a `**` never descends into: the store's internals, git, installed packages.
+const SKIP_DIR = (name: string) => name.startsWith(".") || name === "node_modules";
+
+/** The logical paths under a venture that one data-model pattern names: a segment with `*` matches the names in
+ *  that folder, and `**` matches any folders, none included, but never a hidden folder or a nested venture. */
+const expand = Effect.fnUntraced(function* (dir: string, prefix: string, rest: readonly string[]): Effect.fn.Return<string[], IoError, "naive/VentureFs"> {
+  const fs = yield* VentureFs;
+  if (!rest.length) return [prefix];
+  const [seg, ...tail] = rest;
+  const at = (n: string) => (prefix ? `${prefix}/${n}` : n);
+  if (!seg.includes("*")) return yield* expand(dir, at(seg), tail);
+  const names = yield* fs.list(ventureFile(dir, prefix));
+  const out: string[] = [];
+  if (seg === "**") {
+    out.push(...(yield* expand(dir, prefix, tail)));
+    for (const n of names) {
+      if (SKIP_DIR(n)) continue;
+      const sub = ventureFile(dir, at(n));
+      if (!(yield* fs.isDirectory(sub)) || (yield* fs.exists(join(sub, "venture.json")))) continue;
+      out.push(...(yield* expand(dir, at(n), rest)));
+    }
+    return out;
+  }
+  const re = globRegExp(seg);
+  for (const n of names) if (re.test(n)) out.push(...(yield* expand(dir, at(n), tail)));
+  return out;
+});
+
+/** A venture's records of one type, read through VentureFs: each file at the type's venture paths, a wildcard in a
+ *  folder or a file name included. A file that is not JSON reads as null. */
 export const recordsOf = Effect.fn("recordsOf")(function* (dir: string, recordType: string) {
   const fs = yield* VentureFs;
   const type = (readDataModel() as DataModel).records.find((r) => r.id === recordType);
+  const seen = new Set<string>();
   const out: { path: string; body: unknown }[] = [];
-  for (const p of venturePaths(type)) {
-    const cut = p.lastIndexOf("/");
-    const folder = cut < 0 ? "" : p.slice(0, cut), name = p.slice(cut + 1);
-    if (folder.includes("*")) continue;
-    const names = name.includes("*") ? (yield* fs.list(ventureFile(dir, folder))).filter((n) => globRegExp(name).test(n)) : [name];
-    for (const n of names) {
-      const path = folder ? `${folder}/${n}` : n;
-      const file = ventureFile(dir, path);
-      if (!(yield* fs.exists(file))) continue;
-      out.push({ path, body: yield* readJson(file).pipe(Effect.orElseSucceed(() => null)) });
-    }
+  for (const p of venturePaths(type)) for (const path of yield* expand(dir, "", p.split("/"))) {
+    const file = ventureFile(dir, path);
+    if (seen.has(path) || !(yield* fs.exists(file)) || (yield* fs.isDirectory(file))) continue;
+    seen.add(path);
+    out.push({ path, body: yield* readJson(file).pipe(Effect.orElseSucceed(() => null)) });
   }
   return out;
 });
@@ -222,16 +266,17 @@ export const loadProgram = Effect.fn("loadProgram")(function* (id: string, { ven
 });
 
 /** What a run needs that is the same for every role in it. */
-export type RunInput = { venture: string | null; lint: LintContext; levels: Record<DesignRule, Level>; artifacts: readonly LintInput[]; runSuite?: RoleContext["runSuite"] };
+export type RunInput = { venture: string | null; lint: LintContext; levels: Record<DesignRule, Level>; roleLevels?: Record<RoleDesignRule, Level>; artifacts: readonly LintInput[]; runSuite?: RoleContext["runSuite"] };
 
 /**
  * Runs a program's checks in order and returns its findings as log lines. A check that fails, or throws, is reported as
- * a protocol error under its own id and the rest still run. A protocol finding is always an error.
+ * a protocol error under its own id and the rest still run. A protocol finding is always an error. A design finding of
+ * the program's own (not the artifact lint's or a suite's) takes its level from role_lint.rules, and one set off is dropped.
  */
 export const runProgram = Effect.fn("runProgram")(function* (program: RoleProgram, r: Role, input: RunInput, at: string) {
   const kinds = new Set((r.artifacts ?? []).flatMap((a) => ("document_kind" in a ? [a.document_kind] : [])));
   const ctx: RoleContext = {
-    role: r, venture: input.venture, lint: input.lint, levels: input.levels, runSuite: input.runSuite ?? runSuite, recordsOf,
+    role: r, venture: input.venture, lint: input.lint, levels: input.levels, roleLevels: input.roleLevels ?? roleLevels(), runSuite: input.runSuite ?? runSuite, recordsOf,
     artifacts: input.artifacts.filter((a) => a.ref.document_kind !== undefined && kinds.has(a.ref.document_kind) && (a.role === undefined || a.role === r.id)),
   };
   const lines: LintFinding[] = [];
@@ -239,10 +284,17 @@ export const runProgram = Effect.fn("runProgram")(function* (program: RoleProgra
     const exit = yield* Effect.exit(Effect.suspend(() => c.run(ctx)));
     const found: readonly RoleFinding[] = Exit.isSuccess(exit) ? exit.value
       : [{ rule: c.id, family: "protocol", severity: "error", message: `${r.id}'s check ${c.id} could not run: ${Cause.pretty(exit.cause).split("\n")[0]}` }];
-    for (const f of found) lines.push({
-      at, lint: "role", rule: KEBAB.test(f.rule) ? f.rule : c.id, family: f.family, severity: f.family === "protocol" ? "error" : f.severity,
-      message: f.message, role: r.id, ...(f.artifact ? { artifact: f.artifact } : {}), ...(f.kind ? { kind: f.kind } : {}),
-    });
+    for (const f of found) {
+      const own = f.family === "design" && !SET_ELSEWHERE.has(c.id);
+      const known = !own || isRoleDesignRule(f.rule);
+      const severity = f.family === "protocol" || !known ? "error" : own ? ctx.roleLevels[f.rule as RoleDesignRule] : f.severity;
+      if (severity === "off") continue;
+      lines.push({
+        at, lint: "role", rule: KEBAB.test(f.rule) ? f.rule : c.id, family: known ? f.family : "protocol", severity,
+        message: known ? f.message : `${r.id}'s check ${c.id} reports the design rule ${f.rule}, which role_lint.rules cannot set; add it to ROLE_DESIGN_RULES and naive-config.schema.json: ${f.message}`,
+        role: r.id, ...(f.artifact ? { artifact: f.artifact } : {}), ...(f.kind ? { kind: f.kind } : {}),
+      });
+    }
   }
   return lines;
 });
@@ -259,7 +311,8 @@ const bare = (): { ctx: LintContext; inputs: LintInput[] } => ({
  */
 export const checkRoles = Effect.fn("checkRoles")(function* (ids: readonly string[] | "all", { venture = null, at = now().toISOString(), config, root = REPO, runSuite: suites }: { venture?: string | null; at?: string; config?: NaiveConfig; root?: string; runSuite?: RoleContext["runSuite"] } = {}) {
   const read = venture ? yield* readArtifacts(venture) : bare();
-  const input: RunInput = { venture, lint: read.ctx, levels: levelsOf(config ?? (venture ? readConfig(venture) : {})), artifacts: read.inputs, runSuite: suites };
+  const cfg = config ?? (venture ? inheritedConfig(venture) : {});
+  const input: RunInput = { venture, lint: read.ctx, levels: levelsOf(cfg), roleLevels: roleLevels(cfg), artifacts: read.inputs, runSuite: suites };
   const list = ids === "all" ? [...loadRoles(venture ?? undefined, root).keys()].sort() : ids;
   const roles: { id: string; source: string | null; ignored: string | null; checks: number }[] = [];
   const findings: LintFinding[] = [];

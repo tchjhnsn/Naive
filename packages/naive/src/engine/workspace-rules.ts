@@ -5,7 +5,7 @@
 // body (EE-211), else its answer at each applies_to field. A venture inherits each one and may tighten it, never loosen it.
 //
 // Tighter is defined only where Naive has an order (ORDERS): a lint rule's level, off < warn < error, under
-// premise_lint, artifact_lint and publish_lint; and gate.fail_closed, where a list holding more routes is tighter. A
+// premise_lint, artifact_lint, role_lint and publish_lint; and gate.fail_closed, where a list holding more routes is tighter. A
 // venture's looser value is refused: the inherited value stands in the resolved config, check-config.ts fails on it and
 // the router refuses a write of system/naive-config that would make it. A setting with no order (a threshold, a mode
 // without a level) fills in where the venture sets nothing, and the venture's own value stands where it sets one,
@@ -36,7 +36,7 @@ type Order = { kind: "rank"; levels: readonly string[] } | { kind: "superset" };
 const LEVELS = ["off", "warn", "error"] as const;
 /** Where tighter has a meaning, by dotted path. A path no entry matches has no order. */
 export const ORDERS: readonly { match: RegExp; order: Order }[] = Object.freeze([
-  { match: /^(premise_lint|artifact_lint|publish_lint)\.rules\.[^.]+$/, order: { kind: "rank", levels: LEVELS } },
+  { match: /^(premise_lint|artifact_lint|role_lint|publish_lint)\.rules\.[^.]+$/, order: { kind: "rank", levels: LEVELS } },
   { match: /^gate\.fail_closed$/, order: { kind: "superset" } },
 ]);
 

@@ -13,6 +13,8 @@ The agents that work on Naive itself, in this repository (EE-238), and the chief
 
 A role here may extend a library role (`extends`) and leave out what it inherits, every field but its aliases, so the library stays the one source of what the two share. The product manager extends the product and design lead, whose alias is product-manager, and the architect extends the library's architect by the same id. The other four have no library counterpart and stand alone.
 
+The product manager, the release manager and the instruction steward name no O*NET occupation: none in O*NET 31.0 fits closely enough, so `onet` is left out rather than filled with a loose match. The requirements engineer and the technical writer name theirs.
+
 ## Where things are
 
 | Path | Holds |

@@ -1,6 +1,0 @@
-{
-  "file": "packages/naive/src/roles/README.md",
-  "anchor": "5ec3b0fdf2778d96",
-  "owner": "F-roles",
-  "text": "- `ctx.recordsOf`, which a `role.ts` uses to read a record type's files, reads only paths whose folder has no wildcard."
-}

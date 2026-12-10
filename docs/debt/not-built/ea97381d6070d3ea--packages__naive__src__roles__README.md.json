@@ -1,6 +1,0 @@
-{
-  "file": "packages/naive/src/roles/README.md",
-  "anchor": "ea97381d6070d3ea",
-  "owner": "V1",
-  "text": "- `tools` is written out on one role, `purchasing-agent`, whose function names no clusters. The 13 function agents and the four leads derive theirs, because twelve of the 13 have no `role.json` until K2 of the plugin setup build plan lands; writing them out is that step's work. An entry names a cluster or a kind and no action, so nothing holds an action to an approval class, and the generated plugin listing is not built."
-}

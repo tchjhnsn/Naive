@@ -1,0 +1,6 @@
+{
+  "file": "packages/naive/src/interfaces/skills/lead/SKILL.md",
+  "anchor": "2e8eb291a487f2c1",
+  "owner": "F-roles",
+  "text": "| A lead skill of its own per lead, beyond this one | each lead's role folder holds a short SKILL.md of its own naming its portfolio and what it weighs (`packages/naive/src/roles/finance-lead/SKILL.md` and the rest), which points here; the questions one lead asks that another does not, a growth lead's against a finance lead's, are not built, so every lead works from this file |"
+}

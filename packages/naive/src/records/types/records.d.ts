@@ -8016,6 +8016,17 @@ export type NaiveConfig = {
     /** The person who set these levels */
     set_by?: string;
   };
+  /** Role programs (packages/naive/src/checks/role-program.ts, EE-237): each of their own design rules off, warn (the default) or error. A protocol rule is always an error; the artifact lint's findings follow artifact_lint and a lint suite's follow that suite's own modes. */
+  role_lint?: {
+    rules?: {
+      "reads-present"?: "off" | "warn" | "error";
+      "capability-names-goal"?: "off" | "warn" | "error";
+      "required-empty"?: "off" | "warn" | "error";
+      "leads-nowhere"?: "off" | "warn" | "error";
+    };
+    /** The person who set these levels */
+    set_by?: string;
+  };
   /** The premise-attack linter (packages/naive/src/checks/premise-lint.ts): each rule, one per aspect, is off, warn (the default) or error */
   premise_lint?: {
     rules?: {

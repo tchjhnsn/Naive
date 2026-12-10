@@ -1,0 +1,6 @@
+{
+  "file": "packages/naive/src/roles/README.md",
+  "anchor": "7f5f10c140a68283",
+  "owner": "F-roles",
+  "text": "- An entry in `tools` names a cluster or a kind and no action, so nothing holds an action to an approval class, and the generated plugin listing is not built."
+}
