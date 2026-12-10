@@ -6,7 +6,7 @@ Up: [Naive](../../README.md)
 
 Dated designs, handoffs, and the reports of checked models. A dated design records what was true when it was written. The living docs are the READMEs, `AGENTS.md`, and each `SKILL.md`.
 
-This index lists 137 files: 124 dated designs, 3 handoffs, and 10 model reports.
+This index lists 139 files: 124 dated designs, 3 handoffs, and 12 model reports.
 
 ```mermaid
 flowchart TD
@@ -166,6 +166,8 @@ flowchart TD
 - [Session](./models/headless-harness/report-Session.md)
 - [Session](./models/headless-harness/report-SessionLose.md)
 - [Session](./models/headless-harness/report-SessionNoDrain.md)
+- [Recipe model](./models/recipe/README.md)
+- [Recipe: TLC reports](./models/recipe/report.md)
 - [Run](./models/workflows-as-effect/report-fixed.md)
 - [Reason](./models/workflows-as-effect/report-reason.md)
 - [RunPlus](./models/workflows-as-effect/report-runplus-nokey.md)
