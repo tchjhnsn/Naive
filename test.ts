@@ -19,7 +19,7 @@ const root = new URL(".", import.meta.url).pathname;
 
 /** A step: its name, the command and its arguments, and, for a generated file, whether the output matches the committed copy. */
 export type Step = [name: string, cmd: string, args: string[], matches?: (stdout: string) => boolean];
-export type Result = { ok: boolean, output: string };
+export type Result = { ok: boolean, output: string, ms: number };
 
 export const steps: Step[] = [
   ["schema records are valid (validate.ts)", "node", ["packages/naive/src/records/validate.ts"]],
@@ -463,6 +463,7 @@ export const steps: Step[] = [
   ["router, CLI, MCP server and API", "node", ["packages/naive/src/interfaces/test.ts"]],
   ["write scope: router, engine and interfaces tests write only inside the venture, the temp dir and named exceptions", "node", ["packages/naive/src/platform/check-write-scope.ts"]],
   ["write scope: a write outside the venture in a broken copy fails the check", "node", ["packages/naive/src/platform/check-write-scope-test.ts"]],
+  ["shard balance: the long steps land on different shards, and the slowest shard's planned minutes are under round-robin", "node", ["scripts/shard-balance-test.ts"]],
 ];
 
 // Generated files: the committed copy must equal a fresh render.
@@ -481,6 +482,7 @@ export const cheap: Step[] = [
   ["layer relationships in docs/design/LAYERS_AND_KITS_2026-10-27.md match the kits (regenerate with node packages/naive/src/checks/check-data-model.ts --md)", "node", ["packages/naive/src/checks/check-data-model.ts", "--md"], rendered("docs/design/LAYERS_AND_KITS_2026-10-27.md", "### Layer relationships")],
   ["docs/reference/ROUTES.md matches the kits (regenerate with node packages/naive/src/router/router.ts --md)", "node", ["packages/naive/src/router/router.ts", "--md"], rendered("docs/reference/ROUTES.md", "## Routes")],
   ["the decision files in docs/decisions/ compose the log, and docs/decisions/decisions.json is not committed (node scripts/decisions.ts --check)", "node", ["scripts/decisions.ts", "--check"]],
+  ["docs/design/README.md matches the design docs (regenerate with node scripts/design-index.ts)", "node", ["scripts/design-index.ts", "--check"]],
   ["packages/naive/lean/Naive/Generated/ElementCases.lean matches packages/naive/src/engine/element-state.ts (regenerate with node packages/naive/src/engine/element-cases.ts; lake build checks the Lean model against it, EE-190)", "node", ["packages/naive/src/engine/element-cases.ts", "--check"]],
   ["packages/naive/src/engine/kinds/blocks.ts and packages/naive/src/checks/graph-coverage.json match the transitions blocks of the record schemas (regenerate with node scripts/record-kinds.ts, EE-300, EE-305)", "node", ["scripts/record-kinds.ts", "--check"]],
   ["packages/naive/lean/Naive/Generated/GraphTables.lean and GraphCases.lean match the node kinds in packages/naive/src/platform/graph/ and packages/naive/src/engine/kinds/ (regenerate with node scripts/graph-lean.ts; lake build checks the Lean model against them, EE-300)", "node", ["scripts/graph-lean.ts", "--check"]],
@@ -498,23 +500,64 @@ export const exclusive = new Set([
 
 for (const name of exclusive) if (!steps.some(([n]) => n === name)) throw new Error(`no step named: ${name}`);
 
+// Minutes to plan a shard by. The unmarked numbers are the longest gap before that step's pass line in successful
+// runs of the test workflow on 2026-12-09 and 2026-12-10 (runs 48418983046, 48427489539, 48428032506, 48434183178,
+// 48447900943). A step with no entry is short. Round-robin by index put several of the long ones on one shard, and
+// that shard was the workflow's wall clock (35 to 46 minutes across those runs).
+export const STEP_MINUTES: Readonly<Record<string, number>> = {
+  // Was 8 to 30 minutes while each broken copy ran one after another. The copies now run together, one per core.
+  "packages/naive/src/checks/check-functions-test.ts": 15,
+  // context-test was 28 minutes while every missing route spawned need-now. After that child runs once per venture until a write, the test took 66s locally, so a slow runner is about 5 minutes.
+  "packages/naive/src/interfaces/context-test.ts": 5,
+  "packages/naive/src/platform/check-write-scope-test.ts": 10,
+  "packages/naive/src/platform/check-write-scope.ts": 8,
+  "packages/create-venture/test.ts": 7,
+  "packages/naive/src/checks/test.ts": 6,
+  "packages/naive/src/engine/workspace-init-test.ts": 6,
+  "packages/naive/src/interfaces/tests/hidden-layout-test.ts": 5,
+  "packages/naive/src/interfaces/tests/agent-files-test.ts": 4,
+  "packages/naive/src/records/validate-test.ts": 3,
+  "packages/naive/src/router/writes-test.ts": 3,
+  "packages/naive/src/engine/upgrades-test.ts": 3,
+  "packages/naive/src/engine/skipped-test.ts": 3,
+  "packages/naive/src/interfaces/tests/naive-cli-test.ts": 3,
+};
+const SHORT_MINUTES = 0.05;
+
+/** Shard index for each step, longest first onto the lightest shard. `preload[s]` is minutes shard s already owes. */
+export function assignShards(list: readonly Step[], shards: number, preload: readonly number[] = []): number[] {
+  const weight = (step: Step) => STEP_MINUTES[step[2][0]] ?? SHORT_MINUTES;
+  const loads = Array.from({ length: shards }, (_, s) => preload[s] ?? 0);
+  const assigned = new Array<number>(list.length);
+  const order = list.map((_, i) => i).sort((a, b) => weight(list[b]) - weight(list[a]) || a - b);
+  for (const i of order) {
+    let best = 0;
+    for (let s = 1; s < shards; s++) if (loads[s] < loads[best]) best = s;
+    assigned[i] = best;
+    loads[best] += weight(list[i]);
+  }
+  return assigned;
+}
+
 // scripts/quick-check.ts imports the lists above and runs only the steps a change touches; the whole suite runs when this file is run.
 export const run = ([, cmd, args, matches]: Step, cwd = root) => new Promise<Result>((resolve) => {
+  const started = Date.now();
   const child = spawn(cmd, args, { cwd, stdio: ["ignore", "pipe", "pipe"], env: { ...process.env, GIT_OPTIONAL_LOCKS: "0" } });
   let stdout = "", stderr = "";
   child.stdout.setEncoding("utf8").on("data", (d) => { stdout += d; });
   child.stderr.setEncoding("utf8").on("data", (d) => { stderr += d; });
-  child.on("error", (e) => resolve({ ok: false, output: e.message }));
-  child.on("close", (code) => resolve({ ok: matches ? matches(stdout) : code === 0, output: stdout + stderr }));
+  const finish = (ok: boolean, output: string) => resolve({ ok, output, ms: Date.now() - started });
+  child.on("error", (e) => finish(false, e.message));
+  child.on("close", (code) => finish(matches ? matches(stdout) : code === 0, stdout + stderr));
 });
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const workers = Math.max(1, Math.floor(Number(process.env.TEST_WORKERS) || availableParallelism()));
   let failed = 0;
 
-  const report = ([name]: Step, { ok, output }: Result) => {
+  const report = ([name]: Step, { ok, output, ms }: Result) => {
     if (!ok) failed++;
-    console.log(`${ok ? "pass" : "FAIL"}  ${name}`);
+    console.log(`${ok ? "pass" : "FAIL"}  ${name}  ${(ms / 1000).toFixed(1)}s`);
     if (!ok) console.log(output.trim().split("\n").filter((l) => /FAIL|✗|error|Error|not /.test(l)).slice(0, 8).map((l) => `      ${l}`).join("\n"));
   };
 
@@ -532,6 +575,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
 
   // --shard <i>/<n> runs one nth of the suite, so CI can run the shards side by side (.github/workflows/test.yml). Shard 1 runs
   // the cheap checks; every shard builds dist/ first, which the packed install tests need; the exclusive steps run in the last shard.
+  // Steps are packed by the minutes they took on a runner (assignShards), not by index, so the long ones do not share a shard.
   const shardArg = process.argv.indexOf("--shard");
   const [shard, shards] = shardArg >= 0 ? (process.argv[shardArg + 1] ?? "").split("/").map(Number) : [1, 1];
   if (!(Number.isInteger(shard) && Number.isInteger(shards) && shard >= 1 && shard <= shards)) {
@@ -539,8 +583,12 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     process.exit(2);
   }
   const build = cheap.filter(([name]) => name.startsWith("the compiled package"));
-  const mine = steps.filter(([name]) => !exclusive.has(name)).filter((_, i) => i % shards === shard - 1);
-  console.log(`${workers} workers${shards > 1 ? `, shard ${shard} of ${shards}` : ""}`);
+  const open = steps.filter(([name]) => !exclusive.has(name));
+  // Shard 1 also runs the cheap checks (eslint and the type gate are about a minute and a half). The other shards only build.
+  const preload = Array.from({ length: shards }, (_, s) => s === 0 ? 1.5 : 0);
+  const assigned = assignShards(open, shards, preload);
+  const mine = open.filter((_, i) => assigned[i] === shard - 1);
+  console.log(`${workers} workers${shards > 1 ? `, shard ${shard} of ${shards}, ${mine.length} steps` : ""}`);
   await runAll(shard === 1 ? cheap : build, workers);
   if (failed && process.env.CI) {
     console.log(`\n${failed} failing (cheap checks; the remaining steps did not run)`);
