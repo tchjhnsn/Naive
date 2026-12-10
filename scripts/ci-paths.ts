@@ -2,7 +2,7 @@
 //
 //   node scripts/ci-paths.ts gate --labels "<names>" --actor "<login>" -- <file>...
 //
-// Prints docs_only, label (add, remove or keep) and site, one key per line.
+// Prints docs_only, label (docs-only or code) and site, one key per line.
 
 /** Files the site imports from naive-framework (file:..), as source paths. The site names the .mjs or .ts
  *  export. dist/ is not committed, so a change that can affect the build is the source file. */
@@ -29,6 +29,15 @@ export const LEAN_PATHS: readonly string[] = [
 /** The bot that applies docs-only. A later code push drops that label. A person's label stays. */
 export const DOCS_LABEL_BOT = "github-actions[bot]";
 
+/** Scripts the docs job runs and the suite does not, plus the test beside each.
+ *  The classifier itself stays out, so a change to it still runs the suite. */
+export const DOCS_TOOLING: readonly string[] = [
+  "scripts/doc-inventory.ts",
+  "scripts/doc-inventory-test.ts",
+  "scripts/docs-suite.ts",
+  "scripts/docs-suite-test.ts",
+];
+
 const GENERATED = new Set([
   "docs/design/LAYERS_AND_KITS_2026-10-27.md",
   "packages/naive/src/terms/ontology.md",
@@ -41,6 +50,7 @@ export function isDocsPath(path: string): boolean {
   if (file.startsWith("site/")) return false;
   if (file.startsWith("docs/reference/")) return false;
   if (GENERATED.has(file)) return false;
+  if (DOCS_TOOLING.includes(file)) return true;
   if (file.startsWith("docs/")) return true;
   return file.endsWith(".md") || file.endsWith(".mdx");
 }
@@ -50,16 +60,17 @@ export function touchesSite(files: readonly string[]): boolean {
   return files.some((file) => file.startsWith("site/") || SITE_SOURCES.includes(file));
 }
 
-export type LabelAction = "add" | "remove" | "keep";
+export type PathLabel = "docs-only" | "code";
 
 export interface Gate {
   readonly docsOnly: boolean;
-  readonly label: LabelAction;
+  readonly label: PathLabel;
   readonly site: boolean;
 }
 
 /** docs-only skips the suite. run-ci forces it. A person's docs-only label skips it even when a file is code.
- *  The bot's label does not, once a file is code. An empty change runs the suite. */
+ *  The bot's label does not, once a file is code. An empty change runs the suite.
+ *  label is the badge that matches the path this pull request takes. */
 export function gateFor(files: readonly string[], labels: readonly string[], docsOnlyActor: string): Gate {
   const site = touchesSite(files);
   const runCi = labels.includes("run-ci");
@@ -67,10 +78,7 @@ export function gateFor(files: readonly string[], labels: readonly string[], doc
   const docs = files.length > 0 && files.every(isDocsPath);
   const personLabel = labeled && docsOnlyActor !== DOCS_LABEL_BOT;
   const docsOnly = !runCi && (docs || personLabel);
-  let label: LabelAction = "keep";
-  if (!runCi && docs && !labeled) label = "add";
-  if (!docs && labeled && docsOnlyActor === DOCS_LABEL_BOT) label = "remove";
-  return { docsOnly, label, site };
+  return { docsOnly, label: docsOnly ? "docs-only" : "code", site };
 }
 
 export interface Finding {

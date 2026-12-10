@@ -7,6 +7,7 @@ on:
   # pull request draft and then ready.
   # Never restart the suite on a docs-only pull request. The docs job runs instead, and the test check passes without the shards
   # or the site build. The site job starts only when a changed file is under site/ or is a file the site imports (scripts/ci-paths.ts).
+  # Classify labels the pull request docs-only or code, matching the path it takes. A script only the docs job runs is on the docs path.
   pull_request:
     types: [ready_for_review]
   workflow_dispatch:
@@ -61,11 +62,24 @@ jobs:
           site=$(printf '%s\n' "$report" | awk -F= '/^site=/{print $2}')
           echo "docs_only=$docs_only" >> "$GITHUB_OUTPUT"
           echo "site=$site" >> "$GITHUB_OUTPUT"
-          if [ "$label" = "add" ]; then
-            gh label create docs-only --color 1D76DB --description "Changed files are docs. The suite does not run." || true
-            gh pr edit "$NUM" --add-label docs-only
-          elif [ "$label" = "remove" ]; then
-            gh pr edit "$NUM" --remove-label docs-only || true
+          if [ "$label" = "docs-only" ]; then
+            want=docs-only
+            drop=code
+            color=1D76DB
+            desc="Changed files are docs. The suite does not run."
+          else
+            want=code
+            drop=docs-only
+            color=D93F0B
+            desc="Changed files are code. The suite runs."
+          fi
+          # Adding a label that is already there would make the bot the last actor and wipe a person's docs-only.
+          if ! printf '%s\n' "$labels" | tr ' ' '\n' | grep -qx "$want"; then
+            gh label create "$want" --color "$color" --description "$desc" || true
+            gh pr edit "$NUM" --add-label "$want"
+          fi
+          if printf '%s\n' "$labels" | tr ' ' '\n' | grep -qx "$drop"; then
+            gh pr edit "$NUM" --remove-label "$drop"
           fi
           if [ "$docs_only" != "true" ]; then
             printf '%s\n' "${files[@]}" | node packages/naive/src/checks/check-docs-claims.ts --readmes | while IFS= read -r readme; do
@@ -93,6 +107,7 @@ jobs:
           set -euo pipefail
           node packages/naive/src/checks/check-docs-claims.ts
           node packages/naive/src/checks/check-nextjs-status.ts
+          node scripts/docs-suite-test.ts
           npm ci --ignore-scripts
           node scripts/decisions.ts --check
           node scripts/design-index.ts --check
@@ -111,6 +126,12 @@ jobs:
             done < /tmp/files
           fi
           node scripts/docs-suite.ts design -- "${files[@]}"
+          if [ -f scripts/doc-inventory.ts ]; then
+            node scripts/doc-inventory.ts --check-links
+          fi
+          if [ -f scripts/doc-inventory-test.ts ]; then
+            node scripts/doc-inventory-test.ts
+          fi
 
   shard:
     name: test shard ${{ matrix.shard }}

@@ -102,7 +102,7 @@ const run = spawnSync(process.execPath, ["scripts/ci-paths.ts", "gate", "--label
 t("the gate command prints docs_only", run.status === 0 && run.stdout.includes("docs_only=true") && run.stdout.includes("label=docs-only") && run.stdout.includes("site=false"), run.stdout);
 const testWorkflow = readFileSync(join(repo, ".github/workflows/test.yml"), "utf8");
 t("the docs job runs the tooling test and the inventory link check", testWorkflow.includes("node scripts/docs-suite-test.ts") && testWorkflow.includes("node scripts/doc-inventory.ts --check-links"));
-t("classify applies docs-only or code", testWorkflow.includes("--add-label docs-only") && testWorkflow.includes("--add-label code"));
+t("classify applies docs-only or code", testWorkflow.includes("want=docs-only") && testWorkflow.includes("drop=docs-only") && testWorkflow.includes('--add-label "$want"') && testWorkflow.includes('--remove-label "$drop"'));
 
 if (failed > 0) {
   console.error(`${failed} failed`);
