@@ -11,8 +11,9 @@
 // The living docs are every README.md, AGENTS.md and SKILL.md in the repository, less the vendored reference
 // (repos/), the archive (docs/archive/) and the folders in SKIP_DIR. A folder whose name starts with a dot is left
 // out too, so the harness's own skills and any other checkout under .claude/worktrees/ are not read. A dated design
-// under docs/design/ is a record of what was true when it was written and not a living doc (Torian, 2026-12-08);
-// none of them is a README.md, an AGENTS.md or a SKILL.md, so none is read.
+// under docs/design/ is a record of what was true when it was written and not a living doc (Torian, 2026-12-08).
+// Those files are not named README.md, AGENTS.md or SKILL.md, so the walk does not read them.
+// The index at docs/design/README.md is a living doc and is read like any other README.
 //
 // What counts as an item, one per line:
 //   says            the line says `not built`, outside a fenced block and outside a code span, so a doc that names
