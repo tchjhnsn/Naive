@@ -7035,6 +7035,8 @@ export type ProvenanceEntry = {
   };
   /** Hash of the file's content as written */
   sha256: string;
+  /** The act its holder signed for the call that wrote this line (docs/design/SIGNED_IDENTITY_2026-12-08.md), inside the line's hash. Absent on a line no signature stood behind: an agent's write, a person's write before the business had an active person key, and every line written before signed identity. */
+  signature?: SignedAct;
   /** The previous line's hash, or genesis for the first line */
   prev: string;
   /** sha256 of prev followed by this line without its hash field, as JSON with sorted keys */
@@ -8127,6 +8129,79 @@ export type SignalCitation = {
   /** Anything else a person can find again: a filing number, a conversation, a document id */
   ref: string;
 });
+
+/** One act signed by its holder's key (docs/design/SIGNED_IDENTITY_2026-12-08.md): the business, route, action, the sha256 of the input, who it is for, when and a nonce, with the Ed25519 signature of its canonical JSON (packages/naive/src/core/signing.ts). A call carries one to the router, which verifies it against the signing key it names before anything runs, and the provenance line of every write the call makes keeps it inside the line's hash, so packages/naive/src/platform/check-signatures.ts verifies it again at rest. */
+export type SignedAct = {
+  act: {
+    /** The version of the act's shape */
+    v: 1;
+    /** The business id (venture.json id) the act is for */
+    business: string;
+    /** The route the action runs on, as the caller named it */
+    route: string;
+    action: string;
+    /** The sha256 of the input's canonical JSON, or null for none */
+    input: string | null;
+    holder: {
+      kind: "person" | "worker";
+      id: string;
+    };
+    /**
+     * When it was signed; the router takes it within five minutes of the business clock
+     * @format date-time
+     */
+    at: string;
+    /** Random hex; the router refuses an act whose digest it already took */
+    nonce: string;
+  };
+  /** The signing key it was signed with: a record at governance/keys/<key>.json */
+  key: string;
+  alg: "ed25519";
+  /** The base64 Ed25519 signature of the act's canonical JSON */
+  sig: string;
+};
+
+/** One public key a person of the business, or a digital worker, signs its acts with (docs/design/SIGNED_IDENTITY_2026-12-08.md), at governance/keys/<id>.json (route governance/keys/[id]). The private key never enters the business: its holder keeps it in a key store outside the business folder (packages/naive/src/platform/key-store.ts) or with a host that registers the signer hook. Once a business has an active person key, every act as a person must be signed by an active key the person it names holds, and a worker with an active key must sign its own. Its status follows the signing-key kind in packages/naive/src/engine/kinds/signing-key.ts, model-checked in docs/design/models/identity/SigningKey.tla: proposed, then active once a person activates it signing with an active person key (or, for the first person key, once the delegation root activates their own key signing with it), and revoked for good. The last active person key is never revoked. */
+export type SigningKey = {
+  /** key- and the first 16 hex characters of the sha256 of the public key's DER bytes, so a record's id is its key's */
+  id: string;
+  /** Who signs with it: a person of the business (people/people.json) or a digital worker (operations/workers/<id>.json) */
+  holder: {
+    kind: "person" | "worker";
+    id: string;
+  };
+  alg: "ed25519";
+  /** The public key, base64 of its SPKI DER bytes */
+  public_key: string;
+  /** Where the private key lives, in its holder's words (this laptop, a phone), so a person knows which key to revoke */
+  label?: string;
+  /** proposed: written, signs nothing yet. active: its signatures count. revoked: for good; a new key replaces it */
+  status: "proposed" | "active" | "revoked";
+  /**
+   * @format date-time
+   */
+  proposed_at: string;
+  /** Who activated it: the key that signed the activation, or bootstrap for the business's first person key, activated by the delegation root signing with this key itself */
+  activated?: {
+    by: string;
+    person: string;
+    /**
+     * @format date-time
+     */
+    at: string;
+  };
+  /** Who revoked it, when and why. A worker's key is revoked by the person who ends the worker */
+  revoked?: {
+    /** The key that signed the revocation, once the business has an active person key */
+    by?: string;
+    person: string;
+    /**
+     * @format date-time
+     */
+    at: string;
+    why: string;
+  };
+};
 
 /** How present a venture's public records are on its marketing site, weighed by who the site must speak to now (EE-062, EE-063). Written by packages/naive/src/functions/marketing-and-sales/marketing/site/presence.ts from a read of the site; version 0.x, ours and unevaluated. */
 export type SitePresence = {

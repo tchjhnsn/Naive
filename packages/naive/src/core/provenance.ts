@@ -29,6 +29,8 @@ import { registerTimelineLock } from "./timeline-port.ts";
 import { timelineAppend } from "./timeline-registry.ts";
 import { ventureFile } from "./venture-paths.ts";
 import type { ProvenanceEntry } from "../records/types/records.d.ts";
+import { currentSigned } from "./identity.ts";
+import type { SignedAct } from "./signing.ts";
 
 /**
  * Who acted, as a provenance line names them. The schema (ProvenanceEntry) lists the kinds and interfaces the router
@@ -290,7 +292,10 @@ export const recordEffect = Effect.fnUntraced(function* (dir: string, { entity, 
   const span = cur ? { trace_id: cur.trace_id, span_id: cur.span_id, ...(cur.session && cur.session !== cur.trace_id ? { session: cur.session } : {}) } : undefined;
   const at = new Date().toISOString();
   const fields: Record<string, unknown> = { at, entity, route, activity, agent,
-    derived_from: derived_from?.length ? derived_from : undefined, span, decision, note, override, confidence, confidence_by, agent_confidence, source, statement, statements, sha256: hash };
+    derived_from: derived_from?.length ? derived_from : undefined, span, decision, note, override, confidence, confidence_by, agent_confidence, source, statement, statements, sha256: hash,
+    // The act the call was signed with (docs/design/SIGNED_IDENTITY_2026-12-08.md), inside the line's hash, when the
+    // line is the signer's own: a line the call writes for anyone else does not carry another's signature.
+    signature: signedFor(agent) };
   for (const [k, v] of Object.entries(fields)) if (v === undefined) delete fields[k];
   const events = entity.includes("#") ? [] : [{ node: `record/${entity}`, kind: activity, payload: { entity, sha256: hash } }];
   const key = sha(`${hash}\0${entity}\0${activity}\0${at}\0${Math.random()}`);
@@ -305,6 +310,15 @@ export const recordEffect = Effect.fnUntraced(function* (dir: string, { entity, 
   return entry;
 });
 export const record = (dir: string, input: RecordInput): Entry => runSync(recordEffect(dir, input));
+
+/** The running call's signed act when the line's agent is the act's holder, else nothing. */
+function signedFor(agent: EntryAgent | undefined): SignedAct | undefined {
+  const signed = currentSigned();
+  if (!signed || !agent?.id) return undefined;
+  const { holder } = signed.act;
+  const kind = holder.kind === "person" ? agent.kind === "person" : agent.kind !== "person";
+  return kind && agent.id === holder.id ? signed : undefined;
+}
 
 // Triggers hook (M-12, E-7): every entry is an event. A venture whose naive.config.json has triggers or
 // kits runs them (packages/naive/src/router/orchestration/triggers.ts) in a separate process after the write; the runs themselves do

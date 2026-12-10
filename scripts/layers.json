@@ -93,6 +93,7 @@
     "packages/naive/src/router/boundaries.ts": "A",
     "packages/naive/src/router/context.ts": "A",
     "packages/naive/src/router/gate-hooks.ts": "A",
+    "packages/naive/src/router/identity.ts": "A",
     "packages/naive/src/router/kit-boundary.ts": "A",
     "packages/naive/src/router/package-routes.ts": "A",
     "packages/naive/src/router/raw-source.ts": "A",

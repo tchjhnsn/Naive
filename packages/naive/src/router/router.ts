@@ -48,7 +48,8 @@ import { isNaiveError, ParseError, type NaiveError } from "../core/effect/errors
 import type { VentureServices } from "../core/effect/runtime.ts";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { basename, dirname, join, relative } from "node:path";
-import { actingAgent, agentFromEnv, entries as provEntries } from "../core/provenance.ts";
+import { actingAgent, agentFromEnv, entries as provEntries, lockFile } from "../core/provenance.ts";
+import { IDENTITY_LOCK } from "../core/identity.ts";
 import { readItem, schemaFailureEffect, writeItem } from "./write-effects.ts";
 import type { Entry } from "../core/provenance.ts";
 import { address, blobSha } from "../store/connectors/contract.ts";
@@ -140,6 +141,8 @@ export type CallArgs = {
    * is new). Read only by a write of a decision record, which is refused, writing nothing, when the record moved.
    */
   base?: string | null;
+  /** A signed act for this call (packages/naive/src/core/signing.ts), from a client that signed it itself; the router signs one on a laptop that holds the key. */
+  signature?: unknown;
 };
 /**
  * What a router action answers: ok, and the result or an error, with whatever else the action adds. The result is
@@ -332,7 +335,7 @@ function callThrough(args: CallArgs, run: RunEffect): Promise<Answer> {
     try { table = resolve(c.route).r; } catch {}
     if (cut.ok && cut.cut !== null && !table) return { ok: false, error: `${c.route} is a package, group or venture route, which reads the venture live, so a call that reads as of a cut may not take it` };
     return around((d: CallArgs) => callInAction(d, run, isProjector(d)), c);
-  }, ventureDir), ventureDir));
+  }, ventureDir, run), ventureDir));
 }
 async function callInAction({ venture, route, action, input, actor = "agent", actor_id = process.env.MENTURA_ACTOR_ID, workspace, via = "router", reads_as_of = null, provenance = {}, scope, base }: CallArgs, run: RunEffect, projector = false): Promise<Answer> {
   if (actor === "public" && action !== "read") return { ok: false, error: `the public reader only reads; ${action} needs a person or an agent` };
@@ -583,7 +586,14 @@ export type WriteContext = {
  * It is exported as an Effect, so a caller already in Effect writes one record without a second runtime; callInAction
  * yields it through the runner callEffect or call gave the pipeline.
  */
-export const writeRecordEffect = Effect.fnUntraced(function* ({ dir, r, route, requested, params, input, actor, actor_id, via, provenance, venture, workspace, store, src, attrs, remote, projector, deprecated, base: callerBase }: WriteContext): Effect.fn.Return<Answer, NaiveError, VentureServices> {
+export const writeRecordEffect = (ctx: WriteContext): Effect.Effect<Answer, NaiveError, VentureServices> =>
+  // A key write holds the identity lock from its re-read of the keys until it has written (the Lock guard of
+  // docs/design/models/identity/SigningKey.tla): two people revoking each other's last key never both pass.
+  ctx.r.record === "signing-key" && !ctx.remote
+    ? Effect.scoped(Effect.andThen(lockFile(ventureFile(ctx.dir, IDENTITY_LOCK)), writeRecordInner(ctx)))
+    : writeRecordInner(ctx);
+
+const writeRecordInner = Effect.fnUntraced(function* ({ dir, r, route, requested, params, input, actor, actor_id, via, provenance, venture, workspace, store, src, attrs, remote, projector, deprecated, base: callerBase }: WriteContext): Effect.fn.Return<Answer, NaiveError, VentureServices> {
   const fs = yield* VentureFs;
   const inp = isObj(input) ? input : undefined;
   // Prose and Markdown (a research program, a public variant) are written whole as text, not as a JSON record.
@@ -671,6 +681,20 @@ export const writeRecordEffect = Effect.fnUntraced(function* ({ dir, r, route, r
     const admission = admitWrite("permission", storedPermission, inp, { actor, acting: !!actingAgent(provenance.agent?.id), id: actor_id ?? provenance.agent?.id ?? null, dir, delegation: ceiling.success, facts: facts?.success ?? null });
     if (!admission) return { ok: false, error: "the permission kind is not loaded, so a permission write is refused", gate_rule: "permission-lifecycle", refused_by: "permission configuration", ...deprecated };
     if (admission.then !== "pass") return { ok: false, error: admission.why, gate_rule: "permission-lifecycle", refused_by: "permission configuration", ...deprecated };
+  }
+  // Signing key hook (the signing-key decoder packages/naive/src/engine/kinds/signing-key.ts registers): a key's
+  // fixed fields never change, only a person activates or revokes one, signing with an active key they hold (or
+  // bootstrapping the business's first person key as its delegation root), and the last active person key is never
+  // revoked. The keys are read here, under the identity lock writeRecordEffect holds. Refused before the schema.
+  if (r.record === "signing-key" && inp && !remote) {
+    const storedKey = (yield* fs.exists(ventureFile(dir, file))) ? yield* readJson(ventureFile(dir, file)) : null;
+    const reader = readerFor("signing-key");
+    const facts = reader ? yield* Effect.result(reader(dir, storedKey, inp)) : null;
+    if (!facts) return { ok: false, error: "the signing-key kind is not loaded, so a key write is refused", gate_rule: "signing-key-lifecycle", refused_by: "signed identity", ...deprecated };
+    if (facts._tag === "Failure") return { ok: false, error: facts.failure.message, gate_rule: "signing-key-lifecycle", refused_by: "signed identity", ...deprecated };
+    const admission = admitWrite("signing-key", storedKey, inp, { actor, acting: !!actingAgent(provenance.agent?.id), id: actor === "person" ? provenance.agent?.id ?? actor_id ?? null : actor_id ?? provenance.agent?.id ?? null, dir, delegation: null, facts: facts.success });
+    if (!admission) return { ok: false, error: "the signing-key kind is not loaded, so a key write is refused", gate_rule: "signing-key-lifecycle", refused_by: "signed identity", ...deprecated };
+    if (admission.then !== "pass") return { ok: false, error: admission.why, gate_rule: "signing-key-lifecycle", refused_by: "signed identity", ...deprecated };
   }
   // Workspace rules hook (looseningRefusal in packages/naive/src/engine/workspace-rules.ts, EE-264): a venture's config may
   // tighten a rule its workspace set in a decided decision, never loosen it, for a person as for an agent. Refused before the schema.
