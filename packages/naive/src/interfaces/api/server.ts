@@ -46,7 +46,6 @@ import { call, groups, resolve, routes, ventureDir, ventures } from "../../route
 import { readDataModel, readSchema } from "../../records/index.ts";
 import { componentName, openapiDocument } from "./openapi.ts";
 import { libraryRoute } from "./library.ts";
-import { runPromise } from "../../core/effect/run.ts";
 import { columnsOf, parseRowQuery, queryRows, type RowQuery } from "../../records/tables.ts";
 import { validateValue } from "../../records/validate.ts";
 import { listRouteOf, rowFields, SAVED_VIEW, viewProblems } from "../../records/views.ts";
