@@ -36,7 +36,7 @@ import { Effect } from "effect";
 import { existsSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { runSync } from "../core/effect/run.ts";
-import { logicalFiles, physical, ventureFile } from "../core/venture-paths.ts";
+import { isVentureDir, logicalFiles, physical, ventureFile } from "../core/venture-paths.ts";
 import { pathKind } from "../records/index.ts";
 import { routes } from "../records/routes/routes.ts";
 import { functionOfAgent, readWorker, roleReach, WORKERS } from "./agents/reach.ts";
@@ -159,7 +159,7 @@ export function codex(actor: string | null, places: readonly string[] | null = n
  *  element's routes (EE-302) and the graph is read through VentureFs. */
 export function sandboxFor(dir: string, harness: string, { worker, element }: { worker?: string; element?: string } = {}): { ok: true; error?: undefined; harness: Harness; actor: string | null; element: string | null; routes: string[] | null; element_places: string[] | null; places: string[]; files: Record<string, unknown> } | { ok: false; error: string } {
   if (!(HARNESSES as readonly string[]).includes(harness)) return { ok: false, error: `no harness ${harness}: ${HARNESSES.join(", ")}` };
-  if (!existsSync(ventureFile(dir, "venture.json"))) return { ok: false, error: `${dir} has no venture.json` };
+  if (!isVentureDir(dir)) return { ok: false, error: `${dir} has no venture.json` };
   if (worker && element) return { ok: false, error: "--element and --worker together is refused: the worker path sets the actor and still protects every record place, so it does not compose with --element" };
   let actor: string | null = null;
   if (worker) {
@@ -214,7 +214,7 @@ function parseApi(raw: string): { ok: true; error?: undefined; usage?: undefined
 export function openshellFor(dir: string, { worker, api, element, connections = [], tooling = null }: { worker?: string; api?: string; element?: string; connections?: readonly ProfileConnection[]; tooling?: readonly string[] | null }): { ok: true; error?: undefined; usage?: undefined; policy: Policy; boundary: Policy; providers: Provider[]; tools: ProviderProfile[]; policyYaml: string; boundaryYaml: string } | { ok: false; error: string; usage?: boolean } {
   if (element) return { ok: false, error: "--element and openshell do not compose: the policy is the worker's writes, and --element limits harness places" };
   if (!worker || !api) return { ok: false, usage: true, error: USAGE };
-  if (!existsSync(ventureFile(dir, "venture.json"))) return { ok: false, error: `${dir} has no venture.json` };
+  if (!isVentureDir(dir)) return { ok: false, error: `${dir} has no venture.json` };
   const venture = JSON.parse(readFileSync(ventureFile(dir, "venture.json"), "utf8")) as { id?: unknown };
   if (typeof venture.id !== "string") return { ok: false, error: `${dir} venture.json has no id` };
   const file = ventureFile(dir, `${WORKERS}/${worker}.json`);

@@ -17,10 +17,10 @@
 //   node plan.ts <venture> [--raising] [--hiring] [--contributors] [--write] [--json]
 
 import { existsSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+
 import { customerNeeds, factsOf, MATRIX, needs, typesOf, weights } from "./presence.ts";
 import type { JevAnswers } from "./presence.ts";
-import { ventureFile } from "../../../../core/venture-paths.ts";
+import { isVentureDir, ventureFile } from "../../../../core/venture-paths.ts";
 import { filesOf, icpProfiles } from "../../../../engine/foundation.ts";
 import { writeRecord, programWriter } from "../../../../store/record-write.ts";
 import type { IcpProfile, MarketingSitemap, Product, Venture } from "../../../../records/types/records.d.ts";
@@ -66,7 +66,7 @@ export function offeringsOf(dir: string) {
 }
 
 export function plan(dir: string, { flags = {}, answers = null }: { flags?: Record<string, unknown>; answers?: JevAnswers | null } = {}) {
-  const venture = load(join(dir, "venture.json")) as Venture;
+  const venture = load(ventureFile(dir, "venture.json")) as Venture;
   const facts = factsOf(dir, flags);
   const { profiles, files, products } = offeringsOf(dir);
   // The site's customers are the people the products are offered to. Their customer types come from
@@ -119,7 +119,7 @@ export function plan(dir: string, { flags = {}, answers = null }: { flags?: Reco
 
 if (import.meta.url === `file://${process.argv[1]}`) {
   const dir = process.argv[2];
-  if (!dir || !existsSync(join(dir, "venture.json"))) { console.error("usage: node plan.ts <venture> [--raising] [--hiring] [--contributors] [--write] [--json]"); process.exit(2); }
+  if (!dir || !isVentureDir(dir)) { console.error("usage: node plan.ts <venture> [--raising] [--hiring] [--contributors] [--write] [--json]"); process.exit(2); }
   const has = (n: string) => process.argv.includes(`--${n}`);
   const r = plan(dir, { flags: Object.fromEntries(["raising", "hiring", "contributors"].filter(has).map((k) => [k, true])) });
   if (has("write")) writeRecord(dir, SITEMAP, r, { agent: programWriter("naive-planner"), activity: existsSync(ventureFile(dir, SITEMAP)) ? "write" : "create", note: `planned the sitemap (${r.planned_by})` });

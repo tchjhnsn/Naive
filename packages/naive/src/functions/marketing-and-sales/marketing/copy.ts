@@ -61,6 +61,7 @@ import { judge, JudgeWithheld } from "../../../engine/caching.ts";
 import { inheritedConfig } from "../../../engine/naive-config.ts";
 import { agentPrompt } from "../../../engine/agents/run.ts";
 import { isHosted } from "../../../core/runtime.ts";
+import { isVentureDirEffect } from "../../../core/venture-paths-effect.ts";
 import { ventureFile } from "../../../core/venture-paths.ts";
 import { elementId } from "../../../core/message-element.ts";
 import { validateValue } from "../../../records/validate.ts";
@@ -143,7 +144,7 @@ export type DecisionRow = { id: string; file: string; decides: string; status: s
  */
 export const decisionIndex = Effect.fnUntraced(function* (dir: string) {
   const fs = yield* VentureFs;
-  if (!(yield* fs.exists(join(dir, "venture.json")))) return [] as DecisionRow[];
+  if (!(yield* isVentureDirEffect(dir))) return [] as DecisionRow[];
   const files = yield* Effect.try({ try: () => decisionFiles(dir), catch: (cause) => new IoError({ path: dir, op: "list the decisions of", cause }) });
   return yield* Effect.forEach(files, (file) => readJson(ventureFile(dir, file)).pipe(
     Effect.map((r) => (isObject(r) ? r : null)),
@@ -283,7 +284,7 @@ const STATE_OF: Readonly<Record<CopyStatus, State>> = { missing: "missing", with
 
 /** The gap report over one read of the decisions. */
 const reportWith = Effect.fnUntraced(function* (dir: string, index: readonly DecisionRow[], opts: { page?: string }) {
-  const venture = (yield* readRecord(join(dir, "venture.json"))) as { id?: string; phase?: string } | null;
+  const venture = (yield* readRecord(ventureFile(dir, "venture.json"))) as { id?: string; phase?: string } | null;
   const { sitemap, elements } = yield* planned(dir, index);
   const only = opts.page ? `/${opts.page.replace(/^\//, "")}` : null;
   const want = only ? elements.filter((e) => e.chrome || e.page === only || e.page === opts.page) : elements;
@@ -651,7 +652,7 @@ const main = Effect.fnUntraced(function* (argv: readonly string[]) {
   const json = argv.includes("--json");
   const [dir, what = "gaps"] = argv.filter((a, i) => !a.startsWith("--") && !argv[i - 1]?.startsWith("--"));
   const fs = yield* VentureFs;
-  if (!dir || !(yield* fs.exists(join(dir, "venture.json"))) || !["gaps", "check", "draft", "one-shot"].includes(what)) {
+  if (!dir || !(yield* isVentureDirEffect(dir)) || !["gaps", "check", "draft", "one-shot"].includes(what)) {
     yield* Console.error("usage: node packages/naive/src/functions/marketing-and-sales/marketing/copy.ts <venture dir> [gaps [--page <id>] | check | draft [--element <id>] [--propose] [--print] | one-shot --by <person> [--why <text>]] [--json]");
     return 2;
   }

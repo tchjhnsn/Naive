@@ -27,7 +27,7 @@ import { crashSeam } from "../../core/crash-seam.ts";
 import { kit } from "../../engine/kits.ts";
 import { CONFIG, readConfig, writeConfig } from "../../engine/naive-config.ts";
 import { packages } from "../../engine/packages.ts";
-import { ventureFile } from "../../core/venture-paths.ts";
+import { isVentureDir, ventureFile } from "../../core/venture-paths.ts";
 import type { NaiveConfig, Trigger, Venture } from "../../records/types/records.d.ts";
 import type { Entry } from "../../core/provenance.ts";
 import { now as clockNow, wallClock } from "../../platform/clock.ts";
@@ -106,7 +106,7 @@ const brief = (x: unknown) => (x == null ? null : typeof x === "string" ? x.slic
 
 // E-7: a failed run becomes a decision the founder owes. It fails open: the rest of the venture goes on.
 function raise(dir: string, run: Run) {
-  const v = load(join(dir, "venture.json")) as Venture;
+  const v = load(ventureFile(dir, "venture.json")) as Venture;
   // A runner failure can recur across state files, so its id carries the time instead of the run number.
   const id = `trigger-${run.trigger}-failed-${run.trigger === "runner" ? wallClock().toString(36) : run.n}`.replace(/[^a-z0-9-]+/g, "-").slice(0, 80);
   const r = propose(dir, { id, question: `Trigger ${run.trigger} ${run.outcome === "uncaught" ? "crashed" : "failed"} on ${run.activity ?? "an event"} of ${run.entity ?? "the venture"}: ${String(run.error).split("\n")[0].slice(0, 300)}. Retry it, skip this event, or turn the trigger off?`,
@@ -116,7 +116,7 @@ function raise(dir: string, run: Run) {
 }
 
 async function runOne(dir: string, t: Live, e: Entry | undefined, state: State, extra: Partial<Run> = {}): Promise<Run> {
-  const v = load(join(dir, "venture.json")) as Venture;
+  const v = load(ventureFile(dir, "venture.json")) as Venture;
   const run: Run = ({ n: state.runs.length + 1, trigger: t.id, from: t.from, event: e?.hash ?? null, entity: e?.entity ?? null, activity: e?.activity ?? null, at: now(), ...extra });
   // A run is keyed by its trigger and event. A runner that stopped after a route call landed and before the state was
   // saved finds the call in provenance on the next run and records it as ran instead of calling again, so state, the
@@ -244,12 +244,12 @@ export function report(dir: string) {
   // Read only: a listing never moves an unreadable state file aside (the next run does, and raises it).
   const s = (() => { try { return load(ventureFile(dir, STATE)) as State; } catch { return { runs: [] as Run[], waiting: [] as Waiting[] }; } })();
   return { triggers: triggers.map((t) => ({ id: t.id, from: t.from, on: t.on, run: t.run.propose ? { propose: t.run.propose.id } : { route: t.run.route, action: t.run.action }, needs: t.needs ?? null, needs_complete: t.needs ? complete(dir, t.needs) : null, enabled: t.enabled, once: !!t.once })),
-    problems, runs: s.runs.slice(-10), waiting: s.waiting, open: s.runs.filter((r) => r.status === "raised").map((r) => ({ run: r.n, trigger: r.trigger, error: r.error, decision: r.decision, decide: `mentura decide ${r.decision} --venture ${(load(join(dir, "venture.json")) as Venture).id} --by <your name> --answer "Retry" (or "Skip this event", "Turn the trigger off")` })) };
+    problems, runs: s.runs.slice(-10), waiting: s.waiting, open: s.runs.filter((r) => r.status === "raised").map((r) => ({ run: r.n, trigger: r.trigger, error: r.error, decision: r.decision, decide: `mentura decide ${r.decision} --venture ${(load(ventureFile(dir, "venture.json")) as Venture).id} --by <your name> --answer "Retry" (or "Skip this event", "Turn the trigger off")` })) };
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
   const dir = process.argv[2];
-  if (!dir || !existsSync(join(dir, "venture.json"))) { console.error("usage: node packages/naive/src/router/orchestration/triggers.ts <venture dir> [--fire] [--json]"); process.exit(2); }
+  if (!dir || !isVentureDir(dir)) { console.error("usage: node packages/naive/src/router/orchestration/triggers.ts <venture dir> [--fire] [--json]"); process.exit(2); }
   const json = process.argv.includes("--json"), quiet = process.argv.includes("--quiet");
   if (process.argv.includes("--fire")) {
     const made = await fire(dir);

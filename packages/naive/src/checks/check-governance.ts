@@ -16,7 +16,7 @@
 //
 //   node packages/naive/src/checks/check-governance.ts <workspace or venture dir>
 
-import { ventureFile } from "../core/venture-paths.ts";
+import { isVentureDir, ventureFile } from "../core/venture-paths.ts";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { payouts } from "../engine/payouts.ts";
@@ -25,8 +25,8 @@ import type { Board, Exit, FounderAgreement, Ownership, Venture } from "../recor
 const dir = process.argv[2];
 if (!dir) { console.error("usage: node packages/naive/src/checks/check-governance.ts <workspace or venture dir>"); process.exit(2); }
 const load = <T>(p: string): T => JSON.parse(readFileSync(p, "utf8")) as T;
-const walk = (d: string): string[] => readdirSync(d, { withFileTypes: true }).flatMap((e) => e.name === "node_modules" || e.name.startsWith(".") ? []
-  : e.isDirectory() ? walk(join(d, e.name)) : e.name === "venture.json" ? [d] : []);
+const walk = (d: string): string[] => [...(isVentureDir(d) ? [d] : []), ...readdirSync(d, { withFileTypes: true })
+  .flatMap((e) => e.name === "node_modules" || e.name.startsWith(".") || !e.isDirectory() ? [] : walk(join(d, e.name)))];
 const errors: string[] = [], warnings: string[] = [];
 let checked = 0;
 

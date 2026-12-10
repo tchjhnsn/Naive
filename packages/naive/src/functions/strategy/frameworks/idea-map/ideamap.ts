@@ -24,6 +24,7 @@ import { question, questionsBeside } from "../../../../core/judge-questions.ts";
 import { answersFor, configFor, questionsFor, threshold } from "../../../../engine/naive-config.ts";
 import type { DepartmentCatalog, Venture } from "../../../../records/types/records.d.ts";
 import { now } from "../../../../platform/clock.ts";
+import { isVentureDir, ventureFile } from "../../../../core/venture-paths.ts";
 
 /** Naive's tagging conventions (conventions.json): the departments, records and pillars an idea can be tagged with. */
 export type Conventions = {
@@ -186,7 +187,7 @@ export function summary(map: { ideas: MapIdea[] }, phase = "discovery") {
     product: { ideas: products.map((i) => i.id), exists: existing.map((i) => ({ id: i.id, text: i.text })), reading: existing.length ? "the dump says something already exists; confirm it in product-exists" : products.length ? "product ideas, none described as existing yet" : "no product ideas in the dump" } };
 }
 
-const ventureOf = (dir: string) => load(join(dir, "venture.json")) as Venture;
+const ventureOf = (dir: string) => load(ventureFile(dir, "venture.json")) as Venture;
 
 if (import.meta.url === `file://${process.argv[1]}`) {
   const [a, b, c] = process.argv.slice(2);
@@ -201,7 +202,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     mkdirSync(join(b, dirname(MAP)), { recursive: true });
     writeFileSync(join(b, MAP), render(ideas, load(c) as Record<string, Partial<Tag>>, { venture: ventureOf(b).id, tagger: opt("tagger") ?? "unknown" }));
     console.log(`wrote ${MAP}: ${ideas.length} ideas`);
-  } else if (a && existsSync(join(a, "venture.json"))) {
+  } else if (a && isVentureDir(a)) {
     if (!existsSync(join(a, MAP))) { console.error(`${MAP} does not exist yet: the founder submits an idea dump first (node packages/naive/src/interfaces/harness/run.ts discovery --dump <file>)`); process.exit(1); }
     const s = summary(parse(readFileSync(join(a, MAP), "utf8")), ventureOf(a).phase);
     if (process.argv.includes("--json")) json({ ...s, ideas_list: parse(readFileSync(join(a, MAP), "utf8")).ideas });

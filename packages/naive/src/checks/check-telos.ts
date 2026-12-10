@@ -24,6 +24,7 @@ import { telosFile, telosView } from "../../../../frameworks/telos/adapter.ts";
 import type { IoError, NotFound, ParseError } from "../core/effect/errors.ts";
 import { readJson, VentureFs } from "../core/effect/fs.ts";
 import { runMain } from "../core/effect/run.ts";
+import { isVentureDirEffect } from "../core/venture-paths-effect.ts";
 import { ventureFile } from "../core/venture-paths.ts";
 import { scale } from "../engine/canonical.ts";
 import type { Exit, Telos, Venture } from "../records/types/records.d.ts";
@@ -33,11 +34,10 @@ type Read = IoError | NotFound | ParseError;
 /** Every venture folder at or under d, nested ones included, skipping dot folders and node_modules. */
 const venturesUnder = Effect.fnUntraced(function* (d: string): Effect.fn.Return<string[], never, "naive/VentureFs"> {
   const fs = yield* VentureFs;
-  const out: string[] = [];
+  const out: string[] = (yield* isVentureDirEffect(d)) ? [d] : [];
   for (const name of yield* fs.list(d).pipe(Effect.orElseSucceed((): string[] => []))) {
     if (name === "node_modules" || name.startsWith(".")) continue;
     if (yield* fs.isDirectory(join(d, name))) out.push(...(yield* venturesUnder(join(d, name))));
-    else if (name === "venture.json") out.push(d);
   }
   return out;
 });

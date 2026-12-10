@@ -14255,6 +14255,16 @@ export type VentureDataModel = {
   updated?: string;
 };
 
+/** What the business produces, by its current flagship: the fields of venture.json `industry` a person writes through foundation/industry. Anything else in the venture record, such as id, name or phase, is refused. */
+export type VentureIndustry = {
+  /** NAICS (North American Industry Classification System), production-oriented. The only system Naive reads, and what a new industry starts as. */
+  system?: "naics";
+  /** The NAICS 2022 code, two to six digits (packages/naive/src/functions/naics.json). */
+  code?: string;
+  /** The industry in the business's own words. A business with no code yet cannot be labelled: the venture record requires the code. */
+  label?: string;
+};
+
 /** The kinds of venture create-venture scaffolds (packages/naive/src/engine/venture-types.json). A venture's type decides its starting packages, its first decisions, the functions it imports and the roles a person can hold in it. venture.json names its type. */
 export type VentureTypes = {
   version: string;

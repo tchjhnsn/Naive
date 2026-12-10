@@ -10,7 +10,7 @@
 
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
-import { logical, ventureFile } from "../core/venture-paths.ts";
+import { isVentureDir, logical, ventureFile } from "../core/venture-paths.ts";
 import { roles as roleRegistry } from "../engine/venture-type.ts";
 import { joinFacts, judgeJoin, judgeMaker, judgeOrg, makerFacts, orgFacts, reportingCycle } from "../terms/makers.ts";
 
@@ -23,12 +23,11 @@ if (!root || !existsSync(root)) { console.error("usage: node packages/naive/src/
 const walk = (d: string): string[] => {
   let entries;
   try { entries = readdirSync(d, { withFileTypes: true }); } catch { return []; }
-  return entries.flatMap((e) => {
+  return [...(isVentureDir(d) ? [d] : []), ...entries.flatMap((e) => {
     if (e.name === "node_modules" || e.name.startsWith(".")) return [];
     const p = join(d, e.name);
-    if (e.isDirectory()) return walk(p);
-    return e.name === "venture.json" ? [d] : [];
-  });
+    return e.isDirectory() ? walk(p) : [];
+  })];
 };
 
 const decisionRels = (dir: string): string[] => {
@@ -40,7 +39,7 @@ const decisionRels = (dir: string): string[] => {
       if (e.name === "node_modules" || e.name === ".git" || e.name.startsWith(".")) continue;
       const p = join(d, e.name);
       if (e.isDirectory()) {
-        if (existsSync(join(p, "venture.json")) && p !== dir) continue;
+        if (isVentureDir(p) && p !== dir) continue;
         step(p);
       } else if (e.name.endsWith(".decision.json") && d.split("/").at(-1) === "decisions") out.push(logical(dir, relative(dir, p)));
     }
@@ -66,7 +65,7 @@ try { roles = roleIds(); } catch (e) { console.error(`role registry could not be
 
 for (const dir of dirs) {
   const id = (() => {
-    const v = readJson(join(dir, "venture.json"));
+    const v = readJson(ventureFile(dir, "venture.json"));
     if (!v.ok || !v.value || typeof v.value !== "object" || Array.isArray(v.value)) return dir;
     const name = (v.value as { id?: unknown }).id;
     return typeof name === "string" ? name : dir;
@@ -83,7 +82,7 @@ for (const dir of dirs) {
       people = Array.isArray(list) ? list.filter((p): p is Person => Boolean(p) && typeof p === "object") : [];
     }
   }
-  const ventureFileJson = readJson(join(dir, "venture.json"));
+  const ventureFileJson = readJson(ventureFile(dir, "venture.json"));
   const mode = ventureFileJson.ok && ventureFileJson.value && typeof ventureFileJson.value === "object" && !Array.isArray(ventureFileJson.value)
     ? (ventureFileJson.value as { mode?: unknown }).mode : undefined;
   if (mode === "observed") {

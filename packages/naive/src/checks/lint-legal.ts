@@ -16,7 +16,7 @@
 // customers/<id>.json, or investors/<id>.json. A file that is missing or does not parse is skipped.
 
 import { existsSync, readdirSync, readFileSync } from "node:fs";
-import { ventureFile } from "../core/venture-paths.ts";
+import { isVentureDir, ventureFile } from "../core/venture-paths.ts";
 
 const NOTICE = "This is a lint, not legal advice.";
 const ID = /^[a-z0-9][a-z0-9-]*$/;
@@ -153,7 +153,7 @@ export function lint(dir: string) {
 
 if (import.meta.url === `file://${process.argv[1]}`) {
   const dir = process.argv[2];
-  if (!dir || !existsSync(ventureFile(dir, "venture.json"))) {
+  if (!dir || !isVentureDir(dir)) {
     console.error("usage: node packages/naive/src/checks/lint-legal.ts <venture dir> [--json]");
     process.exit(2);
   }

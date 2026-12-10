@@ -16,7 +16,7 @@ import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { blobFile } from "../core/blobs.ts";
-import { ventureFile } from "../core/venture-paths.ts";
+import { isVentureDir, ventureFile } from "../core/venture-paths.ts";
 import { checkRunChain, type RunLine } from "./run-chain.ts";
 import { decodeProvenance, journalFile, JOURNALS, type JournalId } from "./graph/timeline.ts";
 import type { Sha } from "./graph/machine.ts";
@@ -63,7 +63,7 @@ const chainErrors = (id: string, journal: JournalId, path: string): string[] => 
 export function checkVenture(dir: string): Omit<TimelineReport, "ventures"> {
   const errors: string[] = [];
   const warnings: string[] = [];
-  const id = (() => { try { return (JSON.parse(readFileSync(join(dir, "venture.json"), "utf8")) as { id?: string }).id ?? dir; } catch { return dir; } })();
+  const id = (() => { try { return (JSON.parse(readFileSync(ventureFile(dir, "venture.json"), "utf8")) as { id?: string }).id ?? dir; } catch { return dir; } })();
   const log = ventureFile(dir, "provenance.jsonl");
   let lines = 0, explained = 0, baseline = 0;
   if (existsSync(log)) {
@@ -129,7 +129,7 @@ export function checkVenture(dir: string): Omit<TimelineReport, "ventures"> {
 
 /** Every venture under `dir`, including `dir` itself when it is one. */
 export function checkTree(dir: string): TimelineReport {
-  const roots = existsSync(join(dir, "venture.json")) ? [dir] : walk(dir);
+  const roots = isVentureDir(dir) ? [dir] : walk(dir);
   const all = roots.map(checkVenture);
   return {
     errors: all.flatMap((r) => r.errors),

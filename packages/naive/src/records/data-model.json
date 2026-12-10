@@ -227,6 +227,19 @@
       "note": "The founder's words in venture.json: mission (core.promise), competence (core.competence), tagline (brand.tagline) and the chosen lifecycle_playbook. A view of the venture record: a write touches only these fields, so id, name, parent, phase, owner and status stay out of reach. Only a person writes it, and each write confirms only the statements it names"
     },
     {
+      "id": "venture-industry",
+      "layer": "purpose",
+      "function": "strategy",
+      "level": "venture",
+      "data": "master",
+      "schema": "packages/naive/src/records/venture-industry.schema.json",
+      "generator": "packages/naive/src/engine/generators/venture-industry.ts",
+      "view_of": "venture",
+      "decision_class": "strategy-or-constitution",
+      "paths": [],
+      "note": "What the business produces, in venture.json industry: the NAICS system, the code and the label. A view of the venture record beside venture-core: a write touches only those three fields, so id, name, parent, phase, owner and status stay out of reach. Only a person writes it"
+    },
+    {
       "id": "venture-profile",
       "layer": "knowledge",
       "function": null,

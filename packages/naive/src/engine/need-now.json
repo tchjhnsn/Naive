@@ -753,6 +753,16 @@
       },
       "why": "The mission, core competence and tagline are foundation statements; say them in your own words"
     },
+    "venture-industry": {
+      "base": {
+        "discovery": 0,
+        "validation": 0,
+        "beachhead": 0,
+        "scale": 0,
+        "platform": 0
+      },
+      "why": "What the business produces is a field of the business's own record; a person sets it through foundation/industry"
+    },
     "alignment": {
       "base": {
         "discovery": 0.6,

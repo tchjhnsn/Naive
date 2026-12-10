@@ -31,6 +31,7 @@ import { VentureFs } from "../../core/effect/fs.ts";
 import { catalog as documentCatalog, cellText, kind as kindOf, passagesFrom, passagesMarkdown, renderMarkdown, renderSections, type Read, type RenderedSection, type Section } from "../../engine/documents.ts";
 import { passagePath, readsOf } from "../../engine/document-sources.ts";
 import { logicalFiles, ventureFile } from "../../core/venture-paths.ts";
+import { ventureViewFor } from "../../engine/venture-views.ts";
 import { globRegExp } from "../../records/index.ts";
 import { routes } from "../../records/routes/routes.ts";
 import { call } from "../../router/router.ts";
@@ -201,7 +202,14 @@ export function setAt(body: Obj, field: string, value: unknown): Obj {
   return out;
 }
 
-/** The record route a business file is written through: documents/business-plan.md is documents/business-plan. */
+/** The route of one view of the venture record (foundation/core, foundation/industry): the route a field of
+ *  venture.json is written through, since the business's own record takes no write of its own. */
+const viewRoute = (record: string): string | null =>
+  (routes() as { route: string; kind: string; record?: string; view_of?: string; actions: string[] }[])
+    .find((r) => r.kind === "record" && r.record === record && r.view_of === "venture" && r.actions.includes("write"))?.route ?? null;
+
+/** The record route a business file is written through: documents/business-plan.md is documents/business-plan.
+ *  Null for venture.json, whose fields go through their view routes above, one route per field. */
 export function routeForFile(path: string): string | null {
   for (const r of routes() as { route: string; kind: string; files?: string[]; actions: string[] }[]) {
     if (r.kind !== "record" || !r.actions.includes("write")) continue;
@@ -291,6 +299,8 @@ export const readNotesBack = Effect.fnUntraced(function* (dir: string, given: re
   const values = new Map<string, Set<string>>();
   for (const n of notes) for (const w of n.edits.writes) values.set(key(w), (values.get(key(w)) ?? new Set()).add(JSON.stringify(w.value)));
   const byPath = new Map<string, { writes: FieldWrite[]; results: Set<ReadBack> }>();
+  // Which notes each write came from, so a refusal naming a section reaches the note that holds it.
+  const from = new Map<string, Set<ReadBack>>();
   for (const n of notes) {
     for (const w of n.edits.writes) {
       if ((values.get(key(w))?.size ?? 0) > 1) { n.result.refused.push({ section: w.section, why: `another note changes ${w.field} of ${w.path} to other words; make the two agree` }); continue; }
@@ -298,6 +308,7 @@ export const readNotesBack = Effect.fnUntraced(function* (dir: string, given: re
       if (!at.writes.some((x) => key(x) === key(w))) at.writes.push(w);
       at.results.add(n.result);
       byPath.set(w.path, at);
+      from.set(key(w), (from.get(key(w)) ?? new Set<ReadBack>()).add(n.result));
     }
   }
 
@@ -317,8 +328,27 @@ export const readNotesBack = Effect.fnUntraced(function* (dir: string, given: re
     }
   });
   for (const [path, { writes, results }] of byPath) {
-    const route = routeForFile(path);
     const body = read(path)[0]?.body;
+    // The business's own record takes no write of its own: each field goes through the view route that owns it
+    // (packages/naive/src/engine/venture-views.ts), so one edit may become writes to two routes, and id, name,
+    // phase, owner and status, which no view owns, stay out of reach and are refused by name.
+    if (path === "venture.json") {
+      const views = new Map<string, { input: Obj; fields: string[]; to: Set<ReadBack> }>();
+      for (const w of writes) {
+        const view = ventureViewFor(w.field);
+        const route = view && viewRoute(view.record);
+        const to = from.get(key(w)) ?? results;
+        if (!view || !route) { for (const r of to) r.refused.push({ section: w.section, why: `no route writes ${w.field} of the business's own record` }); continue; }
+        const at = views.get(route) ?? { input: {}, fields: [], to: new Set<ReadBack>() };
+        at.input[view.key] = w.value;
+        at.fields.push(w.field);
+        for (const r of to) at.to.add(r);
+        views.set(route, at);
+      }
+      for (const [route, v] of views) yield* send(route, v.input, v.fields, v.to);
+      continue;
+    }
+    const route = routeForFile(path);
     if (!route || !isObj(body)) { for (const r of results) r.failed.push({ route: path, error: `${path} has no route that takes a write` }); continue; }
     yield* send(route, writes.reduce((b, w) => setAt(b, w.field, w.value), body), writes.map((w) => w.field), results);
   }

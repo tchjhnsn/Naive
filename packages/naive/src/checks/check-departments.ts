@@ -17,15 +17,16 @@ import { readJson, VentureFs } from "../core/effect/fs.ts";
 import { runMain } from "../core/effect/run.ts";
 import { catalog, foldersOf } from "../engine/departments.ts";
 import type { DepartmentCatalog, Venture } from "../records/types/records.d.ts";
+import { isVentureDirEffect } from "../core/venture-paths-effect.ts";
+import { ventureFile } from "../core/venture-paths.ts";
 
 /** Every venture folder at or under d, nested ones included, skipping dot folders and node_modules. */
 const venturesUnder = Effect.fnUntraced(function* (d: string): Effect.fn.Return<string[], never, "naive/VentureFs"> {
   const fs = yield* VentureFs;
-  const out: string[] = [];
+  const out: string[] = (yield* isVentureDirEffect(d)) ? [d] : [];
   for (const name of yield* fs.list(d).pipe(Effect.orElseSucceed((): string[] => []))) {
     if (name === "node_modules" || name.startsWith(".")) continue;
     if (yield* fs.isDirectory(join(d, name))) out.push(...(yield* venturesUnder(join(d, name))));
-    else if (name === "venture.json") out.push(d);
   }
   return out;
 });
@@ -36,7 +37,7 @@ export const checkDepartments = Effect.fn("checkDepartments")(function* (dir: st
   const errors: string[] = [];
   let ventures = 0, folders = 0;
   for (const v of yield* venturesUnder(dir)) {
-    const venture = (yield* readJson(join(v, "venture.json"))) as Venture;
+    const venture = (yield* readJson(ventureFile(v, "venture.json"))) as Venture;
     const listed = venture.departments ?? [];
     const found = foldersOf(v);
     if (!listed.length && !found.length) continue;

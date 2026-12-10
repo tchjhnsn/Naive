@@ -24,10 +24,10 @@
 // either function: only a person acts on the decision.
 
 import { createHash, randomUUID } from "node:crypto";
-import { existsSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+import { readFileSync } from "node:fs";
+
 import { entries } from "../../core/provenance.ts";
-import { ventureFile } from "../../core/venture-paths.ts";
+import { isVentureDir, ventureFile } from "../../core/venture-paths.ts";
 import { decisionFile, decisionFiles } from "../../engine/decisions.ts";
 import { criterionFor, detectorFor } from "../../engine/detectors.ts";
 import { call as callAt } from "../../engine/generators/detector-trial.ts";
@@ -142,7 +142,7 @@ async function settle(dir: string, venture: string, out: RunResult): Promise<voi
 
 /** One pass over a venture: resolve the trials settled decisions carry, match spend through the judge, then call every built seam. */
 export async function run(dir: string, { cmd, send }: { cmd?: string | string[]; send?: boolean } = {}): Promise<RunResult> {
-  const v = load(join(dir, "venture.json")) as { id: string };
+  const v = load(ventureFile(dir, "venture.json")) as { id: string };
   const m = await matchSpend(dir, { cmd, send });
   const out: RunResult = { ok: true, venture: v.id, called: [], quiet: 0, kept: [], resolved: [], skipped: [], problems: [], matched: { links: m.links, ...(m.withheld ? { withheld: m.withheld } : {}) } };
   await settle(dir, v.id, out);
@@ -153,7 +153,7 @@ export async function run(dir: string, { cmd, send }: { cmd?: string | string[];
 if (import.meta.url === `file://${process.argv[1]}`) {
   const args = process.argv.slice(2);
   const dir = args.find((a) => !a.startsWith("--"));
-  if (!dir || !existsSync(join(dir, "venture.json"))) {
+  if (!dir || !isVentureDir(dir)) {
     console.error("usage: node packages/naive/src/router/orchestration/seams.ts <venture dir> [--json]");
     process.exit(2);
   }

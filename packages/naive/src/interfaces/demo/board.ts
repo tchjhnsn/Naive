@@ -51,7 +51,7 @@ function ideas(id: string | undefined) {
   const dir = ventureDir(id);
   if (!dir) return { error: `no venture ${id}` };
   if (!existsSync(ventureFile(dir, MAP))) return { venture: id, waiting: "no idea dump yet" };
-  const v = JSON.parse(readFileSync(join(dir, "venture.json"), "utf8"));
+  const v = JSON.parse(readFileSync(ventureFile(dir, "venture.json"), "utf8"));
   const map = parse(readFileSync(ventureFile(dir, MAP), "utf8"));
   return { venture: id, name: v.name, phase: v.phase, meta: map.meta, ideas: map.ideas, summary: summary(map, v.phase), pillars: CONVENTIONS.pillars, departments: CONVENTIONS.departments };
 }
@@ -137,7 +137,7 @@ function graph(id: string | undefined) {
   const dir = ventureDir(id);
   if (!dir) return { error: `no venture ${id}` };
   if (!existsSync(ventureFile(dir, GRAPH))) return { venture: id, waiting: "no idea graph yet" };
-  return { venture: id, name: JSON.parse(readFileSync(join(dir, "venture.json"), "utf8")).name, ...JSON.parse(readFileSync(ventureFile(dir, GRAPH), "utf8")) };
+  return { venture: id, name: JSON.parse(readFileSync(ventureFile(dir, "venture.json"), "utf8")).name, ...JSON.parse(readFileSync(ventureFile(dir, GRAPH), "utf8")) };
 }
 
 const GRAPH_PAGE = MAP_PAGE.replace("<title>Idea map</title>", "<title>Idea graph</title>").replace(/<script>\nconst h=React[\s\S]*<\/script><\/body>/, `<script>

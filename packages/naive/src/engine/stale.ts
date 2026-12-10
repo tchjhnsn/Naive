@@ -23,7 +23,7 @@ import { entries } from "../core/provenance.ts";
 import { resolve as resolveRoute } from "../records/routes/routes.ts";
 import { address } from "../store/connectors/contract.ts";
 import { LOCAL, sourcesOf } from "../store/connectors/index.ts";
-import { ventureFile } from "../core/venture-paths.ts";
+import { isVentureDir, ventureFile } from "../core/venture-paths.ts";
 import { now as clockNow } from "../platform/clock.ts";
 
 /** What changed, as a notification or a caller named it. */
@@ -121,7 +121,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const a = process.argv.slice(2);
   const dir = a[0];
   const all = (n: string) => a.flatMap((x, i) => (x === `--${n}` ? [a[i + 1]] : []));
-  if (!dir || !existsSync(join(dir, "venture.json"))) { console.error("usage: node packages/naive/src/engine/stale.ts <venture dir> [--json] | --notify --source <id> --path <p> [--version <v>]"); process.exit(2); }
+  if (!dir || !isVentureDir(dir)) { console.error("usage: node packages/naive/src/engine/stale.ts <venture dir> [--json] | --notify --source <id> --path <p> [--version <v>]"); process.exit(2); }
   try {
     if (a.includes("--notify")) {
       const r = notify(dir, { source: all("source")[0], paths: all("path"), version: all("version")[0], via: "cli" });

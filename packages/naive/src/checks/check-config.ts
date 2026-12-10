@@ -41,7 +41,7 @@ import { teamPlan } from "../platform/access.ts";
 import { gateOf, repo, resolve, routes } from "../records/routes/routes.ts";
 import { agentFromEnv } from "../core/provenance.ts";
 import { writeRecord } from "../store/record-write.ts";
-import { ventureFile } from "../core/venture-paths.ts";
+import { isVentureDir, ventureFile } from "../core/venture-paths.ts";
 import { validateFile } from "../records/validate.ts";
 import type { NaiveConfig } from "../records/types/records.d.ts";
 
@@ -129,7 +129,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const argv = process.argv.slice(2);
   const opt = (n: string): string | undefined => { const i = argv.indexOf(`--${n}`); return i >= 0 && argv[i + 1] && !argv[i + 1].startsWith("--") ? argv[i + 1] : undefined; };
   const dir = argv[0] && resolvePath(argv[0]);
-  if (!dir || !existsSync(join(dir, "venture.json"))) { console.error("usage: node packages/naive/src/checks/check-config.ts <venture dir> [--json | --resolved | --rules | --explain <route> | --pin [<packages>]]"); process.exit(2); }
+  if (!dir || !isVentureDir(dir)) { console.error("usage: node packages/naive/src/checks/check-config.ts <venture dir> [--json | --resolved | --rules | --explain <route> | --pin [<packages>]]"); process.exit(2); }
   const out = (x: unknown) => console.log(JSON.stringify(x, null, 2));
   try {
     if (argv.includes("--resolved")) { out(configFor(dir)); process.exit(0); }

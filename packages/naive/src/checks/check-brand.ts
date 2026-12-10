@@ -14,11 +14,12 @@ import { join } from "node:path";
 import { VentureFs } from "../core/effect/fs.ts";
 import { runMain } from "../core/effect/run.ts";
 import { checkBrand } from "../engine/brand.ts";
+import { isVentureDirEffect } from "../core/venture-paths-effect.ts";
 
 /** Every venture at or under d, the nearest one in each branch, skipping dot folders and node_modules. */
 const venturesUnder = Effect.fnUntraced(function* (d: string): Effect.fn.Return<string[], never, "naive/VentureFs"> {
   const fs = yield* VentureFs;
-  if (yield* fs.exists(join(d, "venture.json"))) return [d];
+  if (yield* isVentureDirEffect(d)) return [d];
   const out: string[] = [];
   for (const name of yield* fs.list(d).pipe(Effect.orElseSucceed((): string[] => []))) {
     if (name.startsWith(".") || name === "node_modules" || !(yield* fs.isDirectory(join(d, name)))) continue;

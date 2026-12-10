@@ -173,7 +173,7 @@ const read = (file: string) => readJson(join(repo, file)).pipe(Effect.mapError((
 
 /** The venture's NAICS code from venture.json industry, or undefined when it names none. */
 export const industryOf = (dir: string) => Effect.map(
-  readJson(join(dir, "venture.json")).pipe(Effect.mapError((e) => new CannotRun({ message: `venture.json: ${describe(e)}`, cause: e }))),
+  readJson(ventureFile(dir, "venture.json")).pipe(Effect.mapError((e) => new CannotRun({ message: `venture.json: ${describe(e)}`, cause: e }))),
   (v) => (isObject(v) && isObject(v.industry) && v.industry.system === "naics" && typeof v.industry.code === "string" ? v.industry.code : undefined),
 );
 

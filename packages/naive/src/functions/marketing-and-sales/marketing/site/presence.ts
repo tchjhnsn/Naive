@@ -24,7 +24,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { JudgeQuestion } from "../../../../core/judge-protocol.ts";
 import { question, questionsBeside } from "../../../../core/judge-questions.ts";
-import { ventureFile } from "../../../../core/venture-paths.ts";
+import { isVentureDir, ventureFile } from "../../../../core/venture-paths.ts";
 import { icpProfiles } from "../../../../engine/foundation.ts";
 import { writeRecord, programWriter } from "../../../../store/record-write.ts";
 import type { SitePresence, Venture } from "../../../../records/types/records.d.ts";
@@ -290,10 +290,10 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     const answersFile = opt("answers");
     const answers = answersFile ? ((load(answersFile) as { answers?: JevAnswers }).answers ?? load(answersFile)) as JevAnswers : null;
     const facts = factsOf(dir, Object.fromEntries(["raising", "hiring", "contributors"].filter(has).map((k) => [k, true])));
-    const r = score(site, { answers, facts, icp: icpOf(dir, site), venture: dir ? (load(join(dir, "venture.json")) as Venture).id : null });
+    const r = score(site, { answers, facts, icp: icpOf(dir, site), venture: dir ? (load(ventureFile(dir, "venture.json")) as Venture).id : null });
     if (dir) writeRecord(dir, PRESENCE, r, { agent: programWriter("naive-site-presence"), activity: existsSync(ventureFile(dir, PRESENCE)) ? "write" : "create", note: `scored the site presence of ${r.site} (${r.judged_by})` });
     console.log(JSON.stringify(r, null, 2));
-  } else if (a && existsSync(join(a, "venture.json"))) {
+  } else if (a && isVentureDir(a)) {
     if (!existsSync(ventureFile(a, PRESENCE))) { console.error(`${PRESENCE} does not exist yet: read the site first (node packages/naive/src/interfaces/harness/site.ts <url> --venture <dir>)`); process.exit(1); }
     const r = load(ventureFile(a, PRESENCE)) as SitePresence;
     if (has("json")) console.log(JSON.stringify(r, null, 2));

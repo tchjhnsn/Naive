@@ -146,16 +146,32 @@ try {
   expect("nothing of the question's own record changed", readFileSync(ask, "utf8").includes("I pick the first one."));
   expect("a question page says in words that editing it does not answer it", before.includes("Editing this page does not answer it"));
 
-  // A section bound to the venture record: no route takes a write to venture.json, so the edit is reported as not
-  // written and the page is left as it is (not built: the fields of foundation/core have a route and their own
-  // confirm, and industry has none at all).
+  // A section bound to the venture record: the business's own record takes no write of its own, so each field goes
+  // through the view route that owns it (packages/naive/src/engine/venture-views.ts). A field no view owns is
+  // refused by name, which is how id, name, phase, owner and status stay out of reach of every page.
   writeFileSync(ask, before);
-  writeFileSync(page, readFileSync(page, "utf8").replace("Sports and Recreation Instruction", "Strength coaching for parents"));
+  writeFileSync(page, readFileSync(page, "utf8")
+    .replace("Sports and Recreation Instruction", "Strength coaching for parents")
+    .replace("Writing strength programs that fit around a family", "Writing strength programs that fit a family")
+    .replace("## Organization and management: legal structure\n\nllc", "## Organization and management: legal structure\n\ns-corp"));
   const venture = await runPromise(readPagesBack(dir, { dryRun: true }));
-  expect("an edit to a section bound to the venture record is reported as not written, and says why",
-    venture.read.length === 1 && venture.read[0].failed.some((f) => f.route === "venture.json" && /no route that takes a write/.test(f.error)),
-    JSON.stringify(venture.read.map((r) => r.failed)));
-  writeFileSync(page, readFileSync(page, "utf8").replace("Strength coaching for parents", "Sports and Recreation Instruction"));
+  const bound = venture.read.find((r) => r.kind === "business-plan");
+  expect("each edited field of the venture record goes through the view route that owns it",
+    JSON.stringify((bound?.written ?? []).map((w) => `${w.route} (${w.fields.join(",")})`).sort())
+      === JSON.stringify(["foundation/core (core.competence)", "foundation/industry (industry.label)"]),
+    (bound?.written ?? []).map((w) => `${w.route} (${w.fields.join(",")})`).join(" / "));
+  expect("a field of the venture record no view owns is refused by name, and nothing of it is written",
+    (bound?.refused ?? []).some((x) => /no route writes form\.legal_form of the business's own record/.test(x.why))
+    && !(bound?.written ?? []).some((w) => w.fields.includes("form.legal_form")),
+    JSON.stringify(bound?.refused ?? []));
+  const wroteVenture = await runPromise(readPagesBack(dir));
+  expect("a real run writes both views live, so the business's own record is written through the router",
+    (wroteVenture.read.find((r) => r.kind === "business-plan")?.written ?? []).every((w) => !w.draft)
+    && (record("venture.json").industry as { label?: string }).label === "Strength coaching for parents"
+    && String((record("venture.json").core as { competence?: string }).competence).startsWith("Writing strength programs that fit a family"),
+    JSON.stringify(record("venture.json").industry));
+  expect("the field no view owns is as it was: no page can reach it",
+    (record("venture.json").form as { legal_form?: string }).legal_form === "llc");
 
   // The command, inside the business folder a person opens.
   const budget = join(dir, "Finance/Budget.md");

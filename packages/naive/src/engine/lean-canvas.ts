@@ -19,6 +19,7 @@ import { join } from "node:path";
 import { filesOf, statement } from "./foundation.ts";
 import { readDataModel, venturePaths } from "../records/index.ts";
 import type { DataModel, FunctionWorkflow, LeanCanvas, PhaseModule, Venture } from "../records/types/records.d.ts";
+import { isVentureDir, ventureFile } from "../core/venture-paths.ts";
 
 const repo = new URL("../../../..", import.meta.url).pathname;
 const load = (f: string): unknown => JSON.parse(readFileSync(f, "utf8"));
@@ -87,7 +88,7 @@ export function roadmapOrder(boxes: readonly { id: string; record: string }[], g
  * The canvas for one venture: the kernel, each box resolved, and the roadmap.
  */
 export function leanCanvas(dir: string) {
-  const venture = load(join(dir, "venture.json")) as Venture;
+  const venture = load(ventureFile(dir, "venture.json")) as Venture;
   const all = phases();
   const at = all.findIndex((p) => p.id === venture.phase);
   const gateNow = gateRecords(all[at]), gateNext = gateRecords(all[at + 1]);
@@ -130,7 +131,7 @@ export function problems(): string[] {
 if (import.meta.url === `file://${process.argv[1]}`) {
   const dir = process.argv[2];
   const flag = (n: string) => { const i = process.argv.indexOf(n); return i > 0 ? process.argv[i + 1] : undefined; };
-  if (!dir || !existsSync(join(dir, "venture.json"))) { console.error("usage: node packages/naive/src/engine/lean-canvas.ts <venture dir> [--box <id>] [--json]"); process.exit(2); }
+  if (!dir || !isVentureDir(dir)) { console.error("usage: node packages/naive/src/engine/lean-canvas.ts <venture dir> [--box <id>] [--json]"); process.exit(2); }
   const errs = problems();
   for (const e of errs) console.error(`FAIL  ${e}`);
   if (errs.length) process.exit(1);

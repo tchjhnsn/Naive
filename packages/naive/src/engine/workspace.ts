@@ -21,7 +21,7 @@ import { basename, dirname, join, relative, resolve } from "node:path";
 import { CODE_OVER_DOCS } from "../core/code-over-docs.ts";
 import { WORKSPACE_FILE } from "../core/scope.ts";
 import { agentFromEnv } from "../core/provenance.ts";
-import { ventureFile } from "../core/venture-paths.ts";
+import { isVentureDir, ventureFile } from "../core/venture-paths.ts";
 import { systemZone, validZone, now as clockNow } from "../platform/clock.ts";
 import { initCalendar } from "./calendar.ts";
 import { goals } from "./canonical.ts";
@@ -70,7 +70,7 @@ export function loadWorkspace(root: string) {
   const ventures: Record<string, string> = {};
   const walk = (d: string, depth: number) => {
     if (!existsSync(d) || depth > 4) return;
-    if (existsSync(join(d, "venture.json"))) { const v = read(join(d, "venture.json")) ?? {}; ventures[v.id ?? basename(d)] = d; }
+    if (isVentureDir(d)) { const v = read(join(d, "venture.json")) ?? {}; ventures[v.id ?? basename(d)] = d; }
     for (const e of readdirSync(d, { withFileTypes: true })) if (e.isDirectory() && !/^(node_modules|\.|_private|raw|inbox|meta)/.test(e.name)) walk(join(d, e.name), depth + 1);
   };
   for (const v of ws.ventures ?? []) walk(join(root, v), 0);

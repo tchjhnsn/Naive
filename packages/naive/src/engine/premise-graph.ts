@@ -134,7 +134,7 @@ export function graph(dir: string, { includeDrafts = false }: { includeDrafts?: 
   }
   // A parent may be any decision decisions.ts resolves: the linter's own, the roots, a foundation statement.
   g.decisionIds = new Set(decisions(dir, nowMs()).decisions.map((d: { id: string }) => d.id));
-  const v = (load(join(dir, "venture.json")) ?? {}) as Partial<Venture>;
+  const v = (load(ventureFile(dir, "venture.json")) ?? {}) as Partial<Venture>;
   // An older venture.json lists its functions as an array of ids or { id } objects.
   const fns: unknown = v.functions;
   g.functions = Array.isArray(fns) ? fns.map((f: unknown) => (f as { id?: unknown }).id ?? f) : Object.keys(v.functions ?? {});

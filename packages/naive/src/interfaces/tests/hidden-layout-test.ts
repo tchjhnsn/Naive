@@ -79,6 +79,32 @@ const agentWrite = await call({ venture: "steadfast", route: "validation/solutio
   input: { ...solution, statement: "an agent's version" } }) as { ok: boolean, error?: string };
 expect("an agent writes through the same router on this layout", agentWrite.ok, agentWrite.error);
 
+// The business's own record, through the router: the `venture` route reads the manifest, views it and checks its
+// boundaries wherever the layout keeps the record, and its views write the few fields each one owns.
+for (const action of ["read", "view", "check"] as const) {
+  const a = await call({ venture: "steadfast", route: "venture", action, workspace: ws, actor: "person" }) as { ok: boolean, error?: string };
+  expect(`the venture route ${action}s the business's own record on this layout`, a.ok, a.error);
+}
+const industry = await call({ venture: "steadfast", route: "foundation/industry", action: "write", workspace: ws, actor: "person",
+  input: { code: "611620", label: "Sports and Recreation Instruction" } }) as { ok: boolean, error?: string, result?: { written?: string, draft?: boolean } };
+expect("a view of the venture record writes the fields it owns, into the record where the layout keeps it",
+  industry.ok && industry.result?.written === "venture.json" && !industry.result?.draft, industry.error);
+const readBack = await call({ venture: "steadfast", route: "foundation/industry", action: "read", workspace: ws, actor: "person" }) as { ok: boolean, result?: Record<string, unknown> };
+const business = JSON.parse(readFileSync(join(fresh, BUSINESS), "utf8")) as { industry?: { code?: string }, id?: string, phase?: string };
+expect("the view reads back what it wrote, and the fields no view owns are untouched",
+  readBack.result?.code === "611620" && business.industry?.code === "611620" && business.id === "steadfast" && business.phase === "discovery",
+  JSON.stringify({ read: readBack.result, id: business.id, phase: business.phase }));
+const byAgent = await call({ venture: "steadfast", route: "foundation/industry", action: "write", workspace: ws, actor: "agent", actor_id: "strategy-agent",
+  input: { code: "541611" } }) as { ok: boolean, error?: string };
+expect("only a person writes a view of the venture record", !byAgent.ok && business.industry?.code === "611620", byAgent.error);
+
+// Every checker and lint finds a business on this layout, because they ask isVentureDir rather than looking for a
+// venture.json by that name. A checker that cannot see it passes vacuously, which is worse than failing.
+for (const c of ["check-ventures", "check-people", "check-goals", "check-departments", "check-observed", "check-authorship", "check-derivation", "check-validation-study"]) {
+  const r = spawnSync(process.execPath, [join(repo, `packages/naive/src/checks/${c}.ts`), fresh], { encoding: "utf8" });
+  expect(`${c} sees the business on the hidden layout`, /\b1 venture/.test(r.stdout + r.stderr), (r.stdout + r.stderr).trim().split("\n")[0]);
+}
+
 // Sync: records keep their logical paths, so the filter is the one it always was, and nothing of the store travels.
 const paths = syncablePaths(fresh);
 expect("sync lists the records by their logical path, not by where the store keeps them",

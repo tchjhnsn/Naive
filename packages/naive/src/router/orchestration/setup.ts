@@ -13,7 +13,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
 import { sync, syncCommand } from "../../core/sync.ts";
-import { ventureFile } from "../../core/venture-paths.ts";
+import { isVentureDir, ventureFile } from "../../core/venture-paths.ts";
 import type { KnowledgeSources, People, SystemsCatalog, Venture, VentureTypes } from "../../records/types/records.d.ts";
 import type { ProposeInput, RankedDecision } from "../../engine/decisions.ts";
 import { now as clockNow } from "../../platform/clock.ts";
@@ -35,7 +35,7 @@ const GOAL = "discovery-goal";
 
 export async function state(dir: string) {
   const { decisions } = await import("../../engine/decisions.ts");
-  const v = load(join(dir, "venture.json")) as Venture;
+  const v = load(ventureFile(dir, "venture.json")) as Venture;
   const people = existsSync(join(ventureFile(dir, "people/people.json"))) ? load(join(ventureFile(dir, "people/people.json"))) as People : null;
   const sources: KnowledgeSources = existsSync(join(ventureFile(dir, "knowledge/sources.json"))) ? load(join(ventureFile(dir, "knowledge/sources.json"))) as KnowledgeSources : { sources: [], records: {} };
   const catalog = load(join(repo, "packages/naive/src/engine/systems-catalog.json")) as SystemsCatalog;
@@ -150,7 +150,7 @@ if (process.argv[1] && resolve(process.argv[1]) === new URL(import.meta.url).pat
   const flag = (n: string) => { const i = rest.indexOf(`--${n}`); if (i < 0) return undefined; const v = rest[i + 1]; rest.splice(i, 2); return v; };
   const via = flag("via") ?? "cli";
   if (!["cli", "mcp", "api"].includes(via)) { console.error(`--via is cli, mcp or api, not ${via}`); process.exit(2); }
-  if (!dirArg || !existsSync(join(dirArg, "venture.json"))) { console.error("usage: node packages/naive/src/router/orchestration/setup.ts <venture dir> state|artifact|answer|point|confirm ..."); process.exit(2); }
+  if (!dirArg || !isVentureDir(dirArg)) { console.error("usage: node packages/naive/src/router/orchestration/setup.ts <venture dir> state|artifact|answer|point|confirm ..."); process.exit(2); }
   const dir = resolve(dirArg);
   let r: Answer;
   if (cmd === "state") r = { ok: true, result: await state(dir) };

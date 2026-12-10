@@ -33,10 +33,10 @@
 // answers are empty, every rule is the word list and Jaccard as before, and the command says so. phase-mismatch keeps
 // its Jaccard 0.5 and asks no judge.
 
-import { existsSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+import { readFileSync } from "node:fs";
+
 import { createHash } from "node:crypto";
-import { ventureFile } from "../core/venture-paths.ts";
+import { isVentureDir, ventureFile } from "../core/venture-paths.ts";
 import { inheritedConfig } from "../engine/naive-config.ts";
 import { propose, decisionFile } from "../engine/decisions.ts";
 import { judge, JudgeWithheld } from "../engine/caching.ts";
@@ -170,7 +170,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const args = process.argv.slice(2);
   const flags = new Set(args.filter((a) => a.startsWith("--")));
   const [dir, route] = args.filter((a) => !a.startsWith("--"));
-  if (!dir || !existsSync(join(dir, "venture.json"))) { console.error("usage: node packages/naive/src/checks/premise-lint.ts <venture dir> [<route>] [--drafts] [--json] [--propose]"); process.exit(2); }
+  if (!dir || !isVentureDir(dir)) { console.error("usage: node packages/naive/src/checks/premise-lint.ts <venture dir> [<route>] [--drafts] [--json] [--propose]"); process.exit(2); }
   const j = await judgePremises(dir, { includeDrafts: flags.has("--drafts") });
   const findings = lint(dir, { route, includeDrafts: flags.has("--drafts"), judged: j.judged });
   const proposed = flags.has("--propose") ? proposeFindings(dir, findings) : null;

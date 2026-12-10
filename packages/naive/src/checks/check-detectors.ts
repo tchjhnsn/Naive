@@ -50,6 +50,7 @@ import { readJson, VentureFs } from "../core/effect/fs.ts";
 import { runMain, runSync } from "../core/effect/run.ts";
 import { lineHash } from "../core/provenance.ts";
 import { knownRoles } from "../roles/roles.ts";
+import { isVentureDirEffect } from "../core/venture-paths-effect.ts";
 import { ventureFile } from "../core/venture-paths.ts";
 import { ROOT, readDataModel } from "../records/index.ts";
 import { validateValue } from "../records/validate.ts";
@@ -299,7 +300,7 @@ export const readVenture = Effect.fn("readVenture")(function* (dir: string) {
   const defaults = shippedIds.filter((id) => !ownIds.includes(id));
   const known = { roles: yield* rolesKnown(dir), sources: yield* sourcesKnown(dir), records: new Set<string>(readDataModel().records.map((r: { id: string }) => r.id)) };
   checked.push("evidence sources against venture and knowledge/sources.json", "person resolvers and person sensors against the role library, the venture's roles and the founders the venture names", "record resolvers against the data model (and draft)", "check sensors that name a module path against the files of Naive and the venture", "assign_to against the role library, the venture's roles and the founders the venture names", "not checked: producer resolvers and the sensors of founder-agent, accumulated and sequential detectors, which are free text");
-  const v = yield* readJson(join(dir, "venture.json")).pipe(Effect.orElseSucceed((): unknown => null));
+  const v = yield* readJson(ventureFile(dir, "venture.json")).pipe(Effect.orElseSucceed((): unknown => null));
   const venture = isObj(v) && typeof v.id === "string" ? v.id : dir;
 
   for (const id of [...ownIds, ...defaults].sort()) {
@@ -409,7 +410,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const [dir] = args.filter((a) => !a.startsWith("--"));
   const main = Effect.gen(function* () {
     const fs = yield* VentureFs;
-    if (!dir || !(yield* fs.exists(join(dir, "venture.json")))) {
+    if (!dir || !(yield* isVentureDirEffect(dir))) {
       return yield* Effect.fail(new CannotRun({ message: "usage: node packages/naive/src/checks/check-detectors.ts <venture dir> [--json] [--propose]" }));
     }
     return { dir, report: yield* readVenture(dir) };

@@ -12,7 +12,7 @@ import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { grade, gradeRecord } from "./check-validation.ts";
 import { label } from "../engine/assess-problem.ts";
-import { logicalFiles, ventureFile } from "../core/venture-paths.ts";
+import { isVentureDir, logicalFiles, ventureFile } from "../core/venture-paths.ts";
 import type { Graded, SubScoreRecord } from "./check-validation.ts";
 import type { ValidationEvidence, ValidationProblem } from "../records/types/records.d.ts";
 
@@ -247,7 +247,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   const nowAt = args.indexOf("--now");
   const nowArg = nowAt >= 0 ? args[nowAt + 1] : null;
   const dir = args.find((a, i) => !a.startsWith("--") && !(nowAt >= 0 && i === nowAt + 1));
-  if (!dir || !existsSync(ventureFile(dir, "venture.json"))) { console.error("usage: node packages/naive/src/checks/lint-validation.ts <venture dir> [--json] [--now <iso>]"); process.exit(2); }
+  if (!dir || !isVentureDir(dir)) { console.error("usage: node packages/naive/src/checks/lint-validation.ts <venture dir> [--json] [--now <iso>]"); process.exit(2); }
   const r = lint(dir, nowArg ? { now: new Date(nowArg) } : {});
   if (args.includes("--json")) console.log(JSON.stringify(r, null, 2));
   else {

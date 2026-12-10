@@ -25,7 +25,7 @@ import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { actionScope } from "../core/action-scope.ts";
 import { catalog } from "./departments.ts";
-import { ventureFile } from "../core/venture-paths.ts";
+import { isVentureDir, ventureFile } from "../core/venture-paths.ts";
 import { scale } from "./canonical.ts";
 import { readDataModel, venturePaths } from "../records/index.ts";
 import { resolve } from "../records/routes/routes.ts";
@@ -71,7 +71,7 @@ const glob = (g: string) => new RegExp("^" + g.replace(/[.+^${}()|[\]\\]/g, "\\$
 
 /** Facts about a venture that the need-now conditions test. */
 export function factsOf(dir: string) {
-  const v = load(join(dir, "venture.json"));
+  const v = load(ventureFile(dir, "venture.json"));
   const json = (p: string) => existsSync(ventureFile(dir, p)) ? load(ventureFile(dir, p)) : null;
   const products: { offering?: string; software?: boolean }[] = existsSync(join(ventureFile(dir, "products"))) ? readdirSync(join(ventureFile(dir, "products"))).filter((f) => f.endsWith(".json")).map((f) => load(join(ventureFile(dir, "products"), f))) : [];
   const members: { kind?: string; role?: string }[] = (v.members ?? []).map((m: string | { kind?: string; role?: string }) => typeof m === "string" ? { kind: "person", role: m } : m);
@@ -158,7 +158,7 @@ export function needNow(dir: string) {
   const N: { suggest: number; records: Record<string, Prior> } = load(join(root, "packages/naive/src/engine/need-now.json"));
   const model: DataModel = readDataModel();
   const f = factsOf(dir);
-  const v = load(join(dir, "venture.json"));
+  const v = load(ventureFile(dir, "venture.json"));
   const here = files(dir);
   const known = PHASES.includes(f.phase);
   const phase = known ? f.phase : "discovery";
@@ -211,7 +211,7 @@ export function needsText(needs: readonly CheckpointNeed[], atGate = false): str
 
 if (import.meta.url === `file://${process.argv[1]}`) {
   const dir = process.argv[2];
-  if (!dir || !existsSync(join(dir, "venture.json"))) { console.error("usage: node packages/naive/src/engine/need-now.ts <venture dir> [--json]"); process.exit(2); }
+  if (!dir || !isVentureDir(dir)) { console.error("usage: node packages/naive/src/engine/need-now.ts <venture dir> [--json]"); process.exit(2); }
   const r = needNow(dir);
   if (process.argv.includes("--json")) { console.log(JSON.stringify(r, null, 2)); process.exit(0); }
   console.log(`Phase ${r.phase}${r.next ? `, next ${r.next}` : ""}. Work on what is needed now; the rest waits until it is.`);

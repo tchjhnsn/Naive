@@ -222,7 +222,7 @@ export function makerStart(): MakerStart {
  * is not, so nothing is loosened for it: the lock fails closed.
  */
 export const isMakerStart = (dir: string): Effect.Effect<boolean> => Effect.orElseSucceed(Effect.try(() => {
-  const v = JSON.parse(readFileSync(join(dir, "venture.json"), "utf8")) as { type?: unknown };
+  const v = JSON.parse(readFileSync(ventureFile(dir, "venture.json"), "utf8")) as { type?: unknown };
   return v.type === undefined || v.type === null || v.type === "";
 }), () => false);
 

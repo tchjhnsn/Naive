@@ -1,6 +1,0 @@
-{
-  "file": "AGENTS.md",
-  "anchor": "ede7e582f24b0dc4",
-  "owner": "F-routes",
-  "text": "Every checker and lint, and the engine modules that read the manifest (`packages/naive/src/engine/structure.ts`, `packages/naive/src/engine/packages.ts`), still open a `venture.json` by that name, so they do not see a hidden venture and the `venture` route is not served in one; moving those callers onto `isVentureDir` and `ventureFile` is not built."
-}

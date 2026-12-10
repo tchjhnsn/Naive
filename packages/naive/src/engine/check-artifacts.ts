@@ -8,11 +8,11 @@
 import { createHash } from "node:crypto";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { ventureFile } from "../core/venture-paths.ts";
+import { isVentureDir, ventureFile } from "../core/venture-paths.ts";
 import type { Artifact } from "../records/types/records.d.ts";
 
 const sha = (f: string) => createHash("sha256").update(readFileSync(f)).digest("hex");
-const ventures = (d: string): string[] => existsSync(join(d, "venture.json")) ? [d, ...sub(d)] : sub(d);
+const ventures = (d: string): string[] => isVentureDir(d) ? [d, ...sub(d)] : sub(d);
 const sub = (d: string): string[] => { try { return readdirSync(d, { withFileTypes: true }).filter((e) => e.isDirectory() && !e.name.startsWith(".") && e.name !== "node_modules").flatMap((e) => ventures(join(d, e.name))); } catch { return []; } };
 
 /** The state of every artifact in a venture: fresh, stale (a record changed) or broken (a record is gone). */

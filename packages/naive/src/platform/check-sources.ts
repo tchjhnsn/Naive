@@ -36,7 +36,7 @@ for (const v of walk(dir)) {
   const f = ventureFile(v, MAP);
   if (!existsSync(f)) continue;
   maps++;
-  const id = (JSON.parse(readFileSync(join(v, "venture.json"), "utf8")) as Venture).id;
+  const id = (JSON.parse(readFileSync(ventureFile(v, "venture.json"), "utf8")) as Venture).id;
   const m = JSON.parse(readFileSync(f, "utf8")) as KnowledgeSources;
   const ids = new Set<string>([LOCAL]);
   for (const s of m.sources ?? []) {

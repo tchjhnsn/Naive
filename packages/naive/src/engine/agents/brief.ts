@@ -186,7 +186,7 @@ export function agentRoles(): string[] {
 
 const phaseOf = (dir: string | null): Phase => {
   if (!dir) return "discovery";
-  try { return (JSON.parse(readFileSync(join(dir, "venture.json"), "utf8")) as { phase?: Phase }).phase ?? "discovery"; }
+  try { return (JSON.parse(readFileSync(ventureFile(dir, "venture.json"), "utf8")) as { phase?: Phase }).phase ?? "discovery"; }
   catch { return "discovery"; }
 };
 

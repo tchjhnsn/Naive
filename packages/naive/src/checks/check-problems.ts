@@ -28,13 +28,13 @@ import { Effect } from "effect";
 import { CannotRun } from "../core/effect/errors.ts";
 import { VentureFs } from "../core/effect/fs.ts";
 import { describe, runMain } from "../core/effect/run.ts";
-import { ventureFile } from "../core/venture-paths.ts";
+import { isVentureDirEffect } from "../core/venture-paths-effect.ts";
 import { prerequisite, problemInputs, treeFindings } from "../engine/problems.ts";
 
 /** The ventures under a folder: the folder itself when it holds a venture.json. Read through VentureFs (EE-125). */
 export const venturesUnder = Effect.fnUntraced(function* (dir: string): Effect.fn.Return<string[], never, "naive/VentureFs"> {
   const fs = yield* VentureFs;
-  if (yield* fs.exists(ventureFile(dir, "venture.json"))) return [dir];
+  if (yield* isVentureDirEffect(dir)) return [dir];
   const out: string[] = [];
   for (const name of yield* fs.list(dir).pipe(Effect.orElseSucceed((): string[] => []))) {
     if (name.startsWith(".") || name === "node_modules" || !(yield* fs.isDirectory(join(dir, name)))) continue;

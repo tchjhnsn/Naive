@@ -109,7 +109,7 @@ import { impact } from "../../engine/impact.ts";
 // Gate group hook (X-2): held drafts kept side by side.
 import { pick as pickDraft, settle as settleDraft } from "../../engine/gate-drafts.ts";
 import { asRouted, findVenture } from "./find-venture.ts";
-import { ventureFile } from "../../core/venture-paths.ts";
+import { isVentureDir, ventureFile } from "../../core/venture-paths.ts";
 import { setPublic, visibilityOf } from "../../engine/visibility.ts";
 import type { StrategicFoundation } from "../../records/types/records.d.ts";
 import { blockingStdio } from "../../core/stdio.ts";
@@ -222,7 +222,7 @@ if (["triggers", "stale", "notify", "adapt", "adapters"].includes(cmd)) {
 if (cmd === "migrate" && (opt("from") || flag("apply"))) {
   // migrate means rewriting an outside project into a new venture (EE-076): the same as naive migrate.
   const v = opt("venture");
-  const d = v && (existsSync(join(resolve(v), "venture.json")) ? resolve(v) : ventureDir(v, workspace));
+  const d = v && (isVentureDir(resolve(v)) ? resolve(v) : ventureDir(v, workspace));
   if (!d) usage();
   const from = opt("from");
   const p = spawnSync("node", [join(repo, "packages/naive/src/router/orchestration/migrate-venture.ts"), "--venture", d, ...(from ? ["--from", from] : ["--apply"])], { stdio: "inherit" });

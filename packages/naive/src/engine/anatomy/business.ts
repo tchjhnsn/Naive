@@ -568,7 +568,7 @@ const readElementStates = Effect.fnUntraced(function* (dir: string, input: Graph
  * shipped graph input, read when the caller has not read it already.
  */
 export const readFacts = Effect.fn("readFacts")(function* (dir: string, given?: GraphInput): Effect.fn.Return<BusinessFacts, NaiveError, "naive/VentureFs"> {
-  const venture = yield* readJson(join(dir, "venture.json"));
+  const venture = yield* readJson(ventureFile(dir, "venture.json"));
   if (!isRecord(venture) || typeof venture.id !== "string") return yield* new CannotRun({ message: `${dir}/venture.json has no id` });
   if (venture.departments !== undefined && !Array.isArray(venture.departments)) return yield* new CannotRun({ message: `${dir}/venture.json departments is not a list` });
   const departments = strings(venture.departments);

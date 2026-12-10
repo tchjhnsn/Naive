@@ -9,7 +9,7 @@
 
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
-import { logical, ventureFile } from "../core/venture-paths.ts";
+import { isVentureDir, logical, ventureFile } from "../core/venture-paths.ts";
 import { roles as roleRegistry } from "../engine/venture-type.ts";
 import { ventureObserved } from "../terms/conduct.ts";
 import type { Role } from "../records/types/records.d.ts";
@@ -60,7 +60,7 @@ function decisionRels(dir: string) {
       if (e.name === "node_modules" || e.name === ".git" || e.name === "codebase" || e.name === "repo" || /^[._]/.test(e.name)) continue;
       const p = join(d, e.name);
       if (e.isDirectory()) {
-        if (existsSync(join(p, "venture.json"))) continue;
+        if (isVentureDir(p)) continue;
         walk(p);
       } else if (e.name.endsWith(".decision.json") && d.split("/").at(-1) === "decisions") out.push(logical(dir, relative(dir, p)));
     }
@@ -190,7 +190,7 @@ export function lint(dir: string) {
 
 if (import.meta.url === `file://${process.argv[1]}`) {
   const dir = process.argv[2];
-  if (!dir || !existsSync(join(dir, "venture.json"))) { console.error("usage: node packages/naive/src/checks/lint-people.ts <venture dir> [--json]"); process.exit(2); }
+  if (!dir || !isVentureDir(dir)) { console.error("usage: node packages/naive/src/checks/lint-people.ts <venture dir> [--json]"); process.exit(2); }
   const r = lint(dir);
   if (process.argv.includes("--json")) console.log(JSON.stringify(r, null, 2));
   else {

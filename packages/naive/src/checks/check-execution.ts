@@ -26,7 +26,7 @@ const load = <T>(p: string): T => JSON.parse(readFileSync(p, "utf8")) as T;
 const jsonIn = (d: string) => existsSync(d) ? readdirSync(d).filter((f) => f.endsWith(".json")).map((f) => join(d, f)) : [];
 const RANK: Record<string, number> = { decide: 0, "decide-inform": 1, "recommend-approve": 2, escalate: 3 };
 
-const venture = load<Venture>(join(dir, "venture.json"));
+const venture = load<Venture>(ventureFile(dir, "venture.json"));
 const roles = knownRoles(dir);
 const template = load<DecisionRights>(join(root, "packages/naive/template/governance/decision-rights.json"));
 const errors: string[] = [];

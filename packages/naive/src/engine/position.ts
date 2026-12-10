@@ -61,6 +61,7 @@ import { loadPhases } from "../phases/phases.ts";
 import { gatherFacts, judge, requirementsIn, writersOf } from "./prerequisites.ts";
 import type { Facts, Missing, Prerequisites, Requirement } from "./prerequisites.ts";
 import type { PhaseModule } from "../records/types/records.d.ts";
+import { ventureFile } from "../core/venture-paths.ts";
 
 /** One subphase of a phase module, as the module defines it. */
 export type Subphase = PhaseModule["subphases"][number];
@@ -270,7 +271,7 @@ export const judgeCheckpoints = Effect.fnUntraced(function* (dir: string, phases
 
 /** Where a business is, as an Effect over the venture's files. */
 export const positionOfEffect = Effect.fn("positionOfEffect")(function* (dir: string): Effect.fn.Return<Position, NaiveError, "naive/VentureFs"> {
-  const venture = (yield* readJson(join(dir, "venture.json"))) as { id?: string; phase?: string };
+  const venture = (yield* readJson(ventureFile(dir, "venture.json"))) as { id?: string; phase?: string };
   const all = yield* loadPhases();
   const phase = all.find((p) => p.id === venture.phase);
   if (!phase) return yield* new CannotRun({ message: `venture.json phase ${String(venture.phase)} is no phase of the lifecycle (${all.map((p) => p.id).join(", ")})` });

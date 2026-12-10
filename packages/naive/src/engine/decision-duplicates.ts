@@ -21,13 +21,14 @@
 // (decision-index.ts, decision-queue.ts) never call the judge; this is a separate command. With no judge or no
 // consent nothing is proposed, the short list is printed, and the output says the judge was not asked.
 
-import { existsSync } from "node:fs";
-import { join } from "node:path";
+
+
 import type { JudgeAnswer, JudgeQuestion } from "../core/judge-protocol.ts";
 import { lineOf, question, questionsBeside } from "../core/judge-questions.ts";
 import { judge, JudgeWithheld } from "./caching.ts";
 import { choiceCall, shortlist, type Pair } from "./alignment.ts";
 import { decisions } from "./decisions.ts";
+import { isVentureDir } from "../core/venture-paths.ts";
 
 const QUESTIONS = questionsBeside(import.meta.url, "decision-duplicates");
 export const LINE = lineOf(QUESTIONS).yes;
@@ -95,7 +96,7 @@ export async function findDuplicates(dir: string, { cmd, send }: { cmd?: string 
 
 if (import.meta.url === `file://${process.argv[1]}`) {
   const dir = process.argv.slice(2).find((a) => !a.startsWith("--"));
-  if (!dir || !existsSync(join(dir, "venture.json"))) { console.error("usage: node packages/naive/src/engine/decision-duplicates.ts <venture dir> [--json]"); process.exit(2); }
+  if (!dir || !isVentureDir(dir)) { console.error("usage: node packages/naive/src/engine/decision-duplicates.ts <venture dir> [--json]"); process.exit(2); }
   const r = await findDuplicates(dir);
   if (process.argv.includes("--json")) console.log(JSON.stringify(r, null, 2));
   else {

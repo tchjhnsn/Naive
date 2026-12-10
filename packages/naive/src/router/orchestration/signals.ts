@@ -39,7 +39,7 @@ import { NodeFs } from "../../core/effect/fs.ts";
 import { describe } from "../../core/effect/run.ts";
 import { canonicalJson } from "../../core/signal-id.ts";
 import { entries, record } from "../../core/provenance.ts";
-import { ventureFile } from "../../core/venture-paths.ts";
+import { isVentureDir, ventureFile } from "../../core/venture-paths.ts";
 import { decisionFile, propose } from "../../engine/decisions.ts";
 import { events, verify } from "../../engine/freshness.ts";
 import { mark } from "../../engine/stale.ts";
@@ -68,7 +68,7 @@ const iso = (t: number | string) => new Date(t).toISOString().replace(/\.\d+Z$/,
 
 /** Everything a pull, explain or replay reads first: libraries, types, listeners and the types heard. */
 async function context(dir: string) {
-  const v = load(join(dir, "venture.json")) as Venture;
+  const v = load(ventureFile(dir, "venture.json")) as Venture;
   const libs = await S.libraries(dir);
   const typeSets = await Promise.all(libs.map((l) => S.typesIn(l)));
   const merged = S.mergeTypes(typeSets.map((t) => t.types));
@@ -701,7 +701,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const all = (n: string) => a.flatMap((x, i) => (x === `--${n}` ? [a[i + 1]] : []));
   const json = a.includes("--json");
   const usage = "usage: node packages/naive/src/router/orchestration/signals.ts <venture dir> pull | explain <signal id> | replay | emit <type> --props '<json>' [--subject <id>] [--supersedes|--retracts <signal id>]";
-  if (!dir || !existsSync(join(dir, "venture.json"))) { console.error(usage); process.exit(2); }
+  if (!dir || !isVentureDir(dir)) { console.error(usage); process.exit(2); }
   const what = opt("explain") ? "explain" : a[0];
   const now = opt("now");
   let r: { ok: boolean; error?: string; result?: unknown; problems?: string[] } & Record<string, unknown>;

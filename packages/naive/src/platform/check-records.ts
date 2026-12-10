@@ -11,10 +11,11 @@
 //
 // Exit 0 when every record is valid, 1 on a finding, 2 when the check cannot run (no venture.json).
 import { Effect } from "effect";
-import { join } from "node:path";
+
 import { CannotRun } from "../core/effect/errors.ts";
 import { VentureFs } from "../core/effect/fs.ts";
 import { runMain } from "../core/effect/run.ts";
+import { isVentureDirEffect } from "../core/venture-paths-effect.ts";
 import { logicalFiles, ventureFile } from "../core/venture-paths.ts";
 import { globRegExp, readDataModel, schemaNameOf, venturePaths } from "../records/index.ts";
 import { validateValue } from "../records/validate.ts";
@@ -36,7 +37,7 @@ export function governing(): (file: string) => { schema: string, form: string } 
 /** Validates every record of the venture at dir and returns the findings and how many records it checked. */
 export const checkRecords = Effect.fnUntraced(function* (dir: string) {
   const fs = yield* VentureFs;
-  if (!(yield* fs.exists(join(dir, "venture.json")))) return yield* Effect.fail(new CannotRun({ message: `${dir} has no venture.json` }));
+  if (!(yield* isVentureDirEffect(dir))) return yield* Effect.fail(new CannotRun({ message: `${dir} has no venture.json` }));
   const schemaOf = governing();
   const findings: RecordFinding[] = [];
   let checked = 0;

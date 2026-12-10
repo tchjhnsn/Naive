@@ -50,7 +50,7 @@ import { understood } from "../../functions/strategy/frameworks/idea-map/route.t
 import { createHash } from "node:crypto";
 import { agentFromEnv, record as prov } from "../../core/provenance.ts";
 import { evaluate, type Eval } from "./evals.ts";
-import { ventureFile } from "../../core/venture-paths.ts";
+import { isVentureDir, ventureFile } from "../../core/venture-paths.ts";
 import { HostedRefusal, isHosted } from "../../core/runtime.ts";
 import { writeRecord } from "../../store/record-write.ts";
 import { now as clockNow, wallClock } from "../../platform/clock.ts";
@@ -99,11 +99,11 @@ const lap = (what: string): void => { const s = (wallClock() - t0) / 1000; laps.
 const cli = (...args: string[]) => spawnSync("node", [join(repo, "packages/naive/src/interfaces/cli/mentura.ts"), ...args], { env: { ...process.env, MENTURA_WORKSPACE: ws }, encoding: "utf8" });
 
 // The venture, scaffolded by Naive, and the founder's dump, kept as they wrote it.
-if (!existsSync(join(dir, "venture.json"))) {
+if (!isVentureDir(dir)) {
   const p = spawnSync("node", [join(repo, "packages/naive/src/engine/init-venture.ts"), dir, id, "--phase", phase], { encoding: "utf8" });
   if (p.status !== 0) { console.error(p.stderr || p.stdout); process.exit(1); }
   const name = opt("name");
-  if (name) { const v = JSON.parse(readFileSync(join(dir, "venture.json"), "utf8")); v.name = name; writeRecord(dir, "venture.json", v, { agent: agentFromEnv("person", "harness", { id: founder }), note: `named the venture ${name}` }); }
+  if (name) { const v = JSON.parse(readFileSync(ventureFile(dir, "venture.json"), "utf8")); v.name = name; writeRecord(dir, "venture.json", v, { agent: agentFromEnv("person", "harness", { id: founder }), note: `named the venture ${name}` }); }
 }
 mkdirSync(join(ventureFile(dir, "purpose/ideas")), { recursive: true });
 writeRecord(dir, DUMP, readFileSync(dumpFile, "utf8"), { route: "purpose/idea-dump", activity: "create", agent: agentFromEnv("person", "harness", { id: founder }), note: "the founder's idea dump, verbatim" });
@@ -217,7 +217,7 @@ const compact = (k: Docket) => ({ leading: k.functions[0]?.function ?? null, fun
 // 1. The idea map: Jev tags each idea with Naive's conventions; without Jev, the agent does, with the
 //    same vocabulary. Either way the ideas stay verbatim and unknown tags are dropped.
 const ideas = split(readFileSync(ventureFile(dir, DUMP), "utf8"));
-const venture = JSON.parse(readFileSync(join(dir, "venture.json"), "utf8"));
+const venture = JSON.parse(readFileSync(ventureFile(dir, "venture.json"), "utf8"));
 // Tags from Jev, or the model's JSON, which clean() checks field by field.
 let tags: Record<string, Partial<Tag>>, tagger: string;
 const mapNode: Run = { name: "idea map", run_type: "tool", start: iso(), inputs: { ideas: ideas.length }, children: [] };

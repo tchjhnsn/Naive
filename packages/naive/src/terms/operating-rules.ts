@@ -17,6 +17,7 @@
 
 import { dirname, join, resolve } from "node:path";
 import { ventureFile } from "../core/venture-paths.ts";
+import { isVentureDirEffect } from "../core/venture-paths-effect.ts";
 import { validateValue } from "../records/validate.ts";
 import type { OperatingRules } from "../records/types/records.d.ts";
 import { Effect } from "effect";
@@ -112,11 +113,10 @@ export function applyOverlay(base: OperatingRules, overlay: unknown, label: stri
   return parseModule(merge(base, overlay), label);
 }
 
-const ventureDir = Effect.fnUntraced(function* (file: string): Effect.fn.Return<string | null, never, "naive/VentureFs"> {
-  const fs = yield* VentureFs;
+const ventureDir = Effect.fnUntraced(function* (file: string): Effect.fn.Return<string | null, IoError, "naive/VentureFs"> {
   let dir = dirname(file);
   for (;;) {
-    if ((yield* fs.exists(join(dir, "venture.json")))) return dir;
+    if (yield* isVentureDirEffect(dir)) return dir;
     const parent = dirname(dir);
     if (parent === dir) return null;
     dir = parent;

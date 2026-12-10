@@ -10,15 +10,15 @@
 import { spawnSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
-import { ventureFile } from "../core/venture-paths.ts";
+import { isVentureDir, ventureFile } from "../core/venture-paths.ts";
 
 const dir = process.argv[2];
 if (!dir) { console.error("usage: node packages/naive/src/checks/check-data-packages.ts <workspace or venture dir>"); process.exit(2); }
 
 const PACKS = ["customers", "investors", "money"];
 const KEEP = new Set(["stream.json", "summary.md"]);
-const walk = (d: string): string[] => existsSync(d) ? readdirSync(d, { withFileTypes: true }).flatMap((e) => e.name === "node_modules" || e.name.startsWith(".") ? []
-  : e.isDirectory() ? walk(join(d, e.name)) : e.name === "venture.json" ? [d] : []) : [];
+const walk = (d: string): string[] => !existsSync(d) ? [] : [...(isVentureDir(d) ? [d] : []), ...readdirSync(d, { withFileTypes: true })
+  .flatMap((e) => e.name === "node_modules" || e.name.startsWith(".") || !e.isDirectory() ? [] : walk(join(d, e.name)))];
 const load = (p: string): { id?: string, sensitive?: unknown } => JSON.parse(readFileSync(p, "utf8"));
 const tracked = (root: string, rel: string) => {
   const g = spawnSync("git", ["ls-files", "--error-unmatch", "--", rel], { cwd: root, encoding: "utf8" });
@@ -30,7 +30,7 @@ const errors: string[] = [];
 let n = 0;
 for (const v of walk(dir)) {
   n++;
-  const id = load(join(v, "venture.json")).id;
+  const id = load(ventureFile(v, "venture.json")).id;
   const git = inGit(v);
   for (const pack of PACKS) {
     const base = ventureFile(v, pack);

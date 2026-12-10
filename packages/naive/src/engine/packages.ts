@@ -99,7 +99,7 @@ export function situation(dir: string, { flags = {}, answers = null }: { flags?:
 /** The Jev request: one typed question per fact the records leave open, over what the venture's records say. */
 export function request(dir: string) {
   const { questions } = situation(dir);
-  const v = load(join(dir, "venture.json"));
+  const v = load(ventureFile(dir, "venture.json"));
   const say = (o: unknown) => o ? JSON.stringify(o).slice(0, 1200) : null;
   const dumpFile = ["raw/dump.md", "purpose/ideas/dump.md"].find((f) => existsSync(ventureFile(dir, f)));
   const dump = dumpFile ? readFileSync(ventureFile(dir, dumpFile), "utf8").slice(0, 2500) : null;
@@ -137,7 +137,7 @@ export const HOME: Record<string, string | undefined> = Object.fromEntries(Objec
  * step 4c).
  */
 export function packages(dir: string, { flags = {}, answers = null, routes = null }: { flags?: Record<string, boolean>; answers?: Answers | null; routes?: Routing | null } = {}) {
-  const v = load(join(dir, "venture.json"));
+  const v = load(ventureFile(dir, "venture.json"));
   const { phase, facts, questions } = situation(dir, { flags, answers });
   const next = PHASES[PHASES.indexOf(phase) + 1];
   // Upgrades hook (U-5): a package adopted early opens now, even an experimental one Naive does not model.

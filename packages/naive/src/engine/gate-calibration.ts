@@ -21,6 +21,7 @@ import { join } from "node:path";
 import { CannotRun, NotFound, Refused, SchemaInvalid } from "../core/effect/errors.ts";
 import { readJson, VentureFs } from "../core/effect/fs.ts";
 import { runMain, runSync } from "../core/effect/run.ts";
+import { isVentureDirEffect } from "../core/venture-paths-effect.ts";
 import { ventureFile } from "../core/venture-paths.ts";
 import { ROOT } from "../phases/phases.ts";
 import { readDataModel, readSchema, venturePaths } from "../records/index.ts";
@@ -312,7 +313,7 @@ export const calibrationEffect = Effect.fn("calibrationEffect")(function* (dir: 
   const root = opts.root ?? ROOT;
   const policies = yield* parse<PhaseGatePolicies>("phase-gate-policies.schema.json", yield* readJson(join(root, POLICIES)));
   const rules = yield* parseRules(yield* readJson(join(root, RULES)));
-  const venture: unknown = yield* readJson(join(dir, "venture.json"));
+  const venture: unknown = yield* readJson(ventureFile(dir, "venture.json"));
   const id = typeof venture === "object" && venture !== null && "id" in venture && typeof venture.id === "string" ? venture.id : null;
   const current = typeof venture === "object" && venture !== null && "phase" in venture && typeof venture.phase === "string" ? venture.phase : null;
   if (!id || !current) return yield* Effect.fail(new SchemaInvalid({ schema: "venture.schema.json", errors: [`${join(dir, "venture.json")} needs an id and a phase`] }));
@@ -406,7 +407,7 @@ export const parseArgs = Effect.fnUntraced(function* (args: string[]) {
   const [dir] = args;
   const i = args.indexOf("--valid-at");
   const raw = i > 0 ? args[i + 1] : undefined;
-  if (!dir || dir.startsWith("--") || !(yield* fs.exists(join(dir, "venture.json")))) return yield* Effect.fail(new CannotRun({ message: USAGE }));
+  if (!dir || dir.startsWith("--") || !(yield* isVentureDirEffect(dir))) return yield* Effect.fail(new CannotRun({ message: USAGE }));
   if (i > 0 && !(raw !== undefined && isIsoDate(raw))) return yield* Effect.fail(new CannotRun({ message: `--valid-at needs a date written YYYY-MM-DD; ${USAGE}` }));
   return { dir, validAt: raw !== undefined && isIsoDate(raw) ? raw : undefined, json: args.includes("--json"), propose: args.includes("--propose") };
 });

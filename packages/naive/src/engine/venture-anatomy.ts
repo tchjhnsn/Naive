@@ -36,6 +36,7 @@ import { join } from "node:path";
 import { CannotRun, SchemaInvalid } from "../core/effect/errors.ts";
 import { readJson, VentureFs } from "../core/effect/fs.ts";
 import { runMain, runSync } from "../core/effect/run.ts";
+import { isVentureDirEffect } from "../core/venture-paths-effect.ts";
 import { ventureFile } from "../core/venture-paths.ts";
 import { globRegExp, readDataModel, readSchema, venturePaths } from "../records/index.ts";
 import { validateValue } from "../records/validate.ts";
@@ -237,7 +238,7 @@ export const definitionEffect = Effect.gen(function* () {
 });
 
 /** venture.json's id and phase. */
-const ventureEffect = (dir: string) => Effect.map(readJson(join(dir, "venture.json")), (v) => ({
+const ventureEffect = (dir: string) => Effect.map(readJson(ventureFile(dir, "venture.json")), (v) => ({
   id: isObject(v) && typeof v.id === "string" ? v.id : "",
   phase: isObject(v) && typeof v.phase === "string" && PHASES.includes(v.phase) ? v.phase : "discovery",
 }));
@@ -438,7 +439,7 @@ const cli = Effect.fnUntraced(function* (argv: readonly string[]) {
   const flag = (n: string): string | undefined => { const i = argv.indexOf(n); return i >= 0 ? argv[i + 1] : undefined; };
   const dir = argv[0];
   const fs = yield* VentureFs;
-  if (!dir || !(yield* fs.exists(join(dir, "venture.json")))) return yield* Effect.fail(new CannotRun({ message: usage }));
+  if (!dir || !(yield* isVentureDirEffect(dir))) return yield* Effect.fail(new CannotRun({ message: usage }));
   const raw: RawOptions = { asOf: flag("--as-of"), validAt: flag("--valid-at") };
   const sub = flag("--sub"), view = flag("--view"), json = argv.includes("--json");
   const def = yield* definitionEffect;

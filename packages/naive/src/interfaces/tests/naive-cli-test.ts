@@ -74,10 +74,11 @@ t("a command finds a hidden venture and reads its venture record in the store", 
   const i = naive(dir, "info");
   assert.equal(i.status, 0, i.stderr);
   assert.match(i.stdout, /^Venture {6}(?!none here).*kettle/m, i.stdout);
-  // A route command through the router is not served here yet: structure.ts, packages.ts and the checkers
-  // read venture.json by that name, which the hidden layout does not have (not built, the L1 layout PR).
+  // The venture route is served here too: structure.ts and packages.ts find the business with isVentureDir and
+  // read its record with ventureFile, so the manifest the route answers from is built wherever the record sits.
   const r = naive(dir, "venture", "read");
-  assert.notEqual(r.status, 0);
+  assert.equal(r.status, 0, r.stderr);
+  assert.match(r.stdout, /kettle/, r.stdout);
 });
 
 t("an unknown command still fails with usage", () => {

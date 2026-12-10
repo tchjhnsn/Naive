@@ -178,6 +178,6 @@ export function answerFor(routed: Routed, dir: string | null): RouteAnswer {
 }
 
 const phaseOfDir = (dir: string): Phase => {
-  try { return (load(join(dir, "venture.json")) as { phase?: Phase }).phase ?? "discovery"; }
+  try { return (load(ventureFile(dir, "venture.json")) as { phase?: Phase }).phase ?? "discovery"; }
   catch { return "discovery"; }
 };

@@ -7,10 +7,11 @@
 //   node packages/naive/src/engine/roadmaps.ts list
 //   node packages/naive/src/engine/roadmaps.ts install <venture dir> <roadmap id>
 
-import { existsSync } from "node:fs";
-import { join, resolve } from "node:path";
+
+import { resolve } from "node:path";
 import { check, ordered, roadmapOf, roadmaps } from "./check-roadmap.ts";
 import { frameOf } from "./frames.ts";
+import { isVentureDir } from "../core/venture-paths.ts";
 
 /** Propose every step's decisions, open, with the step's place in the roadmap in the note. */
 export async function install(dir: string, id: string, { agentId = "roadmaps", harness, model }: { agentId?: string, harness?: string, model?: string } = {}) {
@@ -44,7 +45,7 @@ if (process.argv[1] && resolve(process.argv[1]) === new URL(import.meta.url).pat
   const show = (r: { ok?: boolean, result?: unknown, error?: string, length?: number }) => { console.log(JSON.stringify(r.ok === undefined ? r : r.ok ? r.result : { error: r.error }, null, 2)); process.exit(r.ok === false ? 1 : 0); };
   if (cmd === "list") show(roadmaps().map((r) => ({ id: r.id, title: r.title, package: r.package, version: r.version, steps: r.steps.length })));
   else if (cmd === "install") {
-    if (!a || !existsSync(join(a, "venture.json")) || !b) { console.error("usage: node packages/naive/src/engine/roadmaps.ts install <venture dir> <roadmap id>"); process.exit(2); }
+    if (!a || !isVentureDir(a) || !b) { console.error("usage: node packages/naive/src/engine/roadmaps.ts install <venture dir> <roadmap id>"); process.exit(2); }
     show(await install(resolve(a), b));
   } else { console.error("usage: node packages/naive/src/engine/roadmaps.ts list|install"); process.exit(2); }
 }

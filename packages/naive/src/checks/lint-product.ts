@@ -10,8 +10,8 @@
 // record by key (pricing:<product id>). This module never copies those records onto the product.
 
 import { existsSync, readdirSync, readFileSync } from "node:fs";
-import { join } from "node:path";
-import { ventureFile } from "../core/venture-paths.ts";
+
+import { isVentureDir, ventureFile } from "../core/venture-paths.ts";
 
 // A JSON object from a record that may be malformed: every field is unknown until checked. The generated record
 // types describe valid records, and this lint reads any.
@@ -127,7 +127,7 @@ export { productCommands } from "../records/routes/commands.ts";
 
 if (import.meta.url === `file://${process.argv[1]}`) {
   const dir = process.argv[2];
-  if (!dir || !existsSync(join(dir, "venture.json"))) { console.error("usage: node packages/naive/src/checks/lint-product.ts <venture dir> [--json]"); process.exit(2); }
+  if (!dir || !isVentureDir(dir)) { console.error("usage: node packages/naive/src/checks/lint-product.ts <venture dir> [--json]"); process.exit(2); }
   const r = lint(dir);
   if (process.argv.includes("--json")) console.log(JSON.stringify(r, null, 2));
   else {

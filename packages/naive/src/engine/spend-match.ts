@@ -25,13 +25,13 @@
 // judge or no consent nothing is matched, the short list is still printed, and the output says the judge was not asked.
 
 import { Effect } from "effect";
-import { existsSync } from "node:fs";
+
 import { join } from "node:path";
 import { readJson, VentureFs } from "../core/effect/fs.ts";
 import { runPromise } from "../core/effect/run.ts";
 import type { JudgeAnswer, JudgeQuestion } from "../core/judge-protocol.ts";
 import { lineOf, question, questionsBeside } from "../core/judge-questions.ts";
-import { ventureFile } from "../core/venture-paths.ts";
+import { isVentureDir, ventureFile } from "../core/venture-paths.ts";
 import { choiceCall, crossShortlist, shortlist, type Pair } from "./alignment.ts";
 import { judge, JudgeWithheld } from "./caching.ts";
 import { isConnected } from "./kinds/connection.ts";
@@ -142,7 +142,7 @@ export async function matchSpend(dir: string, { cmd, send }: { cmd?: string | st
 
 if (import.meta.url === `file://${process.argv[1]}`) {
   const dir = process.argv.slice(2).find((a) => !a.startsWith("--"));
-  if (!dir || !existsSync(join(dir, "venture.json"))) { console.error("usage: node packages/naive/src/engine/spend-match.ts <venture dir> [--json]"); process.exit(2); }
+  if (!dir || !isVentureDir(dir)) { console.error("usage: node packages/naive/src/engine/spend-match.ts <venture dir> [--json]"); process.exit(2); }
   const r = await matchSpend(dir);
   if (process.argv.includes("--json")) console.log(JSON.stringify(r, null, 2));
   else {

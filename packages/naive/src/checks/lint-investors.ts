@@ -24,8 +24,8 @@
 // A number with a value is unconfirmed unless confirmed is true. Draft and sent updates are
 // both flagged. Sending does not clear the flag.
 
-import { existsSync, readFileSync } from "node:fs";
-import { logicalFiles, ventureFile } from "../core/venture-paths.ts";
+import { readFileSync } from "node:fs";
+import { isVentureDir, logicalFiles, ventureFile } from "../core/venture-paths.ts";
 
 // A JSON object from a record that may be malformed: every field is unknown until checked. The generated record
 // types describe valid records, and this lint reads any.
@@ -207,7 +207,7 @@ export function lint(dir: string) {
 
 if (import.meta.url === `file://${process.argv[1]}`) {
   const dir = process.argv[2];
-  if (!dir || !existsSync(ventureFile(dir, "venture.json"))) {
+  if (!dir || !isVentureDir(dir)) {
     console.error("usage: node packages/naive/src/checks/lint-investors.ts <venture dir> [--json]");
     process.exit(2);
   }

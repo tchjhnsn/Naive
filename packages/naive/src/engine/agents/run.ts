@@ -30,8 +30,8 @@
 // packages/naive/src/engine/prerequisites.ts). An agent never overrides a lock: only a person opens one.
 
 import { spawnSync } from "node:child_process";
-import { existsSync } from "node:fs";
-import { dirname, join, resolve } from "node:path";
+
+import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { Effect } from "effect";
 import { CannotRun } from "../../core/effect/errors.ts";
@@ -43,6 +43,7 @@ import { agentBrief, agentRoles } from "./brief.ts";
 import { suggestSkills, withSuggestedSkills } from "./skill-suggest.ts";
 import { functionOfAgent } from "./reach.ts";
 import { defaultSponsor, deploy, move, readWorkers } from "./workers.ts";
+import { isVentureDir } from "../../core/venture-paths.ts";
 
 const fence = (label: string, body: string): string => `### ${label}\n\n\`\`\`json\n${body}\n\`\`\``;
 const pretty = (v: unknown): string => JSON.stringify(v, null, 2);
@@ -76,7 +77,7 @@ export function agentPrompt(brief: AgentBrief, task: string, venture: string | n
 /** The nearest venture.json in the current folder or its parents, as the other naive commands find it. */
 function findVenture(from: string = process.cwd()): string | null {
   for (let d = resolve(from); ; d = dirname(d)) {
-    if (existsSync(join(d, "venture.json"))) return d;
+    if (isVentureDir(d)) return d;
     if (dirname(d) === d) return null;
   }
 }
@@ -90,7 +91,7 @@ function venture(args: string[]): string | null {
   const v = flag(args, "--venture");
   if (!v) return findVenture();
   const d = resolve(v);
-  if (!existsSync(join(d, "venture.json"))) throw new Error(`no venture.json in ${d}`);
+  if (!isVentureDir(d)) throw new Error(`no venture.json in ${d}`);
   return d;
 }
 

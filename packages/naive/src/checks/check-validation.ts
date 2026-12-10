@@ -23,7 +23,7 @@
 //
 //   node packages/naive/src/checks/check-validation.ts <workspace or venture dir> [--json] [--score]
 
-import { ventureFile } from "../core/venture-paths.ts";
+import { isVentureDir, ventureFile } from "../core/venture-paths.ts";
 import { line } from "../engine/detectors.ts";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
@@ -101,8 +101,8 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const dir = process.argv[2];
   if (!dir) { console.error("usage: node packages/naive/src/checks/check-validation.ts <workspace or venture dir> [--json] [--score]"); process.exit(2); }
   const load = <T>(p: string | URL): T => JSON.parse(readFileSync(p, "utf8")) as T;
-  const walk = (d: string): string[] => readdirSync(d, { withFileTypes: true }).flatMap((e) => e.name === "node_modules" || e.name.startsWith(".") ? []
-    : e.isDirectory() ? walk(join(d, e.name)) : e.name === "venture.json" ? [d] : []);
+  const walk = (d: string): string[] => [...(isVentureDir(d) ? [d] : []), ...readdirSync(d, { withFileTypes: true })
+    .flatMap((e) => e.name === "node_modules" || e.name.startsWith(".") || !e.isDirectory() ? [] : walk(join(d, e.name)))];
   const W = load<Weights>(new URL("../functions/strategy/kits/validation/weights.json", import.meta.url));
   const errors: string[] = [];
   const out: { venture: string, record: string, grade: string, weight: number, why: string[], probability: number | null, facts: ReturnType<typeof facts>, tiers: Graded["tiers"], items: { id: string, kind: string, grade: string, why: string[], supports: boolean }[] }[] = [];

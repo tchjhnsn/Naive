@@ -23,8 +23,8 @@
 // Score over the brief before a claim is not built.
 
 import { existsSync, readFileSync } from "node:fs";
-import { dirname, join, resolve } from "node:path";
-import { ventureFile } from "../core/venture-paths.ts";
+import { dirname, resolve } from "node:path";
+import { isVentureDir, ventureFile } from "../core/venture-paths.ts";
 import { supportCheck, type Verdict } from "./citations.ts";
 import { redact } from "../platform/redact.ts";
 import type { Evidence, Handoff } from "../records/types/records.d.ts";
@@ -84,7 +84,7 @@ export async function reviewHandoff(dir: string, id: string, { cmd, send }: { cm
 
 if (import.meta.url === `file://${process.argv[1]}`) {
   const [dir, id] = process.argv.slice(2).filter((a) => !a.startsWith("--"));
-  if (!dir || !id || !existsSync(join(dir, "venture.json"))) { console.error("usage: node packages/naive/src/engine/handoff-review.ts <venture dir> <handoff id> [--json]"); process.exit(2); }
+  if (!dir || !id || !isVentureDir(dir)) { console.error("usage: node packages/naive/src/engine/handoff-review.ts <venture dir> <handoff id> [--json]"); process.exit(2); }
   const r = await reviewHandoff(dir, id);
   if (process.argv.includes("--json")) console.log(JSON.stringify(r, null, 2));
   else {

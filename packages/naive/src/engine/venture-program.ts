@@ -13,10 +13,11 @@
 // succeeds and returns neither false nor { passed: false }.
 
 import { existsSync } from "node:fs";
-import { isAbsolute, join, relative, resolve } from "node:path";
+import { isAbsolute, relative, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { Cause, Effect, Exit } from "effect";
 import { ventureRuntime, type VentureOverrides, type VentureServices } from "../core/effect/runtime.ts";
+import { isVentureDir } from "../core/venture-paths.ts";
 
 /** What a program's default export may be. */
 export type Program = Effect.Effect<unknown, unknown, VentureServices> | ((_ctx: { dir: string }) => unknown);
@@ -91,7 +92,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const file = args.find((a, i) => !a.startsWith("--") && args[i - 1] !== "--venture");
   if (!file) { console.error("usage: naive run <file> [--venture <dir>] [--json]"); process.exit(2); }
   const dir = resolve(opt("--venture") ?? process.cwd());
-  if (!existsSync(join(dir, "venture.json"))) { console.error(`${dir} is not a venture (no venture.json); pass --venture <dir>`); process.exit(2); }
+  if (!isVentureDir(dir)) { console.error(`${dir} is not a venture (no venture.json); pass --venture <dir>`); process.exit(2); }
   // A path from the shell is relative to where it was typed; otherwise to the venture.
   const result = await runProgram(dir, existsSync(resolve(file)) ? resolve(file) : file);
   if (args.includes("--json")) console.log(JSON.stringify(result));

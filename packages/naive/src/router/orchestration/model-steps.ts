@@ -58,7 +58,7 @@ import type { Entry as LogEntry } from "../../core/provenance.ts";
 import { agentFromEnv, entries as provEntries, record as prov } from "../../core/provenance.ts";
 import { decisions as decisionsOf, propose } from "../../engine/decisions.ts";
 import { loadPackages } from "../../engine/load-packages.ts";
-import { ventureFile } from "../../core/venture-paths.ts";
+import { isVentureDir, ventureFile } from "../../core/venture-paths.ts";
 import { envCommand } from "../../core/runtime.ts";
 import type { JudgeAnswer, JudgeQuestion } from "../../core/judge-protocol.ts";
 import { judge, judgeAvailable, type Judged, JudgeWithheld } from "../../engine/caching.ts";
@@ -320,7 +320,7 @@ export function checkRequest(req: { state: Obj; questions: Record<string, { inst
 }
 
 async function context(dir: string, { call = routerCall, workspace }: { call?: Call; workspace?: string } = {}): Promise<Ctx> {
-  const venture = (load(join(dir, "venture.json")) as Venture).id;
+  const venture = (load(ventureFile(dir, "venture.json")) as Venture).id;
   const ws = workspace ?? dirname(dir);
   const memo = new Map<string, Promise<Answer>>();
   const read = (route: string) => {
@@ -783,7 +783,7 @@ export async function provenanceOf(dir: string, file: string, { checks = false, 
   }
   const res = { entity: file, status: "agent", model, downstream_of_model: [...new Set(upstream)], why: model ? `a model's judgment (${last.note ?? "use model"}); a person confirms it` : upstream.length ? "an agent wrote it from a model's output" : "an agent wrote it" };
   if (checks && !(model && (load(ventureFile(dir, file)) as Judgment).kind === "draft") && last.route) {
-    const venture = (load(join(dir, "venture.json")) as Venture).id;
+    const venture = (load(ventureFile(dir, "venture.json")) as Venture).id;
     const r = await call({ venture, workspace: workspace ?? dirname(dir), route: last.route, action: "check" });
     const ran = r.result as { check: string }[] | null | undefined;
     if (r.ok && ran?.length) return { ...res, status: "clear", why: `${res.why}; its checks pass (${ran.map((x) => x.check).join(", ")})` };
@@ -844,7 +844,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const flag = (n: string) => argv.includes(`--${n}`);
   const [dirArg, sub, arg] = argv.filter((a, i) => !a.startsWith("--") && !(i > 0 && argv[i - 1].startsWith("--") && !["json", "speculate", "stream", "checks", "fresh"].includes(argv[i - 1].slice(2))));
   const usage = () => { console.error(readFileSync(new URL(import.meta.url), "utf8").split("\n").filter((l) => l.startsWith("//   node ")).map((l) => l.slice(5)).join("\n")); process.exit(2); };
-  if (!dirArg || !sub || !existsSync(join(resolvePath(dirArg), "venture.json"))) usage();
+  if (!dirArg || !sub || !isVentureDir(resolvePath(dirArg))) usage();
   const dir = resolvePath(dirArg);
   const json = flag("json");
   const print = (x: unknown) => console.log(typeof x === "string" ? x : JSON.stringify(x, null, 2));

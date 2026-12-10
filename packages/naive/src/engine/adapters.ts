@@ -7,7 +7,7 @@
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { ventureFile } from "../core/venture-paths.ts";
+import { isVentureDir, ventureFile } from "../core/venture-paths.ts";
 import type { Adapter } from "../records/types/records.d.ts";
 import { now as clockNow } from "../platform/clock.ts";
 
@@ -68,7 +68,7 @@ const readState = (dir: string): AdapterState => (existsSync(ventureFile(dir, ST
  * skill in its skills folder. Returns what it wrote, what was already current, and what it kept.
  */
 export async function adapt(dir: string, name: string) {
-  if (!existsSync(join(dir, "venture.json"))) throw new Error(`${dir} is not a venture`);
+  if (!isVentureDir(dir)) throw new Error(`${dir} is not a venture`);
   const a = byName(name);
   if (a.kind !== "harness") throw new Error(`${name} is a ${a.kind} adapter: it runs the framework itself and writes nothing into a venture`);
   const state = readState(dir);

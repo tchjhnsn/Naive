@@ -39,7 +39,7 @@ import { agentFromEnv, entries as provEntries, record as prov, recordEffect, wit
 import { files as ventureFiles, glob, resolve as resolveRoute, routes } from "../records/routes/routes.ts";
 import { connect, LOCAL, sourcesOf } from "../store/connectors/index.ts";
 import { decisions as decisionMatrix, type RankedDecision } from "./decisions.ts";
-import { ventureFile } from "../core/venture-paths.ts";
+import { isVentureDir, ventureFile } from "../core/venture-paths.ts";
 import { validateFile, validateValue } from "../records/validate.ts";
 import { writeRecordEffect } from "../store/record-write.ts";
 import { Effect } from "effect";
@@ -245,7 +245,7 @@ async function whereUsed(dir: string, byRoute: Map<string, string>, byPath: Map<
  */
 export async function freshness(dir: string, { now, light = false }: { now?: string | number; light?: boolean } = {}) {
   const t = nowOf(now);
-  const venture: { id: string; phase: string } = load(join(dir, "venture.json"));
+  const venture: { id: string; phase: string } = load(ventureFile(dir, "venture.json"));
   const P = profiles(dir);
   const warnings: string[] = [], unchecked: string[] = [];
   // Each record file gains its freshness fields in the loops below.
@@ -495,7 +495,7 @@ export const changePhase = Effect.fn("changePhase")(function* (dir: string, even
 /** changePhase's body, run only while it holds PHASE_LOCK. */
 const changeHeld = Effect.fnUntraced(function* (dir: string, event: PhaseEvent, payload: PhasePayload, { reason, by, now }: { reason?: string; by?: Agent; now?: string | number }):
   Effect.fn.Return<PhaseChanged, Refused | SchemaInvalid | IoError | NotFound | ParseError, "naive/VentureFs"> {
-  const v = (yield* readJson(join(dir, "venture.json"))) as { id: string; phase: unknown; core?: unknown };
+  const v = (yield* readJson(ventureFile(dir, "venture.json"))) as { id: string; phase: unknown; core?: unknown };
   if (!isPhaseId(v.phase)) return yield* new Refused({ rule: "phase", message: `${v.id} names no phase the lifecycle knows (${String(v.phase)})` });
   const from = v.phase;
   const agent = by ?? agentFromEnv("person", "router");
@@ -556,7 +556,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const opt = (n: string) => { const i = argv.indexOf(`--${n}`); return i >= 0 ? argv[i + 1] : undefined; };
   const json = argv.includes("--json");
   const dir = argv[0] && !argv[0].startsWith("--") ? resolvePath(argv[0]) : null;
-  if (!dir || !existsSync(join(dir, "venture.json"))) { console.error("usage: node packages/naive/src/engine/freshness.ts <venture dir> [--json] [--now <iso>] | --revalidate <target> [--reason <text>] | --freeze <out dir>"); process.exit(2); }
+  if (!dir || !isVentureDir(dir)) { console.error("usage: node packages/naive/src/engine/freshness.ts <venture dir> [--json] [--now <iso>] | --revalidate <target> [--reason <text>] | --freeze <out dir>"); process.exit(2); }
   try {
     const now = opt("now");
     let r: Outcome<{ note?: string }>;

@@ -23,7 +23,7 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
-import { ventureFile } from "../core/venture-paths.ts";
+import { isVentureDir, ventureFile } from "../core/venture-paths.ts";
 import type { JudgeQuestion } from "../core/judge-protocol.ts";
 import { question, questionsBeside } from "../core/judge-questions.ts";
 import { envCommand, hostHook, isHosted, missingHook } from "../core/runtime.ts";
@@ -110,7 +110,7 @@ const money = (m: { amount: number; currency: string } | null | undefined) => (m
 /** The facts a frame reads, from the venture's records; a fact the records do not hold is "not on record". */
 export async function props(dir: string) {
   const { decisions } = await import("./decisions.ts");
-  const v = load(join(dir, "venture.json"));
+  const v = load(ventureFile(dir, "venture.json"));
   const ds: { id: string; status?: string; answer?: string | null }[] = decisions(dir).decisions;
   const answer = (id: string) => { const d = ds.find((x) => x.id === id); return d?.status === "decided" ? d.answer : null; };
   const sum = existsSync(join(ventureFile(dir, "money/_summary.json"))) ? load(join(ventureFile(dir, "money/_summary.json"))) : null;
@@ -248,7 +248,7 @@ if (process.argv[1] && resolve(process.argv[1]) === new URL(import.meta.url).pat
   } else if (cmd === "run") {
     const text = flag("text"), lk = flag("lookup");
     const [dirArg, id] = rest;
-    if (!dirArg || !existsSync(join(dirArg, "venture.json"))) { console.error("usage: node packages/naive/src/engine/frames.ts run <venture dir> [<frame id>] [--text ...] [--lookup <file>]"); process.exit(2); }
+    if (!dirArg || !isVentureDir(dirArg)) { console.error("usage: node packages/naive/src/engine/frames.ts run <venture dir> [<frame id>] [--text ...] [--lookup <file>]"); process.exit(2); }
     show(await run(resolve(dirArg), { id, text, lookup: lk ? load(lk) : null }));
   } else if (cmd === "eval") show(await evaluate(rest[0]));
   else { console.error("usage: node packages/naive/src/engine/frames.ts list|match|check|run|eval"); process.exit(2); }

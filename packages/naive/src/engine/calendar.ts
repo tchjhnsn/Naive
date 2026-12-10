@@ -18,6 +18,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 
 import { basename, join, relative } from "node:path";
 import { localDate, localDateTime, now, toInstant, zoneOf } from "../platform/clock.ts";
 import type { Calendar, CalendarEvent, Venture, Workspace } from "../records/types/records.d.ts";
+import { isVentureDir } from "../core/venture-paths.ts";
 
 /** An event the calendar lists: a stored one, or one derived from a record, which names where it came from. */
 export type ListedEvent = CalendarEvent & { derived?: { from: "decision" | "release"; venture: string; id?: string; file?: string; render?: string; release?: string | null } };
@@ -77,7 +78,7 @@ function ventureDirs(root: string): string[] {
   const out: string[] = [];
   const walk = (d: string, depth: number) => {
     if (!existsSync(d) || depth > 4) return;
-    if (existsSync(join(d, "venture.json"))) out.push(d);
+    if (isVentureDir(d)) out.push(d);
     for (const e of readdirSync(d, { withFileTypes: true })) if (e.isDirectory() && !/^(node_modules|\.|_|raw|inbox|meta|calendar|codebase)/.test(e.name)) walk(join(d, e.name), depth + 1);
   };
   for (const v of ws.ventures ?? []) walk(join(root, v), 0);

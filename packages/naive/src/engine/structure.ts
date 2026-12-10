@@ -20,7 +20,7 @@
 
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
-import { ventureFile } from "../core/venture-paths.ts";
+import { BUSINESS, isVentureDir, ventureFile } from "../core/venture-paths.ts";
 
 // venture.json mode is one of the two values venture.schema.json names, so reading the field is reading
 // the record. This module imports no terms, and the judgment of a mode belongs to the conduct terms
@@ -90,7 +90,7 @@ function walk(dir: string, sub = ""): Entry[] {
     const rel = sub ? `${sub}/${e.name}` : e.name;
     if (e.isDirectory()) {
       if (e.name === ".git" || e.name === "node_modules") return [];
-      if (existsSync(join(d, e.name, "venture.json"))) return [{ path: rel, dir: true, venture: true }];
+      if (isVentureDir(join(d, e.name))) return [{ path: rel, dir: true, venture: true }];
       return [{ path: rel, dir: true }, ...walk(dir, rel)];
     }
     return [{ path: rel, dir: false }];
@@ -100,7 +100,7 @@ function walk(dir: string, sub = ""): Entry[] {
 /** Checks a venture folder's private folders and reserved names. { errors, warnings, private } */
 export function structure(dir: string) {
   const errors: string[] = [], warnings: string[] = [], privateFolders: { folder: string, holds: string }[] = [];
-  if (!existsSync(join(dir, "venture.json"))) return { errors: [`${dir} has no venture.json`], warnings, private: privateFolders };
+  if (!isVentureDir(dir)) return { errors: [`${dir} is not a business: no venture.json, and no ${BUSINESS}`], warnings, private: privateFolders };
   for (const e of walk(dir)) {
     const segs = e.path.split("/");
     const name = segs.at(-1) ?? "", parent = segs.slice(0, -1).join("/");
@@ -133,7 +133,7 @@ const FUNCTIONS = () => load(join(repo, "packages/naive/src/functions/department
  * identity, phase, governance, function owners, and the packages and kits in use.
  */
 export async function manifest(dir: string) {
-  const v = load(join(dir, "venture.json"));
+  const v = load(ventureFile(dir, "venture.json"));
   const names = PACKAGE_NAMES();
   let derived: string[] | null = null;
   if (!v.packages) {
@@ -163,7 +163,7 @@ export async function manifest(dir: string) {
 
 /** Errors in what venture.json declares (P-3): unknown packages and functions, kits extending a package not in use, an owner missing. */
 export function checkManifest(dir: string) {
-  const v = load(join(dir, "venture.json"));
+  const v = load(ventureFile(dir, "venture.json"));
   const names = PACKAGE_NAMES(), fns = FUNCTIONS();
   const errors: string[] = [];
   for (const n of v.packages ?? []) if (!names.includes(n)) errors.push(`venture.json packages: ${n} is not a Naive package (one of ${names.join(", ")})`);
@@ -181,14 +181,14 @@ export function checkManifest(dir: string) {
 if (import.meta.url === `file://${process.argv[1]}`) {
   const args = process.argv.slice(2);
   if (args[0] === "manifest") {
-    if (!args[1] || !existsSync(join(args[1], "venture.json"))) { console.error("usage: node packages/naive/src/engine/structure.ts manifest <venture dir>"); process.exit(2); }
+    if (!args[1] || !isVentureDir(args[1])) { console.error("usage: node packages/naive/src/engine/structure.ts manifest <venture dir>"); process.exit(2); }
     console.log(JSON.stringify(await manifest(args[1]), null, 2));
     process.exit(0);
   }
   const dir = args.find((a) => !a.startsWith("--"));
   if (!dir || !existsSync(dir) || !statSync(dir).isDirectory()) { console.error("usage: node packages/naive/src/engine/structure.ts <venture dir> [--json] | manifest <venture dir>"); process.exit(2); }
   const s = structure(dir);
-  if (existsSync(join(dir, "venture.json"))) s.errors.push(...checkManifest(dir));
+  if (isVentureDir(dir)) s.errors.push(...checkManifest(dir));
   if (args.includes("--json")) console.log(JSON.stringify(s, null, 2));
   else {
     for (const w of s.warnings) console.warn(`warning: ${w}`);

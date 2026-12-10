@@ -38,6 +38,7 @@ import { nowIso } from "../../platform/clock.ts";
 import type { DataModel, DocumentCatalog, SavedView } from "../../records/types/records.d.ts";
 import { catalog as documentCatalog, renderMarkdown, type Read } from "../../engine/documents.ts";
 import { readsOf } from "../../engine/document-sources.ts";
+import { ventureFile } from "../../core/venture-paths.ts";
 
 /** Any value a record holds, as JSON. */
 export type Json = null | boolean | number | string | Json[] | { [k: string]: Json };
@@ -523,7 +524,7 @@ export function readRecords(dir: string, model: Pick<DataModel, "records"> = rea
 
 /** The mirror of one business folder, by path under its folder in the vault. */
 export function mirrorVenture(dir: string, model: Pick<DataModel, "records"> = readDataModel()): { id: string; files: Map<string, string> } {
-  const venture = JSON.parse(readFileSync(join(dir, "venture.json"), "utf8")) as Obj;
+  const venture = JSON.parse(readFileSync(ventureFile(dir, "venture.json"), "utf8")) as Obj;
   const id = typeof venture.id === "string" ? venture.id : "business";
   const passages = new Map<string, string>();
   const docs = join(dir, "documents");

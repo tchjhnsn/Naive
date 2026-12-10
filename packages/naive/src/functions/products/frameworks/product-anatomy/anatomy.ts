@@ -56,7 +56,7 @@ function readVenture(path: string): Input {
     if (input.company) input.venture ??= input.company;
     return input;
   }
-  const venture = load(join(path, "venture.json")) as Venture;
+  const venture = load(ventureFile(path, "venture.json")) as Venture;
   const dir = join(path, "products");
   const cards = existsSync(dir) ? readdirSync(dir).filter((f) => f.endsWith(".json")).map((f) => load(ventureFile(dir, f)) as Product) : [];
   const products = Object.fromEntries(cards.map((c) => [c.id, c]));

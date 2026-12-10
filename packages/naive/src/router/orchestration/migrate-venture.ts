@@ -33,7 +33,7 @@ import { basename, dirname, join, relative, resolve, sep } from "node:path";
 import { call, routes } from "../router.ts";
 import { agentFromEnv, record as prov } from "../../core/provenance.ts";
 import { propose } from "../../engine/decisions.ts";
-import { ventureFile } from "../../core/venture-paths.ts";
+import { isVentureDir, ventureFile } from "../../core/venture-paths.ts";
 import { recordPath } from "../../records/index.ts";
 import { envCommand, HostedRefusal, isHosted } from "../../core/runtime.ts";
 import type { RouteEntry } from "../router.ts";
@@ -130,7 +130,7 @@ export async function screenProject(from: string, dir: string): Promise<{ quaran
 export function plan(from: string, dir: string, { agent = runAgent, quarantine = [] }: { agent?: (prompt: string) => string; quarantine?: Left[] } = {}): MigratePlan {
   const src = resolve(from);
   if (!existsSync(src) || !statSync(src).isDirectory()) throw new Error(`${from} is not a directory`);
-  if (!existsSync(join(dir, "venture.json"))) throw new Error(`${dir} is not a venture: create one first with naive init`);
+  if (!isVentureDir(dir)) throw new Error(`${dir} is not a venture: create one first with naive init`);
   if (resolve(dir).startsWith(src + sep) || resolve(dir) === src) throw new Error("the venture cannot sit inside the project it migrates from");
   const held = new Set(quarantine.map((q) => q.from));
   const scanned = scan(src);
@@ -171,7 +171,7 @@ Files: ${JSON.stringify(Object.fromEntries(given.map((f) => [f.path, f.text])))}
   }
   for (const l of answer.left_behind ?? []) if (l?.from) { used.add(l.from); left.push({ from: l.from, why: String(l.why ?? "the agent left it") }); }
   for (const f of given) if (!used.has(f.path)) left.push({ from: f.path, why: "the agent did not place it" });
-  return { from: src, venture: (load(join(dir, "venture.json")) as Venture).id, at: now().toISOString(), items, left_behind: left };
+  return { from: src, venture: (load(ventureFile(dir, "venture.json")) as Venture).id, at: now().toISOString(), items, left_behind: left };
 }
 
 /** At most this many fields of one record go to the judge, and at most this much of its cited text. */
@@ -281,7 +281,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const args = process.argv.slice(2);
   const opt = (k: string) => { const i = args.indexOf(`--${k}`); return i < 0 ? undefined : args[i + 1]; };
   const dir = opt("venture");
-  if (!dir || !existsSync(join(dir, "venture.json"))) { console.error("usage: node packages/naive/src/router/orchestration/migrate-venture.ts --from <project> --venture <dir> [--answer <file>] | --venture <dir> --apply"); process.exit(2); }
+  if (!dir || !isVentureDir(dir)) { console.error("usage: node packages/naive/src/router/orchestration/migrate-venture.ts --from <project> --venture <dir> [--answer <file>] | --venture <dir> --apply"); process.exit(2); }
   try {
     if (args.includes("--apply")) {
       if (!existsSync(ventureFile(dir, PLAN))) { console.error(`no plan at ${ventureFile(dir, PLAN)}: run with --from first`); process.exit(1); }

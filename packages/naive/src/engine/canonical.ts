@@ -50,7 +50,7 @@ export function phasesWithCriteria(dir: string): string[] {
 /** Where a venture's exit criteria live: each phase that has them, else the current phase's file, still to be written. */
 function criteriaFiles(dir: string): string[] {
   const phases = phasesWithCriteria(dir);
-  return (phases.length ? phases : [(load(join(dir, "venture.json")) as Venture).phase]).map(exitCriteriaFile);
+  return (phases.length ? phases : [(load(ventureFile(dir, "venture.json")) as Venture).phase]).map(exitCriteriaFile);
 }
 
 /** The canonical files and attribute that hold a telos statement of a migrated venture. */

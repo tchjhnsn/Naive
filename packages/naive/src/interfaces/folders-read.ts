@@ -33,11 +33,11 @@
 // against the records as they stood before any write. A person who edits a page the records have already moved past
 // writes their own words over the newer record, which is a person's write and is recorded as one.
 //
-// Not built: an edit to a section bound to the venture record. No route takes a write to `venture.json`, so such an
-// edit is reported as not written and the page is left as it is; the mission, the competence and the tagline have a
-// route of their own (`foundation/core`), which writes only those fields and confirms each statement a person names,
-// and the industry has none at all. Also not built: keeping a person's attempted answer to a question anywhere but
-// their editor and git, since the next render over a record that changed writes the question back over the page.
+// An edit to a section bound to the venture record is written through the view that owns the field
+// (packages/naive/src/engine/venture-views.ts): the mission, the competence and the tagline through
+// foundation/core, the industry through foundation/industry. A field no view owns is refused by name and the page
+// is left as it is. Not built: keeping a person's attempted answer to a question anywhere but their editor and
+// git, since the next render over a record that changed writes the question back over the page.
 //
 // The reading half (planPageEdits) is an Effect over VentureFs and writes nothing; readPagesBack is one Effect too,
 // which writes the records through the router. Both run only where a command begins: this module's own command line
