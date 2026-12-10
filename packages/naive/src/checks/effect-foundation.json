@@ -181,7 +181,7 @@
     "packages/naive/src/engine/release-read.ts": { "fs-sync": 4 },
     "packages/naive/src/engine/rename-relations.ts": { "fs-sync": 6 },
     "packages/naive/src/engine/research-programs.ts": { "fs-sync": 5 },
-    "packages/naive/src/engine/retrieval-export.ts": { "fs-sync": 7, "run-effect": 1, "console": 7 },
+    "packages/naive/src/engine/retrieval-export.ts": { "fs-sync": 7 },
     "packages/naive/src/engine/roadmaps.ts": { "async-fn": 1 },
     "packages/naive/src/engine/run-handoff.ts": { "fs-sync": 3, "throw-error": 1, "async-fn": 2, "spawn-sync": 3 },
     "packages/naive/src/engine/run-proof.ts": { "run-effect": 1, "async-fn": 1 },
