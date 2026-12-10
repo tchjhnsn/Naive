@@ -30,7 +30,7 @@ The one-pager kind today has audience `investor` and `partner`, and six sections
 
 EE-184 already splits record types into master, reference, transactional, and derived. Master is one lasting fact, edited in place. Transactional is one event or one piece of work, and it accumulates. The founder asked for that split on 2026-11-26 as golden records versus transactional records.
 
-The venture graph is the graph in force (EE-300). `docs/design/MONOREPO_LAYOUT_2026-12-09.md` describes a later `packages/graph-kernel` and a `packages/claims` package. No decision record adopts that layout. The claims package is not created. Anticipation does not wait for it.
+The venture graph is the graph in force (EE-300). `docs/design/MONOREPO_LAYOUT_2026-12-09.md` describes a later packages/graph-kernel package and a packages/claims package. No decision record adopts that layout. The claims package is not created. Anticipation does not wait for it.
 
 ## What Torian decided
 
@@ -116,7 +116,9 @@ EE-286 is proposed. An issued forecast does not change, and a revision is a new 
 
 The document rung goes stale in place. EE-317 says the approved bytes stay and the next copy is a new version. The rung table is unchanged until a later change builds that rule.
 
-Preserved pull request 158, in Mentura at `docs/design/preserved/framework/pr-158/`, would also have added ontology terms for impact forecast, decision prefetch, forecast, two scoped senses of capability, and a `driver-of` relation. That patch was stored and not applied. EE-104 records the rename only. The extra terms stay in EE-326 and EE-327 as proposals.
+## Not yet in this repository
+
+Preserved pull request 158, in Mentura at docs/design/preserved/framework/pr-158/, would also have added ontology terms for impact forecast, decision prefetch, forecast, two scoped senses of capability, and a driver-of relation. That patch was stored and not applied. EE-104 records the rename only. The extra terms stay in EE-326 and EE-327 as proposals.
 
 EE-264 is scope levels in Naive and a hosted TypeSafe judge in Mentura3. This note does not use that id. EE-120 is the move of venture records into Neon Postgres. It exists in Mentura and Mentura3 and not in Naive. This note does not use that id and does not edit that decision. EE-049 stays unused, as EE-080 recorded.
 
@@ -149,7 +151,7 @@ The plan was run through five steps. Question the requirements. Delete. Simplify
 - What window batches the notices in EE-330, and which settings record holds the preview notice?
 - The Wilson bounds and the floored SPRT in the operating rules are provisional, pending Lean proofs. Are those the parameters EE-327 should use?
 - Does the first slice wait for every overlapping pull request, or only for the ones that change the runner and the render path?
-- Pull request 538 landed and removed the combined decision log. Each decision stays its own file. Readers compose the log. This branch does not put `docs/decisions/decisions.json` back.
+- Pull request 538 landed and removed the combined decision log. Each decision stays its own file. Readers compose the log. This branch does not put docs/decisions/decisions.json back.
 
 ## Which ids these records use
 
@@ -180,8 +182,8 @@ The id list was the inventory in Naive pull request 540, `docs/inventory/DOC_AND
 
 ## Sources
 
-- Mentura `docs/design/preserved/framework/pr-158/pr-158.json`. Title, "Decision EE-104: anticipation replaces precog in the ontology". Head `5e24e94aba92683362305f35ce5647a6efcaaed4`. The body retires precog, names Deluminator, and leaves the public name open. Recorded as not applied in `PRESERVED.md` beside it, on 2026-11-04.
-- Mentura `docs/reviews/2026-11-03-preservation/merged-ledger.md`. Row for R13, C-096. EE-104 replaces precog with anticipation.
+- Mentura docs/design/preserved/framework/pr-158/pr-158.json. Title, "Decision EE-104: anticipation replaces precog in the ontology". Head `5e24e94aba92683362305f35ce5647a6efcaaed4`. The body retires precog, names Deluminator, and leaves the public name open. Recorded as not applied in PRESERVED.md beside it, on 2026-11-04.
+- Mentura docs/reviews/2026-11-03-preservation/merged-ledger.md. Row for R13, C-096. EE-104 replaces precog with anticipation.
 - `docs/design/PRECOG_DEFINITION_2026-11-02.md`. The earlier recommendation to keep the word precog.
 - `docs/decisions/EE-098.json`, `EE-056.json`, `EE-057.json`, `EE-184.json`, `EE-286.json`, `EE-300.json`, `EE-307.json`.
 - `docs/design/DECISION_ROADMAPS_AND_LIFECYCLE_PLAYBOOKS_2026-10-29.md`. After `naive roadmap install`, precog may pre-draft the next steps. That sentence uses the retired name. The behavior it describes is decision prefetch, which EE-327 proposes and does not decide.
