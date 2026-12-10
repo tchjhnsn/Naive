@@ -11,8 +11,28 @@ The supply chain function (APQC 4.0, Manage Supply Chain for Physical Products).
 ## Where things are
 
 Every workflow listed below has a TypeScript module beside its JSON, `workflows/<id>.ts`, which is the source the JSON is
-generated from (`node scripts/workflow-json.ts`, [`../../engine/workflow-module.ts`](../../engine/workflow-module.ts)). `node scripts/workflow-module.ts` wrote the ones
-that were JSON alone, and those carry no code body and no test yet, so each of their steps goes to its engine as before.
+generated from (`node scripts/workflow-json.ts`, [`../../engine/workflow-module.ts`](../../engine/workflow-module.ts)).
+
+Six of the function's 36 steps to consider carry a test in code, so the runner settles them by rule instead of leaving the
+sentence to a person. The rules are in [`workflow-rules.ts`](workflow-rules.ts), which sits beside the workflows and not
+among them because `node scripts/workflow-json.ts` reads every `.ts` file under `workflows/` as a workflow module. There
+are three: whether a third party stores, ships or reorders the venture's goods, which is a supplier whose kind is
+warehouse or logistics, the two kinds [`../../records/supplier.schema.json`](../../records/supplier.schema.json) calls a
+third-party logistics provider; whether the venture holds equipment a build depends on, which is production or lab
+equipment in the asset register that has not been disposed of; and whether such equipment has failed, which is the same
+narrowed to in repair. A step whose test does not hold is settled as not needed, by rule, with why. The other 30 state a
+`when` that nothing in the records answers, so they stay a sentence a person or the function's agent reads (EE-181).
+
+None of the function's 21 code steps carries a body yet, so each one still goes to its engine. Eight of them write a
+record or raise a decision class, and a code body answers rather than writes, so those stay with the agent and the
+router. Ten more ask for a demand forecast, stock on hand and in transit, a dispatch plan, a requisition, a goods receipt
+date, an inventory count, a non-conformance record or a lot test result, and this function owns only the supplier and the
+purchase order, so a rule would have nothing to read. One needs judgment rather than arithmetic, grouping free-text
+bought items into spend categories, and two are physical acts, calibrating a test rig and pulling a quality sample. Each
+one is a record type to add or an engine to change, not a body to write.
+
+[`workflows/supply-chain-code-test.ts`](workflows/supply-chain-code-test.ts) runs each rule against the coaching example
+venture and against records written for the test, and checks that the shipped JSON is still the module's definition.
 
 | Path | Holds |
 |---|---|

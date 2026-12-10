@@ -11,8 +11,28 @@ The assets and facilities function (APQC 10.0, Acquire, Construct, and Manage As
 ## Where things are
 
 Every workflow listed below has a TypeScript module beside its JSON, `workflows/<id>.ts`, which is the source the JSON is
-generated from (`node scripts/workflow-json.ts`, [`../../engine/workflow-module.ts`](../../engine/workflow-module.ts)). `node scripts/workflow-module.ts` wrote the ones
-that were JSON alone, and those carry no code body and no test yet, so each of their steps goes to its engine as before.
+generated from (`node scripts/workflow-json.ts`, [`../../engine/workflow-module.ts`](../../engine/workflow-module.ts)).
+
+One of the function's 29 steps to consider carries a test in code, so the runner settles it by rule instead of leaving the
+sentence to a person. The rule is in [`workflow-rules.ts`](workflow-rules.ts), which sits beside the workflows and not
+among them because `node scripts/workflow-json.ts` reads every `.ts` file under `workflows/` as a workflow module. It asks
+whether anything on record needs servicing: an asset in the register beyond a computer or a phone, an asset still under
+warranty today, or a live lease that names the cover it requires. A step whose test does not hold is settled as not
+needed, by rule, with why. The other 28 state a `when` that nothing in the records answers, so they stay a sentence a
+person or the function's agent reads (EE-181).
+
+None of the function's 10 code steps carries a body yet, so each one still goes to its engine. Three of them write a
+record or raise a decision class, and a code body answers rather than writes, so those stay with the agent and the
+router. Three are research outside the business, the property market, the resale value of an item and the reporting a
+government requires, which is a generate step rather than a rule. The rest ask for a construction plan and its resources,
+a safety data sheet and the paperwork a disposal needs, and this function owns only the fixed asset and the lease, so a
+rule would have nothing to read. The nearest miss is `check-warranties-and-life` in `workflows/monthly-asset-review.ts`:
+flagging a warranty that ends within 60 days or a life that has run out is arithmetic over the register, but the step
+raises a spend decision and no record holds the cost of a repair or a replacement. Each one is a record type to add or an
+engine to change, not a body to write.
+
+[`workflows/assets-code-test.ts`](workflows/assets-code-test.ts) runs the rule against the coaching example venture and
+against records written for the test, and checks that the shipped JSON is still the module's definition.
 
 | Path | Holds |
 |---|---|
