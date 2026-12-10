@@ -107,18 +107,18 @@ flowchart TD
 - `node packages/naive/src/engine/anatomy/function-cells-test.ts` runs the per-function tests. `node test.ts` runs it.
 - `node packages/naive/src/engine/anatomy/business-test.ts` runs the business-layer tests. `node test.ts` runs it.
 - `node packages/naive/src/engine/anatomy/framework.ts show <element> [--json]` prints one element's framework cells. `naive anatomy show <element> [--json]` is the same command.
+- `node packages/naive/src/engine/anatomy/function-cells.ts rollup <function> [--person] [--json]` prints one function's framework cells rolled from the task up to the category: a tree with each element's own grade, its rolled grade, whether it is complete and its cell counts (`formatRollup`, pure). `naive anatomy rollup <function>` is the same command, and `--json` prints `functionAnatomy`'s report.
 - `node packages/naive/src/engine/anatomy/business.ts <venture dir> count [--element <id>] [--category <id>] [--level <n>] [--part <id>] [--layer business|framework] [--state <state>] [--json]` counts business cells. `naive anatomy count` is the same command. The selectors are `enumerate`'s.
 - `node packages/naive/src/engine/anatomy/business.ts <venture dir> gaps [--element <id>] [--category <id>] [--level <n>] [--part <id>] [--layer business|framework] [--state <state>] [--json]` lists the cells `complete` rejects. `naive anatomy gaps` is the same command.
 
 ## How it connects
 
-- Called by [`naive.ts`](../../interfaces/cli/naive.ts), as `naive anatomy show`, `naive anatomy count` and `naive anatomy gaps`, and by [`check-anatomy.ts`](../../checks/check-anatomy.ts) when `--complete` grades each PCF element with `frameworkCells`. The routes `system/anatomy` and `system/anatomy/[element]` run `business.ts` and write nothing.
+- Called by [`naive.ts`](../../interfaces/cli/naive.ts), as `naive anatomy show`, `naive anatomy rollup`, `naive anatomy count` and `naive anatomy gaps`, and by [`check-anatomy.ts`](../../checks/check-anatomy.ts) when `--complete` grades each PCF element with `frameworkCells`. The routes `system/anatomy` and `system/anatomy/[element]` run `business.ts` and write nothing.
 - `framework.ts` calls [`element-graph.ts`](../element-graph.ts) for the graph, and `cellOf` and `grade` in [`cells.ts`](./cells.ts). `function-cells.ts` calls `frameworkCells` and `rollUp`. It reads the contains edges for the tree and does not read a workflow, a role or a record type.
 - The profiles and the parts are [`anatomy-profiles.json`](../../functions/anatomy-profiles.json) and [`anatomy-parts.json`](../../functions/anatomy-parts.json). [`check-anatomy.ts`](../../checks/check-anatomy.ts) refuses a part, level and performer that the profiles do not cover once. `ruleId` lives in [`anatomy-profiles.ts`](../generators/anatomy-profiles.ts).
 - Records: none. The report is computed and written nowhere.
 
 ## Not built
 
-- A command that prints one function's roll-up. `naive anatomy show` prints one element.
 - Business cells for goals, element owners, role overlays, decision rights, artifacts and element effects. The run prover is not called. A done run is built, and a run line that says verified is verified.
 - Verified framework cells. Built is the ceiling, because this reader does not treat a test or an example as exercising a cell.

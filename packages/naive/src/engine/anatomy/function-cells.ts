@@ -3,6 +3,8 @@
 //   rollTree(rows)
 //   anatomyOf(graph, profiles, parts, functionId, performer)
 //   functionAnatomy(functionId)   // Effect over VentureFs
+//   node packages/naive/src/engine/anatomy/function-cells.ts rollup <function> [--person] [--json]
+//   naive anatomy rollup <function> [--person] [--json]
 //
 // Each element's cells are frameworkCells. The roll-up calls rollUp, from the task through the activity to the
 // category. A parent is complete only when its own cells are complete and every child is. The contains edges are the
@@ -12,6 +14,7 @@ import { Effect, Graph, Option } from "effect";
 import { join } from "node:path";
 import { readJson } from "../../core/effect/fs.ts";
 import { CannotRun, ParseError } from "../../core/effect/errors.ts";
+import { runMain } from "../../core/effect/run.ts";
 import type { NaiveError } from "../../core/effect/errors.ts";
 import type { AnatomyParts, AnatomyProfiles, AnatomyProfilesPerformer } from "../../records/types/records.d.ts";
 import { buildGraph, elementOf, shippedInput, type ElementGraph, type ElementNode } from "../element-graph.ts";
@@ -205,3 +208,41 @@ export const functionAnatomy = Effect.fnUntraced(function* (functionId: string, 
   if (!elementOf(graph, functionId)) return yield* new CannotRun({ message: `no function ${functionId} in the element graph` });
   return anatomyOf(graph, profiles, parts, functionId, performer);
 });
+
+/** The text `naive anatomy rollup` prints: one line per element as a tree from the category down, with its grade before
+ *  and after its children, and whether it is complete. Pure. */
+export function formatRollup(cells: FunctionCells): string {
+  const byId = new Map(cells.elements.map((row) => [row.element, row]));
+  const child = new Set(cells.elements.flatMap((row) => row.children));
+  const lines: string[] = [];
+  const who = cells.performer === "agent" ? "an agent" : "a person";
+  lines.push(`${cells.function}: framework cells, graded as ${who}, rolled from the task up to the category.`);
+  lines.push("A parent is complete only when its own cells and every child are. Built is the ceiling.");
+  lines.push("");
+  const walk = (id: string, depth: number) => {
+    const row = byId.get(id);
+    if (!row) return;
+    const c = grade(row.cells).counts;
+    lines.push(`${"  ".repeat(depth)}${row.element}  own ${row.own}, rolled ${row.grade}${row.complete ? ", complete" : ""}  (absent ${c.absent}, declared ${c.declared}, built ${c.built}, verified ${c.verified}, not-applicable ${c["not-applicable"]})`);
+    for (const c of row.children) walk(c, depth + 1);
+  };
+  for (const row of cells.elements.filter((r) => !child.has(r.element)).sort((a, b) => byElement(a.element, b.element))) walk(row.element, 0);
+  const done = cells.elements.filter((row) => row.complete).length;
+  lines.push("");
+  lines.push(`${done} of ${cells.elements.length} elements complete`);
+  if (cells.defects.length) for (const d of cells.defects) lines.push(`defect ${d.part} level ${d.level} ${d.performer}: ${d.found} rules`);
+  return lines.join("\n");
+}
+
+if (import.meta.url === `file://${process.argv[1]}`) {
+  const args = process.argv.slice(2);
+  const usage = "usage: node packages/naive/src/engine/anatomy/function-cells.ts rollup <function> [--person] [--json]";
+  const program: Effect.Effect<void, NaiveError, "naive/VentureFs"> = Effect.gen(function* () {
+    const [what, fn, ...rest] = args;
+    const stray = rest.filter((a) => a !== "--json" && a !== "--person");
+    if (what !== "rollup" || !fn || fn.startsWith("--") || stray.length) return yield* new CannotRun({ message: usage });
+    const cells = yield* functionAnatomy(fn, args.includes("--person") ? "person" : "agent");
+    console.log(args.includes("--json") ? JSON.stringify(cells, null, 2) : formatRollup(cells));
+  });
+  await runMain(program);
+}

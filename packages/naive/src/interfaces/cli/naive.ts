@@ -202,6 +202,7 @@
 //                                                   by RACI part and its artifacts (EE-234)
 //   naive anatomy show <element> [--json]           one element's framework cells, the neighbours along each part's
 //                                                   edges, graded by the profile (EE-302)
+//   naive anatomy rollup <function> [--json]       one function's framework cells rolled up to its category (EE-302)
 //   naive anatomy count [--json]                    business cells counted with enumerate's selectors (EE-302)
 //   naive anatomy gaps [--json]                     business cells that are not verified and not not-applicable
 //   naive effects [<element>] [--at <iso>] [--json]  each element's state, capability level (ISO/IEC 33020, capped at
@@ -735,13 +736,17 @@ else if (cmd === "build" || cmd === "start") {
   // (packages/naive/src/engine/anatomy/business.ts, EE-302). show reads the shipped graph and no venture.
   // count and gaps read the venture. --json passes through.
   const [what, ...tail] = rest;
+  if (what === "rollup") {
+    // One function's framework cells rolled from the task up to the category (packages/naive/src/engine/anatomy/function-cells.ts).
+    process.exit(run("packages/naive/src/engine/anatomy/function-cells.ts", ["rollup", ...tail.filter((a, i) => a !== "--venture" && tail[i - 1] !== "--venture")]));
+  }
   if (what === "count" || what === "gaps") {
     const flags = tail.filter((a, i) => a !== "--venture" && tail[i - 1] !== "--venture");
     process.exit(run("packages/naive/src/engine/anatomy/business.ts", [here(), what, ...flags]));
   }
   const [element, ...more] = tail;
   if (what !== "show" || !element || element.startsWith("--")) {
-    console.error("usage: naive anatomy show <element> [--json]\n       naive anatomy count [--element <id>] [--category <id>] [--level <n>] [--part <id>] [--layer business|framework] [--state <state>] [--json]\n       naive anatomy gaps [the same selectors] [--json]");
+    console.error("usage: naive anatomy show <element> [--json]\n       naive anatomy rollup <function> [--person] [--json]\n       naive anatomy count [--element <id>] [--category <id>] [--level <n>] [--part <id>] [--layer business|framework] [--state <state>] [--json]\n       naive anatomy gaps [the same selectors] [--json]");
     process.exit(2);
   }
   process.exit(run("packages/naive/src/engine/anatomy/framework.ts", ["show", element, ...more]));
