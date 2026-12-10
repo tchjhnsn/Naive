@@ -30,12 +30,27 @@ flowchart LR
   cellOf --> show["naive anatomy show"]
 ```
 
-The business layer keeps the graph as the owner of workflows, roles and record types. `frameworkCells` supplies those members. The venture's assignments, workers, runs, connections and provenance set each member's state. `venture.json` departments, or a person's decided decision, switches a required part off through `cellOf`'s `off`.
+The business layer keeps the graph as the owner of workflows, roles and record types. `frameworkCells` supplies those members. The venture's records set each member's state, read through the module that owns each one. `venture.json` departments, or a person's decided decision, switches a required part off through `cellOf`'s `off`.
+
+| Part | Business source | Member state |
+|---|---|---|
+| goals-and-requirements | The goals `readGoals` in [`goals.ts`](../goals.ts) reads whose owner answers for the element's function: the function id itself, or a role whose reach in `ownerInputs`'s role table names it. A requirement `readRequirements` reads that is not deleted and that derives from one of those goals by `derivesFrom` in [`tool-recommendations.ts`](../tool-recommendations.ts). | A proposed goal is declared, an active one built, a met one verified. A missed, dropped or superseded goal is no member. A requirement is built. |
+| measures | The measures of those goals, as `<goal>/<measure>`. | Verified when the goal's result records the measure, else declared. |
+| outcome | The measures of those goals whose id is a measure the graph names for the element. | Verified when the goal's result records it. A measure with no recorded result is no member. |
+| accountable-owner | `resolveOwners` in [`element-owners.ts`](../element-owners.ts) over `ownerInputs`. | An explicit owner is verified when a person's provenance line wrote `operations/element-owners.json`, else built. A root, inherited or default owner is declared. |
+| roles | The business's own overlay, `governance/roles/<id>/role.json`, extended from the library by `extendRole`: a role the graph already names for the element, or one whose `pcf` names it. | Verified when a person's provenance line wrote the file, else built. |
+| decision-classes | The graph's classes that the business's own `governance/decision-rights.json` defines. A class is granted when a live grant (`liveGrant`) in the delegation `readVentureDelegation` reads holds it. | Granted is verified, defined is built. |
+| document-kinds | Artifact records `artifacts/*.json` whose `document_kind` is a kind the graph names for the element. | Verified when `approved_by` is set, else built. |
+| feeds-and-depends-on | The element and the elements that feed it, each with its state after propagation from `report` in [`element-effects.ts`](../element-effects.ts) at now. | Operating is verified, started built, degraded declared. Absent and retired are no member. |
+| workflows | The graph's workflows, each run checked by `verifyRuns` in [`run-proof.ts`](../run-proof.ts). A run line's own `verified` flag is not read. | A run the prover verifies is verified, a done run it does not verify is built, a failed or skipped run is declared. |
+| applications-and-tools | `it/connections/` records whose capability cluster names the element's function, read by the connection kind's `statusOf` ([`kinds/connection.ts`](../kinds/connection.ts)). | Declared and failing are declared. Connected is verified when a person wrote it, else built. Revoked, and a word the kind does not know, is no member. |
+
+Identity, performer, workers, orchestrating agent, skills, inputs and outputs, interfaces and record types read `venture.json`, the activity assignments, the workers and provenance, as before.
 
 ```mermaid
 flowchart TD
   g["element graph"] --> members["frameworkCells members"]
-  records["assignments, workers, runs, connections, provenance"] --> facts["business facts"]
+  records["assignments, workers, runs, connections, provenance, goals, owners, role overlays, decision rights, artifacts, element effects"] --> facts["business facts"]
   off["departments or a person's decision"] --> cellOf
   members --> cellOf
   facts --> cellOf
@@ -65,8 +80,8 @@ flowchart TD
 | [`framework-test.ts`](./framework-test.ts) | The query tests, including a copy that drops one edge, and `naive anatomy show 3.5.1.6 --json` against [`../fixtures/anatomy-3.5.1.6.json`](../fixtures/anatomy-3.5.1.6.json). |
 | [`function-cells.ts`](./function-cells.ts) | `anatomyOf` calls `frameworkCells` for each element of one function. `rollTree` walks task, then activity, then process, then process group, then category, and calls `rollUp`. A level 4 cell whose rule is inherited cites that rule's id. `functionAnatomy` reads the profiles, the parts and the shipped graph through VentureFs. |
 | [`function-cells-test.ts`](./function-cells-test.ts) | A level 4 cell cites the inherited rule from the shipped profiles, the cells match `frameworkCells`, and a parent whose child is not complete is not complete. |
-| [`business.ts`](./business.ts) | `businessCells` grades one element's business cells. The graph members come from `frameworkCells`. Assignments, workers, runs, connections and provenance set the state. `offFor` is departments or a decided decision whose `applies_to` is `{ file: "anatomy", field }` and whose answer is `off`. `countReport` calls `count`. `gapCells` is the cells `complete` rejects, selected the way `enumerate` selects. `naive anatomy count` and `naive anatomy gaps` print them. The routes `system/anatomy` and `system/anatomy/[element]` read the same cells and write nothing. |
-| [`business-test.ts`](./business-test.ts) | A switched-off part is not applicable and cites departments or the decision. Counts on the coaching example match [`../fixtures/anatomy-coaching-count.json`](../fixtures/anatomy-coaching-count.json). |
+| [`business.ts`](./business.ts) | `businessCells` grades one element's business cells. The graph members come from `frameworkCells`. `readFacts` reads the venture's records through the modules that own them, and the pure `membersOf` sets each member's state, as the table above says. `offFor` is departments or a decided decision whose `applies_to` is `{ file: "anatomy", field }` and whose answer is `off`. `countReport` calls `count`. `gapCells` is the cells `complete` rejects, selected the way `enumerate` selects. `naive anatomy count` and `naive anatomy gaps` print them. The routes `system/anatomy` and `system/anatomy/[element]` read the same cells and write nothing. |
+| [`business-test.ts`](./business-test.ts) | A switched-off part is not applicable and cites departments or the decision. Each part read from goals, owners, role overlays, decision rights, artifacts, element effects and the run prover is read from a fixture venture in a temp dir, before and after its record, and each connection status is graded by the connection kind's words. Counts on the coaching example match [`../fixtures/anatomy-coaching-count.json`](../fixtures/anatomy-coaching-count.json). |
 | [`overlap.ts`](./overlap.ts) | The overlap rule: one accountable element and one writer per record type, and one open decision `overlap-<record type>` for each overlap neither the data model nor the source map settles. |
 | [`overlap-test.ts`](./overlap-test.ts) | The overlap tests on the coaching example: one decision filed, none on a rerun. |
 
@@ -120,5 +135,4 @@ flowchart TD
 
 ## Not built
 
-- Business cells for goals, element owners, role overlays, decision rights, artifacts and element effects. The run prover is not called. A done run is built, and a run line that says verified is verified.
 - Verified framework cells. Built is the ceiling, because this reader does not treat a test or an example as exercising a cell.
