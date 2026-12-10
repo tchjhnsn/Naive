@@ -1,0 +1,6 @@
+{
+  "file": "packages/naive/src/engine/recipes/README.md",
+  "anchor": "a91dfcceadbeac6a",
+  "owner": "V3",
+  "text": "- The callers (`eval-set.ts`, `starter.ts`, `render.ts`, `check-recipes.ts`, the signal pull and the knob search) still call the plain edges, so the run is an Effect program only from `runRecipesEffect` down. Moving them onto it is not built."
+}

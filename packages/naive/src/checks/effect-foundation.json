@@ -177,7 +177,7 @@
     "packages/naive/src/engine/recipes/eval-set.ts": { "fs-sync": 8, "async-fn": 9 },
     "packages/naive/src/engine/recipes/knobs.ts": { "throw-error": 1 },
     "packages/naive/src/engine/recipes/render.ts": { "async-fn": 3 },
-    "packages/naive/src/engine/recipes/sandbox.ts": { "fs-sync": 1, "async-fn": 3 },
+    "packages/naive/src/engine/recipes/sandbox.ts": { "run-effect": 2 },
     "packages/naive/src/engine/recipes/starter.ts": { "fs-sync": 1, "async-fn": 1 },
     "packages/naive/src/engine/record-copy.ts": { "fs-sync": 2 },
     "packages/naive/src/engine/release-card.ts": { "fs-sync": 2 },

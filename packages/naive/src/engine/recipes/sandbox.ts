@@ -10,23 +10,34 @@
 //   1. Lint: a size bound, no import of any kind, no name that starts with __naive, only the export forms
 //      below, and no string, template or regular expression literal that holds a subject id or signal address
 //      passed in the options.
-//   2. One child process per batch: `node --permission` with no file system, child process, worker or addon
-//      grant, an environment of only TZ=UTC, a heap cap, a wall-time kill and an output cap. JSON crosses on
-//      stdin and stdout. The child's own code arrives with -e, so it needs no read grant.
-//   3. A fresh vm realm per call: an ordinary global object (vm.constants.DONT_CONTEXTIFY), string and wasm
-//      code generation off, microtasks drained inside the call's timeout. A prelude makes the clock and
-//      Math.random throw and removes Intl, the locale methods, WeakRef, FinalizationRegistry,
-//      SharedArrayBuffer, Atomics, WebAssembly, console and eval. Values cross only as strings.
+//   2. One child process per batch: `node --permission` with no write, child process, worker or addon grant,
+//      an environment of only TZ=UTC, a heap cap, a wall-time kill and an output cap. JSON crosses on stdin and
+//      stdout. The child's own code arrives with -e. In the vm realm it reads nothing; in the QuickJS realm it
+//      may read the realm's file and the three QuickJS packages, and nothing else.
+//   3. A fresh realm per call, chosen with the `realm` option. "quickjs", the default: a QuickJS runtime and
+//      context in QuickJS compiled to WebAssembly (sandbox-quickjs.ts), with a memory limit, a stack limit and an
+//      interrupt at the call's time limit; the recipe is given no host function and reaches nothing outside the
+//      wasm instance's memory, which is the isolation boundary. "vm": an ordinary global object
+//      (vm.constants.DONT_CONTEXTIFY), string and wasm code generation off, microtasks drained inside the call's
+//      timeout; Node's docs say vm is not a security boundary, so that realm is layered defence only. In both a
+//      prelude makes the clock and Math.random throw and removes Intl, the locale methods, WeakRef,
+//      FinalizationRegistry, SharedArrayBuffer, Atomics, WebAssembly, console and eval, and values cross only
+//      as strings.
 //   4. The output check: JSON with exactly `record` (an object or null) and `receptions`, one reception per
 //      heard signal, then the caller's record hook (schema validation is the caller's job).
-// Node's docs say vm is not a security boundary, so this is layered defence. QuickJS compiled to wasm behind
-// the same interface is the hardening path (not built).
 //
-// Imports nothing in the repository.
+// The run of a batch is an Effect program (runRecipesEffect, recipeExportsEffect) that fails inside with tagged
+// errors; runRecipes, runRecipe and recipeExports are the plain edge for callers that are not Effect yet.
 
 import { spawn } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
 import * as nodeModule from "node:module";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { Effect } from "effect";
+import { CannotRun, type IoError, type NotFound } from "../../core/effect/errors.ts";
+import { VentureFs } from "../../core/effect/fs.ts";
+import { runPromise } from "../../core/effect/run.ts";
 
 export type Json = null | boolean | number | string | Json[] | { [k: string]: Json };
 export type JsonObject = { [k: string]: Json };
@@ -40,7 +51,13 @@ export interface RecipeExports { hears: JsonObject; knobs: JsonObject }
 /** One call in a batch: the input, and the knobs to run with (null runs the recipe's own `knobs`). */
 export interface RecipeCall { input: unknown; knobs: JsonObject | null }
 
+/** Where a recipe runs inside the child: QuickJS compiled to wasm, or a Node vm context. */
+export type Realm = "quickjs" | "vm";
+export const REALMS: readonly Realm[] = ["quickjs", "vm"];
+
 export interface SandboxOptions {
+  /** The realm each call runs in. Default "quickjs". */
+  realm?: Realm;
   /** Subject ids no literal in the recipe may hold. */
   subjects?: readonly string[];
   /** Signal addresses no literal in the recipe may hold. */
@@ -64,7 +81,7 @@ export interface SandboxOptions {
  *  get those keys, so the type is asserted through unknown instead of filling them in. */
 const SANDBOX_ENV = { TZ: "UTC" } as unknown as NodeJS.ProcessEnv;
 
-export const DEFAULTS = Object.freeze({ maxSourceBytes: 65536, callMs: 1000, wallMs: 60000, memoryMb: 128, maxOutputBytes: 64 * 1024 * 1024 });
+export const DEFAULTS = Object.freeze({ realm: "quickjs" as Realm, maxSourceBytes: 65536, callMs: 1000, wallMs: 60000, memoryMb: 128, maxOutputBytes: 64 * 1024 * 1024 });
 
 const fail = (reason: string): { ok: false; reason: string; output?: undefined } => ({ ok: false, reason });
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
@@ -402,59 +419,107 @@ return typeof __naive_s === "string" ? "ok:" + __naive_s : "err:the output is no
 
 let childJs: string | null = null;
 /** The child's code, stripped of its types once per process. */
-function childCode(): Result<string> {
-  if (childJs !== null) return { ok: true, output: childJs };
-  const r = stripTypes(readFileSync(new URL("./sandbox-child.ts", import.meta.url), "utf8"));
-  if (r.ok) childJs = r.output;
-  return r;
-}
+const childCode = Effect.fnUntraced(function* (): Effect.fn.Return<string, CannotRun | IoError | NotFound, "naive/VentureFs"> {
+  if (childJs !== null) return childJs;
+  const fs = yield* VentureFs;
+  const r = stripTypes(yield* fs.readText(fileURLToPath(new URL("./sandbox-child.ts", import.meta.url))));
+  if (!r.ok) return yield* new CannotRun({ message: r.reason });
+  childJs = r.output;
+  return childJs;
+});
+
+/** The QuickJS realm's own file, which the child imports by this URL. */
+const QUICKJS_REALM = new URL("./sandbox-quickjs.ts", import.meta.url);
+
+/** The folder of the installed package that holds `entry`: the nearest folder above it with a package.json of that name. */
+const packageDir = Effect.fnUntraced(function* (name: string, entry: string): Effect.fn.Return<string, CannotRun, "naive/VentureFs"> {
+  const fs = yield* VentureFs;
+  for (let dir = dirname(entry); dir !== dirname(dir); dir = dirname(dir)) {
+    const text = yield* fs.readText(join(dir, "package.json")).pipe(Effect.orElseSucceed(() => null));
+    if (text === null) continue;
+    const named = yield* Effect.try({ try: () => (JSON.parse(text) as { name?: unknown }).name, catch: () => null }).pipe(Effect.orElseSucceed(() => null));
+    if (named === name) return dir;
+  }
+  return yield* new CannotRun({ message: `no package folder named ${name} holds ${entry}` });
+});
+
+/**
+ * What the child may read for a realm: nothing for vm; for QuickJS the realm's file and the folders of
+ * quickjs-emscripten-core, its variant and the types package the core imports, found as Node resolves them from here.
+ */
+export const realmReads = Effect.fnUntraced(function* (realm: Realm): Effect.fn.Return<string[], CannotRun, "naive/VentureFs"> {
+  if (realm === "vm") return [];
+  const resolveFrom = (from: string, name: string): Effect.Effect<string, CannotRun> =>
+    Effect.try({ try: () => createRequire(from).resolve(name), catch: (cause) => new CannotRun({ message: `QuickJS is not installed: ${name} does not resolve`, cause }) });
+  const here = fileURLToPath(import.meta.url);
+  const core = yield* packageDir("quickjs-emscripten-core", yield* resolveFrom(here, "quickjs-emscripten-core"));
+  const variant = yield* packageDir("@jitl/quickjs-wasmfile-release-sync", yield* resolveFrom(here, "@jitl/quickjs-wasmfile-release-sync"));
+  const types = yield* packageDir("@jitl/quickjs-ffi-types", yield* resolveFrom(join(core, "package.json"), "@jitl/quickjs-ffi-types"));
+  return [fileURLToPath(QUICKJS_REALM), core, variant, types];
+});
 
 /** The permission flag this Node knows: `--permission` from Node 22, `--experimental-permission` before. */
 const permissionFlag = (): string => (process.allowedNodeEnvironmentFlags.has("--permission") ? "--permission" : "--experimental-permission");
 
-/** The child's command line, without its code. Exported so a test can show what it grants: nothing. */
-export function childArgs(memoryMb: number): string[] {
+/** The child's command line, without its code. Exported so a test can show what it grants: only reads of `reads`. */
+export function childArgs(memoryMb: number, reads: readonly string[] = []): string[] {
   const wanted = ["--no-addons", "--no-experimental-fetch", "--no-experimental-websocket", "--disallow-code-generation-from-strings", "--no-warnings"];
-  return [permissionFlag(), `--max-old-space-size=${memoryMb}`, ...wanted.filter((f) => process.allowedNodeEnvironmentFlags.has(f)), "--input-type=module"];
+  return [permissionFlag(), ...reads.map((r) => `--allow-fs-read=${r}`), `--max-old-space-size=${memoryMb}`, ...wanted.filter((f) => process.allowedNodeEnvironmentFlags.has(f)), "--input-type=module"];
 }
 
 type ChildCall = { input: string; knobs: string; mode: "run" | "exports" };
 type ChildResult = { ok: true; value: string; reason?: undefined } | { ok: false; reason: string; value?: undefined };
 
-/** Runs one batch in one child. Every call fails with the same reason when the child does not answer. */
-function runChild(script: string, calls: ChildCall[], opts: SandboxOptions): Promise<ChildResult[]> {
-  const all = (reason: string): ChildResult[] => calls.map(() => ({ ok: false, reason }));
-  const code = childCode();
-  if (!code.ok) return Promise.resolve(all(code.reason));
+/** Reads the child's reply: one result per call, or why the batch has none. */
+function readReply(text: string, calls: number): ChildResult[] | string {
+  let reply: unknown;
+  try { reply = JSON.parse(text); } catch { return "the sandbox reply is not JSON"; }
+  if (isObject(reply) && typeof reply.error === "string") return `the sandbox refused the job: ${reply.error}`;
+  if (!isObject(reply) || !Array.isArray(reply.results) || reply.results.length !== calls) return "the sandbox reply does not have one result per call";
+  return reply.results.map((r): ChildResult => {
+    if (isObject(r) && r.ok === true && typeof r.value === "string") return { ok: true, value: r.value };
+    if (isObject(r) && r.ok === false && typeof r.reason === "string") return { ok: false, reason: r.reason };
+    return { ok: false, reason: "the sandbox result is malformed" };
+  });
+}
+
+/**
+ * Runs one batch in one child. A child that does not answer fails with CannotRun, whose message every call then
+ * carries. Interrupting the Effect kills the child.
+ */
+const runChild = Effect.fnUntraced(function* (script: string, calls: ChildCall[], opts: SandboxOptions): Effect.fn.Return<ChildResult[], CannotRun | IoError | NotFound, "naive/VentureFs"> {
+  const code = yield* childCode();
+  const realm = opts.realm ?? DEFAULTS.realm;
+  const reads = yield* realmReads(realm);
   const callMs = opts.callMs ?? DEFAULTS.callMs, wallMs = opts.wallMs ?? DEFAULTS.wallMs;
   const memoryMb = opts.memoryMb ?? DEFAULTS.memoryMb, maxOut = opts.maxOutputBytes ?? DEFAULTS.maxOutputBytes;
-  return new Promise((resolve) => {
-    const child = spawn(process.execPath, [...childArgs(memoryMb), "-e", code.output], { env: SANDBOX_ENV, stdio: ["pipe", "pipe", "pipe"] });
+  const job = JSON.stringify({ realm, module: QUICKJS_REALM.href, prelude: PRELUDE, script, callMs, memoryMb, calls });
+  return yield* Effect.callback<ChildResult[], CannotRun>((resume) => {
+    const child = spawn(process.execPath, [...childArgs(memoryMb, reads), "-e", code], { env: SANDBOX_ENV, stdio: ["pipe", "pipe", "pipe"] });
     const out: Buffer[] = [];
     let outBytes = 0, err = "", why: string | null = null;
     const stop = (reason: string): void => { if (why === null) why = reason; child.kill("SIGKILL"); };
     const timer = setTimeout(() => stop(`the sandbox ran past its wall time of ${wallMs} ms and was killed`), wallMs);
+    const failWith = (message: string): void => resume(Effect.fail(new CannotRun({ message })));
     child.stdout.on("data", (b: Buffer) => { outBytes += b.length; if (outBytes > maxOut) stop(`the sandbox wrote more than ${maxOut} bytes and was killed`); else out.push(b); });
     child.stderr.on("data", (b: Buffer) => { if (err.length < 4096) err += b.toString("utf8"); });
     child.stdin.on("error", () => {}); // the child may die before it reads the job; close reports that
     child.on("error", (e) => stop(`the sandbox did not start: ${e.message}`));
     child.on("close", (status, signal) => {
       clearTimeout(timer);
-      if (why !== null) { resolve(all(why)); return; }
-      if (status !== 0) { resolve(all(`the sandbox exited with ${signal ?? `status ${status}`}${err ? `: ${err.trim().split("\n").slice(-3).join(" ").slice(0, 300)}` : ""}`)); return; }
-      let reply: unknown;
-      try { reply = JSON.parse(Buffer.concat(out).toString("utf8")); } catch { resolve(all("the sandbox reply is not JSON")); return; }
-      if (isObject(reply) && typeof reply.error === "string") { resolve(all(`the sandbox refused the job: ${reply.error}`)); return; }
-      if (!isObject(reply) || !Array.isArray(reply.results) || reply.results.length !== calls.length) { resolve(all("the sandbox reply does not have one result per call")); return; }
-      resolve(reply.results.map((r): ChildResult => {
-        if (isObject(r) && r.ok === true && typeof r.value === "string") return { ok: true, value: r.value };
-        if (isObject(r) && r.ok === false && typeof r.reason === "string") return { ok: false, reason: r.reason };
-        return { ok: false, reason: "the sandbox result is malformed" };
-      }));
+      if (why !== null) { failWith(why); return; }
+      if (status !== 0) { failWith(`the sandbox exited with ${signal ?? `status ${status}`}${err ? `: ${err.trim().split("\n").slice(-3).join(" ").slice(0, 300)}` : ""}`); return; }
+      const reply = readReply(Buffer.concat(out).toString("utf8"), calls.length);
+      if (typeof reply === "string") failWith(reply); else resume(Effect.succeed(reply));
     });
-    child.stdin.end(JSON.stringify({ prelude: PRELUDE, script, callMs, calls }));
+    child.stdin.end(job);
+    return Effect.sync(() => { clearTimeout(timer); child.kill("SIGKILL"); });
   });
-}
+});
+
+/** Runs a batch, turning a child that did not answer into one failed result per call. */
+const answers = (script: string, calls: ChildCall[], opts: SandboxOptions): Effect.Effect<ChildResult[], never, "naive/VentureFs"> =>
+  runChild(script, calls, opts).pipe(Effect.catch((e: CannotRun | IoError | NotFound) => Effect.succeed(calls.map((): ChildResult => ({ ok: false, reason: e.message })))));
 
 /** Decodes the realm's answer: "ok:<json>" or "err:<reason>". */
 function decode(r: ChildResult): Result<unknown> {
@@ -517,7 +582,7 @@ export function checkOutput(input: unknown, output: unknown, validateRecord?: Sa
  * Runs a batch of calls of one recipe in one child process, each call in its own fresh realm. The answer has
  * one result per call, in order. A lint failure or a dead child fails every call with the same reason.
  */
-export async function runRecipes(source: string, calls: readonly RecipeCall[], opts: SandboxOptions = {}): Promise<Result<RecipeOutput>[]> {
+export const runRecipesEffect = Effect.fn("recipes.runRecipes")(function* (source: string, calls: readonly RecipeCall[], opts: SandboxOptions = {}): Effect.fn.Return<Result<RecipeOutput>[], never, "naive/VentureFs"> {
   const prepared = prepare(source, opts);
   if (!prepared.ok) return calls.map(() => fail(`lint: ${prepared.reason}`));
   const encoded: (ChildCall | string)[] = calls.map((c) => {
@@ -527,26 +592,20 @@ export async function runRecipes(source: string, calls: readonly RecipeCall[], o
     return { input, knobs: c.knobs === null ? "null" : JSON.stringify(c.knobs), mode: "run" };
   });
   const sendable = encoded.filter((e): e is ChildCall => typeof e !== "string");
-  const results = sendable.length > 0 ? await runChild(realmScript(prepared.output), sendable, opts) : [];
+  const results = sendable.length > 0 ? yield* answers(realmScript(prepared.output), sendable, opts) : [];
   let next = 0;
   return encoded.map((e, i) => {
     if (typeof e === "string") return fail(e);
     const r = decode(results[next++]);
     return r.ok ? checkOutput(calls[i].input, r.output, opts.validateRecord) : fail(r.reason);
   });
-}
-
-/** Runs one call: `knobs` null runs the recipe's own knobs. */
-export async function runRecipe(source: string, input: unknown, knobs: JsonObject | null, opts: SandboxOptions = {}): Promise<Result<RecipeOutput>> {
-  const [r] = await runRecipes(source, [{ input, knobs }], opts);
-  return r;
-}
+});
 
 /** Reads a recipe's `hears` and `knobs` in the sandbox, without calling its default function. */
-export async function recipeExports(source: string, opts: SandboxOptions = {}): Promise<Result<RecipeExports>> {
+export const recipeExportsEffect = Effect.fn("recipes.recipeExports")(function* (source: string, opts: SandboxOptions = {}): Effect.fn.Return<Result<RecipeExports>, never, "naive/VentureFs"> {
   const prepared = prepare(source, opts);
   if (!prepared.ok) return fail(`lint: ${prepared.reason}`);
-  const [r] = await runChild(realmScript(prepared.output), [{ input: "null", knobs: "null", mode: "exports" }], opts);
+  const [r] = yield* answers(realmScript(prepared.output), [{ input: "null", knobs: "null", mode: "exports" }], opts);
   const d = decode(r);
   if (!d.ok) return fail(d.reason);
   const o = d.output;
@@ -554,4 +613,17 @@ export async function recipeExports(source: string, opts: SandboxOptions = {}): 
   const hears = o.hears;
   if (!Array.isArray(hears.signals) || !hears.signals.every((s) => typeof s === "string")) return fail("hears.signals is not a list of signal type ranges");
   return { ok: true, output: { hears: hears as JsonObject, knobs: o.knobs as JsonObject } };
-}
+});
+
+// The plain edge, for callers that are not Effect yet (eval-set, render, starter, check-recipes, the signal pull
+// and the knob search). A caller that is an Effect yields runRecipesEffect or recipeExportsEffect instead.
+
+/** Runs a batch of calls of one recipe: the edge of runRecipesEffect. */
+export const runRecipes = (source: string, calls: readonly RecipeCall[], opts: SandboxOptions = {}): Promise<Result<RecipeOutput>[]> => runPromise(runRecipesEffect(source, calls, opts));
+
+/** Runs one call: `knobs` null runs the recipe's own knobs. */
+export const runRecipe = (source: string, input: unknown, knobs: JsonObject | null, opts: SandboxOptions = {}): Promise<Result<RecipeOutput>> =>
+  runRecipes(source, [{ input, knobs }], opts).then(([r]) => r);
+
+/** Reads a recipe's `hears` and `knobs` in the sandbox: the edge of recipeExportsEffect. */
+export const recipeExports = (source: string, opts: SandboxOptions = {}): Promise<Result<RecipeExports>> => runPromise(recipeExportsEffect(source, opts));

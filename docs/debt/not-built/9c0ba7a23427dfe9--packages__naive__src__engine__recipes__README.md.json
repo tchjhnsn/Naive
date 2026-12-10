@@ -1,0 +1,6 @@
+{
+  "file": "packages/naive/src/engine/recipes/README.md",
+  "anchor": "9c0ba7a23427dfe9",
+  "owner": "F-research-engine",
+  "text": "- A `research.realm` setting in `naive.config.json` is not built: the realm is the `realm` option, QuickJS unless a caller says `vm`, and no caller says it."
+}
