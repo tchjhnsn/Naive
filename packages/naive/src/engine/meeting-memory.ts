@@ -22,11 +22,15 @@
 //   readMemory(answers, lines, line)         pure: facts, decisions made, commitments and the unsure, by the lines
 //   memoryProposals(meeting, read, file)     pure: the open decisions to file
 //   proposeFromMeeting(dir, id, { send })    asks through the seam and files the proposals through propose
+//   proposeFromTranscript(dir, path, { send }) the same, for a text file no meeting has to name
 //
-// Agent transcripts outside a meeting are not built: the meeting schema keeps memory in meetings alone, so a run's
-// transcript becomes memory only as the transcript of a meeting that names it.
+// An agent's transcript outside a meeting is the same three Nouls over a text file inside the venture that no meeting
+// has to name (`naive memory propose --transcript <path>`). Facts and commitments become one open decision and each
+// decision made its own, and a person accepts them. Nothing else is written, because a transcript has no takeaways
+// record: the decision is the memory.
 //
 //   node packages/naive/src/engine/meeting-memory.ts <venture dir> <meeting id> [--send] [--json]
+//   node packages/naive/src/engine/meeting-memory.ts <venture dir> --transcript <path> [--send] [--json]
 
 import { existsSync, readFileSync } from "node:fs";
 import { isAbsolute, join, relative } from "node:path";
@@ -142,53 +146,149 @@ export function memoryProposals(meeting: Meeting, read: MemoryRead, file: string
   return out;
 }
 
-/** The transcript text when recording.transcript names a file inside the venture, else null. */
-function transcriptOf(dir: string, meeting: Meeting): string | null {
-  const t = meeting.recording?.transcript;
-  if (!t || isAbsolute(t)) return null;
-  const f = join(dir, t);
+/** A text file inside the venture, else null. An absolute path or one that leaves the venture is refused here, at the boundary. */
+function textInside(dir: string, rel: string | undefined): string | null {
+  if (!rel || isAbsolute(rel)) return null;
+  const f = join(dir, rel);
   if (relative(dir, f).startsWith("..") || !existsSync(f)) return null;
   return readFileSync(f, "utf8");
 }
 
+/** The id of the memory decision for a transcript path, stable so a rerun finds the one already filed. */
+export function transcriptId(path: string): string {
+  const slug = path.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 60);
+  return `memory-${slug || "transcript"}`;
+}
+
 /**
- * Asks the judge what a closed meeting should be remembered for and files the proposals as open decisions. Never
- * throws for a missing judge or consent: the answer is then none, with why, and nothing is filed.
+ * The open decisions for a transcript no meeting names. Facts and commitments are one decision, `memory-<path>`,
+ * and each decision made is its own. There is no record to patch: choosing remember accepts the lines and writes
+ * nothing else. Pure.
  */
-export async function proposeFromMeeting(dir: string, id: string, { send }: { send?: boolean } = {}): Promise<MemoryResult> {
-  const file = `operations/meetings/${id}.json`;
-  if (!existsSync(join(dir, file))) return { kind: "none", meeting: id, why: `there is no meeting ${id} (${file})`, lines: [] };
-  const meeting = JSON.parse(readFileSync(join(dir, file), "utf8")) as Meeting;
-  if (meeting.status !== "closed") return { kind: "none", meeting: id, why: `the meeting is ${meeting.status}; only a closed meeting is read for memory`, lines: [] };
-  const lines = memoryLines(meeting, transcriptOf(dir, meeting));
-  if (!lines.length) return { kind: "none", meeting: id, why: "the meeting has no minutes and no transcript to read", lines: [] };
+export function transcriptProposals(path: string, read: MemoryRead): Proposal[] {
+  const id = transcriptId(path);
+  const out: Proposal[] = [];
+  const bits = [
+    ...read.facts.map((l) => `Fact: ${l.text}`),
+    ...read.commitments.map((l) => `Commitment${l.by ? ` by ${l.by}` : ""}: ${l.text}`),
+  ];
+  if (bits.length) out.push({
+    at: "",
+    id,
+    question: `What should be remembered from the transcript ${path}?`,
+    options: ["remember-nothing"],
+    candidates: [{
+      id: "remember",
+      label: `Keep ${bits.length} line${bits.length === 1 ? "" : "s"}`,
+      why: `The judge read these lines at the yes line ${LINE.yes}: ${bits.join("; ")}.`,
+      proposed_by: { kind: "agent", id: MEMORY_AGENT },
+      evidence: [path],
+    }],
+    note: `Proposed from the transcript ${path}, which no meeting has to name (EE-263). Choose remember to accept these lines as memory, or remember-nothing. Nothing else is written, because a transcript outside a meeting has no takeaways record. An agent never decides.`,
+  });
+  for (const l of read.decisions) {
+    out.push({
+      at: "",
+      id: `${id}-${l.n}`,
+      question: `Record the decision in the transcript ${path}: ${l.text}`,
+      options: ["recorded", "not-a-decision"],
+      note: `The judge read transcript line ${l.n}${l.by ? ` (${l.by})` : ""}: "${l.text}" as a decision made, at the yes line ${LINE.yes} (EE-263). A person answers recorded or not-a-decision. Source: ${path}.`,
+    });
+  }
+  return out;
+}
+
+type Asked = { subject: string; lines: MemoryLine[]; ask: ReturnType<typeof memoryAsk>; proposals: (_read: MemoryRead) => Proposal[]; empty: string; held: string };
+
+/**
+ * Asks the judge and files the proposals. Never throws for a missing judge or consent: the answer is then none,
+ * with why, and nothing is filed. A judge that answers and keeps nothing is still proposed, with nothing filed,
+ * so a rerun and a meeting whose takeaways already hold the lines read the same.
+ */
+async function proposeAsked(dir: string, prepared: Asked | { none: MemoryResult }, { send }: { send?: boolean } = {}): Promise<MemoryResult> {
+  if ("none" in prepared) return prepared.none;
+  if (!prepared.lines.length) return { kind: "none", meeting: prepared.subject, why: prepared.empty, lines: [] };
   let answers: Readonly<Record<string, JudgeAnswer>>, log: string[];
   try {
-    const r = await judge(dir, memoryAsk(QUESTIONS, meeting, lines), { site: SITE, ...(send ? { send } : {}) });
+    const r = await judge(dir, prepared.ask, { site: SITE, ...(send ? { send } : {}) });
     answers = r.answers; log = r.line ? [r.line] : [];
   } catch (e) {
-    return { kind: "none", meeting: id, why: `${withheldWhy(e)}, so nothing was proposed; the takeaways stay the ones a person wrote`, lines: [] };
+    return { kind: "none", meeting: prepared.subject, why: `${withheldWhy(e)}, so nothing was proposed; ${prepared.held}`, lines: [] };
   }
-  const read = readMemory(answers, lines);
+  const read = readMemory(answers, prepared.lines);
   const filed: string[] = [], kept: string[] = [];
-  for (const p of memoryProposals(meeting, read, file)) {
+  for (const p of prepared.proposals(read)) {
     if (decisionFile(dir, p.id)) { kept.push(p.id); continue; }
     const r = propose(dir, p as Parameters<typeof propose>[1], { agentId: MEMORY_AGENT, via: "cli" });
     if (!r.ok) throw new Error(`could not file ${p.id}: ${r.error}`);
     filed.push(p.id);
   }
-  return { kind: "proposed", meeting: id, filed, kept, unsure: read.unsure, lines: log };
+  return { kind: "proposed", meeting: prepared.subject, filed, kept, unsure: read.unsure, lines: log };
+}
+
+/** A closed meeting, ready to ask, or the reason it is not. */
+function meetingAsked(dir: string, id: string): Asked | { none: MemoryResult } {
+  const file = `operations/meetings/${id}.json`;
+  if (!existsSync(join(dir, file))) return { none: { kind: "none", meeting: id, why: `there is no meeting ${id} (${file})`, lines: [] } };
+  const meeting = JSON.parse(readFileSync(join(dir, file), "utf8")) as Meeting;
+  if (meeting.status !== "closed") return { none: { kind: "none", meeting: id, why: `the meeting is ${meeting.status}; only a closed meeting is read for memory`, lines: [] } };
+  const lines = memoryLines(meeting, textInside(dir, meeting.recording?.transcript));
+  return {
+    subject: id,
+    lines,
+    ask: memoryAsk(QUESTIONS, meeting, lines),
+    proposals: (read) => memoryProposals(meeting, read, file),
+    empty: "the meeting has no minutes and no transcript to read",
+    held: "the takeaways stay the ones a person wrote",
+  };
+}
+
+/** A transcript file inside the venture, ready to ask, or the reason it is not. */
+function transcriptAsked(dir: string, path: string): Asked | { none: MemoryResult } {
+  const text = textInside(dir, path);
+  if (text === null) return { none: { kind: "none", meeting: path, why: `${path} is not a file inside the venture`, lines: [] } };
+  const lines = memoryLines({ minutes: [] }, text);
+  return {
+    subject: path,
+    lines,
+    ask: memoryAsk(QUESTIONS, { title: path, goal: "What this transcript should be remembered for", outcome: undefined }, lines),
+    proposals: (read) => transcriptProposals(path, read),
+    empty: "the transcript has no lines to read",
+    held: "a transcript outside a meeting is remembered only when a person accepts the decision",
+  };
+}
+
+/**
+ * Asks the judge what a closed meeting should be remembered for and files the proposals as open decisions.
+ */
+export function proposeFromMeeting(dir: string, id: string, opts: { send?: boolean } = {}): Promise<MemoryResult> {
+  return proposeAsked(dir, meetingAsked(dir, id), opts);
+}
+
+/**
+ * Asks the judge what an agent's transcript outside a meeting should be remembered for, and files the proposals
+ * as open decisions. The file is a path inside the venture. Nothing but the decisions is written.
+ */
+export function proposeFromTranscript(dir: string, path: string, opts: { send?: boolean } = {}): Promise<MemoryResult> {
+  return proposeAsked(dir, transcriptAsked(dir, path), opts);
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
   const args = process.argv.slice(2);
-  const [dir, id] = args.filter((a) => !a.startsWith("--"));
-  if (!dir || !id) { console.error("usage: node packages/naive/src/engine/meeting-memory.ts <venture dir> <meeting id> [--send] [--json]"); process.exit(2); }
-  const r = await proposeFromMeeting(dir, id, { send: args.includes("--send") });
-  if (args.includes("--json")) console.log(JSON.stringify(r, null, 2));
-  else if (r.kind === "none") console.log(`nothing proposed from ${id}: ${r.why}`);
+  const send = args.includes("--send");
+  const asJson = args.includes("--json");
+  const at = args.indexOf("--transcript");
+  const positional = args.filter((a, i) => !a.startsWith("--") && args[i - 1] !== "--transcript");
+  const dir = positional[0];
+  const usage = "usage: node packages/naive/src/engine/meeting-memory.ts <venture dir> (<meeting id> | --transcript <path>) [--send] [--json]";
+  if (!dir || (at < 0 ? !positional[1] : !args[at + 1])) { console.error(usage); process.exit(2); }
+  const r = at >= 0
+    ? await proposeFromTranscript(dir, args[at + 1], { send })
+    : await proposeFromMeeting(dir, positional[1], { send });
+  if (asJson) console.log(JSON.stringify(r, null, 2));
+  else if (r.kind === "none") console.log(`nothing proposed from ${r.meeting}: ${r.why}`);
   else {
-    console.log(`from ${id}: ${r.filed.length ? `filed ${r.filed.join(", ")}` : "filed nothing new"}${r.kept.length ? `; kept as filed ${r.kept.join(", ")}` : ""}. A person decides each.`);
+    console.log(`from ${r.meeting}: ${r.filed.length ? `filed ${r.filed.join(", ")}` : "filed nothing new"}${r.kept.length ? `; kept as filed ${r.kept.join(", ")}` : ""}. A person decides each.`);
     for (const u of r.unsure) console.log(`  unsure (${u.question} at ${u.p.toFixed(2)}): ${u.line.text}`);
   }
 }

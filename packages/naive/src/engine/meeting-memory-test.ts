@@ -11,7 +11,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { approve, merge } from "./decisions.ts";
-import { memoryAsk, memoryLines, memoryProposals, proposeFromMeeting, readMemory } from "./meeting-memory.ts";
+import { memoryAsk, memoryLines, memoryProposals, proposeFromMeeting, proposeFromTranscript, readMemory, transcriptId, transcriptProposals } from "./meeting-memory.ts";
 import { questionsBeside } from "../core/judge-questions.ts";
 import type { Meeting } from "../records/types/records.d.ts";
 
@@ -49,6 +49,11 @@ const value = (mem?.candidates?.[0] as { patch: { value: { attendee: string; tex
 expect("a fact goes to every attendee and a commitment to the one who made it", value.length === 3 && value.filter((t) => t.text.startsWith("Fact:")).length === 2 && value.some((t) => t.attendee === "strategy-agent" && /^Commitment by strategy-agent: I will draft/.test(t.text)));
 expect("a decision made is its own open decision, unless its agenda item already names one",
   props.some((p) => p.id === "meeting-kickoff-3") && memoryProposals({ ...meeting, agenda: [{ id: "segment", title: "Pick", status: "done", decisions: ["segment"] }] }, read, "x.json").every((p) => !p.id.startsWith("meeting-kickoff-")));
+const outside = transcriptProposals("traces/run-1.txt", read);
+expect("a transcript outside a meeting files facts as one decision and a decision made as its own, and patches nothing",
+  transcriptId("traces/run-1.txt") === "memory-traces-run-1-txt"
+  && outside.some((p) => p.id === "memory-traces-run-1-txt" && !("decides" in p) && !(p.candidates?.[0] as { patch?: unknown } | undefined)?.patch)
+  && outside.some((p) => p.id === "memory-traces-run-1-txt-3"));
 
 // ---- Through the seam.
 const ws = mkdtempSync(join(tmpdir(), "meeting-memory-"));
@@ -102,6 +107,23 @@ try {
 
   const cli = spawnSync(process.execPath, [new URL("../interfaces/cli/naive.ts", import.meta.url).pathname, "memory", "propose", "kickoff", "--venture", dir], { encoding: "utf8", env: process.env });
   expect("naive memory propose says what it filed and that a person decides", cli.status === 0 && /from kickoff: filed nothing new; kept as filed meeting-kickoff-3\. A person decides each\./.test(cli.stdout), cli.stdout + cli.stderr);
+
+  mkdirSync(join(dir, "traces"), { recursive: true });
+  writeFileSync(join(dir, "traces/run-1.txt"), "ana: The agent run settled on dental clinics.\nstrategy-agent: I will send the guide on Monday.\n");
+  const transcriptAnswers = { "lasting-fact:1": nl(0.91), "commitment:2": nl(0.88), "decision-made:1": nl(0.86) };
+  writeFileSync(answersFile, JSON.stringify(transcriptAnswers));
+  const left = await proposeFromTranscript(dir, "../secret.txt");
+  expect("a transcript outside the venture is refused and nothing is filed", left.kind === "none" && /not a file inside the venture/.test(left.why), left);
+  const tr = await proposeFromTranscript(dir, "traces/run-1.txt");
+  const trFile = "decisions/memory-traces-run-1-txt.decision.json";
+  const trDecision = existsSync(join(dir, trFile)) ? json(trFile) : null;
+  expect("an agent's transcript outside a meeting is filed as open decisions and does not write a meeting",
+    tr.kind === "proposed" && tr.filed.includes("memory-traces-run-1-txt") && tr.filed.includes("memory-traces-run-1-txt-1")
+    && trDecision?.status === "open" && !trDecision.candidates[0].patch && !json("operations/meetings/kickoff.json").takeaways?.some((t: { text: string }) => /agent run/.test(t.text)), tr);
+  const trAgain = await proposeFromTranscript(dir, "traces/run-1.txt");
+  expect("a second read of the same transcript files nothing new", trAgain.kind === "proposed" && trAgain.filed.length === 0 && trAgain.kept.includes("memory-traces-run-1-txt"), trAgain);
+  const trCli = spawnSync(process.execPath, [new URL("../interfaces/cli/naive.ts", import.meta.url).pathname, "memory", "propose", "--transcript", "traces/run-1.txt", "--venture", dir], { encoding: "utf8", env: process.env });
+  expect("naive memory propose --transcript says a person decides", trCli.status === 0 && /from traces\/run-1\.txt: filed nothing new/.test(trCli.stdout), trCli.stdout + trCli.stderr);
 } finally {
   rmSync(ws, { recursive: true, force: true });
 }

@@ -94,7 +94,7 @@
 //                                                   blocks downstream (EE-213)
 //   naive skipped handback <item> [--to <role>]     hand one item to the owning function agent as an open decision:
 //                                                   it recommends do-now, defer or drop, and a person decides
-//   naive memory propose <meeting> [--send] [--json]
+//   naive memory propose (<meeting> | --transcript <path>) [--send] [--json]
 //                                                   what a closed meeting should be remembered for (EE-263): the judge
 //                                                   reads each minute for a lasting fact, a decision made and a
 //                                                   commitment, and each is filed as an open decision a person decides
@@ -820,9 +820,11 @@ else if (cmd === "build" || cmd === "start") {
   // (packages/naive/src/interfaces/api/openapi.ts). It needs no venture and prints the document, writing nothing.
   process.exit(run("packages/naive/src/interfaces/api/openapi.ts", rest));
 } else if (cmd === "memory") {
-  // Simple memory for meetings (packages/naive/src/engine/meeting-memory.ts, EE-263). --send and --json pass through.
+  // Simple memory for meetings, and for an agent's transcript outside one (packages/naive/src/engine/meeting-memory.ts, EE-263).
+  // --send, --json and --transcript pass through.
   const args = rest.filter((a, i) => a !== "--venture" && rest[i - 1] !== "--venture");
-  if (args[0] !== "propose" || !args[1] || args[1].startsWith("--")) { console.error("usage: naive memory propose <meeting> [--send] [--json] [--venture <dir>]"); process.exit(2); }
+  const transcript = args.includes("--transcript");
+  if (args[0] !== "propose" || (!transcript && (!args[1] || args[1].startsWith("--")))) { console.error("usage: naive memory propose (<meeting> | --transcript <path>) [--send] [--json] [--venture <dir>]"); process.exit(2); }
   process.exit(run("packages/naive/src/engine/meeting-memory.ts", [here(), ...args.slice(1)]));
 } else if (cmd === "skipped") {
   // The work left behind, and handing one item to its function agent (packages/naive/src/engine/skipped.ts, EE-213).
