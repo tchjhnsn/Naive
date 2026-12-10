@@ -123,6 +123,5 @@ expect("every one of the 13 modules is complete", complete.status === 0 && /13 c
   finally { rmSync(d, { recursive: true, force: true }); }
 }
 
-expect("deliberate break: shard 2 still runs this file", false);
 if (failed) { console.log(`\n${failed} failing`); process.exit(1); }
 console.log("function modules check: all passed");
