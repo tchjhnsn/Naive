@@ -18,7 +18,7 @@ import { CannotRun } from "../core/effect/errors.ts";
 import { loadRoles, type Role } from "../roles/roles.ts";
 import { catalog } from "../engine/documents.ts";
 import { adapters } from "../engine/adapters.ts";
-import { readDataModel } from "../records/index.ts";
+import { readDataModel, schemaFile } from "../records/index.ts";
 import { validateValue } from "../records/validate.ts";
 import { levels, type LintContext, type LintInput } from "./artifact-lint.ts";
 import { checkRoles, DEFAULT_CHECKS, defaultProgram, importProgram, loadProgram, programFile, programProblems, recordsOf, ROLE_DESIGN_RULES, roleLevels, runProgram, type RoleProgram, type RunInput, type SuiteFinding } from "./role-program.ts";
@@ -128,7 +128,7 @@ t("role_lint: a library role.ts's design rule takes its level too", has(strictPr
 const stray: RoleProgram = { id: "stub-role", checks: [{ id: "stray", description: "reports an unlisted design rule", run: () => Effect.succeed([{ rule: "made-up", family: "design", severity: "warn", message: "m" }]) }] };
 const strayLines = await run(runProgram(stray, stub(), input(), AT));
 t("a check reporting a design rule role_lint cannot set is a protocol error naming ROLE_DESIGN_RULES", strayLines.some((l) => l.rule === "made-up" && l.family === "protocol" && l.severity === "error" && /ROLE_DESIGN_RULES/.test(l.message)) && valid(strayLines), strayLines);
-const schemaRules = Object.keys((JSON.parse(readFileSync(join(repo, "packages/naive/src/records/naive-config.schema.json"), "utf8")) as { properties: { role_lint: { properties: { rules: { properties: Record<string, unknown> } } } } }).properties.role_lint.properties.rules.properties);
+const schemaRules = Object.keys((JSON.parse(readFileSync(schemaFile("naive-config.schema.json"), "utf8")) as { properties: { role_lint: { properties: { rules: { properties: Record<string, unknown> } } } } }).properties.role_lint.properties.rules.properties);
 t("naive-config.schema.json names exactly ROLE_DESIGN_RULES under role_lint.rules", schemaRules.join(",") === ROLE_DESIGN_RULES.join(","), schemaRules);
 t("the schema refuses a protocol rule, an unknown rule and a bad level under role_lint.rules, and takes a design rule set error", validateValue("naive-config.schema.json", { role_lint: { rules: { "kind-exists": "off" } } }).status !== 0 && validateValue("naive-config.schema.json", { role_lint: { rules: { "made-up": "warn" } } }).status !== 0 && validateValue("naive-config.schema.json", { role_lint: { rules: { "reads-present": "loud" } } }).status !== 0 && validateValue("naive-config.schema.json", { role_lint: { rules: { "reads-present": "error" }, set_by: "ana" } }).status === 0);
 
