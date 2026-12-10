@@ -6,7 +6,7 @@ Up: [Naive](../../README.md)
 
 Dated designs, handoffs, and the reports of checked models. A dated design records what was true when it was written. The living docs are the READMEs, `AGENTS.md`, and each `SKILL.md`.
 
-This index lists 133 files: 120 dated designs, 3 handoffs, and 10 model reports.
+This index lists 135 files: 122 dated designs, 3 handoffs, and 10 model reports.
 
 ```mermaid
 flowchart TD
@@ -35,6 +35,8 @@ flowchart TD
 - 2026-12-07 [How Naive uses Effect: the generator, gaps and uses](./HOW_NAIVE_USES_EFFECT_2026-12-07.md)
 - 2026-12-07 [Naive's judge on Effect's DecisionModel](./JUDGE_ON_DECISION_MODEL_2026-12-07.md)
 - 2026-12-07 [Workflows as Effect programs: the pilot on competitor review](./WORKFLOWS_AS_EFFECT_PROGRAMS_2026-12-07.md)
+- 2026-12-06 [Naive's industrial stack: what Naive builds, what it integrates, and the node kinds between them](./INDUSTRIAL_STACK_2026-12-06.md)
+- 2026-12-06 [Industrial stack: multi-PR plan](./INDUSTRIAL_STACK_PLAN_2026-12-06.md)
 - 2026-12-06 [The plugin as the front door, and the business folder a person sees](./PLUGIN_SETUP_AND_BUSINESS_FOLDER_2026-12-06.md)
 - 2026-12-06 [Build plan: agents, permissions and the business folder on the stateful graph](./PLUGIN_SETUP_BUILD_PLAN_2026-12-06.md)
 - 2026-12-06 [A stateful graph machine for every project](./STATEFUL_GRAPH_EVERY_PROJECT_2026-12-06.md)
