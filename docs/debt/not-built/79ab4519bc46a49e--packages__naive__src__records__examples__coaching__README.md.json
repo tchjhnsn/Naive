@@ -1,0 +1,6 @@
+{
+  "file": "packages/naive/src/records/examples/coaching/README.md",
+  "anchor": "79ab4519bc46a49e",
+  "owner": "F-templates",
+  "text": "- The 44 business record types it leaves out. Those a one-person coaching service would not keep: fund terms, fund thesis, deals, investors, raises, stakeholder updates, a board, a founder agreement and leases. Those added to Naive after it was written: the strategy building blocks (mission, vision, values, value proposition, market analysis, business model, SWOT and strategic initiatives), document passages and permission configurations. Master records it has no use for yet: parties, accounts (it keeps clients as customers), worker memory, data streams and a Product Anatomy input (its anatomy is the answers file alone). Machine logs: telemetry, traces, lint findings, judge answers, detector trials and the freshness log. Signals and recipes: signals, the signal log, recipes, eval plans, experiments and receptions. Releases, packages and the public assets register. Derived records: decision impact, where-used, activity and activity summaries. A detector of its own, because it follows every one of Naive's default lines. The venture core counts as held, because it has no file of its own and its fields are in `venture.json`."
+}

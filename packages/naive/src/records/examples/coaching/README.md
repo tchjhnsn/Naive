@@ -6,7 +6,7 @@ A whole box, filled in, so a reader can see what the graph looks like when it is
 
 The exemplar of a finished business folder: what a person's file system holds after running a business on Naive for most of a year. The business is invented. Steadfast Coaching is a one-person online strength coaching service for busy parents that grew to 58 clients and one contractor, and now stands in the Beachhead phase. Every name, client, number and date in it is fiction, and every record agrees with the others: the price a decision set is the price the offers charge, the clients the goals count are the clients the customer records list, and the requirement a postmortem led to is the one the check-in process enforces.
 
-It holds 86 of the 128 record types a business can keep (`level: venture` in `../../data-model.json`), across all 12 functions the business runs. The other software example (`../software`) is smaller and covers a software product.
+It holds 94 of the 138 record types a business can keep (`level: venture` in `../../data-model.json`), across all 12 functions the business runs. The other software example (`../software`) is smaller and covers a software product.
 
 ## Where things are
 
@@ -42,5 +42,5 @@ It is read the way a real business is: the router, the CLI and every checker tak
 
 ## Not built
 
-- The 42 business record types it leaves out: those a coaching service would not keep (fund terms, deals, investors, raises, board, leases), the newest master records (parties, worker memory), the machine logs (telemetry, traces, lint findings, judge answers), signals and recipes, releases and packages, and a few derived records (decision impact, where-used, freshness log, activity summaries).
-- Its history is a baseline, not the writes that built it: every record entered the log at once.
+- The 44 business record types it leaves out. Those a one-person coaching service would not keep: fund terms, fund thesis, deals, investors, raises, stakeholder updates, a board, a founder agreement and leases. Those added to Naive after it was written: the strategy building blocks (mission, vision, values, value proposition, market analysis, business model, SWOT and strategic initiatives), document passages and permission configurations. Master records it has no use for yet: parties, accounts (it keeps clients as customers), worker memory, data streams and a Product Anatomy input (its anatomy is the answers file alone). Machine logs: telemetry, traces, lint findings, judge answers, detector trials and the freshness log. Signals and recipes: signals, the signal log, recipes, eval plans, experiments and receptions. Releases, packages and the public assets register. Derived records: decision impact, where-used, activity and activity summaries. A detector of its own, because it follows every one of Naive's default lines. The venture core counts as held, because it has no file of its own and its fields are in `venture.json`.
+- Its history is a baseline, not the writes that built it: every record entered the log at once, one `baseline` line each, so a record's history, a goal's history and a feature's status history show one version. A script that replays the writes in date order is not built. It would add little while the blob store (`.naive/`) is not committed, because an as-of read of a replayed version needs the bytes that store holds.

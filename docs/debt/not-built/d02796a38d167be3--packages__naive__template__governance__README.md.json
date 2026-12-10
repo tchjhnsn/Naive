@@ -1,0 +1,6 @@
+{
+  "file": "packages/naive/template/governance/README.md",
+  "anchor": "d02796a38d167be3",
+  "owner": "F-templates",
+  "text": "- The company documents have no variant per entity class. What a new venture starts with does vary by class: each venture type in `packages/naive/src/engine/venture-types.json` (a software startup, a services business, a creator or media venture, a nonprofit and five more) sets the departments, package folders and first decisions init writes for it, and the roles `create-venture` offers its founder. But `index.md` and `pillars/` are prose that assumes a default modern technology company, every venture's pillar stubs point at the same three guides (`pillars.guides` in `packages/naive/src/engine/scaffold/defaults.json`), and no prose variant for an open-source tool, a service company or a content company is built."
+}

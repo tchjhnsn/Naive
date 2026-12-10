@@ -1,0 +1,6 @@
+{
+  "file": "packages/naive/src/records/examples/coaching/README.md",
+  "anchor": "c7806814ced4adb8",
+  "owner": "F-templates",
+  "text": "- Its history is a baseline, not the writes that built it: every record entered the log at once, one `baseline` line each, so a record's history, a goal's history and a feature's status history show one version. A script that replays the writes in date order is not built. It would add little while the blob store (`.naive/`) is not committed, because an as-of read of a replayed version needs the bytes that store holds."
+}
