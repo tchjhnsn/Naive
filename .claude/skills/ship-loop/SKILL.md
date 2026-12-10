@@ -21,11 +21,11 @@ Nothing else is a quality gate. Running the full suite locally, re-running it af
 
 1. **Before push (minutes, not an hour):** run `node scripts/quick-check.ts`, then the pre-push list below. Quick-check runs only what the change touches: each `node test.ts` step whose path changed or whose script names a changed file, ESLint on the changed files, the type gate, the docs claims check for changed Markdown, a generated doc's stale check, and under `site/` the site test that names the file plus the content check and the build. `--list` prints what it would run without running it. Never run the full `node test.ts` locally.
 2. **Push after every verified commit.** A network drop on 2026-11-30 cost three workers' unpushed work.
-3. **Open the PR ready for review,** then hand back. Workers never sleep-poll CI. Marking it ready is what starts CI: `test.yml` runs on `pull_request: ready_for_review` and by hand, not on a push, so opening it as a draft and marking it ready later costs a cycle.
+3. **Open the PR ready for review, enable auto-merge, then stop.** Workers never sleep-poll CI. Marking it ready is what starts CI: `test.yml` runs on `pull_request: ready_for_review` and by hand, not on a push, so opening it as a draft and marking it ready later costs a cycle. The next command is `gh pr merge <number> --auto --squash`. Do not watch the checks. A session that ends while CI is pending is the success case, because GitHub merges when the required checks pass and no agent has to be awake to notice.
 4. **The verifier and CI run at the same time.** Start the verifier the moment the PR exists. It reads the diff and runs only the targeted tests, aiming for under 20 minutes.
 5. **A verdict names the commit it judged.** The first line of the verifier's comment is `PASS <sha>`, `PASS+NOTES <sha>` or `FAIL <sha>`, where `<sha>` is at least the first 7 characters of the head commit it read. The steward accepts a PASS only for the head it names, so a verdict written without the sha, or for a commit that has since been replaced, merges nothing. After a push, verify again and post a new PASS for the new sha. A FAIL posted after a PASS blocks the merge until a newer PASS arrives.
-6. **The orchestrator watches CI** with one background `gh pr checks <n> --watch` per PR, never a loop inside a worker.
-7. **Merge on PASS plus green CI,** immediately, without a further review round.
+6. **Do not wait on CI.** `gh pr merge <number> --auto --squash` arms a squash merge for when every required check on that head is green. `gh pr checks --watch` is the failure this replaces, because the run ends while checks are pending and nothing starts it again. If the command is refused because the repository has auto-merge turned off, stop and name Settings, General, Allow auto-merge. Do not sit on the checks instead.
+7. **The verifier posts the comment and stops.** The first line is `PASS <sha>`, `PASS+NOTES <sha>`, or `FAIL <sha>` for the current head. `.github/workflows/verifier.yml` posts the commit status context `verifier` from that comment, success for PASS or PASS+NOTES and failure for FAIL. The author does not comment PASS on their own pull request. A push drops the status until a new comment names the new head.
 
 ## Pre-push list (the repeat CI failures)
 
@@ -38,8 +38,34 @@ These caused most of the red CI runs and the stuck stacks. Check each one before
 
 When one item causes a second failure, encode it as a script or check (pstack: Encode Lessons in Structure) and remove it from this list.
 
+## Verifier status
+
+```mermaid
+flowchart TD
+  ready[PR marked ready]
+  arm[Author enables squash auto-merge]
+  stop[Author stops without watching CI]
+  judge[Verifier reads the current head]
+  ok[PASS comment]
+  bad[FAIL comment]
+  posted[Workflow posts verifier status]
+  gate[Every required check is green]
+  land[GitHub squash-merges]
+  ready --> arm --> stop
+  ready --> judge
+  judge --> ok --> posted --> gate --> land
+  judge --> bad --> failed[Workflow posts verifier failure]
+```
+
+The author arms the merge and leaves. The verifier is a different actor and only comments. The first line of that comment is the whole verdict, `PASS <sha>`, `PASS+NOTES <sha>`, or `FAIL <sha>`, and `<sha>` is at least the first 7 characters of the current head.
+
+`.github/workflows/verifier.yml` runs on that comment when the author is OWNER, MEMBER, COLLABORATOR, or `cursor[bot]`. It reads the pull request head and, when the named sha is a prefix of that head, posts a commit status with context `verifier` using the workflow token. PASS and PASS+NOTES are success. FAIL is failure. A comment that names any other sha posts nothing and the log says why. The workflow on main is the one a comment runs, so a comment does nothing until that file is on main.
+
+The ruleset on main is `main: tests and docs before merge`. It requires `test`, `docs-required`, and `verifier`. Without `verifier` on that list, auto-merge can land a pull request that no verifier passed. The steward still refuses a pull request that touches the person-only paths below, and a pull request labelled `hold`. Auto-merge does not read that list. Those paths stay with a person unless the required checks alone are what you accept.
+
 ## Merging
 
+- **Enable auto-merge on every pull request you ready.** `gh pr merge <number> --auto --squash`. Then stop. Do not watch CI and do not merge by hand.
 - **Get approval once, at the start.** In auto mode, merging PRs nobody named is blocked. At the start of a multi-PR run, name the PRs and ask Torian once: "merge each on verifier PASS and green CI?" His yes covers the run.
 - **Stacks:** never squash a stack's parent with `--delete-branch`. Deleting the base branch closes every child PR (#282 on 2026-11-30). Instead, land the stack as one PR: `git rebase --onto origin/main <parent head sha> <top branch>`, push it as one branch, and merge it once CI is green. Or merge bottom-up, retargeting each child to main before you delete anything.
 - **Avoid deep stacks.** Branch each unit off main when it does not need its predecessor's code. A stack deeper than three is a planning smell.
@@ -49,7 +75,7 @@ When one item causes a second failure, encode it as a script or check (pstack: E
 
 `.github/workflows/ship-steward.yml` does the merging and learning on GitHub, so no session has to watch CI:
 
-- **merge** (script, no model): when the test workflow finishes green, or the owner comments PASS, it squash-merges a PR that has every check green and an owner PASS naming that exact head commit (format in step 5 above). The verifier's PASS comment is the trigger, so a session's job ends at posting PASS. The merge passes `sha`, so a push that lands between the guards and the merge fails the merge instead of landing unverified code.
+- **merge** (script, no model): when the test workflow finishes green, or the owner comments PASS, it squash-merges a PR that has every check green and an owner PASS naming that exact head commit (format in step 5 above). The author's session ends at auto-merge, and the verifier's session ends at the PASS comment. The workflow posts the status. Neither waits on CI. The merge passes `sha`, so a push that lands between the guards and the merge fails the merge instead of landing unverified code.
 - **Dispatch before merge.** `test.yml` runs on `pull_request: ready_for_review` and by hand, so a commit pushed after that has no run of its own and there is nothing for the steward to read. When every other guard passes and the head commit has no green `test` check, the merge job starts `test.yml` on the head branch (`actions: write`, `createWorkflowDispatch`), comments why, and stops. That run's completion fires the steward's `workflow_run` trigger, and the merge job reads the head's checks again and merges. So a PASS on a pushed commit is enough: nobody has to mark the PR draft and ready again to get a run. Two things follow from it. A dispatched run carries no `workflow_run.pull_requests`, so the merge job finds the PR by the run's head branch. And the dispatch uses the branch's own `test.yml`, so a branch that predates `workflow_dispatch` in that file is refused, and the steward reports it as the blocker: merge main into the branch and PASS again.
 - **retarget** (script): when a PR merges, its children move to main, so a stack never closes. Events raised by GITHUB_TOKEN start no workflow, so the `pull_request: closed` job only ever sees a merge a person made. The merge job retargets its own merges itself, in the same job, right after merging.
 - **learn** (Claude, daily): runs this skill's "Learn one lesson per run" against `scripts/ship/cycle-times.sh` and opens one PR. It never merges, and it cannot: see the person-only paths below.
