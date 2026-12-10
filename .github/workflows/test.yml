@@ -19,11 +19,11 @@ jobs:
     name: test shard ${{ matrix.shard }}
     if: github.event_name != 'pull_request' || !github.event.pull_request.draft
     runs-on: ubuntu-latest
-    # The suite in four shards side by side (node test.ts --shard <i>/4). The `test` job below reports them as one check.
+    # The suite in eight shards side by side (node test.ts --shard <i>/8). The `test` job below reports them as one check.
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4]
+        shard: [1, 2, 3, 4, 5, 6, 7, 8]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -37,7 +37,7 @@ jobs:
           python-version: "3.12"
       - run: pip install jsonschema
       - run: npm ci
-      - run: node test.ts --shard ${{ matrix.shard }}/4
+      - run: node test.ts --shard ${{ matrix.shard }}/8
 
   # One check named test, whatever the number of shards, so a rule that requires `test` keeps working.
   test:
