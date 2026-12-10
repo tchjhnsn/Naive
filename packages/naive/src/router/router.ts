@@ -745,7 +745,7 @@ const writeRecordInner = Effect.fnUntraced(function* ({ dir, r, route, requested
   // A record that names its venture names the one it is written to (naive#71): a record carried over from another
   // venture is refused, not filed under the wrong name.
   if (typeof rec.venture === "string") {
-    const own: unknown = yield* fs.readText(join(dir, "venture.json")).pipe(
+    const own: unknown = yield* fs.readText(ventureFile(dir, "venture.json")).pipe(
       Effect.flatMap((t) => Effect.try({ try: (): unknown => JSON.parse(t).id ?? null, catch: () => null })), Effect.orElseSucceed(() => null));
     if (own && rec.venture !== own) return { ok: false, error: `the record names venture ${rec.venture}, but it is being written to ${own}: set its venture field to ${own}, or write it to ${rec.venture}`, fix: fix(r) };
   }
@@ -880,7 +880,7 @@ const writeRecordInner = Effect.fnUntraced(function* ({ dir, r, route, requested
     // included: its draft would be built on a decision that has moved.
     if (callerBase !== undefined && callerBase !== current) return { ok: false, error: `${file} changed while this was being checked, so nothing was written: it is version ${current ?? "(none)"} now, not ${callerBase ?? "(none)"}; read it again and retry`, ...deprecated };
     claimBase = current;
-    const phase: unknown = yield* fs.readText(join(dir, "venture.json")).pipe(
+    const phase: unknown = yield* fs.readText(ventureFile(dir, "venture.json")).pipe(
       Effect.flatMap((t) => Effect.try({ try: (): unknown => JSON.parse(t).phase ?? null, catch: () => null })), Effect.orElseSucceed(() => null));
     const cls = stored?.class ?? rec.class;
     const late = !(phase === "discovery" || phase === "validation") || (stored?.door ?? rec.door) === "one-way" || (typeof cls === "string" && oneWayDoors(dir).has(cls));

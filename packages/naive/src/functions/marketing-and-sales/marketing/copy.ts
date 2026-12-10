@@ -284,7 +284,7 @@ const STATE_OF: Readonly<Record<CopyStatus, State>> = { missing: "missing", with
 
 /** The gap report over one read of the decisions. */
 const reportWith = Effect.fnUntraced(function* (dir: string, index: readonly DecisionRow[], opts: { page?: string }) {
-  const venture = (yield* readRecord(join(dir, "venture.json"))) as { id?: string; phase?: string } | null;
+  const venture = (yield* readRecord(ventureFile(dir, "venture.json"))) as { id?: string; phase?: string } | null;
   const { sitemap, elements } = yield* planned(dir, index);
   const only = opts.page ? `/${opts.page.replace(/^\//, "")}` : null;
   const want = only ? elements.filter((e) => e.chrome || e.page === only || e.page === opts.page) : elements;
