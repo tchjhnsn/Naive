@@ -257,6 +257,21 @@ export function capture(fn: () => unknown): { outcome: string; error?: string } 
   catch (e) { return { outcome: "uncaught", error: messageOf(e) }; }
 }
 
+// need-now's stdout for one venture. A read does not change it, so the child runs once until a write clears it.
+const needNowOut = new Map<string, string>();
+function needNowStdout(dir: string): string {
+  const hit = needNowOut.get(dir);
+  if (hit !== undefined) return hit;
+  const out = spawnSync("node", [join(repo, "packages/naive/src/engine/need-now.ts"), dir, "--json"], { encoding: "utf8" }).stdout;
+  JSON.parse(out); // a run that is not JSON is not kept, so the next read tries again
+  needNowOut.set(dir, out);
+  return out;
+}
+function dropVenture(dir: string): void {
+  forget(dir);
+  needNowOut.delete(dir);
+}
+
 /** The layout wrapping a route: system layer, the record's layer, and its package when one owns it.
  *  chain is the AGENTS.md files from the venture root down to the route, nearest last. */
 export function layout(r: RouteEntry, dir: string | null) {
@@ -275,8 +290,10 @@ export function layout(r: RouteEntry, dir: string | null) {
   { const brand = brandLayout(dir, r.route); if (brand) out.brand = brand; } // Brand hook: brand, voice and package terms at this route (Y-2, Y-3, T-2).
   if (dir && r.kind === "record") {
     try {
-      // Caching hook (O-5): shared with the system/need-now command in the same action.
-      const nn = JSON.parse(memo(`cmd:packages/naive/src/engine/need-now.ts ${dir} --json`, () => spawnSync("node", [join(repo, "packages/naive/src/engine/need-now.ts"), dir, "--json"], { encoding: "utf8" }), { dir }).stdout);
+      // Caching hook (O-5): the same memo the system/need-now command reads, so one action runs the child once.
+      // The value is the command result, { status, stdout, stderr }, never the stdout string: the command reads
+      // status and trims stdout. Kept for the process until a write. A read does not change it.
+      const nn = JSON.parse(memo(`cmd:packages/naive/src/engine/need-now.ts ${dir} --json`, () => ({ status: 0, stdout: needNowStdout(dir), stderr: "" }), { dir }).stdout);
       const row = nn.rows.find((x: { type: string }) => x.type === r.record);
       if (row) out.need_now = { phase: nn.phase, status: row.status, now: row.now, next: row.next, why: row.why };
     } catch {}
@@ -539,7 +556,7 @@ async function callInAction({ venture, route, action, input, actor = "agent", ac
   }
 
   if (action === "append") {
-    forget(dir); // Caching hook (H-3): what this action memoized for the venture is read again after an append.
+    dropVenture(dir); // Caching hook (H-3): what this action memoized for the venture is read again after an append.
     if (!src || !writable(store)) return { ok: false, error: `${route} has no source to write` }; // a record route always has one by here
     const file = fileFor(r, params, dir);
     if (isRecipeFile(file)) return { ...recipeRefusal(route, file), ...deprecated };
@@ -551,7 +568,7 @@ async function callInAction({ venture, route, action, input, actor = "agent", ac
   }
 
   if (action === "claim") {
-    forget(dir); // Caching hook (H-3): what this action memoized for the venture is read again after a claim.
+    dropVenture(dir); // Caching hook (H-3): what this action memoized for the venture is read again after a claim.
     if (!src || !writable(store)) return { ok: false, error: `${route} has no source to write` }; // a record route always has one by here
     // Handoff claim (packages/naive/src/router/handoff-claim.ts): ready, unclaimed and addressed to the acting role, or refused.
     const file = fileFor(r, params, dir);
@@ -562,7 +579,7 @@ async function callInAction({ venture, route, action, input, actor = "agent", ac
   }
 
   if (action === "write") {
-    forget(dir); // Caching hook (H-3): a write never uses the cache, and what this action memoized for the venture is read again after it.
+    dropVenture(dir); // Caching hook (H-3): a write never uses the cache, and what this action memoized for the venture is read again after it.
     if (!src || !writable(store)) return { ok: false, error: `${route} has no source to write` }; // a record route always has one by here
     return run(writeRecordEffect({ dir, r, route, requested, params, input, actor, actor_id, via, provenance, venture, workspace, store, src, attrs, remote: !!remote, projector, deprecated, base }));
   }

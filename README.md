@@ -243,6 +243,8 @@ Mentura lives in its own repository and depends on Naive by version (EE-118). Na
 | `repos/` | Vendored source of the libraries Naive depends on, read-only reference, not shipped |
 | `site/` | Naive's marketing site, a Nextra app on Next.js, its own npm project. It has no docs pages for now: the documentation is the README.md beside each piece of code and [`AGENTS.md`](./AGENTS.md), read on GitHub |
 
+Where products and shared packages sit once this repository holds more than the Naive product is [`docs/design/MONOREPO_LAYOUT_2026-12-09.md`](./docs/design/MONOREPO_LAYOUT_2026-12-09.md).
+
 A layer in the older sense (purpose, knowledge, operations, evidence, governance, interface) organizes record types in the data model, and each layer's manifest is at `packages/naive/src/records/layers/<layer>/layer.json`. Knowledge is the memory layer where every record is stored, and the other layers define what they write there (EE-036). The skills, templates and frameworks Naive ships sit by function, not by layer (EE-118 step 7).
 
 ## The Claude Code plugin
@@ -259,6 +261,7 @@ From a clone, add it by path instead: `/plugin marketplace add /path/to/naive`, 
 ## Where to go next
 
 - [`docs/design/VENTURE_IN_A_BOX_2026-12-03.md`](./docs/design/VENTURE_IN_A_BOX_2026-12-03.md) describes the box and its graph in full (EE-301).
+- [`docs/design/MONOREPO_LAYOUT_2026-12-09.md`](./docs/design/MONOREPO_LAYOUT_2026-12-09.md) describes one engine and many graphs, and where a product sits apart from a shared package.
 - [`AGENTS.md`](./AGENTS.md) is the fullest map of this repository, and every check it runs. An agent reads it first.
 - [`packages/naive/src/README.md`](./packages/naive/src/README.md) is the code, unit by unit.
 - `docs/decisions/` is the decision log, one file per decision. To add one, write `docs/decisions/EE-<NNN>.json`. Readers compose the log from those files. There is no combined file to regenerate, so two pull requests that each add a decision do not edit the same file, unless they take the same id, which conflicts in that decision file. A pull request that took an id another one took is renamed to the next free id. Every decision here is cited by id (`EE-NNN`), never by a vault path, because this repository may be cloned alone.

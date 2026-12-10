@@ -250,5 +250,23 @@ expect("C-4: prune removes only expired entries", prune(dir, { now: Date.now() }
 expect("C-1: clear empties the store", clear(dir) >= 0 && entries(dir).length === 0 && readdirSync(join(dir, ".naive/cache")).length >= 0);
 expect("C-17: nothing was written into the repository", !existsSync(join(repo, ".naive/cache")));
 
+// O-5: the layout and the need-now command share one memo. The value is the command result, so either order works.
+const layoutThen = await actionScope(async () => {
+  const lay = await routerCall({ venture: "kettle", route: "foundation/problem", action: "layout", workspace: ws });
+  const cmd = await routerCall({ venture: "kettle", route: "system/need-now", action: "run", workspace: ws });
+  return { lay, cmd };
+});
+const lay1 = layoutThen.lay as { ok?: boolean; result?: { need_now?: { status?: string } } };
+const cmd1 = layoutThen.cmd as { ok?: boolean; result?: { rows?: unknown[] } };
+expect("O-5: a layout and then need-now in one action both answer", lay1.ok === true && typeof lay1.result?.need_now?.status === "string" && cmd1.ok === true && Array.isArray(cmd1.result?.rows));
+const commandThen = await actionScope(async () => {
+  const cmd = await routerCall({ venture: "kettle", route: "system/need-now", action: "run", workspace: ws });
+  const lay = await routerCall({ venture: "kettle", route: "foundation/telos", action: "layout", workspace: ws });
+  return { lay, cmd };
+});
+const lay2 = commandThen.lay as { ok?: boolean; result?: { need_now?: { status?: string } } };
+const cmd2 = commandThen.cmd as { ok?: boolean };
+expect("O-5: need-now and then a layout in one action still names the record's status", cmd2.ok === true && lay2.ok === true && typeof lay2.result?.need_now?.status === "string");
+
 console.log(failed ? `\n${failed} failing` : "\nall passing");
 process.exit(failed ? 1 : 0);
