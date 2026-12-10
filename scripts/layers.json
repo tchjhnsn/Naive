@@ -19,6 +19,7 @@
     "scripts": "repository tooling, run on this repository only",
     "packages/naive/test": "replayable verification fixtures",
     "eslint.config.mjs": "repository tooling",
+    "shard-seconds.ts": "repository tooling, the measured seconds the test runner packs shards with",
     "packages/naive/src/checks/check-boundary.ts": "repository tooling",
     "packages/naive/src/checks/check-canary.ts": "repository tooling",
     "packages/naive/src/checks/check-docs-claims.ts": "repository tooling",
