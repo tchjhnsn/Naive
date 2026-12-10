@@ -1980,7 +1980,7 @@ def quote : Table := {
   ]
 }
 /-- The recall kind's table, as describe in machine.ts gives it. -/
-def recall : Table := {
+def «recall» : Table := {
   states := [
     { name := "absent", stage := .absent, absorbing := false },
     { name := "open", stage := .«open», absorbing := false },
@@ -2422,7 +2422,7 @@ def stakeholder : Table := {
   ]
 }
 /-- The start kind's table, as describe in machine.ts gives it. -/
-def start : Table := {
+def «start» : Table := {
   states := [
     { name := "unclaimed", stage := .absent, absorbing := false },
     { name := "writing", stage := .«open», absorbing := false },
