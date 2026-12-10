@@ -91,7 +91,11 @@ function guardReadings(names: readonly string[]): readonly (readonly string[])[]
 }
 
 const lit = (s: string): string => JSON.stringify(s);
-const leanName = (id: KindId): string => id.replace(/[^A-Za-z0-9]/g, "_");
+const LEAN_KEYWORD = new Set(["admit", "axiom", "by", "calc", "case", "class", "def", "do", "done", "else", "end", "example", "export", "false", "from", "fun", "have", "if", "import", "in", "inductive", "let", "local", "match", "mutual", "namespace", "open", "private", "protected", "recall", "return", "section", "set", "show", "skip", "sorry", "start", "structure", "theorem", "then", "true", "variable", "where", "with"]);
+const leanName = (id: KindId): string => {
+  const name = id.replace(/[^A-Za-z0-9]/g, "_");
+  return LEAN_KEYWORD.has(name) ? `\u00ab${name}\u00bb` : name;
+};
 const STAGE: Readonly<Record<string, string>> = { absent: ".absent", proposed: ".proposed", open: ".«open»", done: ".done", gone: ".gone" };
 const authority = (by: Authority): string => (by.who === "system" ? `.system ${lit(by.id)}` : `.${by.who}`);
 const actLean = (a: ActCase): string =>
