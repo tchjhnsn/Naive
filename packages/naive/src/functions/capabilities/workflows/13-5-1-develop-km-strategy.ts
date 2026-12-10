@@ -1,11 +1,19 @@
 // capabilities/13-5-1-develop-km-strategy as a TypeScript module (docs/design/WORKFLOWS_AS_EFFECT_PROGRAMS_2026-12-07.md, shape A).
 // 13-5-1-develop-km-strategy.json beside it is generated from this module by scripts/workflow-json.ts and must not be edited by hand.
 //
-// scripts/workflow-module.ts wrote this module from that JSON. Every step keeps the engine the JSON declared, and
-// no step carries a code body or a test yet, so each one goes to its engine as it did before. A rule a step's
-// sentence states in prose belongs in a body or a test here, written one step at a time.
+// scripts/workflow-module.ts wrote this module from that JSON. What has moved from prose into code since: how many
+// functions the venture runs is a rule over venture.json departments.
 
-import { consider, generate, judge, person, workflow } from "../../../engine/workflow-module.ts";
+import { Effect } from "effect";
+import { consider, generate, judge, person, workflow, type StepContext } from "../../../engine/workflow-module.ts";
+import { departmentsOf } from "../../../engine/workflow-facts.ts";
+
+/** The venture runs three or more functions, each of which keeps records of its own. */
+export const threeOrMoreFunctions = Effect.fn("threeOrMoreFunctions")(function* (ctx: StepContext) {
+  const departments = yield* departmentsOf(ctx.dir);
+  if (departments.length >= 3) return { holds: true, why: `the venture runs ${departments.length} functions: ${departments.join(", ")}` };
+  return { holds: false, why: `the venture runs ${departments.length} function${departments.length === 1 ? "" : "s"}, fewer than three` };
+});
 
 export default workflow({
   id: "13-5-1-develop-km-strategy",
@@ -19,7 +27,7 @@ export default workflow({
   reads: ["knowledge/catalog", "knowledge/knowledge-sources", "knowledge/venture-profile", "glossary/terms", "capabilities/processes", "foundation/goals", "operations/research-program"],
   steps: [
     generate("develop-km-governance-model", { do: "Write, as a process record, which kinds of knowledge the venture keeps as records, who may write each kind, who is accountable for its being current, and what happens when a record goes stale.", skill: "develop-and-manage-enterprise-wide-knowledge", activity: "13.5.1.1", writes: ["capabilities/processes/[id]"] }),
-    consider(generate("define-core-and-unit-roles", { do: "Say which knowledge is kept once for the whole venture, the glossary, the sources and the decision ledger, and which each function keeps for itself, and name the owner on each side of that line.", skill: "develop-and-manage-enterprise-wide-knowledge", activity: "13.5.1.2", writes: ["capabilities/processes/[id]"] }), { why: "The line between what is kept centrally and what a function keeps only matters once more than one function keeps records.", when: "The venture runs three or more functions with records of their own." }),
+    consider(generate("define-core-and-unit-roles", { do: "Say which knowledge is kept once for the whole venture, the glossary, the sources and the decision ledger, and which each function keeps for itself, and name the owner on each side of that line.", skill: "develop-and-manage-enterprise-wide-knowledge", activity: "13.5.1.2", writes: ["capabilities/processes/[id]"] }), { why: "The line between what is kept centrally and what a function keeps only matters once more than one function keeps records.", when: "The venture runs three or more functions with records of their own." }, threeOrMoreFunctions),
     consider(person("develop-km-funding-models", { do: "Cost what keeping knowledge current takes in hours and in tools, bring the founder the smallest version that still answers the venture's questions, and leave any spending to them.", skill: "develop-and-manage-enterprise-wide-knowledge", activity: "13.5.1.3", ask: true }), { why: "Keeping knowledge costs hours, and a plan that ignores the cost is abandoned in the first busy week.", when: "The plan would need a paid tool or more than an hour a week of the founder's time." }),
     generate("identify-links-to-key-initiatives", { do: "Tie each kind of knowledge the venture keeps to the live goal or open decision it serves, and name the kinds that serve none so they can be dropped rather than maintained.", skill: "develop-and-manage-enterprise-wide-knowledge", activity: "13.5.1.4", writes: ["capabilities/processes/[id]"] }),
     generate("develop-core-km-methodologies", { do: "Write the few ways the venture will actually capture what it learns, a record written at the moment of the decision, a postmortem after a failure and a source cited for every default, and put each one inside the process that produces it rather than as a separate chore.", skill: "develop-and-manage-enterprise-wide-knowledge", activity: "13.5.1.5", writes: ["capabilities/processes/[id]"] }),

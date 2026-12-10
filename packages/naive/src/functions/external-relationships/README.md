@@ -12,12 +12,23 @@ The external relationships function (APQC 12.0, Manage External Relationships). 
 
 Every workflow listed below has a TypeScript module beside its JSON, `workflows/<id>.ts`, which is the source the JSON is
 generated from (`node scripts/workflow-json.ts`, [`../../engine/workflow-module.ts`](../../engine/workflow-module.ts)). `node scripts/workflow-module.ts` wrote the ones
-that were JSON alone, and those carry no code body and no test yet, so each of their steps goes to its engine as before.
+that were JSON alone, and a step with no code body and no test goes to its engine as before.
+
+This function has 6 code steps, of which 1 carries a body: `check-holders` in the monthly investor update, a guard
+that stops the run when nobody holds equity, a SAFE or a note in the venture besides its founders. The other 5 each
+write a record (`operations/handoff/[id]`, `investor-relations/raises/[id]`), and a body settles its step as nothing
+to record before the step reaches its engine, so a body there would drop the write: those steps keep their engine
+until a code body can write through the router, which is not built. 3 of the 28 steps to consider carry a test in
+code, over the cap table, the investor records, the board seats, the marketing messages and what the venture has
+published. The other 25 keep a sentence, most of them because the `when` turns on what somebody outside the venture
+has asked or what the founder means to do, which no record holds. The bodies and the tests are tested by
+`node packages/naive/src/functions/external-relationships/workflows/external-relationships-code-test.ts`.
 
 | Path | Holds |
 |---|---|
 | [function.json](./function.json) | The manifest: purpose, intake, measures, capability clusters |
 | [record-types.json](./record-types.json) | The record types this function defines as data (F-record-types): `partner` (`relationships/partners/[id]`), `advocacy-position` (`relationships/advocacy/[id]`), `press-release` (`relationships/press-releases/[id]`), `board-meeting` (`relationships/board-meetings/[id]`), `contract` (`relationships/contracts/[id]`), `legal-matter` (`relationships/matters/[id]`), `ip-asset` (`relationships/ip/[id]`). `node scripts/record-catalog.ts` generates each one's schema, transitions block, data-model entry, route and need-now priors; edit this file, never the generated ones. |
+| [holders.ts](./holders.ts) | Who holds the venture besides its founders, read from the cap table and the investor records. The monthly investor update's `check-holders` body and the intake's first-update test both turn on it, so it is read in one place |
 | [agent.md](./agent.md) | The external relationships agent's instructions |
 | [decisions.json](./decisions.json) | The decision matrix |
 | [workflows/intake.json](./workflows/intake.json) | Workflow: learn the venture's investors and raise. It waits on a live problem record, live goals and a meeting that walked `strategy/intake` and closed with its goal reached (EE-217), so nobody is asked for money before the venture can say what it is for. Its steps for records need-now suggests only after Discovery, or never, are steps to consider that name the phase they start in (check-functions.ts). |

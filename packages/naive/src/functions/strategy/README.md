@@ -12,12 +12,26 @@ The strategy function (APQC 1.0, Develop Vision and Strategy). Its governance si
 
 Every workflow listed below has a TypeScript module beside its JSON, `workflows/<id>.ts`, which is the source the JSON is
 generated from (`node scripts/workflow-json.ts`, [`../../engine/workflow-module.ts`](../../engine/workflow-module.ts)). `node scripts/workflow-module.ts` wrote the ones
-that were JSON alone, and those carry no code body and no test yet, so each of their steps goes to its engine as before.
+that were JSON alone, and a step with no code body and no test goes to its engine as before.
+
+This function has 8 code steps, of which 3 carry a body, all three in the competitor review. The other 5 keep their
+engine: `assess-new-technologies` and `analyze-demographics` are research in public sources, which no record holds;
+`read-the-baseline` is half a rule and half a judgment about what evidence could show an unknown part; and
+`record-the-results` and `show-the-gap` each write a record, which a body cannot do, because a body settles its
+step as nothing to record before the step reaches its engine. The two steps of `run-experiment` also need to know
+which experiment the run is about, and a step's context carries only the business, the workflow, the run and the
+step, never the run's subject. 12 of the 46 steps to consider carry a test in code, over the bets, the product
+cards and nested ventures, the idea graph, the open handoffs, the functions the venture runs, its people and what
+has been heard since the last finished run. The other 34 keep a sentence, most of them because the `when` turns on
+what the founder means to do or on reading meaning out of what was heard. They are tested by
+`node packages/naive/src/functions/strategy/workflows/strategy-code-test.ts` and, for the competitor review,
+`node packages/naive/src/functions/strategy/workflows/competitor-review-test.ts`.
 
 | Path | Holds |
 |---|---|
 | [function.json](./function.json) | The manifest: purpose, intake, measures, capability clusters |
 | [record-types.json](./record-types.json) | The record types this function defines as data (F-record-types): `corporate-transaction` (`foundation/corporate-transactions/[id]`), `research-synthesis` (`validation/research-syntheses/[id]`). `node scripts/record-catalog.ts` generates each one's schema, transitions block, data-model entry, route and need-now priors; edit this file, never the generated ones. |
+| [facts.ts](./facts.ts) | The facts more than one strategy workflow turns on, read in one place: the lines the venture runs (its product cards and the ventures nested under it) and its idea graph |
 | [agent.md](./agent.md) | The strategy agent's instructions |
 | [decisions.json](./decisions.json) | The decision matrix |
 | [workflows/bet-review.json](./workflows/bet-review.json) | Workflow: register a bet, look for evidence against it, and bring the founder the resolution (EE-221). It waits on a `foundation/pre-registration` record (EE-217), because the plan that tests a bet comes before the search. Its steps read the register, write each claim in the fixed form for its kind through the `bet-writing` skill, draft or name the pre-registration that tests it, run the registered method with queries aimed at evidence against, attack the premises with `naive lint premises` and a rival beside each bet (and the agent that ran the search does not run that step), bring the founder the registered claim unchanged with the evidence for and against, and, once bets have resolved, score the odds, which is the step to consider. Only the founder registers, puts odds on or resolves a bet |

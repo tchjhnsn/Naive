@@ -1,11 +1,20 @@
 // human-capital/7-1-1-develop-human-resources-strategy as a TypeScript module (docs/design/WORKFLOWS_AS_EFFECT_PROGRAMS_2026-12-07.md, shape A).
 // 7-1-1-develop-human-resources-strategy.json beside it is generated from this module by scripts/workflow-json.ts and must not be edited by hand.
 //
-// scripts/workflow-module.ts wrote this module from that JSON. Every step keeps the engine the JSON declared, and
-// no step carries a code body or a test yet, so each one goes to its engine as it did before. A rule a step's
-// sentence states in prose belongs in a body or a test here, written one step at a time.
+// scripts/workflow-module.ts wrote this module from that JSON. What has moved from prose into code since: whether
+// anybody besides the founders works on the venture is a rule over the people record and the founder records.
 
-import { consider, generate, judge, person, workflow } from "../../../engine/workflow-module.ts";
+import { Effect } from "effect";
+import { consider, generate, judge, person, workflow, type StepContext } from "../../../engine/workflow-module.ts";
+import { nonFounders, peopleOf } from "../../../engine/workflow-facts.ts";
+
+/** Somebody besides the founders works on the venture, so there is somebody to tell. */
+export const someoneBesidesTheFounders = Effect.fn("someoneBesidesTheFounders")(function* (ctx: StepContext) {
+  const others = yield* nonFounders(ctx.dir);
+  if (others.length) return { holds: true, why: `${others.length} person${others.length === 1 ? "" : "s"} besides the founders: ${others.map((p) => `${p.id} (${p.role})`).join(", ")}` };
+  const people = yield* peopleOf(ctx.dir);
+  return { holds: false, why: `the venture records ${people.length} ${people.length === 1 ? "person" : "people"} and every one of them is a founder` };
+});
 
 export default workflow({
   id: "7-1-1-develop-human-resources-strategy",
@@ -24,7 +33,7 @@ export default workflow({
     consider(generate("determine-hr-delivery-model", { do: "Write how the people work gets delivered: what this agent does, what the founder does, and which outside service, payroll, benefits administration or counsel, the venture would buy, each with the trigger that makes buying it worth the money.", skill: "develop-and-manage-human-resources-hr-planning", activity: "7.1.1.4" }), { why: "A venture whose only people are its founders buys no people services, and a model written before then is guesswork.", when: "Someone other than the founders is paid by the venture, or the founder has decided to open a person role." }),
     generate("determine-hr-costs", { do: "Add up what people cost the venture now from `finance/spend` and `purpose/money/summary`, founder draw, contractors, advisors and people tools included, and give the founder the fully loaded cost of each proposed role, wages plus about forty percent for employer taxes, tools and overhead, marked as an estimate.", skill: "develop-and-manage-human-resources-hr-planning", activity: "7.1.1.5" }),
     generate("establish-hr-measures", { do: "Propose the few measures the venture will judge its people work by, each tied to the telos measure kinds cost_or_time_saved or compliance_met and each readable from records the venture already keeps, and put them to the founder as a decision, since the telos is not yours to write.", skill: "develop-and-manage-human-resources-hr-planning", activity: "7.1.1.6", writes: ["decisions/*"], raises: ["strategy-or-constitution"] }),
-    consider(generate("communicate-hr-strategies", { do: "Draft the short note that tells everyone who works on the venture who does what, what changed and what is expected of them, and hand it to the founder to send, because the venture's word to its people is the founder's to give.", skill: "develop-and-manage-human-resources-hr-planning", activity: "7.1.1.7" }), { why: "There is nobody to tell while the founders are the only people working on the venture.", when: "Someone other than the founders works on the venture." }),
+    consider(generate("communicate-hr-strategies", { do: "Draft the short note that tells everyone who works on the venture who does what, what changed and what is expected of them, and hand it to the founder to send, because the venture's word to its people is the founder's to give.", skill: "develop-and-manage-human-resources-hr-planning", activity: "7.1.1.7" }), { why: "There is nobody to tell while the founders are the only people working on the venture.", when: "Someone other than the founders works on the venture." }, someoneBesidesTheFounders),
     consider(person("develop-hr-systems-strategy", { do: "List what the people work needs a tool for, keeping records, running payroll, signing agreements, say which of those the router's own records already cover, and recommend at most one tool with its yearly cost and the data it would hold, for the founder to decide.", skill: "develop-and-manage-human-resources-hr-planning", activity: "7.1.1.8", raises: ["spend-money"] }), { why: "A tool bought before there is anyone to administer costs money and adds a place personal data can leak from.", when: "The venture pays someone other than its founders, or a report it owes cannot be produced from its records." }),
     consider(generate("manage-employer-branding", { do: "Draft what the venture would truthfully say about itself to someone deciding whether to work on it, from `marketing/brand` and the founder's own words, with no claim the records do not support, and hand it to the founder, who approves anything published.", skill: "develop-and-manage-human-resources-hr-planning", activity: "7.1.1.9", raises: ["public-commitment"] }), { why: "Nobody is deciding whether to join a venture that has no role open.", when: "The founder has approved an open person role." }),
     consider(generate("design-the-employee-experience", { do: "Write what the first week, the first month and an ordinary week look like for someone who joins, from the access they get through how decisions reach them and how their work is reviewed, and name the parts the venture does not have yet.", skill: "develop-and-manage-human-resources-hr-planning", activity: "7.1.1.10" }), { why: "The experience is worth designing once a real person is about to live it.", when: "The founder has approved an open person role or someone is about to start." }),

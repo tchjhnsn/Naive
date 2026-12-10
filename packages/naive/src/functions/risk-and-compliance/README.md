@@ -12,7 +12,18 @@ The legal, risk and compliance function (APQC 11.0, Manage Enterprise Risk, Comp
 
 Every workflow listed below has a TypeScript module beside its JSON, `workflows/<id>.ts`, which is the source the JSON is
 generated from (`node scripts/workflow-json.ts`, [`../../engine/workflow-module.ts`](../../engine/workflow-module.ts)). `node scripts/workflow-module.ts` wrote the ones
-that were JSON alone, and those carry no code body and no test yet, so each of their steps goes to its engine as before.
+that were JSON alone, and a step with no code body and no test goes to its engine as before.
+
+This function has 9 code steps, of which 2 carry a body: `find-due` in the weekly compliance check, which raises every
+obligation past its alert date, most urgent first, and `follow-the-risk-process` in
+[11.1.2](./workflows/11-1-2-oversee-and-coordinate-enterprise-risk-management.ts), which checks that every risk of the
+register carries a likelihood range, an impact range, an owner and a review date. The other 7 each write a record
+(`legal/risks/[id]`, `operations/handoff/[id]`, `legal/obligations/[id]`), and a body settles its step as nothing to
+record before the step reaches its engine, so a body there would drop the write: those steps keep their engine until a
+code body can write through the router, which is not built. 8 of the 14 steps to consider carry a test in code, over
+the business's phase, its functions, its risk register, its obligations and whether anyone is owed a report; the other
+6 keep a sentence a person or the agent reads, because each asks something no record holds. The bodies and the tests
+are tested by `node packages/naive/src/functions/risk-and-compliance/workflows/risk-and-compliance-code-test.ts`.
 
 | Path | Holds |
 |---|---|

@@ -12,7 +12,19 @@ The human capital (HR) function (APQC 7.0, Develop and Manage Human Resources, e
 
 Every workflow listed below has a TypeScript module beside its JSON, `workflows/<id>.ts`, which is the source the JSON is
 generated from (`node scripts/workflow-json.ts`, [`../../engine/workflow-module.ts`](../../engine/workflow-module.ts)). `node scripts/workflow-module.ts` wrote the ones
-that were JSON alone, and those carry no code body and no test yet, so each of their steps goes to its engine as before.
+that were JSON alone, and a step with no code body and no test goes to its engine as before.
+
+This function has 6 code steps and none of them carries a body. Four are research in public sources, which no
+record holds: the candidate pool, the employment authorities, what comparable ventures pay, and the practice a
+written policy no longer matches. `manage-requisition-dates` is pure date arithmetic and has nothing to read,
+because the venture holds no requisition record type, so what it keeps current is in no record (not built).
+`list-what-is-owed` is half a rule over the obligations, the board and the sent updates and half the reports the
+founder reads, which no record holds, and a body settles the whole step, so writing one would drop that half. 4 of
+the 52 steps to consider carry a test in code, over the people the venture records, which of them are founders and
+whether the team plan holds a lead role. The other 48 keep a sentence, most of them because the `when` turns on
+something a person did or asked for, such as a complaint raised, leave requested or a role the founder approved,
+which no record holds. The tests are tested by
+`node packages/naive/src/functions/human-capital/workflows/human-capital-code-test.ts`.
 
 | Path | Holds |
 |---|---|

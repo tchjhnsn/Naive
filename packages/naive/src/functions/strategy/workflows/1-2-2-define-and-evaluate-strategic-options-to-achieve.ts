@@ -1,11 +1,23 @@
 // strategy/1-2-2-define-and-evaluate-strategic-options-to-achieve as a TypeScript module (docs/design/WORKFLOWS_AS_EFFECT_PROGRAMS_2026-12-07.md, shape A).
 // 1-2-2-define-and-evaluate-strategic-options-to-achieve.json beside it is generated from this module by scripts/workflow-json.ts and must not be edited by hand.
 //
-// scripts/workflow-module.ts wrote this module from that JSON. Every step keeps the engine the JSON declared, and
-// no step carries a code body or a test yet, so each one goes to its engine as it did before. A rule a step's
-// sentence states in prose belongs in a body or a test here, written one step at a time.
+// scripts/workflow-module.ts wrote this module from that JSON. What has moved from prose into code since: whether
+// the venture has an idea graph with ideas in it is a rule over that record.
 
-import { consider, generate, judge, workflow } from "../../../engine/workflow-module.ts";
+import { Effect } from "effect";
+import { consider, generate, judge, workflow, type StepContext } from "../../../engine/workflow-module.ts";
+import { ideaGraphOf } from "../facts.ts";
+
+/**
+ * The venture has an idea graph with ideas in it. Which ideas are routed is worked out by `purpose/ideas/routes`
+ * and is held in no record, so the test only settles the step for a venture whose graph is missing or empty.
+ */
+export const hasIdeas = Effect.fn("hasIdeas")(function* (ctx: StepContext) {
+  const graph = yield* ideaGraphOf(ctx.dir);
+  const nodes = graph?.nodes ?? [];
+  if (nodes.length) return { holds: true, why: `the idea graph holds ${nodes.length} ideas, and which of them are routed is read with naive purpose/ideas/routes` };
+  return { holds: false, why: graph ? "the idea graph holds no ideas" : "the venture has no idea graph" };
+});
 
 export default workflow({
   id: "1-2-2-define-and-evaluate-strategic-options-to-achieve",
@@ -26,7 +38,7 @@ export default workflow({
     consider(judge("evaluate-b2c-options-check-citations", { do: "Check that each record the words before cite supports the sentence that cites it, and send back as an open decision any sentence a cited record contradicts or does not hold.", judge: { questions: "packages/naive/src/engine/citation-check.questions.json", detector: "citation-check" }, writes: ["decisions/*"] }), { why: "A consumer offering lives or dies on reach and repeat, which an organisation sale does not need.", when: "The customer profiles name an individual buyer, or the founder is weighing the two." }),
     consider(generate("evaluate-partner-alliance-options", { do: "List the partners that could carry the offering to the customer or supply a piece of it, write for each what it would give and want and what the venture would owe it, and bring the founder the list without approaching anyone.", skill: "develop-business-strategy", activity: "1.2.2.5" }), { why: "A partner can reach a customer the venture cannot, and it can also take the relationship with that customer.", when: "A channel in the go-to-market record depends on another company, or the founder has raised a partnership." }),
     consider(generate("evaluate-ip-acquisition-options", { do: "Write whether any option needs rights the venture does not hold, a name, a patent, a dataset or a licence, what each is known to cost from public sources, and hand the question of whether it may be used to counsel rather than answering it.", skill: "develop-business-strategy", activity: "1.2.2.6" }), { why: "An option that depends on rights the venture cannot get is not an option.", when: "An option names a technology, name or dataset the venture does not already hold." }),
-    consider(generate("evaluate-innovation-options", { do: "Read the idea graph and write which of the founder's own ideas each option would use and which it would shelve, so the option set does not quietly throw away work already thought through.", skill: "develop-business-strategy", activity: "1.2.2.7" }), { why: "A founder's existing ideas are the cheapest source of options, and the graph already holds them.", when: "The venture has an idea graph with ideas not yet routed." }),
+    consider(generate("evaluate-innovation-options", { do: "Read the idea graph and write which of the founder's own ideas each option would use and which it would shelve, so the option set does not quietly throw away work already thought through.", skill: "develop-business-strategy", activity: "1.2.2.7" }), { why: "A founder's existing ideas are the cheapest source of options, and the graph already holds them.", when: "The venture has an idea graph with ideas not yet routed." }, hasIdeas),
     consider(generate("evaluate-sustainability-options", { do: "Write for each option what it would commit the venture to in energy, materials or waste and whether a buyer, a lender or a regulator in this industry asks for that, citing the industry record's regulation cell, and keep it on the handoff as evidence.", skill: "develop-business-strategy", activity: "1.2.2.8" }), { why: "In some industries an answer here is a condition of sale or of lending.", when: "The industry record's regulation cell is licensed or heavy, or a customer has asked." }),
     consider(judge("evaluate-sustainability-options-check-citations", { do: "Check that each record the words before cite supports the sentence that cites it, and send back as an open decision any sentence a cited record contradicts or does not hold.", judge: { questions: "packages/naive/src/engine/citation-check.questions.json", detector: "citation-check" }, writes: ["decisions/*"] }), { why: "In some industries an answer here is a condition of sale or of lending.", when: "The industry record's regulation cell is licensed or heavy, or a customer has asked." }),
     consider(generate("evaluate-global-support-options", { do: "Write for each option which places it would have to serve, what that adds in language, currency, hours and local rules, and which of those the venture can meet today from its own records.", skill: "develop-business-strategy", activity: "1.2.2.9" }), { why: "Serving a second country adds obligations that the first country's records do not show.", when: "A customer profile or a channel names a place outside the venture's own." }),
