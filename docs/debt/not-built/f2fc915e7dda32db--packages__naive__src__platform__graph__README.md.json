@@ -1,0 +1,6 @@
+{
+  "file": "packages/naive/src/platform/graph/README.md",
+  "anchor": "f2fc915e7dda32db",
+  "owner": "F-workspace-packages",
+  "text": "- The definitions ledger. The registry names `definitions` for its rank, and `appendLine` refuses it, because the ledger, its generator and the definition kind are not built. A detector's ledger and a recipe's experiment log are built as ledger journals (see `timeline.ts` above)."
+}

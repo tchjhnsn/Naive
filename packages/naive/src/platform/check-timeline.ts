@@ -5,11 +5,11 @@
 // written outside the router, which is a warning as check-provenance's is, because git holds that history.
 // A broken chain or a line that does not decode is an error. The judge log and the run log are checked as chains: a line
 // written before the chain is left as it is, and a line rewritten after the chain began fails.
-// A sequence number is one place on the timeline, so the same number in two journals is an error.
+// A sequence number is one place on the timeline, so the same number in two journals is an error. The ledgers
+// count too: every detector's ledger (`governance/detectors/<id>.trials.jsonl`) and every recipe's experiment log
+// (`<pattern>.experiments.jsonl`). Their chains are check-detectors' and check-recipes' to check.
 //
 //   node packages/naive/src/platform/check-timeline.ts <workspace or venture dir>
-//
-// Not built: repairing a counter from detector ledgers and experiment logs, which are not one file.
 
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
@@ -44,13 +44,33 @@ const same = (a: unknown, b: unknown): boolean => {
   catch { return false; }
 };
 
+/** Folders a ledger never sits in: installed code, git, and the store's own internals. */
+const NOT_LEDGERS = new Set(["node_modules", ".git", "blobs", "_eval", "durable-runs"]);
+/** Every ledger file under the venture, as [journal, path relative to it]. */
+const ledgerFiles = (root: string, d = root): [JournalId, string][] => readdirSync(d, { withFileTypes: true }).flatMap((e): [JournalId, string][] => {
+  if (NOT_LEDGERS.has(e.name)) return [];
+  const path = join(d, e.name);
+  if (e.isDirectory()) return existsSync(join(path, "venture.json")) ? [] : ledgerFiles(root, path);
+  const rel = path.slice(root.length + 1);
+  if (e.name.endsWith(".trials.jsonl")) return [["detection", rel]];
+  if (e.name.endsWith(".experiments.jsonl")) return [["experiments", rel]];
+  return [];
+});
+
 const walk = (d: string): string[] => readdirSync(d, { withFileTypes: true }).flatMap((e) =>
   e.name === "node_modules" || e.name.startsWith(".") ? [] : e.isDirectory() ? walk(join(d, e.name)) : e.name === "venture.json" ? [d] : []);
 
+/** A file's text, or null when there is none to read. */
+const textOf = (path: string): string | null => {
+  try { return readFileSync(path, "utf8"); }
+  catch { return null; }
+};
+
 const chainErrors = (id: string, journal: JournalId, path: string): string[] => {
-  if (!existsSync(path)) return [];
+  const whole = textOf(path);
+  if (whole === null) return [];
   const lines: RunLine[] = [];
-  for (const [i, text] of readFileSync(path, "utf8").split("\n").entries()) {
+  for (const [i, text] of whole.split("\n").entries()) {
     if (!text.trim()) continue;
     try { lines.push(JSON.parse(text) as RunLine); }
     catch { return [`${id} ${journal}:${i + 1}: not JSON`]; }
@@ -109,10 +129,14 @@ export function checkVenture(dir: string): Omit<TimelineReport, "ventures"> {
     if (path) errors.push(...chainErrors(id, journal, path));
   }
   const seen = new Map<number, string>();
+  const files: [string, string][] = [];
   for (const journal of JOURNALS) {
     const path = journalFile(dir, journal);
-    if (!path || !existsSync(path)) continue;
-    for (const [i, text] of readFileSync(path, "utf8").split("\n").entries()) {
+    if (path) files.push([journal, path]);
+  }
+  for (const [journal, rel] of ledgerFiles(dir)) files.push([`${journal} ${rel}`, join(dir, rel)]);
+  for (const [journal, path] of files) {
+    for (const [i, text] of (textOf(path) ?? "").split("\n").entries()) {
       if (!text.trim()) continue;
       let line: Record<string, unknown>;
       try { line = JSON.parse(text) as Record<string, unknown>; }

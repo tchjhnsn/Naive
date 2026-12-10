@@ -5,6 +5,11 @@
 //
 // A new line gains `seq` and `timeline_key`, and the provenance log also gains `events` when the writer passes
 // them. `prev` and `hash` are still the chain. A line already in a log is not rewritten.
+//
+// A ledger journal is one file per ledger: `detection` is one detector's trials and `experiments` is one recipe's
+// experiment log, so an append names the journal and the ledger (`{ journal, name }`). Its counter moves before its
+// line is written, so a crash leaves a gap and never a number the counter has not passed, and the repair never has
+// to find every ledger. The definitions ledger is not built, so `definitions` names no file.
 
 import { createHash } from "node:crypto";
 import { Data, Effect } from "effect";
@@ -17,6 +22,16 @@ import { ventureFile } from "./venture-paths.ts";
 /** The journals the counter numbers, in rank order. */
 export const JOURNALS = ["provenance", "workspace", "runs", "judge", "detection", "experiments", "definitions"] as const;
 export type JournalId = (typeof JOURNALS)[number];
+/** The journals kept as one file per ledger. */
+export const LEDGERS = ["detection", "experiments"] as const;
+export type LedgerJournal = (typeof LEDGERS)[number];
+/** One ledger of a ledger journal: a detector's id, or a recipe's pattern. */
+export interface LedgerRef { readonly journal: LedgerJournal; readonly name: string }
+/** What an append names: a journal that is one file, or one ledger of a ledger journal. */
+export type JournalRef = JournalId | LedgerRef;
+
+/** The journal a reference is in. */
+export const journalOf = (ref: JournalRef): JournalId => (typeof ref === "string" ? ref : ref.journal);
 
 /** Where the counter and its lock live. Both are under `.naive/`, so no route serves them. */
 export const COUNTER = ".naive/timeline.json";
@@ -50,8 +65,27 @@ const FILE: Partial<Record<JournalId, string>> = {
   judge: ".naive/judge-answers.jsonl",
 };
 
-/** The one file a journal appends to, or null when that journal is not one file yet. */
-export function journalFile(dir: string, id: JournalId): string | null {
+/** A detector id, as detector-trial.schema.json has it. */
+const DETECTOR = /^[a-z0-9-]+$/;
+/** A recipe pattern, as eval-plan.schema.json has it: segments of lowercase words, or a literal [id]. */
+const PATTERN = /^[a-z0-9][a-z0-9-]*(\/([a-z0-9][a-z0-9-]*|\[id\]))*$/;
+
+/** The file one ledger appends to, relative to the venture, or null when the name is not one the ledger takes. */
+export function ledgerPath(ref: LedgerRef): string | null {
+  if (ref.journal === "detection") return DETECTOR.test(ref.name) ? `governance/detectors/${ref.name}.trials.jsonl` : null;
+  return PATTERN.test(ref.name) ? `${ref.name}.experiments.jsonl` : null;
+}
+
+/**
+ * The one file an append writes, or null when the reference names no file: the definitions ledger, which is not
+ * built, a ledger journal named with no ledger, and a ledger name the journal does not take.
+ */
+export function journalFile(dir: string, ref: JournalRef): string | null {
+  if (typeof ref !== "string") {
+    const rel = ledgerPath(ref);
+    return rel ? ventureFile(dir, rel) : null;
+  }
+  const id = ref;
   if (id === "workspace") {
     const own = `${dir}/meta/provenance.jsonl`;
     return ventureFile(dir, "provenance.jsonl") === own ? null : own;
@@ -93,10 +127,21 @@ const writeCounter = Effect.fnUntraced(function* (dir: string, counter: CounterF
   yield* (yield* VentureFs).writeText(ventureFile(dir, COUNTER), `${JSON.stringify(counter)}\n`);
 });
 
-/** Appends one line. The same key returns the line already written and does not take another number. */
-export const appendJournal = (dir: string, journal: JournalId, line: Readonly<Record<string, unknown>>, events: readonly TimelineEventIn[], key: string, seq?: number): Effect.Effect<JournalWrite, IoError | ParseError | ChainBroken | Refused, "naive/VentureFs"> => {
-  const path = journalFile(dir, journal);
-  if (!path) return Effect.fail(new Refused({ rule: "journal", message: `${journal} is not one file`, hint: "not built" }));
+const refusal = (ref: JournalRef): Refused => {
+  if (typeof ref !== "string") return new Refused({ rule: "journal", message: `${JSON.stringify(ref.name)} is not a ledger of ${ref.journal}`, hint: ref.journal === "detection" ? "a detector id" : "a recipe pattern" });
+  if ((LEDGERS as readonly string[]).includes(ref)) return new Refused({ rule: "journal", message: `${ref} is one file per ledger`, hint: `name the ledger: { journal: "${ref}", name }` });
+  return new Refused({ rule: "journal", message: `${ref} is not one file`, hint: "not built" });
+};
+
+/**
+ * Appends one line. The same key returns the line already written and does not take another number. A journal that
+ * is one file writes its line and then the counter; a ledger moves the counter first, so its line is never past it.
+ */
+export const appendJournal = (dir: string, ref: JournalRef, line: Readonly<Record<string, unknown>>, events: readonly TimelineEventIn[], key: string, seq?: number): Effect.Effect<JournalWrite, IoError | ParseError | ChainBroken | Refused, "naive/VentureFs"> => {
+  const path = journalFile(dir, ref);
+  if (!path) return Effect.fail(refusal(ref));
+  const journal = typeof ref === "string" ? ref : `${ref.journal} ${ref.name}`;
+  const ledger = typeof ref !== "string";
   if (key === "") return Effect.fail(new Refused({ rule: "timeline-key", message: "an append names a key" }));
   return lockOrFail(dir)(ventureFile(dir, LOCK), Effect.gen(function* () {
     const fs = yield* VentureFs;
@@ -126,8 +171,10 @@ export const appendJournal = (dir: string, journal: JournalId, line: Readonly<Re
     for (const [k, v] of Object.entries(body)) if (v === undefined) delete body[k];
     const chained = chainLine(chainTip(records as RunLine[]), body);
     const written = JSON.stringify(chained);
+    const counter = { next: Math.max(next, use + 1), counted_from: stored.counted_from ?? at };
+    if (ledger) yield* writeCounter(dir, counter);
     yield* fs.append(path, `${written}\n`);
-    yield* writeCounter(dir, { next: Math.max(next, use + 1), counted_from: stored.counted_from ?? at });
+    if (!ledger) yield* writeCounter(dir, counter);
     return { seq: use, text: written, line: chained };
   }));
 };

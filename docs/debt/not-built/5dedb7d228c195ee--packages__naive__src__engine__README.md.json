@@ -1,6 +1,0 @@
-{
-  "file": "packages/naive/src/engine/README.md",
-  "anchor": "5dedb7d228c195ee",
-  "owner": "F-workspace-packages",
-  "text": "`workspace-init.ts`, `workspace-init-test.ts` and `frames-test.ts` run create-venture from [`packages/create-venture/index.mjs`](../../../create-venture/index.mjs). It moved there from the interface folder in step 2 of the Naive layout (EE-118). Not built yet: Naive as one package, the rest of that layout. Its packed-install test also packs the framework's runtime dependencies (`effect`) from this checkout, so the install stays offline. It proves the compiled package (EE-159): with type stripping off, the installed source of `packages/naive/src/terms/engine.ts` does not load, `naive-framework/src/terms/engine.ts` through the package's exports does, and the installed `naive check` passes on the new venture."
-}

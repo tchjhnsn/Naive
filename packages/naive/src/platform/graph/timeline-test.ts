@@ -1,11 +1,13 @@
 // The one timeline (packages/naive/src/platform/graph/timeline.ts). One counter under one lock, a retry that
-// returns the line it wrote, a crash that repairs the counter from the journals' tails, and old provenance
-// lines decoded with no events on them.
+// returns the line it wrote, a crash that repairs the counter from the journals' tails, old provenance
+// lines decoded with no events on them, and the ledgers: a detector's trials and a recipe's experiment log, each
+// one file that takes its numbers from the same counter.
 //
 //   node packages/naive/src/platform/graph/timeline-test.ts
 
 import assert from "node:assert/strict";
 import { Effect } from "effect";
+import { IoError } from "../../core/effect/errors.ts";
 import { memoryFs, VentureFs } from "../../core/effect/fs.ts";
 import { recordEffect } from "../../core/provenance.ts";
 import { nodeId, type KindId } from "./machine.ts";
@@ -122,6 +124,49 @@ test("record and a run line take the next numbers from the one counter", () => {
   assert.equal(typeof line.events?.[0]?.payload.sha256, "string");
   assert.equal(run.seq, 2);
   assert.equal((JSON.parse(fs.files.get("/v/.naive/timeline.json") ?? "{}") as { next: number }).next, 3);
+});
+
+const refusedRule = (fs: ReturnType<typeof memoryFs>, effect: Effect.Effect<unknown, { readonly _tag: string }, "naive/VentureFs">): string => {
+  const exit = Effect.runSyncExit(Effect.provideService(Effect.flip(effect), VentureFs, fs));
+  if (exit._tag === "Failure") throw exit.cause;
+  const e = exit.value as { _tag: string; rule?: string };
+  return `${e._tag}:${e.rule ?? ""}`;
+};
+
+test("a detector's ledger and a recipe's experiment log are each one file, numbered by the one counter", () => {
+  const fs = memoryFs();
+  const trial = { kind: "trial", id: "t1", detector: "gate-confidence", at: "2026-01-01T00:00:00.000Z", score: 0.4, criterion: { yes: 0.7 }, call: "no" };
+  const a = on(fs, appendLine(DIR, { journal: "detection", name: "gate-confidence" }, trial, [], "t1"));
+  const b = on(fs, appendLine(DIR, "provenance", { entity: "a.json", activity: "write", sha256: "aa" }, [], "p1"));
+  const c = on(fs, appendLine(DIR, { journal: "experiments", name: "competitors/[id]/signals" }, { kind: "experiment", id: "e1", at: "2026-01-01T00:00:01.000Z" }, [], "e1"));
+  const d = on(fs, appendLine(DIR, { journal: "detection", name: "gate-confidence" }, { ...trial, id: "t2" }, [], "t2"));
+  assert.deepEqual([a.seq, b.seq, c.seq, d.seq].map(Number), [1, 2, 3, 4]);
+  const ledger = (fs.files.get("/v/governance/detectors/gate-confidence.trials.jsonl") ?? "").trim().split("\n").map((l) => JSON.parse(l) as { prev: string; hash: string; seq: number });
+  assert.equal(ledger.length, 2);
+  assert.equal(ledger[0]?.prev, "genesis");
+  assert.equal(ledger[1]?.prev, ledger[0]?.hash);
+  assert.ok(fs.files.has("/v/competitors/[id]/signals.experiments.jsonl"));
+  assert.equal((JSON.parse(fs.files.get("/v/.naive/timeline.json") ?? "{}") as { next: number }).next, 5);
+});
+
+test("a ledger moves the counter before its line, so a crash in between leaves a gap and never a number twice", () => {
+  const fs = memoryFs();
+  const path = "/v/governance/detectors/gate-confidence.trials.jsonl";
+  const failing = { ...fs, append: (p: string, text: string | Buffer) => (p === path ? Effect.fail(new IoError({ path: p, op: "append", cause: "crash" })) : fs.append(p, text)) };
+  assert.equal(refusedRule(failing, appendLine(DIR, { journal: "detection", name: "gate-confidence" }, { kind: "trial", id: "t1" }, [], "t1")), "IoError:");
+  assert.equal(fs.files.has(path), false);
+  assert.equal((JSON.parse(fs.files.get("/v/.naive/timeline.json") ?? "{}") as { next: number }).next, 2);
+  const after = on(fs, appendLine(DIR, "provenance", { entity: "a.json", activity: "write", sha256: "aa" }, [], "p1"));
+  assert.equal(after.seq, 2);
+});
+
+test("a ledger journal with no ledger named, a name the ledger does not take and the definitions ledger are refused", () => {
+  const fs = memoryFs();
+  assert.equal(refusedRule(fs, appendLine(DIR, "detection", { kind: "trial" }, [], "k")), "Refused:journal");
+  assert.equal(refusedRule(fs, appendLine(DIR, { journal: "detection", name: "../escape" }, { kind: "trial" }, [], "k")), "Refused:journal");
+  assert.equal(refusedRule(fs, appendLine(DIR, { journal: "experiments", name: "/abs" }, { kind: "experiment" }, [], "k")), "Refused:journal");
+  assert.equal(refusedRule(fs, appendLine(DIR, "definitions", { kind: "activate" }, [], "k")), "Refused:journal");
+  assert.equal(fs.files.size, 0);
 });
 
 console.log(`\n${passed} tests passed`);

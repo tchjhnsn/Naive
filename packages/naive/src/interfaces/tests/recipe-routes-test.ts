@@ -196,6 +196,8 @@ try {
   expect("log: the experiment log route takes no write", !forged.ok && /has no action write/.test(String(forged.error)), forged);
   const chain = lines();
   expect("log: every line chains onto the one before", chain.every((l, i) => l.prev === (i === 0 ? "genesis" : chain[i - 1].hash)));
+  const seqs = chain.map((l) => (l as { seq?: unknown }).seq);
+  expect("log: every line took its own number from the venture's one timeline", seqs.every((n) => Number.isInteger(n)) && new Set(seqs).size === seqs.length, seqs);
   expect("log: the live recipe the first line was edited from is in the blob store", existsSync(join(dir, ".naive/blobs", live.slice(0, 2), live)));
   const checked = await checkRecipes(dir);
   expect("check-recipes: the recipe, plan and log the route wrote agree", checked.recipes === 1 && checked.findings.length === 0, checked.findings);

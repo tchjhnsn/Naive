@@ -13,6 +13,12 @@
 // whose id the log already holds is refused. The gate's verdict applies: a refusal stops the line, and a rule
 // that would hold it as a draft refuses it too, because a log line cannot wait while the chain moves on. Every
 // appended line is a provenance entry. It never calls a model.
+//
+// A detector's ledger is a ledger of the venture's one timeline (packages/naive/src/platform/graph/timeline.ts,
+// journal `detection`): a line that is about to be written reserves its sequence number from the one counter, under
+// the one lock, and carries it as `seq` with its `timeline_key` inside the chained line. A retry after a version
+// conflict keeps the number it reserved, and a line that is never written leaves a gap, which the counter allows.
+// A ledger in another source is not on the venture's timeline, so its line takes no number.
 
 import { createHash } from "node:crypto";
 import { Effect } from "effect";
@@ -22,6 +28,7 @@ import type { NaiveError } from "../core/effect/errors.ts";
 import type { VentureServices } from "../core/effect/runtime.ts";
 import { address } from "../store/connectors/contract.ts";
 import { schemaNameOf } from "../records/index.ts";
+import { reserve } from "../platform/graph/timeline.ts";
 import { gateWriteEffect } from "./gate-hooks.ts";
 import { readItem, schemaFailureEffect, writeItem } from "./write-effects.ts";
 import type { Answer, CallProvenance, RouteEntry, Source, Store } from "./router.ts";
@@ -58,6 +65,8 @@ export const appendLineEffect = Effect.fnUntraced(function* ({ dir, r, id, route
   const verdict = remote ? null : yield* gateWriteEffect({ dir, r, route, requested, file, actor, actor_id, provenance, gate: null });
   if (verdict) return { ok: false, gate_rule: verdict.rule, error: verdict.then === "refuse" ? verdict.why : `gate rule ${verdict.rule} (${verdict.source}) would hold this line as a draft, and a log line cannot wait while the chain moves on: nothing was appended` };
   const conflict = (current: unknown) => ({ ok: false, conflict: { current }, error: `${file} changed since version ${inp?.base ?? "(none)"}: it is ${current ?? "missing"} now; read it again and retry` });
+  const onTimeline = !remote && r.record === "detector-trial";
+  let seq: number | null = null;
   for (let i = 0; ; i++) {
     const read = yield* Effect.result(readItem(store, file));
     if (read._tag === "Failure") return { ok: false, error: `${src.id}: ${read.failure.message}` };
@@ -70,8 +79,10 @@ export const appendLineEffect = Effect.fnUntraced(function* ({ dir, r, id, route
     const last = lines.at(-1);
     if (last && !(isObj(last) && typeof last.hash === "string")) return { ok: false, error: `${file} ends in a line with no hash, so a new line cannot chain onto it` };
     const prev = isObj(last) && typeof last.hash === "string" ? last.hash : "genesis";
-    const { hash: _hash, prev: _prev, ...rest } = line;
-    const chained: Obj = { ...rest, prev };
+    const { hash: _hash, prev: _prev, seq: _seq, timeline_key: _key, ...rest } = line;
+    if (onTimeline && seq === null) seq = (yield* reserve(dir, "detection", 1))[0] ?? null;
+    const stamp = onTimeline && seq !== null ? { seq, timeline_key: `${route}#${String(line.id ?? seq)}` } : {};
+    const chained: Obj = { ...rest, ...stamp, prev };
     chained.hash = lineHash(prev, chained);
     const failed = yield* schemaFailureEffect(schemaNameOf(String(r.schema)), chained);
     if (failed !== null) return { ok: false, error: `does not match ${r.schema}:\n${failed}` };

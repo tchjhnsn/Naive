@@ -11,8 +11,9 @@
 //
 // Signals are not a journal. A signal is content-addressed, and the pull's provenance line is the moment the
 // business took it in. Provenance `record` writes through the port this module registers as `appendLine`.
-// `recordRun` calls `appendLine` directly. Not built: walking detector ledgers and experiment logs as one
-// file, and the definitions ledger.
+// `recordRun` calls `appendLine` directly. A detector's ledger and a recipe's experiment log are each one file
+// of a ledger journal, named `{ journal, name }`: the router's append action reserves a detection line's number,
+// and the recipe route appends an experiment line through `appendLine`. Not built: the definitions ledger.
 
 import { createHash } from "node:crypto";
 import { Effect } from "effect";
@@ -21,14 +22,14 @@ import { nowIso } from "../clock.ts";
 import { ParseError, type IoError } from "../../core/effect/errors.ts";
 import type { Refused } from "../../core/effect/errors.ts";
 import {
-  appendJournal, ChainBroken, journalFile, JOURNALS, repairedNext, reserveJournal,
-  type JournalId, type JournalWrite,
+  appendJournal, ChainBroken, journalFile, journalOf, JOURNALS, LEDGERS, ledgerPath, repairedNext, reserveJournal,
+  type JournalId, type JournalRef, type JournalWrite, type LedgerRef,
 } from "../../core/timeline-port.ts";
 import { registerTimelineAppend } from "../../core/timeline-registry.ts";
 import { VentureFs } from "../../core/effect/fs.ts";
 import { nodeId, type Actor, type Instant, type KindId, type NodeId, type Occurrence, type Parsed, type Sha } from "./machine.ts";
 
-export { ChainBroken, journalFile, JOURNALS, repairedNext, type JournalId };
+export { ChainBroken, journalFile, JOURNALS, LEDGERS, ledgerPath, repairedNext, type JournalId, type JournalRef, type LedgerRef };
 
 declare const brand: unique symbol;
 type Brand<T, B extends string> = T & { readonly [brand]: B };
@@ -163,10 +164,10 @@ const decorate = (journal: JournalId, written: JournalWrite): Appended => fromLi
  * `record` reaches through the port this module registers. A missing `at` is business time.
  */
 export const appendLine = (
-  dir: string, journal: JournalId, line: Readonly<Record<string, unknown>>, events: readonly RawEvent[], key: string, seq?: number,
+  dir: string, journal: JournalRef, line: Readonly<Record<string, unknown>>, events: readonly RawEvent[], key: string, seq?: number,
 ): Effect.Effect<Appended, IoError | ParseError | ChainBroken | Refused, "naive/VentureFs"> => {
   const stamped = typeof line.at === "string" ? line : { ...line, at: nowIso() };
-  return appendJournal(dir, journal, stamped, events, key, seq).pipe(Effect.map((w) => decorate(journal, w)));
+  return appendJournal(dir, journal, stamped, events, key, seq).pipe(Effect.map((w) => decorate(journalOf(journal), w)));
 };
 
 /** Takes `n` sequence numbers under the lock and releases it before any body is written. */
