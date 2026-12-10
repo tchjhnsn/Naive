@@ -12,7 +12,7 @@ description: >
 
 # The dynamic knowledge layer
 
-Date: 2026-12-09. This is the target design. The code on main does not work this way yet.
+Date: 2026-12-09. This is the target design. The code on main does not work this way yet. Reviewed on 2026-12-10 against main `086155e4` and every open pull request. Nothing had merged after that commit.
 
 A model's output is treated like a person's input. It is generated once, recorded in the log, and frozen. Everything downstream is plain derivation. Replay reads the log and does not call the model again. Torian calls that auto-deterministic. The model is nondeterministic. The graph is deterministic given the inputs the log already holds.
 
@@ -241,7 +241,7 @@ Statements and judgments are the payloads, in the sense the record store already
 - A judgment record exists. `packages/naive/src/records/judgment.schema.json` is the output of one model step, at `knowledge/judgments/<id>.json`, written by `packages/naive/src/router/orchestration/model-steps.ts`. The judge answer log, `.naive/judge-answers.jsonl`, is a second record of what the judge was asked, appended by `appendAnswer` in `packages/naive/src/engine/judge-answers.ts`. Both are frozen lines. Neither is a declared slot that marks dependents stale.
 - A provenance line can also carry `statement`, `statements`, and `judgment`. In `packages/naive/src/records/provenance-entry.schema.json` those are a confirmed guiding statement, the foundation statements a write to `foundation/core` confirms, and a membership-gate verdict. They are not a model filling a slot.
 
-A decision is the closest gate the code has. The decision kind in `packages/naive/src/engine/kinds/decision.ts` is absent, open, deferred, decided, or withdrawn. Only a person fires `decide`. An agent's attempt is held. A phase advance is also a person's act. A workflow step whose engine is `person` waits on a durable deferred until a person answers. Those three are gates of different scope. This design does not replace them. A content gate is one of those waits, placed where the phase template says the walk must stop.
+A decision is the closest gate the code has. The decision kind in `packages/naive/src/engine/kinds/decision.ts` is absent, open, deferred, decided, or withdrawn. Only a person fires `decide`. An agent's attempt is held. A phase advance is also a person's act. A workflow step whose engine is `person` waits on a durable deferred until a person answers. Those three are gates of different scope. This design does not replace them. A content gate is one of those waits, placed where the phase template says the walk must stop. Open #482 drafts gate items for Validation, Beachhead, Scale and Platform, and lets a person order the decision queue after scoring. The order changes the list, not the score. It is not a content gate, and a phase-gate item remains the phase advance.
 
 Postgres is not the store this design replays. The repository ships a filesystem connector. A host may provide Postgres for durable workflow state, through the `sql` hook, when `durable.engine` is `postgres`. The library index is SQLite. An RDF or JSON-LD export was proposed in November 2026 and is not a module in this repository. `packages/naive/src/records/ontology-metamodel.schema.json` maps names to SKOS and OWL. This design does not depend on either export. The log on disk is enough to replay.
 
@@ -277,6 +277,16 @@ The runner is a workflow on every engine. `durable.engine` chooses where the act
 
 A judgment inside a slot goes through `JudgeDecisionModel` in `packages/naive/src/engine/judge-model.ts`, a `DecisionModel` from `effect/ai`. The provider is Naive's judge seam, so the detector lines, the consent rule, the cache, and the answer log stay Naive's. On main `086155e4` every judge step asks through that seam. A command a slot starts goes through `NaiveProcess` in `packages/naive/src/core/effect/process.ts`. The runner still starts the harness with `spawnSync`. That call is one of the counts the foundation baseline holds, and the count may only shrink.
 
+Two processes do not drive one run. `claimRun` in `packages/naive/src/core/effect/durable.ts` is taken in `packages/naive/src/engine/workflow-run.ts` before the run opens. A second process is refused with rule `one-run` and exits 5. Merged #471 is that claim for a workflow and a subject. Merged #507 uses the same claim for a signal pull and a recipe search. A fill of one slot inside one run sits inside that claim. It does not replace the content address, which is what stops a second run from writing a second line for the same address.
+
+Open #492 is the walk's shape on the runner. A parallel group runs with `Effect.forEach` unbounded and joins on the workflow-run kind. `check-functions.ts` refuses a bad group. A child run's id is `<parent run>/<step>`, derived once, and the call graph refuses a cycle. `naive workflow rerun <run> --from <step> --by <person>` carries only steps that still prove. A carried step whose address is already in the log is not filled again.
+
+Open #494 is the model call. A `Model` port has one adapter, OpenAI-compatible, and it carries names and hosts, never a key. The reasoning loop asks that port, sends each tool call to the router under the step's session, and settles when the output passes the step's schema. The call budget defaults to 8 replies, one reply is one call, and a spent budget ends the step out of budget. Only a person stops the loop. The loop is a node kind, and it is the agent hook when no harness command is set. The port leaves out retries, rate limits, and token prices. Whether a generated slot may be that loop, or one completion with no tool write, is open question 10. Who sets the call budget, and whether a spent or refused call is retried on the same address, is open question 11.
+
+Open #496 reads one run as a `Stream`: the provenance lines under `run:<run>/<step>`, then the run kind's events, served as server-sent events with `Last-Event-ID`. It writes nothing. `naive runs show` draws the kind's chart. That stream is how a person watches a fill. It is not a second log.
+
+Open #479, #489, #491, #495 and #497 put code bodies and step tests on the function workflows that were still shells. A derived rule is that body when the body is pure. It is not a new interpreter. The design those five share with #492, #494 and #496 is [WORKFLOWS_AS_EFFECT_PROGRAMS_2026-12-07.md](./WORKFLOWS_AS_EFFECT_PROGRAMS_2026-12-07.md). Issue #516 tracks that work.
+
 The workflow itself is a TypeScript module. `workflow`, `code`, `generate`, `judge`, and `person` in `workflow-module.ts` are the builders. A code body and a consider test are Effects. `scripts/workflow-json.ts` writes the JSON from the module. The run is also a node kind, `workflow-run` in `packages/naive/src/engine/kinds/workflow-run.ts`, registered from `packages/naive/src/engine/kinds/index.ts`. Its states include `running` and `waiting`. `waiting` is the run that has reached a person's step.
 
 JSON Schema stays the record schema. `packages/naive/src/records/record-validator.ts` says so. An Effect `Schema` view is `recordView`, built with `Schema.declareConstructor`, and its check is `validate.ts`. Effect's JSON Schema import is not the source of a record type. AGENTS.md says a record's type comes from its JSON Schema.
@@ -298,7 +308,9 @@ JSON Schema stays the record schema. `packages/naive/src/records/record-validato
 
 ## What exists today, and what this designs
 
-Read from main `086155e4`. The root `README.md` still says there is no single node interface and that the venture graph is not built. The code disagrees. `packages/naive/src/platform/graph/machine.ts` is that interface. `packages/naive/src/engine/kinds/index.ts` registers every kind on it. Fifteen are hand-written modules. Six more are generated from a schema's `transitions` block: bug, goal, meeting, meeting-agenda-item, risk, and support-case.
+Read from main `086155e4`. The root `README.md` still says there is no single node interface and that the venture graph is not built. The code disagrees. `packages/naive/src/platform/graph/machine.ts` is that interface. `packages/naive/src/engine/kinds/index.ts` registers every kind on it. Fifteen are hand-written modules. Six more are generated from a schema's `transitions` block: bug, goal, meeting, meeting-agenda-item, risk, and support-case. The generator is merged #477, `node scripts/record-kinds.ts`, and the six families it extends are in `packages/naive/src/records/lifecycles.json`: document, case, request, transaction, plan, and register-entry. Open #464, tracked by issue #519, adds 87 record types from the function catalogs. Seventy-seven carry a transitions block and ten are dated facts with no status. Its shape list has seven names (document, case, request, commitment, program, register, run), which are not the six on main. Which list a block extends is open question 9. A content kind is not one of those lifecycles either way.
+
+Open #454 adds a publication kind. Open #523 makes a recipe a kind, and the recipe route asks that table before it writes. Draft #395 proposes industrial kinds and calls a derived unit the first derived kind. The route kind is already derived on main, so that sentence in #395 is behind this commit. None of those kinds is a content kind.
 
 | Piece | Today | This design |
 |---|---|---|
@@ -308,7 +320,7 @@ Read from main `086155e4`. The root `README.md` still says there is no single no
 | Derived content | `DerivedKind` derives a lifecycle status from edges. The route kind is the one. Propagation derives causes and levels, not field values | A derivation rule derives a value, and it is pure |
 | Human stop | Decision `decide`, phase advance and recycle, and a `person` workflow step | The same stops, placed by the phase template at the impact tier |
 | Staleness | Freshness marks a record stale, expired, or a live hole. An element can carry a stale cause. A document rung goes stale when a bound record's bytes move, and the rungs above it follow | A generated slot goes stale when an input changes, and derived nodes recompute. The three mechanisms above stay what they are |
-| Slots on templates | `function.json` and `phase.json` do not declare generation slots. Idea-profile slots are ten onboarding fields on a person's idea, a different thing | Each function and each phase declares its slots, rules, and gates |
+| Slots on templates | `function.json` and `phase.json` do not declare generation slots. An idea-profile slot is a different thing. Open #481 makes each of the ten onboarding fields a node of the idea-slot kind: empty, unconfirmed, or confirmed. Only a person confirms one, and a reading never overwrites a confirmed slot. `listen` asks the judge seam and fails closed with no judge and no `--send` | Each function and each phase declares its slots, rules, and gates. An idea-slot is not one of them |
 | Who may pass a gate | A person. An agent is held or refused, depending on the kind | Unchanged. A gate never decides itself |
 | Effect runtime | The workflow runner is `Workflow.make`, one activity per step. A person's step waits on `DurableDeferred`. The judge is a `DecisionModel`. JSON Schema is still the record schema | A generated slot is one of those activities, keyed by slot id and input hash. A content gate is that person wait. A derived node stays a plain function or an Effect on `VentureLayer` |
 | Distribution | The repository builds `dist/` so a git dependency can install | Closed source. This design does not treat an npm release as the distribution path |
@@ -321,7 +333,7 @@ The knowledge layer is an event-sourced system. The hash-chained provenance log 
 
 Today a new provenance line carries `seq`, `timeline_key`, `events`, `prev`, and `hash` (`packages/naive/src/records/provenance-entry.schema.json`). `packages/naive/src/core/provenance.ts` puts one event on a line whose entity has no `#`. The node is `record/<entity>`, the kind is the activity, and the payload is the entity and the content hash. `readAsOf` in `packages/naive/src/store/as-of.ts` walks the lines up to a time, takes the last line for that entity, and reads the blob that hash names. The graph checkpoint in `packages/naive/src/platform/graph/checkpoints.ts` stores a fold of own state. Its keys are the chain head, the kind table's hash, and the clock window. Derived causes are not cached.
 
-Content events are more events on that same line. There is no second log.
+Content events are more events on that same line. There is no second log. Open #488 puts detector ledgers and experiment logs on the one timeline counter. They stay their own journals. Open #457 makes the sync point a position with an anchor, syncs the run log, and runs the gate on a merged record. A copy that has diverged writes nothing. A generated line that syncs is still a line of this log. Open #476 makes a hidden-layout business visible to the checkers, and a page edit of the business record goes through the view that owns the field. Fields with no view are refused. It is not a write of the whole record. Open #493 searches worker memory, meeting takeaways, and run results, and it builds no index. That search is not this read path. Replay stays the read.
 
 | Event kind | Who appends it | Payload | What a projection does with it |
 |---|---|---|---|
@@ -409,7 +421,7 @@ A slot signature is a declared, versioned artifact in the function module or the
 
 The output is a JSON Schema fragment, the hole's type. The activity may ask a generator that constrains its tokens to that schema. Naive does not ship LMQL, Guidance, or Outlines. The contract is that `validate.ts` accepts the output before the router writes it. A generator that cannot meet the schema fails the activity. The hole stays empty.
 
-A signature version is part of the content address. Editing the instructions, the schema, or the generator spec is a new version and a new address. The old fills stay in the log under the old address.
+A signature version is part of the content address. Editing the instructions, the schema, or the generator spec is a new version and a new address. The old fills stay in the log under the old address. A record-schema migration that rewrites bytes is not a new address by itself. It is the same question as a person editing the value, open question 3. A recipe's generated types, open #469, are the recipe's exports. They are not a slot signature.
 
 DSPy also compiles a signature into a better prompt from examples. That compiler is not part of this design yet. Whether it is in scope is open question 8. A person's edit of a signature version is in scope. An optimizer that writes a new version by itself is not decided here.
 
@@ -485,11 +497,149 @@ Each line says what Naive takes and what it does not copy.
 
 **Rules and Datalog.** Forward chaining derives facts from rules until a fixpoint. Naive takes that for derived nodes only. A model call is not a rule. A gate is not a rule. The term engine and the Lean proofs cover the function. They do not cover the model's text, and they do not yet cover the workflow net.
 
-**Truth maintenance.** Doyle's system keeps a belief in or out from its justifications, and retracts it when a justification fails. Naive takes the justification, the input hashes on the generated line. Naive does not retract. The old line stays. Stale means it is not current.
+**Truth maintenance.** Doyle's system keeps a belief in or out from its justifications, and retracts it when a justification fails. Naive takes the justification, the input hashes on the generated line. Naive does not retract a belief. The old line stays. Stale means it is not current. A right to erasure is a different demand, and it is the erasure section below. It is not this retraction.
 
 **Workflow nets and durable waits.** A workflow net is a Petri net with a soundness theorem. A Temporal workflow is deterministic on replay because each activity result was recorded. A BPMN user task holds a token until a person completes it. A LangGraph interrupt pauses a graph for a person. Naive takes the net as the model of the content walk, the recorded activity as the freeze, and the `DurableDeferred` as the gate. Naive does not take a second token engine, and it does not use the `AwaitingReview` name from the November note.
 
 **Blackboards.** Hearsay-II and Hayes-Roth's blackboard share one board. A knowledge source writes when its precondition matches, and a controller picks the next source. Naive takes the one shared graph. Naive does not let a source write wherever it can. A slot is declared, filled once for an address, and frozen. Control is the net, not a salience score.
+
+## A fill can fail, race, or spend its budget
+
+The hole diagram is one activity. Two activities can still miss the same address before either writes.
+
+`claimRun` stops a second process on the same run. It does not stop a second run. Merged #470 holds the phase lock across a phase change, #472 holds the venture lock across a seat, #473 compares a decision on write, and #474 takes over a dead starter's lock. A content gate is a decision, so it gets the compare. The fill itself gets the timeline lock and the claim. Both runs can see an empty hole, both can call the model, and both can reach the timeline. `appendLine` in `packages/naive/src/platform/graph/timeline.ts` holds the lock, and a retry with the same `timeline_key` returns the line already written. The first accepted line is the value of that address. The second output is dropped. The second model call already happened. That wasted call is the cost of the race. The two outputs are not merged.
+
+A failed activity, a timeout, or a provider refusal takes the hole back to empty. The state diagram already has that edge. The log does not keep a partial record. The router writes a record `validate.ts` accepts, or it writes nothing. There is no half-written generated line.
+
+The budget this design uses is the reasoning loop's call count, from open #494, default 8, one reply one call. It does not add a token price, a rate-limit client, or a second budget. The recipe eval plan's `dev_evaluations` is the same kind of count for a different job, in `packages/naive/src/engine/recipes/eval-set.ts`. A spent call budget or a refused call leaves the hole empty. Whether that address is retried on its own is open question 11. A retry that finds the line already written does not call the model.
+
+```mermaid
+flowchart TD
+  a[Two runs, one address, both see an empty hole]
+  a --> call[Each may call the model]
+  call --> lock[appendLine under the timeline lock]
+  lock --> win[The first accepted line is the value]
+  lock --> drop[The second output is dropped]
+  fail[The activity fails, times out, or the provider refuses]
+  fail --> empty[The hole is empty. The log has no partial line]
+  win --> same[A later retry of that address returns the line]
+```
+
+## Erasure
+
+A right to erasure asks for the bytes to be gone. The hash chain cannot drop a line. `packages/naive/src/platform/check-provenance.ts` fails a chain that was edited, and `readAsOf` reads the blob the line names. Doyle's retraction is not this. Stale already keeps the old line and marks it not current.
+
+What Naive takes is a later event. A retraction event names the address. A projection after that event returns no current value. The line and the blob stay, so the chain and an earlier as-of read still work. `redact` in `packages/naive/src/platform/redact.ts` masks secrets in text before something else reads the text. It does not delete a record, and this design does not use it as erasure.
+
+What Naive does not take is crypto-shredding, and it does not take a silent rewrite of the blob. Dropping the line breaks the chain, which `check-provenance.ts` fails. Destroying the blob leaves the line naming a hash `readAsOf` cannot open. `check-timeline.ts` errors when a blob's bytes do not hash to its name, and a line whose blob was never stored is read as a baseline of the record as it stands. A destroyed blob is that hole, not a clean deletion. Whether a retraction may destroy the blob anyway is open question 12.
+
+```mermaid
+flowchart LR
+  req[An erasure request, a person's act]
+  ev[A retraction event on the same log]
+  proj[A later projection returns no current value]
+  old[The line and the blob stay]
+  asof[An as-of read before the event still returns the bytes]
+  req --> ev
+  ev --> proj
+  ev --> old
+  old --> asof
+```
+
+## Untrusted inputs
+
+A slot's inputs are given data, and given data can carry instructions aimed at the model. That is indirect prompt injection. A tool result the reasoning loop would send back is the same kind of text.
+
+The guardrail screen already runs before untrusted text enters a record or a prompt. `packages/naive/src/engine/screen.ts` checks secrets with `findSecrets` first, then, with a person's consent, the three Nouls in `packages/naive/src/core/guardrails.questions.json`. A yes at or above the yes line quarantines the text. The sites today are raw sources, remote signals, a sync pull, site pages, and a migrated project. A slot fill is another site of that same screen. Each input is screened before it is placed in the model request, and each tool result is screened before it goes back into the next ask. A quarantine leaves the hole empty. The model does not see the text. A person can still write the value as given, which is their own act, the same way a person can write a raw source the screen held.
+
+Naive does not take a filter the model can talk its way past, and it does not take a second screen with a second line.
+
+```mermaid
+flowchart TD
+  inp[A slot input, or a tool result]
+  sec[Code: secret-shaped content]
+  nou[Judge: injection, instructions, off topic]
+  q{Quarantined}
+  hold[The hole stays empty. The model is not called with that text]
+  ask[The text may enter the model request]
+  inp --> sec
+  sec --> nou
+  nou --> q
+  q -->|yes| hold
+  q -->|no| ask
+```
+
+## Quality of a fill
+
+`validate.ts` is the acceptance. A fill the schema refuses does not get a line. That check says the bytes match the type. It does not say the bytes are any good.
+
+The judge's review of a run, `reviewRun` in `packages/naive/src/engine/run-proof.ts`, records a flag on a step it doubts. The flag does not change the verdict or the exit code. The citation check in `packages/naive/src/engine/citations.ts` says whether a quote is in the cited field. Evidence grades in `packages/naive/src/checks/check-validation.ts` grade cited evidence. They do not grade model prose, and this design does not run them on a fill.
+
+Naive takes the flag as a flag. A generated line the schema accepted is current. The flag is recorded beside it. Naive does not take a second acceptance rule inside the write. Whether a declared slot must also pass the citation check before the line is current is open question 13.
+
+```mermaid
+flowchart LR
+  out[Model output]
+  val[validate.ts]
+  line[A generated line, current for that address]
+  flag[A judge flag, recorded, verdict unchanged]
+  out --> val
+  val -->|accepts| line
+  val -->|refuses| empty[The hole stays empty]
+  line --- flag
+```
+
+## What the founder reviews
+
+The founder does not get a second inbox of generations. A gate is a decision they already answer. The business folder renders the open questions. Open #525 leaves a question page a person has edited in place when the folder is rendered again. A page edit does not decide. The answer is still the decision. Open #482 is the order of that list. Open #496 is the run, as a stream and as `naive runs show`. Open #524 turns a transcript that no meeting names into the same open decisions a meeting already becomes. Choosing remember writes nothing else, because a transcript has no takeaways record. That is a gate, not a frozen slot.
+
+Whether a new line at `costly` or `one_way_door` waits for them before it is current is still open question 2. A low-impact stretch can run with no gate, which is the rule above. The operating rules already send a low question to a daily digest, a costly question to a veto window, and a one-way door to an interrupt, in `packages/naive/src/terms/operating-rules.json` under `questions.notifications`. Those are notifications, not a second placement rule. This design does not add a numeric cap on gates. A phase that puts a gate on every slot stops at every slot. Whether a venture may add a gate is open question 5.
+
+```mermaid
+flowchart TD
+  log[The log]
+  dec[A decision they answer]
+  folder[The business folder's open questions]
+  run[The run stream and naive runs show]
+  log --> dec
+  log --> folder
+  log --> run
+  tier{Tier of the stretch}
+  tier -->|low| digest[No content gate. A digest]
+  tier -->|costly or one-way door| dec
+```
+
+## One venture
+
+A slot reads and writes the venture whose log the activity runs in. `scopeOf` in `packages/naive/src/core/scope.ts` names workspace, venture, and local. A workspace decision already flows down into a venture's config, `applyInherited` in `packages/naive/src/engine/workspace-rules.ts`. That flow is config. It is not a content edge, and a signature does not name another venture's record. Whether an inherited workspace decision counts as a given input is open question 14.
+
+```mermaid
+flowchart LR
+  ws[A workspace decision]
+  cfg[The venture's config]
+  log[This venture's log]
+  slot[A slot fill]
+  ws --> cfg
+  log --> slot
+  cfg -.-> slot
+```
+
+## Cycles, clocks, and a long log
+
+A cycle in slot inputs, or in derivation reads, makes the net's "no deadlock before a gate" fail, because a fill waits on itself. `kindProblems` in `packages/naive/src/platform/graph/machine.ts` already refuses a cycle among derived kinds. Open #492 refuses a cycle of child workflow calls. This design's template check refuses a cycle of slot inputs and derivation reads the same way. It does not add a propagator that tolerates the cycle.
+
+A derived rule takes no randomness and no wall clock. The plain `derive` above says no clock and no model. An Effect rule may read `naiveClock`, and a replay pins that clock, so the same inputs and the same clock return the same value. Open #466's QuickJS realm, and the `vm` realm beside it, make `Date.now()` and `Math.random()` throw. A derived rule is held to that ban. A recipe realm is not the derivation engine.
+
+Replay cost is the fold of the prefix plus the derived pass. The checkpoint in `packages/naive/src/platform/graph/checkpoints.ts` covers own state. Derived content is recomputed on each read, which is what the graph already does for causes and levels. This design does not add a cache for that pass.
+
+```mermaid
+flowchart TD
+  decl[A template's slot inputs and derivation reads]
+  cyc{A cycle}
+  decl --> cyc
+  cyc -->|yes| refuse[The template check refuses it]
+  cyc -->|no| net[The net can be checked for soundness]
+```
 
 ## The five steps
 
@@ -521,24 +671,44 @@ The additions above were run through the same five steps.
 
 What the additions add is the event model, the hole states, the address, the signature, and the soundness statement. They do not add a store.
 
+The review on 2026-12-10 was run through the same five steps. The open pull requests were the evidence.
+
+**Question.** "A second engine for races, budgets, erasure, injection, quality, and review" is the wrong requirement. The requirement is that each of those uses the lock, the screen, the schema check, the decision, and the run stream that already exist or that an open pull request is adding.
+
+**Delete.** Delete a merge of two model outputs for one address. Delete a token-price ledger and a rate-limit client. Delete crypto-shredding as the default. Delete a second screen and a second acceptance rule. Delete a generation inbox. Delete a cap on gates beyond the tiers. Delete a cross-venture content edge. Delete a cache of derived content. Delete a cycle-tolerant propagator. Delete a CRDT.
+
+**Simplify.** One address, and the first accepted line wins. One call budget, the loop's count. One retraction event, and the bytes stay. One screen, the guardrail screen, on inputs and on tool results. One flag, and it does not unstick a line. One review surface, the decision, the folder, and the run. One venture's log. One refusal for a cycle.
+
+**Accelerate.** A retry that finds the line does not call the model. A quarantined input does not call the model. A derived rule does not wait on a model, a wall clock, or a random draw. A low tier can run with no gate.
+
+**Automate.** Automate the claim, the timeline key, the screen, the schema check, the stale mark, and the cycle check. Do not automate erasure of the bytes, a new signature version, a gate, or a retry the model port does not have.
+
+What the review adds is those rules, the citations of the open pull requests, and the open questions below. It does not add a store.
+
 ## Open questions
 
 Only Torian decides these. This document does not.
 
 1. When a derived node reads a generated node that is stale, does it recompute from the last frozen value, or does it wait until the slot is filled again?
 2. When a stale slot is queued again, does the model run and freeze a new line on its own at every tier, or does a person have to keep the new text at `costly` and `one_way_door`?
-3. When a person edits a generated value, does that value become given, or does it stay generated, with the edit as a new frozen line attributed to the person?
+3. When a person edits a generated value, does that value become given, or does it stay generated, with the edit as a new frozen line attributed to the person? A migration that rewrites those bytes is the same question. So is the folder read-back. `naive render folders --read` already writes a person's edit through the router, and open #500 does that on every tick of `naive watch --every`. The idea-slot kind in open #481 never lets a reading overwrite a confirmed slot. That rule is not the answer here.
 4. Do the four content kinds register on the one machine beside the lifecycle kinds, or does a record keep its lifecycle kind and carry a content kind beside it?
 5. The templates are the source of slots and gates. May a venture add a slot the template does not declare? May a venture add a gate, and not remove one the template declared?
 6. The operating rules say an agent may raise a tier and only the founder may lower one, and that this is not enforced. Does that rule bind these gates?
 7. When a derived node reads an empty hole, a slot that has never been filled, does the derived node become an empty hole and let the rest of the walk evaluate, or does the walk stop until the hole is filled? A stale hole, which has a frozen value, is question 1 and is not this question.
 8. May an optimizer write a new signature version the way a DSPy compiler writes a prompt, or is a new signature version only a person's edit? The signature artifact itself is in this design either way.
+9. Open #464 names seven lifecycle families. Main, from merged #477, names six in `packages/naive/src/records/lifecycles.json`: document, case, request, transaction, plan, and register-entry. Which list does a transitions block extend?
+10. May a generated slot run as the reasoning loop in open #494, which calls tools and writes through the router before the step settles, or is a fill one completion through the `Model` port with no tool write?
+11. The loop's call budget is a count of replies, and the port leaves out retries, rate limits, and token prices. Who sets that count for a slot? When the budget is spent or the provider refuses, does the same address stay empty until a person reruns it, or does something retry it?
+12. A retraction event hides the current value and leaves the line in the chain. May that retraction also destroy the blob? `readAsOf` then cannot open that hash, and a missing blob is not a clean failure: `check-timeline.ts` baselines a line whose blob was never stored from the record as it stands.
+13. Schema acceptance makes a fill current, and a judge flag is recorded without changing the verdict, as `reviewRun` already does. Must a declared slot also pass the citation check before the line is current?
+14. A slot reads this venture's log. Workspace decisions already flow down into config. Does an inherited workspace decision count as a given input, or is config outside the content graph?
 
 ## What this design leaves out
 
 The edge producer that reads a venture and emits lifecycle edges is a separate gap, named in `packages/naive/src/platform/graph/README.md`. This design assumes a read is given the content edges the templates declare. It does not build that producer.
 
-Signing who acted is not part of this design. A person and an agent are still named the way the provenance line names them today.
+Signing who acted is open #463, and proof of work that counts a line only when the signature verifies is open #526. The actor type on main already has `verified`. The kinds pass `verified: true` for a person. #463 is what makes that flag a checked signature, and #526 is what makes run proof require it once a person key is active. This design does not define the key or the signature. A gate's person is that actor. Until those pull requests land, a line still says who acted the way the provenance line says it today. Issue #514 tracks that work.
 
 The five agent layers other than knowledge stay as AGENT_STACK defined them. This document does not redesign the model, the harness, the runtime, or the tools.
 
@@ -570,3 +740,6 @@ Checked from this environment on 10 December 2026. Each URL below returned HTTP 
 - Beurer-Kellner, Luca, Marc Fischer, and Martin Vechev. "Prompting Is Programming: A Query Language for Large Language Models." PLDI 2023. LMQL. https://arxiv.org/abs/2212.06094 and https://doi.org/10.1145/3591300
 - Guidance. https://github.com/guidance-ai/guidance
 - Outlines. https://dottxt-ai.github.io/outlines/
+- Greshake, Kai, Sahar Abdelnabi, Shailesh Mishra, Christoph Endres, Thorsten Holz, and Mario Fritz. "Not what you've signed up for: Compromising Real-World LLM-Integrated Applications with Indirect Prompt Injection." 2023. https://arxiv.org/abs/2302.12173
+- OWASP. "OWASP Top 10 for Large Language Model Applications." The indirect prompt injection entry is LLM01 in the current list. https://owasp.org/www-project-top-10-for-large-language-model-applications/
+- Regulation (EU) 2016/679, Article 17, right to erasure. The text cited is the copy on legislation.gov.uk, which returned HTTP 200 from this environment. https://www.legislation.gov.uk/eur/2016/679/article/17
