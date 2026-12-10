@@ -1,0 +1,56 @@
+# Turns a verifier comment into the commit status the ruleset requires.
+# issue_comment runs the workflow on the default branch only, so this file has to be on main.
+# A comment whose sha is not a prefix of the current head posts nothing.
+name: verifier
+
+on:
+  issue_comment:
+    types: [created]
+
+permissions:
+  statuses: write
+  pull-requests: read
+
+jobs:
+  status:
+    if: >
+      github.event.issue.pull_request &&
+      (github.event.comment.author_association == 'OWNER' ||
+       github.event.comment.author_association == 'MEMBER' ||
+       github.event.comment.author_association == 'COLLABORATOR' ||
+       github.event.comment.user.login == 'cursor[bot]') &&
+      (startsWith(github.event.comment.body, 'PASS ') ||
+       startsWith(github.event.comment.body, 'PASS+NOTES ') ||
+       startsWith(github.event.comment.body, 'FAIL '))
+    runs-on: ubuntu-latest
+    steps:
+      - name: Post the verifier status
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BODY: ${{ github.event.comment.body }}
+          PR: ${{ github.event.issue.number }}
+        run: |
+          set -eu
+          head=$(gh api "repos/${GITHUB_REPOSITORY}/pulls/${PR}" --jq .head.sha)
+          first=$(printf '%s\n' "$BODY" | head -n 1 | sed -E 's/^[[:space:]]+//; s/^\*\*//')
+          state= success_word=
+          case "$first" in
+            'PASS+NOTES '*) state=success; success_word=PASS+NOTES; rest=${first#'PASS+NOTES '} ;;
+            'PASS '*) state=success; success_word=PASS; rest=${first#'PASS '} ;;
+            'FAIL '*) state=failure; success_word=FAIL; rest=${first#'FAIL '} ;;
+            *) echo "verifier: first line is not PASS, PASS+NOTES, or FAIL"; exit 0 ;;
+          esac
+          sha=$(printf '%s' "$rest" | sed -E 's/^`//; s/`.*//; s/[[:space:]].*//')
+          if ! printf '%s' "$sha" | grep -qE '^[0-9a-fA-F]{7,40}$'; then
+            echo "verifier: the first line does not name a sha of 7 or more hex characters (head $head)"
+            exit 0
+          fi
+          lowhead=$(printf '%s' "$head" | tr 'A-F' 'a-f')
+          lowsha=$(printf '%s' "$sha" | tr 'A-F' 'a-f')
+          case "$lowhead" in
+            "$lowsha"*) ;;
+            *) echo "verifier: comment names $sha, which is not a prefix of head $head"; exit 0 ;;
+          esac
+          gh api "repos/${GITHUB_REPOSITORY}/statuses/${head}" \
+            -f state="$state" -f context=verifier -f description="$success_word"
+          echo "verifier: posted $state on $head ($success_word)"
