@@ -5,6 +5,8 @@ on:
   # tested too. A push to a ready pull request does not run it again, and a merge to main does not either: check each change locally
   # with `node scripts/quick-check.ts` first. To run it again on a branch, run this workflow by hand (workflow_dispatch) or mark the
   # pull request draft and then ready.
+  # Never restart the suite on a docs-only pull request. The docs job runs instead, and the test check passes without the shards
+  # or the site build. The site job starts only when a changed file is under site/ or is a file the site imports (scripts/ci-paths.ts).
   pull_request:
     types: [ready_for_review]
   workflow_dispatch:
@@ -14,10 +16,106 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
+permissions:
+  contents: read
+  pull-requests: write
+  issues: write
+
 jobs:
+  classify:
+    runs-on: ubuntu-latest
+    outputs:
+      docs_only: ${{ steps.gate.outputs.docs_only }}
+      site: ${{ steps.gate.outputs.site }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22.19"
+      - id: gate
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          set -euo pipefail
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            NUM="$PR_NUMBER"
+          else
+            NUM=$(gh pr list --head "$GITHUB_REF_NAME" --state open --json number --jq '.[0].number')
+          fi
+          if [ -z "${NUM:-}" ]; then
+            echo "docs_only=false" >> "$GITHUB_OUTPUT"
+            echo "site=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          gh api --paginate "repos/${GITHUB_REPOSITORY}/pulls/${NUM}/files" --jq '.[].filename' > /tmp/files
+          labels=$(gh api "repos/${GITHUB_REPOSITORY}/pulls/${NUM}" --jq '.labels[].name' | paste -sd ' ' -)
+          actor=$(gh api --paginate "repos/${GITHUB_REPOSITORY}/issues/${NUM}/events" --jq '.[] | select(.event=="labeled" and .label.name=="docs-only") | .actor.login' | tail -1 || true)
+          files=()
+          while IFS= read -r line; do
+            [ -n "$line" ] && files+=("$line")
+          done < /tmp/files
+          report=$(node scripts/ci-paths.ts gate --labels "$labels" --actor "${actor:-}" -- "${files[@]}")
+          docs_only=$(printf '%s\n' "$report" | awk -F= '/^docs_only=/{print $2}')
+          label=$(printf '%s\n' "$report" | awk -F= '/^label=/{print $2}')
+          site=$(printf '%s\n' "$report" | awk -F= '/^site=/{print $2}')
+          echo "docs_only=$docs_only" >> "$GITHUB_OUTPUT"
+          echo "site=$site" >> "$GITHUB_OUTPUT"
+          if [ "$label" = "add" ]; then
+            gh label create docs-only --color 1D76DB --description "Changed files are docs. The suite does not run." || true
+            gh pr edit "$NUM" --add-label docs-only
+          elif [ "$label" = "remove" ]; then
+            gh pr edit "$NUM" --remove-label docs-only || true
+          fi
+          if [ "$docs_only" != "true" ]; then
+            printf '%s\n' "${files[@]}" | node packages/naive/src/checks/check-docs-claims.ts --readmes | while IFS= read -r readme; do
+              [ -z "$readme" ] && continue
+              echo "::warning file=${readme}::Code in this pull request changed a folder this README covers, and the README was not updated."
+            done
+          fi
+
+  # Doc claims, the design index, the decision files, the debt ledger, and the design-doc check. No shard and no site build.
+  docs:
+    needs: classify
+    if: needs.classify.result == 'success' && needs.classify.outputs.docs_only == 'true' && (github.event_name != 'pull_request' || github.event.pull_request.draft == false)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22.19"
+          cache: npm
+      - name: Docs against the code
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          set -euo pipefail
+          node packages/naive/src/checks/check-docs-claims.ts
+          node packages/naive/src/checks/check-nextjs-status.ts
+          npm ci --ignore-scripts
+          node scripts/decisions.ts --check
+          node scripts/design-index.ts --check
+          node packages/naive/src/checks/check-not-built.ts
+          node scripts/md-reflow.ts --check AGENTS.md
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            NUM="$PR_NUMBER"
+          else
+            NUM=$(gh pr list --head "$GITHUB_REF_NAME" --state open --json number --jq '.[0].number')
+          fi
+          files=()
+          if [ -n "${NUM:-}" ]; then
+            gh api --paginate "repos/${GITHUB_REPOSITORY}/pulls/${NUM}/files" --jq '.[].filename' > /tmp/files
+            while IFS= read -r line; do
+              [ -n "$line" ] && files+=("$line")
+            done < /tmp/files
+          fi
+          node scripts/docs-suite.ts design -- "${files[@]}"
+
   shard:
     name: test shard ${{ matrix.shard }}
-    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
+    needs: classify
+    if: needs.classify.result == 'success' && needs.classify.outputs.docs_only != 'true' && (github.event_name != 'pull_request' || github.event.pull_request.draft == false)
     runs-on: ubuntu-latest
     # The suite in eight shards side by side (node test.ts --shard <i>/8). The `test` job below reports them as one check.
     strategy:
@@ -40,16 +138,30 @@ jobs:
       - run: node test.ts --shard ${{ matrix.shard }}/8
 
   # One check named test, whatever the number of shards, so a rule that requires `test` keeps working.
+  # On a docs-only pull request the shards are skipped and this check passes from the docs job.
   test:
-    if: always() && (github.event_name != 'pull_request' || !github.event.pull_request.draft)
-    needs: shard
+    if: always() && (github.event_name != 'pull_request' || github.event.pull_request.draft == false)
+    needs: [classify, docs, shard]
     runs-on: ubuntu-latest
     steps:
-      - run: test "${{ needs.shard.result }}" = success
+      - name: Report the one test check
+        run: |
+          set -eu
+          if [ "${{ needs.classify.result }}" != "success" ]; then
+            echo "classify ${{ needs.classify.result }}"
+            exit 1
+          fi
+          if [ "${{ needs.classify.outputs.docs_only }}" = "true" ]; then
+            test "${{ needs.docs.result }}" = "success"
+          else
+            test "${{ needs.shard.result }}" = "success"
+          fi
 
   # The site (site/): its own npm project, linked to Naive from this checkout (file:..).
+  # Starts only when the pull request changes site/ or a file the site imports. Postgres does not start otherwise.
   site:
-    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
+    needs: classify
+    if: needs.classify.result == 'success' && needs.classify.outputs.site == 'true' && (github.event_name != 'pull_request' || github.event.pull_request.draft == false)
     runs-on: ubuntu-latest
     # A throwaway Postgres for the waitlist store test. Its password is not a secret.
     services:
