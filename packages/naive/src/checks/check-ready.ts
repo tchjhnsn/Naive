@@ -81,7 +81,16 @@ item("every input it needs exists", !missingInputs.length, missingInputs.join(",
 const roles = knownRoles(dir);
 const classes = new Map(load<DecisionRights>(join(root, "packages/naive/template/governance/decision-rights.json")).classes.map((c) => [c.id, c]));
 const own = join(ventureFile(dir, "governance/decision-rights.json"));
-if (existsSync(own)) for (const c of load<DecisionRights>(own).classes) classes.set(c.id, { ...classes.get(c.id), ...c });
+// A missing file is the framework's rights. A file that is there and cannot be read fails the check.
+const ownRights = (() => {
+  try { return load<DecisionRights>(own); }
+  catch (e) {
+    const code = e !== null && typeof e === "object" && "code" in e ? (e as { code: unknown }).code : undefined;
+    if (code === "ENOENT") return undefined;
+    throw e;
+  }
+})();
+if (ownRights) for (const c of ownRights.classes) classes.set(c.id, { ...classes.get(c.id), ...c });
 item(`role ${h.role} exists`, roles.has(h.role));
 const foreign = h.decision_classes.filter((c) => classes.get(c)?.owner !== h.role);
 item("every decision class it carries belongs to its role", !foreign.length, foreign.join(", "));
