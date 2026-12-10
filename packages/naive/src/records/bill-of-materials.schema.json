@@ -1,0 +1,227 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "bill-of-materials.schema.json",
+  "title": "Bill of materials",
+  "description": "One revision of what goes into one product: the items and the quantity of each, what a unit costs in materials, and who approved it. A bill is superseded rather than edited, so a unit made last month can still be read against the bill it was made from. At <business>/supply-chain/bills-of-materials/<id>.json (ISO 10303-242 (STEP AP242) product structure; ISA-95 material definition).",
+  "type": "object",
+  "required": [
+    "id",
+    "product",
+    "lines"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "venture": {
+      "type": "string",
+      "description": "The business this record belongs to"
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9-]+$"
+    },
+    "status": {
+      "enum": [
+        "draft",
+        "in-review",
+        "approved",
+        "superseded",
+        "retired"
+      ],
+      "description": "Where it stands in the document lifecycle; it starts draft and moves only along that lifecycle's rows"
+    },
+    "product": {
+      "type": "string",
+      "description": "The product id it builds"
+    },
+    "revision": {
+      "type": "string",
+      "description": "The revision of the bill, such as A or 2, as it is marked on the drawing"
+    },
+    "makes": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "description": "How many units of the product one run of these quantities makes"
+    },
+    "lines": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "item",
+          "quantity"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "item": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The inventory item id consumed"
+          },
+          "quantity": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "unit": {
+            "type": "string"
+          },
+          "scrap_rate": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1,
+            "description": "The share of this item lost in making, so purchasing orders for it"
+          },
+          "note": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "assembly_minutes": {
+      "type": "number",
+      "minimum": 0,
+      "description": "The hands-on minutes one unit takes, which is what capacity is planned from"
+    },
+    "unit_cost": {
+      "type": "object",
+      "required": [
+        "value",
+        "currency"
+      ],
+      "additionalProperties": false,
+      "description": "What the materials of one unit cost at the prices the bill was costed at",
+      "properties": {
+        "value": {
+          "type": "number",
+          "minimum": 0
+        },
+        "currency": {
+          "type": "string",
+          "pattern": "^[A-Z]{3}$"
+        }
+      }
+    },
+    "effective_from": {
+      "type": "string",
+      "format": "date",
+      "description": "The date units start being made to this revision"
+    },
+    "approved_by": {
+      "type": "string",
+      "description": "The person who approved the revision"
+    },
+    "supersedes": {
+      "type": "string",
+      "description": "The bill of materials id this revision replaces"
+    },
+    "note": {
+      "type": "string"
+    },
+    "updated": {
+      "type": "string",
+      "format": "date",
+      "description": "When it last changed"
+    }
+  },
+  "transitions": [
+    {
+      "field": "status",
+      "says": "Bill of materials follows the document lifecycle",
+      "default": "draft",
+      "states": {
+        "draft": {
+          "stage": "proposed"
+        },
+        "in-review": {
+          "stage": "open"
+        },
+        "approved": {
+          "stage": "done"
+        },
+        "superseded": {
+          "stage": "gone",
+          "absorbing": true
+        },
+        "retired": {
+          "stage": "gone",
+          "absorbing": true
+        }
+      },
+      "events": {
+        "create": {
+          "class": "act",
+          "by": "anyone",
+          "agent": "hold",
+          "why": "anyone writes {id} first as draft"
+        },
+        "submit": {
+          "class": "act",
+          "by": "anyone",
+          "agent": "hold",
+          "why": "Anyone puts {id} forward for a person to look at."
+        },
+        "revise": {
+          "class": "act",
+          "by": "anyone",
+          "agent": "hold",
+          "why": "Anyone takes {id} back to rework it."
+        },
+        "approve": {
+          "class": "act",
+          "by": "person",
+          "agent": "hold",
+          "why": "Only a person approves {id}, because approving is the business standing behind it."
+        },
+        "supersede": {
+          "class": "act",
+          "by": "person",
+          "agent": "hold",
+          "why": "Only a person replaces an approved {id} with a newer one."
+        },
+        "retire": {
+          "class": "act",
+          "by": "person",
+          "agent": "hold",
+          "why": "Only a person retires {id}, because retiring takes it out of force."
+        }
+      },
+      "moves": [
+        {
+          "from": "absent",
+          "on": "create",
+          "to": "draft"
+        },
+        {
+          "from": "draft",
+          "on": "submit",
+          "to": "in-review"
+        },
+        {
+          "from": "in-review",
+          "on": "revise",
+          "to": "draft"
+        },
+        {
+          "from": "in-review",
+          "on": "approve",
+          "to": "approved"
+        },
+        {
+          "from": "approved",
+          "on": "supersede",
+          "to": "superseded"
+        },
+        {
+          "from": "approved",
+          "on": "retire",
+          "to": "retired"
+        },
+        {
+          "from": "draft",
+          "on": "retire",
+          "to": "retired"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,542 @@
+{
+  "function": "finance",
+  "types": [
+    {
+      "id": "ledger-account",
+      "title": "Ledger account",
+      "description": "One account of the business's chart of accounts: its code, what it holds, where it sits under its parent and the taxonomy element it reports as. An account that tracks a cost driver names the driver, so costs can be read by what causes them, and a cash account names the money account it mirrors.",
+      "folder": "finance/accounts",
+      "data": "master",
+      "lifecycle": "register",
+      "standard": "XBRL US GAAP taxonomy element names; SIE chart of accounts (BAS account classes)",
+      "required": ["code", "name", "account_type"],
+      "properties": {
+        "code": { "type": "string", "pattern": "^[0-9A-Z][0-9A-Z.-]*$", "description": "The account code in the chart, as the bookkeeping system uses it" },
+        "name": { "type": "string", "minLength": 1 },
+        "account_type": { "enum": ["asset", "liability", "equity", "income", "expense"], "description": "The class the account belongs to" },
+        "normal_balance": { "enum": ["debit", "credit"], "description": "The side that increases it" },
+        "parent": { "type": "string", "description": "The ledger account id it rolls up into" },
+        "currency": { "type": "string", "pattern": "^[A-Z]{3}$", "description": "The currency it is kept in, when it is kept in one" },
+        "taxonomy_element": { "type": "string", "description": "The XBRL US GAAP element it reports as, such as us-gaap:CashAndCashEquivalentsAtCarryingValue" },
+        "money_account": { "type": "string", "description": "The money account id this account mirrors, for a bank or card account" },
+        "entity": { "type": "string", "description": "The internal entity or subsidiary whose books it belongs to, when the business keeps more than one set" },
+        "cost_driver": { "type": "string", "description": "What drives the cost on this account, in plain words, when it is a cost the business measures by driver" },
+        "note": { "type": "string", "description": "What belongs on it and what does not" }
+      },
+      "refs": [{ "field": "parent", "to": "ledger-account" }, { "field": "money_account", "to": "money-account" }],
+      "need_now": { "discovery": 0.0, "validation": 0.1, "beachhead": 0.6, "scale": 0.8, "platform": 0.8 },
+      "why": "Once money moves in and out every week, the business needs one agreed list of accounts or every report counts the same cost twice"
+    },
+    {
+      "id": "journal-entry",
+      "title": "Journal entry",
+      "description": "One balanced entry posted to the ledger: its date, its period, its lines of debits and credits against ledger accounts, and the record it came from. The set of entries is the general ledger, and a trial balance is read from them rather than stored; a conversion names the exchange rate it used.",
+      "folder": "finance/journal",
+      "data": "transactional",
+      "lifecycle": "commitment",
+      "standard": "XBRL GL (entry header, entry detail, account, amount, sign, document reference)",
+      "required": ["entry_date", "lines"],
+      "properties": {
+        "entry_date": { "type": "string", "format": "date" },
+        "period": { "type": "string", "pattern": "^[0-9]{4}(-[0-9]{2})?$", "description": "The accounting period it falls in, as a year or a year and month" },
+        "memo": { "type": "string", "description": "What the entry is for, in one line" },
+        "lines": {
+          "type": "array", "minItems": 2,
+          "items": {
+            "type": "object", "required": ["account"], "additionalProperties": false,
+            "properties": {
+              "account": { "type": "string", "description": "The ledger account id" },
+              "debit": { "type": "object", "required": ["value", "currency"], "additionalProperties": false, "properties": { "value": { "type": "number", "minimum": 0 }, "currency": { "type": "string", "pattern": "^[A-Z]{3}$" } } },
+              "credit": { "type": "object", "required": ["value", "currency"], "additionalProperties": false, "properties": { "value": { "type": "number", "minimum": 0 }, "currency": { "type": "string", "pattern": "^[A-Z]{3}$" } } },
+              "memo": { "type": "string" }
+            }
+          }
+        },
+        "source": { "enum": ["invoice", "payment", "expense-claim", "pay-run", "customs-declaration", "bank-statement", "adjustment", "opening-balance"], "description": "What the entry was raised from" },
+        "source_record": { "type": "string", "description": "The id of the record it was raised from" },
+        "exchange_rate": { "type": "string", "description": "The exchange rate id a converted entry used" },
+        "reverses": { "type": "string", "description": "The journal entry id this one reverses" },
+        "posted_on": { "type": "string", "format": "date", "description": "When it was posted in the bookkeeping system" }
+      },
+      "refs": [
+        { "field": "lines[].account", "to": "ledger-account" },
+        { "field": "exchange_rate", "to": "exchange-rate" },
+        { "field": "reverses", "to": "journal-entry" }
+      ],
+      "need_now": { "discovery": 0.0, "validation": 0.1, "beachhead": 0.5, "scale": 0.7, "platform": 0.7 },
+      "why": "A business that keeps its own books needs each posting written down with the record it came from, or nobody can trace a figure back"
+    },
+    {
+      "id": "financial-statement",
+      "title": "Financial statement",
+      "description": "One statement for one period: the balance sheet, the profit or loss, the cash flow or the changes in equity, with its figures, its basis and the currency it is presented in. A statement translated into another currency names the rate it was translated at and the statement it came from.",
+      "folder": "finance/statements",
+      "data": "transactional",
+      "lifecycle": "document",
+      "standard": "XBRL; IFRS 18 presentation and disclosure (operating, investing and financing categories)",
+      "required": ["kind", "period_start", "period_end", "currency", "figures"],
+      "properties": {
+        "kind": { "enum": ["balance-sheet", "profit-or-loss", "cash-flow", "changes-in-equity", "notes"] },
+        "period_start": { "type": "string", "format": "date" },
+        "period_end": { "type": "string", "format": "date" },
+        "basis": { "enum": ["cash", "accrual"], "description": "How the figures were prepared" },
+        "currency": { "type": "string", "pattern": "^[A-Z]{3}$", "description": "The presentation currency" },
+        "entity": { "type": "string", "description": "The entity it covers, when the business keeps more than one set of books" },
+        "figures": {
+          "type": "array", "minItems": 1,
+          "items": {
+            "type": "object", "required": ["line", "amount"], "additionalProperties": false,
+            "properties": {
+              "line": { "type": "string", "minLength": 1, "description": "The line's name as it is shown" },
+              "category": { "enum": ["operating", "investing", "financing", "income-tax", "discontinued"], "description": "The IFRS 18 category the line sits in, for a profit or loss or cash flow statement" },
+              "taxonomy_element": { "type": "string", "description": "The XBRL element the line reports as" },
+              "account": { "type": "string", "description": "The ledger account id the line sums, when it sums one" },
+              "amount": { "type": "object", "required": ["value", "currency"], "additionalProperties": false, "properties": { "value": { "type": "number" }, "currency": { "type": "string", "pattern": "^[A-Z]{3}$" } } },
+              "prior_amount": { "type": "object", "required": ["value", "currency"], "additionalProperties": false, "properties": { "value": { "type": "number" }, "currency": { "type": "string", "pattern": "^[A-Z]{3}$" } } }
+            }
+          }
+        },
+        "translated_from": { "type": "string", "description": "The financial statement id this one translates, when it is a translation" },
+        "exchange_rate": { "type": "string", "description": "The exchange rate id used to translate it" },
+        "note": { "type": "string", "description": "What a reader must know to read it, such as an estimate or a change of basis" }
+      },
+      "refs": [
+        { "field": "figures[].account", "to": "ledger-account" },
+        { "field": "translated_from", "to": "financial-statement" },
+        { "field": "exchange_rate", "to": "exchange-rate" }
+      ],
+      "need_now": { "discovery": 0.0, "validation": 0.1, "beachhead": 0.4, "scale": 0.7, "platform": 0.8 },
+      "why": "A lender, an investor or a tax authority asks for the period's statements, and a business that only has a spreadsheet cannot show what it approved"
+    },
+    {
+      "id": "invoice",
+      "title": "Invoice",
+      "description": "One invoice the business issued to a customer or one bill it received from a supplier: its lines, its tax, what is payable and when. What is still owed on it is read from the payments against it, so a receivable is derived and never stored, and a payment plan is the installments it is due in.",
+      "folder": "finance/invoices",
+      "data": "transactional",
+      "lifecycle": "commitment",
+      "standard": "UBL 2.3 Invoice; EN 16931 core invoice model (IssueDate, DueDate, InvoiceLine, TaxTotal, LegalMonetaryTotal)",
+      "required": ["direction", "issue_date", "currency", "lines", "payable_amount"],
+      "properties": {
+        "direction": { "enum": ["issued", "received"], "description": "Issued to a customer, or received from a supplier or carrier" },
+        "invoice_number": { "type": "string", "description": "The number on the document, which is the supplier's number on a bill received" },
+        "issue_date": { "type": "string", "format": "date" },
+        "due_date": { "type": "string", "format": "date" },
+        "currency": { "type": "string", "pattern": "^[A-Z]{3}$", "description": "The document currency" },
+        "customer": { "type": "string", "description": "The customer id, on an invoice issued" },
+        "supplier": { "type": "string", "description": "The supplier id, on a bill received" },
+        "order": { "type": "string", "description": "The purchase order id it is matched to" },
+        "lines": {
+          "type": "array", "minItems": 1,
+          "items": {
+            "type": "object", "required": ["description", "line_amount"], "additionalProperties": false,
+            "properties": {
+              "description": { "type": "string", "minLength": 1 },
+              "quantity": { "type": "number" },
+              "unit_price": { "type": "object", "required": ["value", "currency"], "additionalProperties": false, "properties": { "value": { "type": "number", "minimum": 0 }, "currency": { "type": "string", "pattern": "^[A-Z]{3}$" } } },
+              "line_amount": { "type": "object", "required": ["value", "currency"], "additionalProperties": false, "properties": { "value": { "type": "number" }, "currency": { "type": "string", "pattern": "^[A-Z]{3}$" } } },
+              "tax_percent": { "type": "number", "minimum": 0, "description": "The tax rate applied to the line" },
+              "account": { "type": "string", "description": "The ledger account id the line is coded to" },
+              "product": { "type": "string", "description": "The product id the line sells, when it sells one" }
+            }
+          }
+        },
+        "tax_total": { "type": "object", "required": ["value", "currency"], "additionalProperties": false, "properties": { "value": { "type": "number", "minimum": 0 }, "currency": { "type": "string", "pattern": "^[A-Z]{3}$" } } },
+        "payable_amount": { "type": "object", "required": ["value", "currency"], "additionalProperties": false, "properties": { "value": { "type": "number", "minimum": 0 }, "currency": { "type": "string", "pattern": "^[A-Z]{3}$" } }, "description": "The amount due in full, tax included" },
+        "payment_terms": { "type": "string", "description": "The terms as they are written, such as 2/10 net 30" },
+        "installments": {
+          "type": "array",
+          "items": {
+            "type": "object", "required": ["due_date", "amount"], "additionalProperties": false,
+            "properties": {
+              "due_date": { "type": "string", "format": "date" },
+              "amount": { "type": "object", "required": ["value", "currency"], "additionalProperties": false, "properties": { "value": { "type": "number", "minimum": 0 }, "currency": { "type": "string", "pattern": "^[A-Z]{3}$" } } }
+            }
+          },
+          "description": "The payment plan, when the amount is due in parts rather than at once"
+        },
+        "spend": { "type": "string", "description": "The spend register id a bill received was recorded under" }
+      },
+      "refs": [
+        { "field": "customer", "to": "customer" },
+        { "field": "supplier", "to": "supplier" },
+        { "field": "order", "to": "purchase-order" },
+        { "field": "lines[].account", "to": "ledger-account" },
+        { "field": "lines[].product", "to": "product" },
+        { "field": "spend", "to": "spend-register" }
+      ],
+      "need_now": { "discovery": 0.0, "validation": 0.3, "beachhead": 0.8, "scale": 0.9, "platform": 0.9 },
+      "why": "The first sale and the first supplier bill both have to be written down somewhere a person can check them against what was ordered and what was paid"
+    },
+    {
+      "id": "payment",
+      "title": "Payment",
+      "description": "One payment out or in: what it is for, the invoice it settles, the money account it moves on and the date the bank reports it. A person approves one, and the approval counts the payments already approved against that invoice and not yet fulfilled as well as what is already paid, because approving only against what is paid lets two approved payments settle one invoice twice and overpay it (the TLA+ model InvoicePayment, invariant NeverOverpaid). It carries no bank details, only the money account id.",
+      "folder": "finance/payments",
+      "data": "transactional",
+      "lifecycle": "request",
+      "standard": "ISO 20022 pain.001 credit transfer initiation and camt.054 debit or credit notification (EndToEndId, InstructedAmount, RequestedExecutionDate, RemittanceInformation, ValueDate)",
+      "required": ["direction", "amount"],
+      "properties": {
+        "direction": { "enum": ["outgoing", "incoming"], "description": "Money leaving the business, or a receipt coming in" },
+        "kind": { "enum": ["payment", "refund", "reclaim"], "description": "A payment, money given back, or a reclaim of tax or duty already paid" },
+        "amount": { "type": "object", "required": ["value", "currency"], "additionalProperties": false, "properties": { "value": { "type": "number", "minimum": 0 }, "currency": { "type": "string", "pattern": "^[A-Z]{3}$" } } },
+        "requested_execution_date": { "type": "string", "format": "date", "description": "The date the payment is asked to leave" },
+        "money_account": { "type": "string", "description": "The money account id it moves on" },
+        "counterparty": { "type": "string", "description": "The party id paid or paying" },
+        "invoice": { "type": "string", "description": "The invoice id it settles, in part or in full" },
+        "method": { "enum": ["transfer", "card", "direct-debit", "standing-order", "cash", "other"] },
+        "remittance_information": { "type": "string", "description": "What the counterparty sees, usually the invoice number" },
+        "end_to_end_id": { "type": "string", "description": "The reference that follows the payment from the instruction to the bank statement" },
+        "value_date": { "type": "string", "format": "date", "description": "The date the bank reports it settled, from the statement" },
+        "spend": { "type": "string", "description": "The spend register id it was recorded under" },
+        "journal_entry": { "type": "string", "description": "The journal entry id posted for it" }
+      },
+      "refs": [
+        { "field": "money_account", "to": "money-account" },
+        { "field": "counterparty", "to": "party" },
+        { "field": "invoice", "to": "invoice" },
+        { "field": "spend", "to": "spend-register" },
+        { "field": "journal_entry", "to": "journal-entry" }
+      ],
+      "decision_class": "spend-money",
+      "need_now": { "discovery": 0.0, "validation": 0.2, "beachhead": 0.7, "scale": 0.8, "platform": 0.8 },
+      "why": "Every payment out is a person's approval, and the approval is worth nothing unless the request, the invoice and the bank's own date sit in one record"
+    },
+    {
+      "id": "expense-claim",
+      "title": "Expense claim",
+      "description": "One person's claim for costs they paid, or one period of company card lines to account for: each line with its date, its receipt and the account it is coded to. It names the person by people id and the card by money account id, and never a card number.",
+      "folder": "finance/expenses",
+      "data": "transactional",
+      "lifecycle": "request",
+      "standard": "UBL 2.3 expense report fields (IssueDate, lines with Item and Price, TaxTotal, LegalMonetaryTotal)",
+      "required": ["person", "claim_date", "lines", "total"],
+      "properties": {
+        "person": { "type": "string", "description": "The people id of whoever claims it" },
+        "claim_date": { "type": "string", "format": "date" },
+        "paid_with": { "enum": ["own-money", "company-card", "company-account"], "description": "Whose money went out, which decides whether anything is reimbursed" },
+        "money_account": { "type": "string", "description": "The money account id of the card or account used, when the business paid" },
+        "lines": {
+          "type": "array", "minItems": 1,
+          "items": {
+            "type": "object", "required": ["date", "description", "amount"], "additionalProperties": false,
+            "properties": {
+              "date": { "type": "string", "format": "date" },
+              "description": { "type": "string", "minLength": 1 },
+              "amount": { "type": "object", "required": ["value", "currency"], "additionalProperties": false, "properties": { "value": { "type": "number", "minimum": 0 }, "currency": { "type": "string", "pattern": "^[A-Z]{3}$" } } },
+              "tax": { "type": "object", "required": ["value", "currency"], "additionalProperties": false, "properties": { "value": { "type": "number", "minimum": 0 }, "currency": { "type": "string", "pattern": "^[A-Z]{3}$" } } },
+              "account": { "type": "string", "description": "The ledger account id the cost belongs to" },
+              "receipt": { "type": "string", "description": "The path or artifact id of the receipt" },
+              "statement_line": { "type": "string", "description": "The card statement line it reconciles to, as the statement names it" }
+            }
+          }
+        },
+        "total": { "type": "object", "required": ["value", "currency"], "additionalProperties": false, "properties": { "value": { "type": "number", "minimum": 0 }, "currency": { "type": "string", "pattern": "^[A-Z]{3}$" } } },
+        "payment": { "type": "string", "description": "The payment id that reimbursed it" },
+        "spend": { "type": "string", "description": "The spend register id the cost was recorded under" }
+      },
+      "refs": [
+        { "field": "person", "to": "people" },
+        { "field": "lines[].account", "to": "ledger-account" },
+        { "field": "money_account", "to": "money-account" },
+        { "field": "payment", "to": "payment" },
+        { "field": "spend", "to": "spend-register" }
+      ],
+      "decision_class": "spend-money",
+      "need_now": { "discovery": 0.0, "validation": 0.1, "beachhead": 0.4, "scale": 0.6, "platform": 0.6 },
+      "why": "As soon as anyone but the founder spends money, the claim and its receipt need a place that is not an email thread"
+    },
+    {
+      "id": "exchange-rate",
+      "title": "Exchange rate",
+      "description": "One rate between two currencies on one date, with where it came from and what it is used for: a spot rate for a conversion, a closing rate for a balance, an average rate for a period. It is appended once and never edited, so a conversion or a translation can always be read back at the rate it actually used, and a currency exposure is computed from the rates rather than stored.",
+      "folder": "finance/exchange-rates",
+      "data": "transactional",
+      "lifecycle": null,
+      "standard": "ISO 4217 currency codes; European Central Bank euro reference rates",
+      "required": ["base_currency", "quote_currency", "rate", "rate_date"],
+      "properties": {
+        "base_currency": { "type": "string", "pattern": "^[A-Z]{3}$", "description": "The currency one unit of which is priced" },
+        "quote_currency": { "type": "string", "pattern": "^[A-Z]{3}$", "description": "The currency it is priced in" },
+        "rate": { "type": "number", "exclusiveMinimum": 0, "description": "How many units of the quote currency one unit of the base currency buys" },
+        "rate_date": { "type": "string", "format": "date" },
+        "kind": { "enum": ["spot", "closing", "average", "budget"], "description": "A dealt or spot rate, the rate at a period end, a period average, or the rate the budget was set at" },
+        "period_start": { "type": "string", "format": "date", "description": "The first day an average rate covers" },
+        "period_end": { "type": "string", "format": "date", "description": "The last day an average rate covers" },
+        "source": { "type": "string", "description": "Where the rate was read, such as the ECB reference rates, the bank's own rate on a statement, or the tax authority's published rate" }
+      },
+      "need_now": { "discovery": 0.0, "validation": 0.0, "beachhead": 0.2, "scale": 0.4, "platform": 0.5 },
+      "why": "The first customer or supplier in another currency turns every figure into a question about which rate was used, and only a dated record answers it"
+    },
+    {
+      "id": "forecast",
+      "title": "Forecast",
+      "description": "One forward look under one scenario: cash, sales, demand or production, by week, month or quarter, with the assumptions it rests on. The budget is the scenario a person committed to, so a sales budget is a forecast whose lines feed a budget record, and a master production schedule is a forecast of kind production.",
+      "folder": "finance/forecasts",
+      "data": "transactional",
+      "lifecycle": "document",
+      "standard": "XBRL scenario dimension (actual, budget, forecast) over the reporting periods",
+      "required": ["kind", "scenario", "period_start", "period_end", "lines"],
+      "properties": {
+        "kind": { "enum": ["cash", "sales", "demand", "production", "cost", "headcount"] },
+        "scenario": { "type": "string", "minLength": 1, "description": "The scenario the figures assume, such as base, upside or downside" },
+        "period_start": { "type": "string", "format": "date" },
+        "period_end": { "type": "string", "format": "date" },
+        "granularity": { "enum": ["week", "month", "quarter"], "description": "The length of one line's period" },
+        "currency": { "type": "string", "pattern": "^[A-Z]{3}$", "description": "The currency the money lines are in" },
+        "assumptions": { "type": "array", "items": { "type": "string" }, "description": "What has to hold for the figures to hold, one plain sentence each" },
+        "lines": {
+          "type": "array", "minItems": 1,
+          "items": {
+            "type": "object", "required": ["period", "measure"], "additionalProperties": false,
+            "properties": {
+              "period": { "type": "string", "minLength": 1, "description": "The period the line covers, such as 2027-03 or 2027-W12" },
+              "measure": { "type": "string", "minLength": 1, "description": "What is forecast, such as cash in, cash out, closing balance, units or revenue" },
+              "amount": { "type": "object", "required": ["value", "currency"], "additionalProperties": false, "properties": { "value": { "type": "number" }, "currency": { "type": "string", "pattern": "^[A-Z]{3}$" } } },
+              "quantity": { "type": "number", "description": "The number forecast, where the line is not money" },
+              "account": { "type": "string", "description": "The ledger account id the line maps to" },
+              "product": { "type": "string", "description": "The product id the line is for, on a sales or demand forecast" }
+            }
+          }
+        },
+        "budget": { "type": "string", "description": "The budget id this forecast feeds or is measured against" },
+        "owner": { "type": "string", "description": "The person or role who answers for the figures" }
+      },
+      "refs": [
+        { "field": "lines[].account", "to": "ledger-account" },
+        { "field": "lines[].product", "to": "product" },
+        { "field": "budget", "to": "budget" }
+      ],
+      "need_now": { "discovery": 0.1, "validation": 0.3, "beachhead": 0.6, "scale": 0.7, "platform": 0.7 },
+      "why": "A business with money going out needs to say when it runs out, and a forecast nobody can read back against its assumptions is only a feeling"
+    },
+    {
+      "id": "financial-instrument",
+      "title": "Financial instrument",
+      "description": "One loan, investment, hedge, letter of credit or company card the business holds or owes: its terms, its counterparty and the account it settles on. It carries the instrument's terms and never a card number or a bank account number, which belong to the money account it points at.",
+      "folder": "finance/instruments",
+      "data": "master",
+      "lifecycle": "register",
+      "standard": "ISO 10962 classification of financial instruments (CFI code); ISO 17442 legal entity identifier",
+      "required": ["kind", "counterparty"],
+      "properties": {
+        "kind": { "enum": ["loan", "investment", "hedge", "letter-of-credit", "credit-card", "guarantee", "lease-finance"] },
+        "cfi_code": { "type": "string", "pattern": "^[A-Z]{6}$", "description": "The ISO 10962 classification, where the instrument is a traded one" },
+        "counterparty": { "type": "string", "description": "The party id of the lender, bank, issuer or investee" },
+        "counterparty_lei": { "type": "string", "pattern": "^[A-Z0-9]{20}$", "description": "The counterparty's legal entity identifier, when it has one" },
+        "principal": { "type": "object", "required": ["value", "currency"], "additionalProperties": false, "properties": { "value": { "type": "number", "minimum": 0 }, "currency": { "type": "string", "pattern": "^[A-Z]{3}$" } }, "description": "The amount lent, invested or covered" },
+        "limit": { "type": "object", "required": ["value", "currency"], "additionalProperties": false, "properties": { "value": { "type": "number", "minimum": 0 }, "currency": { "type": "string", "pattern": "^[A-Z]{3}$" } }, "description": "The facility or card limit, where the instrument is a line rather than a sum" },
+        "rate_percent": { "type": "number", "description": "The interest or coupon rate a year" },
+        "rate_basis": { "enum": ["fixed", "floating"], "description": "Whether the rate moves, and with what is said in the terms" },
+        "start_date": { "type": "string", "format": "date" },
+        "maturity_date": { "type": "string", "format": "date", "description": "When it is repaid, expires or is next reviewed" },
+        "money_account": { "type": "string", "description": "The money account id it is drawn on or settles to" },
+        "collateral": { "type": "string", "description": "The fixed asset id pledged against it, when something is" },
+        "terms": { "type": "string", "description": "What the business is bound to beyond the rate and the date, in plain words, with the contract holding the full wording" }
+      },
+      "refs": [
+        { "field": "counterparty", "to": "party" },
+        { "field": "money_account", "to": "money-account" },
+        { "field": "collateral", "to": "fixed-asset" }
+      ],
+      "decision_class": "legal-or-terms",
+      "need_now": { "discovery": 0.0, "validation": 0.1, "beachhead": 0.3, "scale": 0.5, "platform": 0.6 },
+      "why": "A loan, a card or a hedge binds the business for years, and the terms have to be somewhere other than the bank's portal"
+    },
+    {
+      "id": "tax-registration",
+      "title": "Tax registration",
+      "description": "One tax the business is registered for in one place: the scheme, the authority, the identifier it files under, how often it files and when the next one is due. The long-term duty it creates belongs in the obligation it points at, and each return filed against it is a filing the risk and compliance function owns.",
+      "folder": "finance/tax-registrations",
+      "data": "master",
+      "lifecycle": "register",
+      "standard": "UBL 2.3 PartyTaxScheme (CompanyID, TaxScheme, RegistrationName, ExemptionReason)",
+      "required": ["tax_scheme", "jurisdiction"],
+      "properties": {
+        "tax_scheme": { "enum": ["vat", "gst", "sales-and-use", "corporate-income", "payroll", "excise", "customs-duty", "property", "other"] },
+        "scheme_name": { "type": "string", "description": "What the authority calls it, such as Texas sales and use tax" },
+        "jurisdiction": { "type": "string", "minLength": 1, "description": "The country or subdivision it applies in, by its code where there is one" },
+        "authority": { "type": "string", "description": "The party id of the tax authority" },
+        "company_id": { "type": "string", "description": "The public registration number the business files under, such as a VAT number or an employer identification number" },
+        "registered_on": { "type": "string", "format": "date" },
+        "filing_frequency": { "enum": ["monthly", "quarterly", "annual", "on-event"], "description": "How often a return is due" },
+        "next_due": { "type": "string", "format": "date", "description": "When the next return or payment is due" },
+        "rate_percent": { "type": "number", "minimum": 0, "description": "The headline rate, where one rate applies" },
+        "exemption_reason": { "type": "string", "description": "Why the business is exempt or zero rated, where it is" },
+        "obligation": { "type": "string", "description": "The obligation id that tracks the duty this registration creates" }
+      },
+      "refs": [{ "field": "authority", "to": "party" }, { "field": "obligation", "to": "obligation" }],
+      "need_now": { "discovery": 0.0, "validation": 0.2, "beachhead": 0.7, "scale": 0.8, "platform": 0.8 },
+      "why": "A missed registration or a missed due date costs a small business real money, and the list of what it is registered for has to live outside the founder's memory"
+    },
+    {
+      "id": "fraud-case",
+      "title": "Fraud case",
+      "description": "One suspected or proven fraud against the business: the scheme it follows, how it came to light, what it cost, what was recovered and who it was reported to. People and organisations are named by record id, and nothing about an investigation that is not for the whole business belongs here.",
+      "folder": "finance/fraud-cases",
+      "data": "transactional",
+      "lifecycle": "case",
+      "standard": "ACFE fraud tree (asset misappropriation, corruption, financial statement fraud) and its detection methods",
+      "required": ["scheme", "discovered_on", "summary"],
+      "properties": {
+        "scheme": { "enum": ["asset-misappropriation", "corruption", "financial-statement-fraud"], "description": "The branch of the fraud tree it falls under" },
+        "sub_scheme": { "type": "string", "description": "The scheme as the tree names it, such as billing, payroll, skimming, expense reimbursement or invoice redirection" },
+        "discovered_on": { "type": "string", "format": "date" },
+        "detected_by": { "enum": ["tip", "internal-audit", "management-review", "account-reconciliation", "external-audit", "by-accident", "notified-by-bank"], "description": "How it was found, in the ACFE detection categories" },
+        "summary": { "type": "string", "minLength": 1, "description": "What happened, in plain words" },
+        "suspected_loss": { "type": "object", "required": ["value", "currency"], "additionalProperties": false, "properties": { "value": { "type": "number", "minimum": 0 }, "currency": { "type": "string", "pattern": "^[A-Z]{3}$" } } },
+        "recovered": { "type": "object", "required": ["value", "currency"], "additionalProperties": false, "properties": { "value": { "type": "number", "minimum": 0 }, "currency": { "type": "string", "pattern": "^[A-Z]{3}$" } } },
+        "accounts": { "type": "array", "items": { "type": "string" }, "description": "The money account ids affected" },
+        "involves": { "type": "array", "items": { "type": "string" }, "description": "The party ids involved, which is how an outside supplier or an impersonated bank is named" },
+        "reported_to": { "type": "string", "description": "The party id of the bank, insurer or authority it was reported to" },
+        "decision": { "type": "string", "description": "The decision id a person took to report it, write off the loss or change a control" },
+        "risk": { "type": "string", "description": "The risk id it realises, where one was already on the register" }
+      },
+      "refs": [
+        { "field": "accounts[]", "to": "money-account" },
+        { "field": "involves[]", "to": "party" },
+        { "field": "reported_to", "to": "party" },
+        { "field": "decision", "to": "decision-record" },
+        { "field": "risk", "to": "risk" }
+      ],
+      "need_now": { "discovery": 0.0, "validation": 0.0, "beachhead": 0.1, "scale": 0.3, "platform": 0.4 },
+      "why": "A business that holds money will meet an attempt on it, and the case has to be written down once so the control that failed can be changed"
+    },
+    {
+      "id": "pay-run",
+      "title": "Pay run",
+      "description": "One payroll run for one period: each person's gross, their earnings and deductions, the employer taxes and what they are paid net. The lines are the payslips, each person is named by people id, and the money leaves as a payment against a money account, so no bank details sit here.",
+      "folder": "finance/pay-runs",
+      "data": "transactional",
+      "lifecycle": "run",
+      "standard": "HR Open Standards PayrollInstruction (pay period, pay date, earnings, deductions, employer contributions, net pay)",
+      "required": ["period_start", "period_end", "pay_date", "currency", "lines"],
+      "properties": {
+        "period_start": { "type": "string", "format": "date" },
+        "period_end": { "type": "string", "format": "date" },
+        "pay_date": { "type": "string", "format": "date", "description": "The date people are paid" },
+        "currency": { "type": "string", "pattern": "^[A-Z]{3}$" },
+        "lines": {
+          "type": "array", "minItems": 1,
+          "items": {
+            "type": "object", "required": ["person", "gross", "net"], "additionalProperties": false,
+            "properties": {
+              "person": { "type": "string", "description": "The people id paid" },
+              "hours": { "type": "number", "minimum": 0, "description": "The hours paid, where pay is by the hour" },
+              "gross": { "type": "object", "required": ["value", "currency"], "additionalProperties": false, "properties": { "value": { "type": "number", "minimum": 0 }, "currency": { "type": "string", "pattern": "^[A-Z]{3}$" } } },
+              "items": {
+                "type": "array",
+                "items": {
+                  "type": "object", "required": ["kind", "description", "amount"], "additionalProperties": false,
+                  "properties": {
+                    "kind": { "enum": ["earning", "deduction", "employer-tax", "employer-contribution"] },
+                    "code": { "type": "string", "description": "The payroll code it is run under" },
+                    "description": { "type": "string", "minLength": 1 },
+                    "amount": { "type": "object", "required": ["value", "currency"], "additionalProperties": false, "properties": { "value": { "type": "number", "minimum": 0 }, "currency": { "type": "string", "pattern": "^[A-Z]{3}$" } } }
+                  }
+                }
+              },
+              "net": { "type": "object", "required": ["value", "currency"], "additionalProperties": false, "properties": { "value": { "type": "number", "minimum": 0 }, "currency": { "type": "string", "pattern": "^[A-Z]{3}$" } } }
+            }
+          }
+        },
+        "gross_total": { "type": "object", "required": ["value", "currency"], "additionalProperties": false, "properties": { "value": { "type": "number", "minimum": 0 }, "currency": { "type": "string", "pattern": "^[A-Z]{3}$" } } },
+        "net_total": { "type": "object", "required": ["value", "currency"], "additionalProperties": false, "properties": { "value": { "type": "number", "minimum": 0 }, "currency": { "type": "string", "pattern": "^[A-Z]{3}$" } } },
+        "employer_tax_total": { "type": "object", "required": ["value", "currency"], "additionalProperties": false, "properties": { "value": { "type": "number", "minimum": 0 }, "currency": { "type": "string", "pattern": "^[A-Z]{3}$" } } },
+        "tax_registration": { "type": "string", "description": "The tax registration id the payroll taxes are filed under" },
+        "payment": { "type": "string", "description": "The payment id that moved the net pay" },
+        "journal_entry": { "type": "string", "description": "The journal entry id posted for the run" }
+      },
+      "refs": [
+        { "field": "lines[].person", "to": "people" },
+        { "field": "tax_registration", "to": "tax-registration" },
+        { "field": "payment", "to": "payment" },
+        { "field": "journal_entry", "to": "journal-entry" }
+      ],
+      "decision_class": "spend-money",
+      "need_now": { "discovery": 0.0, "validation": 0.0, "beachhead": 0.4, "scale": 0.7, "platform": 0.8 },
+      "why": "The first person on payroll brings a run that must be right to the cent, kept for years and provable to a tax authority"
+    },
+    {
+      "id": "trade-screening",
+      "title": "Trade screening",
+      "description": "One dated check of a party or a shipment against the restricted party lists, with the export control determination that goes with it: the lists checked, their version, what came back and whether a licence is needed. It is appended once and never edited, because the point of it is what was known on the day.",
+      "folder": "finance/trade-screenings",
+      "data": "transactional",
+      "lifecycle": null,
+      "standard": "US EAR 15 CFR 744 restricted party and end-use controls; OFAC specially designated nationals list",
+      "required": ["screened_at", "lists_checked", "result"],
+      "properties": {
+        "screened_at": { "type": "string", "format": "date-time" },
+        "party": { "type": "string", "description": "The party id screened, where the business already has one" },
+        "subject_name": { "type": "string", "description": "The organisation name screened, where no party record exists yet" },
+        "lists_checked": { "type": "array", "minItems": 1, "items": { "enum": ["ofac-sdn", "ofac-consolidated", "bis-entity-list", "bis-denied-persons", "bis-unverified", "eu-consolidated", "un-consolidated", "other"] } },
+        "list_version": { "type": "string", "description": "The date or version of the lists as they were read" },
+        "result": { "enum": ["clear", "potential-match", "match", "blocked"] },
+        "match_detail": { "type": "string", "description": "What matched and how it was resolved, on anything but a clear result" },
+        "eccn": { "type": "string", "description": "The export control classification number the goods or software fall under, or EAR99" },
+        "licence_required": { "type": "boolean", "description": "Whether the shipment or transfer needs a licence" },
+        "licence_exception": { "type": "string", "description": "The exception relied on, where one is" },
+        "destination_country": { "type": "string", "pattern": "^[A-Z]{2}$", "description": "The ISO 3166-1 country the goods or technology go to" },
+        "end_use": { "type": "string", "description": "What the goods or technology are for, which is what the end-use controls turn on" },
+        "screened_by": { "type": "string", "description": "The people id of whoever ran the check" }
+      },
+      "refs": [{ "field": "party", "to": "party" }, { "field": "screened_by", "to": "people" }],
+      "need_now": { "discovery": 0.0, "validation": 0.0, "beachhead": 0.1, "scale": 0.3, "platform": 0.4 },
+      "why": "The first customer or supplier outside the country turns screening into a legal duty, and only a dated record shows the business did it before it shipped"
+    },
+    {
+      "id": "customs-declaration",
+      "title": "Customs declaration",
+      "description": "One declaration to a customs authority for goods moving in or out: the goods with their tariff classification and value, the duty and tax calculated on them, and any preference claimed under a trade agreement. The screening it rests on and the payment of the duty are named by id.",
+      "folder": "finance/customs-declarations",
+      "data": "transactional",
+      "lifecycle": "commitment",
+      "standard": "WCO Data Model 3.x declaration (goods item, commodity code, customs value, duty and tax); HS 2022 tariff nomenclature",
+      "required": ["direction", "declared_on", "goods"],
+      "properties": {
+        "direction": { "enum": ["import", "export"] },
+        "declaration_reference": { "type": "string", "description": "The reference customs gives it, such as a movement reference number" },
+        "declared_on": { "type": "string", "format": "date" },
+        "customs_office": { "type": "string", "description": "The office of entry or exit, by its code or name" },
+        "exporter": { "type": "string", "description": "The party id sending the goods" },
+        "importer": { "type": "string", "description": "The party id receiving them" },
+        "broker": { "type": "string", "description": "The party id of the customs broker, where one files it" },
+        "destination_country": { "type": "string", "pattern": "^[A-Z]{2}$", "description": "The ISO 3166-1 country the goods go to" },
+        "incoterms": { "type": "string", "description": "The delivery term agreed, such as DAP or EXW, which decides who pays the duty" },
+        "goods": {
+          "type": "array", "minItems": 1,
+          "items": {
+            "type": "object", "required": ["description", "hs_code", "customs_value"], "additionalProperties": false,
+            "properties": {
+              "description": { "type": "string", "minLength": 1 },
+              "hs_code": { "type": "string", "pattern": "^[0-9]{6,10}$", "description": "The tariff classification under HS 2022, to six digits or the fuller national code" },
+              "origin_country": { "type": "string", "pattern": "^[A-Z]{2}$" },
+              "quantity": { "type": "number", "minimum": 0 },
+              "net_weight_kg": { "type": "number", "minimum": 0 },
+              "customs_value": { "type": "object", "required": ["value", "currency"], "additionalProperties": false, "properties": { "value": { "type": "number", "minimum": 0 }, "currency": { "type": "string", "pattern": "^[A-Z]{3}$" } } },
+              "duty_rate_percent": { "type": "number", "minimum": 0 },
+              "duty": { "type": "object", "required": ["value", "currency"], "additionalProperties": false, "properties": { "value": { "type": "number", "minimum": 0 }, "currency": { "type": "string", "pattern": "^[A-Z]{3}$" } } },
+              "preference_scheme": { "type": "string", "description": "The agreement a lower rate is claimed under, with the proof of origin held as evidence" }
+            }
+          }
+        },
+        "duty_total": { "type": "object", "required": ["value", "currency"], "additionalProperties": false, "properties": { "value": { "type": "number", "minimum": 0 }, "currency": { "type": "string", "pattern": "^[A-Z]{3}$" } } },
+        "tax_total": { "type": "object", "required": ["value", "currency"], "additionalProperties": false, "properties": { "value": { "type": "number", "minimum": 0 }, "currency": { "type": "string", "pattern": "^[A-Z]{3}$" } }, "description": "Import tax charged beside the duty" },
+        "screening": { "type": "string", "description": "The trade screening id taken before the goods moved" },
+        "payment": { "type": "string", "description": "The payment id that settled the duty and tax" }
+      },
+      "refs": [
+        { "field": "exporter", "to": "party" },
+        { "field": "importer", "to": "party" },
+        { "field": "broker", "to": "party" },
+        { "field": "screening", "to": "trade-screening" },
+        { "field": "payment", "to": "payment" }
+      ],
+      "decision_class": "legal-or-terms",
+      "need_now": { "discovery": 0.0, "validation": 0.0, "beachhead": 0.1, "scale": 0.3, "platform": 0.4 },
+      "why": "A declaration is a statement to an authority that the business stands behind for years, and the classification and value behind it have to be reconstructable"
+    }
+  ]
+}

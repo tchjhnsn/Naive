@@ -53,7 +53,7 @@ Read: `people/team`, `people/founders`, `service-delivery/engagements`, `finance
 
 Write: `money/[id]` for the balance after a pay run the statement shows, `finance/spend/[id]` for the pay and employer-tax cost of the period, `finance/budget/[id]` for the tax amount due in each month, `decisions/[id]` to raise a question, and `operations/handoff/[id]` for the hours, the pay run, the calculations and the returns.
 
-Not built: Naive has no record for a timesheet, a pay run, a payslip, a person's earnings or deductions, a payroll tax filing or an employment agreement. The hours, the run and the tax workings all go on the handoff as evidence, and the people records the work reads are `people/team` and `people/founders`, which the human capital function owns.
+Each run is written at `finance/pay-runs/[id]`, whose lines are the payslips and carry each person's hours, earnings, deductions and employer taxes by people id, and the net pay leaves as a payment at `finance/payments/[id]` against a `money/[id]` account, so no bank detail sits in a record. The registration the payroll taxes are filed under is `finance/tax-registrations/[id]`. A timesheet is the human capital function's record, a payroll tax filing is the filing record the risk and compliance function owns, and an employment agreement is the contract record the external relationships function owns. The people records the work reads are `people/team` and `people/founders`, which the human capital function owns.
 
 ## Standards
 

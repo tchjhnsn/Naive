@@ -1,0 +1,248 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "shipment.schema.json",
+  "title": "Shipment",
+  "description": "One consignment moving in or out: what is in it, who carries it, where it goes, the date promised against the date it arrived, and what happened on delivery. At <business>/supply-chain/shipments/<id>.json (UBL 2.3 Despatch Advice; GS1 EPCIS 2.0 shipping and receiving events).",
+  "type": "object",
+  "required": [
+    "id",
+    "direction",
+    "lines"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "venture": {
+      "type": "string",
+      "description": "The business this record belongs to"
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9-]+$"
+    },
+    "status": {
+      "enum": [
+        "planned",
+        "approved",
+        "running",
+        "completed",
+        "failed",
+        "cancelled"
+      ],
+      "description": "Where it stands in the run lifecycle; it starts planned and moves only along that lifecycle's rows"
+    },
+    "direction": {
+      "enum": [
+        "inbound",
+        "outbound"
+      ]
+    },
+    "lines": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "item",
+          "quantity"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "item": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The inventory item id, or what is being moved when it has no item record"
+          },
+          "quantity": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "lot": {
+            "type": "string",
+            "description": "The lot id the units came from"
+          }
+        }
+      }
+    },
+    "purchase_order": {
+      "type": "string",
+      "description": "The purchase order id it arrives against, inbound"
+    },
+    "customer": {
+      "type": "string",
+      "description": "The customer id it goes to, outbound"
+    },
+    "carrier": {
+      "type": "string",
+      "description": "The supplier id of the carrier, forwarder or fulfilment partner moving it"
+    },
+    "tracking": {
+      "type": "string",
+      "description": "The carrier's tracking reference"
+    },
+    "from_place": {
+      "type": "string"
+    },
+    "to_place": {
+      "type": "string"
+    },
+    "despatched_on": {
+      "type": "string",
+      "format": "date"
+    },
+    "promised_on": {
+      "type": "string",
+      "format": "date",
+      "description": "The arrival date promised to whoever receives it"
+    },
+    "arrived_on": {
+      "type": "string",
+      "format": "date",
+      "description": "The date it actually arrived, which is what the carrier and the supplier are scored on"
+    },
+    "outcome": {
+      "enum": [
+        "delivered",
+        "delivered-late",
+        "short",
+        "damaged",
+        "lost",
+        "refused",
+        "returned"
+      ]
+    },
+    "freight_cost": {
+      "type": "object",
+      "required": [
+        "value",
+        "currency"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "value": {
+          "type": "number",
+          "minimum": 0
+        },
+        "currency": {
+          "type": "string",
+          "pattern": "^[A-Z]{3}$"
+        }
+      }
+    },
+    "updated": {
+      "type": "string",
+      "format": "date",
+      "description": "When it last changed"
+    }
+  },
+  "transitions": [
+    {
+      "field": "status",
+      "says": "Shipment follows the run lifecycle",
+      "default": "planned",
+      "states": {
+        "planned": {
+          "stage": "proposed"
+        },
+        "approved": {
+          "stage": "open"
+        },
+        "running": {
+          "stage": "open"
+        },
+        "completed": {
+          "stage": "done",
+          "absorbing": true
+        },
+        "failed": {
+          "stage": "gone",
+          "absorbing": true
+        },
+        "cancelled": {
+          "stage": "gone",
+          "absorbing": true
+        }
+      },
+      "events": {
+        "create": {
+          "class": "act",
+          "by": "anyone",
+          "agent": "hold",
+          "why": "anyone writes {id} first as planned"
+        },
+        "approve": {
+          "class": "act",
+          "by": "person",
+          "agent": "hold",
+          "why": "Only a person approves {id}, because approving is the business standing behind it."
+        },
+        "start": {
+          "class": "act",
+          "by": "anyone",
+          "agent": "hold",
+          "why": "Anyone starts work on {id}."
+        },
+        "finish": {
+          "class": "observation",
+          "by": {
+            "system": "runner"
+          },
+          "agent": "refuse",
+          "refuse_rule": "wrong-party",
+          "why": "The runner reports that {id} finished."
+        },
+        "fail": {
+          "class": "observation",
+          "by": {
+            "system": "runner"
+          },
+          "agent": "refuse",
+          "refuse_rule": "wrong-party",
+          "why": "The runner reports that {id} failed."
+        },
+        "cancel": {
+          "class": "act",
+          "by": "person",
+          "agent": "hold",
+          "why": "Only a person cancels {id} once it is past a draft; anyone may drop a draft."
+        }
+      },
+      "moves": [
+        {
+          "from": "absent",
+          "on": "create",
+          "to": "planned"
+        },
+        {
+          "from": "planned",
+          "on": "approve",
+          "to": "approved"
+        },
+        {
+          "from": "approved",
+          "on": "start",
+          "to": "running"
+        },
+        {
+          "from": "running",
+          "on": "finish",
+          "to": "completed"
+        },
+        {
+          "from": "running",
+          "on": "fail",
+          "to": "failed"
+        },
+        {
+          "from": "planned",
+          "on": "cancel",
+          "to": "cancelled"
+        },
+        {
+          "from": "approved",
+          "on": "cancel",
+          "to": "cancelled"
+        }
+      ]
+    }
+  ]
+}

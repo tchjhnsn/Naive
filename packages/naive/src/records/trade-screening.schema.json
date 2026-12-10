@@ -1,0 +1,98 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "trade-screening.schema.json",
+  "title": "Trade screening",
+  "description": "One dated check of a party or a shipment against the restricted party lists, with the export control determination that goes with it: the lists checked, their version, what came back and whether a licence is needed. It is appended once and never edited, because the point of it is what was known on the day. At <business>/finance/trade-screenings/<id>.json (US EAR 15 CFR 744 restricted party and end-use controls; OFAC specially designated nationals list).",
+  "type": "object",
+  "required": [
+    "id",
+    "screened_at",
+    "lists_checked",
+    "result"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "venture": {
+      "type": "string",
+      "description": "The business this record belongs to"
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9-]+$"
+    },
+    "screened_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "party": {
+      "type": "string",
+      "description": "The party id screened, where the business already has one"
+    },
+    "subject_name": {
+      "type": "string",
+      "description": "The organisation name screened, where no party record exists yet"
+    },
+    "lists_checked": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "enum": [
+          "ofac-sdn",
+          "ofac-consolidated",
+          "bis-entity-list",
+          "bis-denied-persons",
+          "bis-unverified",
+          "eu-consolidated",
+          "un-consolidated",
+          "other"
+        ]
+      }
+    },
+    "list_version": {
+      "type": "string",
+      "description": "The date or version of the lists as they were read"
+    },
+    "result": {
+      "enum": [
+        "clear",
+        "potential-match",
+        "match",
+        "blocked"
+      ]
+    },
+    "match_detail": {
+      "type": "string",
+      "description": "What matched and how it was resolved, on anything but a clear result"
+    },
+    "eccn": {
+      "type": "string",
+      "description": "The export control classification number the goods or software fall under, or EAR99"
+    },
+    "licence_required": {
+      "type": "boolean",
+      "description": "Whether the shipment or transfer needs a licence"
+    },
+    "licence_exception": {
+      "type": "string",
+      "description": "The exception relied on, where one is"
+    },
+    "destination_country": {
+      "type": "string",
+      "pattern": "^[A-Z]{2}$",
+      "description": "The ISO 3166-1 country the goods or technology go to"
+    },
+    "end_use": {
+      "type": "string",
+      "description": "What the goods or technology are for, which is what the end-use controls turn on"
+    },
+    "screened_by": {
+      "type": "string",
+      "description": "The people id of whoever ran the check"
+    },
+    "updated": {
+      "type": "string",
+      "format": "date",
+      "description": "When it last changed"
+    }
+  }
+}

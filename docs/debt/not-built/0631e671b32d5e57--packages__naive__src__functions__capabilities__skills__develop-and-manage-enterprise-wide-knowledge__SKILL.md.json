@@ -1,6 +1,0 @@
-{
-  "file": "packages/naive/src/functions/capabilities/skills/develop-and-manage-enterprise-wide-knowledge/SKILL.md",
-  "anchor": "0631e671b32d5e57",
-  "owner": "F-record-types",
-  "text": "A knowledge management strategy record, a maturity score and a capture-rate series are not built: the strategy is a process record, the assessment is evidence on a handoff, and freshness is read from `system/freshness` rather than stored."
-}

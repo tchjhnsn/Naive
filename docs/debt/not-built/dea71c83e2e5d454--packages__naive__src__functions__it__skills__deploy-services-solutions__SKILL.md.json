@@ -1,6 +1,0 @@
-{
-  "file": "packages/naive/src/functions/it/skills/deploy-services-solutions/SKILL.md",
-  "anchor": "dea71c83e2e5d454",
-  "owner": "F-record-types",
-  "text": "There is no record type for a release, a change request, a deployment window or a rollout group: those are not built, so the release and its outcome are carried on the handoff and the approval lives in the decision the founder settles."
-}

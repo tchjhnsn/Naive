@@ -43,7 +43,7 @@ Read: `finance/spend/[id]`, `finance/budget/[id]`, `money/[id]`, `purpose/money/
 
 Write: `finance/budget/[id]` for the tax amount due in each month and the tax owed, paid and reclaimable for the period, `decisions/[id]` to put a registration, an amount due or a late filing in front of the founder, and `operations/handoff/[id]` for the tax list, the calendar, the identifiers, the assembled returns and the timeline a notice needs.
 
-Not built: Naive has no record for a tax, a tax registration, a tax return, a filing deadline or a tax authority notice. The list, the calendar, the identifiers and the returns go on the handoff as evidence, the amounts go into `finance/budget/[id]`, and a filing obligation the venture must track long term belongs in `legal/obligations`, which the legal side owns.
+Each tax the venture is registered for is written at `finance/tax-registrations/[id]`, with the authority, the identifier it files under, how often it files and when the next one is due, so the list, the calendar and the identifiers are read from the records. A tax return is the filing record and a notice from an authority is the authority notice record, both of which the risk and compliance function owns and the finance agent reads. The amounts still go into `finance/budget/[id]`, and a filing obligation the venture must track long term belongs in `legal/obligations`, which the legal side owns.
 
 ## Standards
 

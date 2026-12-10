@@ -1,0 +1,438 @@
+{
+  "function": "assets",
+  "types": [
+    {
+      "id": "work-order",
+      "title": "Work order",
+      "description": "One piece of work on an asset or a site: what is to be done, who does it, when it is due and what it cost. It carries the job as it was done, so the history of an item is read from its work orders instead of from a note. Approving one commits money, so a person approves it.",
+      "folder": "assets/work-orders",
+      "data": "transactional",
+      "lifecycle": "request",
+      "standard": "ISO 55000:2024 asset management; ISO 14224:2016 maintenance record and failure data; EN 13306 maintenance types",
+      "required": ["kind", "summary"],
+      "properties": {
+        "asset": { "type": "string", "pattern": "^[a-z0-9-]+$", "description": "The register item the work is on, by id (assets/register/<id>), when it is on one item" },
+        "kind": { "enum": ["preventive", "corrective", "inspection", "construction", "modification", "defect-rectification"], "description": "The EN 13306 maintenance types, plus the construction and defect work of APQC 10.2" },
+        "summary": { "type": "string", "minLength": 1, "description": "What is to be done, in plain words" },
+        "priority": { "enum": ["immediate", "high", "normal", "low"], "description": "immediate means work stops until it is done" },
+        "requested_by": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$", "description": "Who raised it, by people record id" },
+        "due": { "type": "string", "format": "date", "description": "The date the work is needed by" },
+        "supplier": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$", "description": "The supplier who does it, by id, when it is not done in house" },
+        "licensed_work": { "type": "boolean", "description": "True when it needs a licence or a qualification, so nobody in the venture may do it (mains electrical, gas, pressure, work above head height)" },
+        "plan": { "type": "string", "pattern": "^[a-z0-9-]+$", "description": "The maintenance plan it comes from, by id" },
+        "cost": {
+          "type": "object", "required": ["value", "currency"], "additionalProperties": false,
+          "description": "The quote before the work, then what it actually cost",
+          "properties": { "value": { "type": "number", "minimum": 0 }, "currency": { "type": "string", "pattern": "^[A-Z]{3}$" } }
+        },
+        "spend": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$", "description": "The spend register line that paid for it, by id (finance/spend/<id>)" },
+        "failure": {
+          "type": "object", "additionalProperties": false,
+          "description": "Why the item failed, for corrective work (ISO 14224 7.2 failure data). Repeat failures on one item are read from these",
+          "properties": {
+            "mode": { "type": "string", "description": "How the item failed to do its job, such as will not start or leaks" },
+            "cause": { "type": "string", "description": "What was behind it, such as wear, a part that failed or misuse" },
+            "detected": { "type": "string", "format": "date" }
+          }
+        },
+        "performed": {
+          "type": "object", "additionalProperties": false,
+          "description": "The job as it was done (ISO 14224 7.3 maintenance data). This is the item's history",
+          "properties": {
+            "started": { "type": "string", "format": "date" },
+            "finished": { "type": "string", "format": "date" },
+            "by": { "type": "string", "description": "Who did it: a people record id, or the supplier's name where a supplier did it" },
+            "hours": { "type": "number", "minimum": 0, "description": "Maintenance hours spent" },
+            "downtime_days": { "type": "number", "minimum": 0, "description": "Days the item was out of use" },
+            "parts": { "type": "array", "items": { "type": "string" }, "description": "The parts fitted, in plain words" },
+            "result": { "type": "string", "description": "What was found and what was done" },
+            "next_due": { "type": "string", "format": "date", "description": "When the same work is due again" }
+          }
+        },
+        "defects": {
+          "type": "array",
+          "description": "The defect list for construction work (APQC 10.2.4). The final payment waits until every line is closed",
+          "items": {
+            "type": "object", "required": ["id", "breach"], "additionalProperties": false,
+            "properties": {
+              "id": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+              "location": { "type": "string" },
+              "breach": { "type": "string", "minLength": 1, "description": "What the specification said and what was built instead" },
+              "owner": { "type": "string", "description": "Who puts it right" },
+              "closed": { "type": "string", "format": "date" }
+            }
+          }
+        }
+      },
+      "refs": [
+        { "field": "asset", "to": "fixed-asset" },
+        { "field": "supplier", "to": "supplier" },
+        { "field": "plan", "to": "maintenance-plan" },
+        { "field": "spend", "to": "spend-register" }
+      ],
+      "decision_class": "spend-money",
+      "writer": "function",
+      "need_now": { "discovery": 0.0, "validation": 0.0, "beachhead": 0.3, "scale": 0.6, "platform": 0.6 },
+      "why": "Once the venture owns equipment it has to keep working, the job that was done and what it cost have to be a record, because the repair-or-replace question is answered from the history"
+    },
+    {
+      "id": "maintenance-plan",
+      "title": "Maintenance and capital plan",
+      "description": "One plan for a class of assets or a site: the maintenance approach per class with the reason for it, the targets the founder set, and the purchases planned with the month each is needed and the goal it serves. One plan, not a plan per conversation.",
+      "folder": "assets/plans",
+      "data": "transactional",
+      "lifecycle": "document",
+      "standard": "ISO 55001:2024 6.2.2 asset management plans and 6.2.1 objectives; EN 13306 maintenance policies",
+      "required": ["name", "scope"],
+      "properties": {
+        "name": { "type": "string", "minLength": 1 },
+        "scope": { "type": "string", "minLength": 1, "description": "Which assets or which site it covers, in a sentence" },
+        "period": {
+          "type": "object", "required": ["from", "to"], "additionalProperties": false,
+          "properties": { "from": { "type": "string", "format": "date" }, "to": { "type": "string", "format": "date" } }
+        },
+        "approach": {
+          "type": "array",
+          "description": "The maintenance policy per class of asset, chosen from what a day without the item costs (EN 13306; reliability-centered maintenance)",
+          "items": {
+            "type": "object", "required": ["asset_class", "policy", "why"], "additionalProperties": false,
+            "properties": {
+              "asset_class": { "enum": ["computer", "phone", "peripheral", "furniture", "production-equipment", "lab-equipment", "vehicle", "other"], "description": "A category of the asset register" },
+              "policy": { "enum": ["run-to-failure", "calendar", "condition-based", "replace-on-cycle"] },
+              "interval_months": { "type": "integer", "minimum": 1, "description": "How often, where the policy is on a calendar or a cycle" },
+              "why": { "type": "string", "minLength": 1, "description": "What the loss of the function costs, which is what chose the policy" }
+            }
+          }
+        },
+        "targets": {
+          "type": "array",
+          "description": "What the plan is measured by (ISO 55001 6.2.1). Only a person sets a target",
+          "items": {
+            "type": "object", "required": ["id", "measure"], "additionalProperties": false,
+            "properties": {
+              "id": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+              "measure": { "type": "string", "minLength": 1, "description": "Such as days out of use, repeat failures on one item, or cost per item per year" },
+              "target": { "type": "number" },
+              "unit": { "type": "string" },
+              "current": { "type": "number", "description": "The figure the records give today" }
+            }
+          }
+        },
+        "capital_lines": {
+          "type": "array",
+          "description": "The purchases planned, one line each. A line that serves no live goal does not belong here",
+          "items": {
+            "type": "object", "required": ["id", "item", "goal"], "additionalProperties": false,
+            "properties": {
+              "id": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+              "item": { "type": "string", "minLength": 1, "description": "What it is" },
+              "need_by": { "type": "string", "format": "date", "description": "The month it is needed" },
+              "cost": {
+                "type": "object", "required": ["value", "currency"], "additionalProperties": false,
+                "properties": { "value": { "type": "number", "minimum": 0 }, "currency": { "type": "string", "pattern": "^[A-Z]{3}$" } }
+              },
+              "goal": { "type": "string", "pattern": "^[a-z0-9-]+$", "description": "The goal it serves, by id (foundation/goals/<id>)" },
+              "funding": { "enum": ["cash", "finance", "lease", "used", "rent", "defer"], "description": "How it is paid for. Finance a founder must guarantee is a legal-or-terms decision as well as a spend-money one" },
+              "replaces": { "type": "string", "pattern": "^[a-z0-9-]+$", "description": "The register item it replaces, by id" }
+            }
+          }
+        },
+        "budget": { "type": "string", "pattern": "^[a-z0-9-]+$", "description": "The budget the lines are held against, by id (finance/budget/<id>)" },
+        "owner": { "type": "string", "description": "The person or role who answers for the plan" },
+        "review_due": { "type": "string", "format": "date", "description": "When the plan is read again" }
+      },
+      "refs": [
+        { "field": "capital_lines[].goal", "to": "goal" },
+        { "field": "capital_lines[].replaces", "to": "fixed-asset" },
+        { "field": "budget", "to": "budget" }
+      ],
+      "decision_class": "spend-money",
+      "writer": "function",
+      "need_now": { "discovery": 0.0, "validation": 0.0, "beachhead": 0.2, "scale": 0.5, "platform": 0.5 },
+      "why": "A business with equipment needs one list of what it will buy and how each class is looked after, because both are answered from it when runway gets short"
+    },
+    {
+      "id": "permit",
+      "title": "Permit or consent",
+      "description": "One permission the venture needs before it builds, occupies or operates: a building, electrical or fire permit, the landlord's written consent, an occupancy certificate or an insurance endorsement. It holds what was applied for, what the authority gave back and what it requires while the venture holds it. Only a person signs or files one.",
+      "folder": "assets/permits",
+      "data": "transactional",
+      "lifecycle": "request",
+      "standard": "International Code Council permit application and inspection fields (IBC chapter 1, section 105)",
+      "required": ["kind", "authority", "work"],
+      "properties": {
+        "kind": { "enum": ["building", "electrical", "plumbing", "mechanical", "fire", "sign", "occupancy", "landlord-consent", "insurance-endorsement", "other"] },
+        "authority": { "type": "string", "minLength": 1, "description": "The body that grants it, such as the city building department, the fire marshal, the landlord or the insurer" },
+        "work": { "type": "string", "minLength": 1, "description": "What it covers, in plain words" },
+        "site": { "type": "string", "description": "The place it covers, by the short name the venture uses for it. The address stays in the lease document" },
+        "lease": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$", "description": "The lease on the place, by id (assets/leases/<id>)" },
+        "asset": { "type": "string", "pattern": "^[a-z0-9-]+$", "description": "The register item it covers, by id, where it is one piece of equipment" },
+        "contractor": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$", "description": "The supplier who does the work under it, by id. Many authorities will only issue to a licensed contractor" },
+        "valuation": {
+          "type": "object", "required": ["value", "currency"], "additionalProperties": false,
+          "description": "The declared value of the work, which is what most authorities set the fee from",
+          "properties": { "value": { "type": "number", "minimum": 0 }, "currency": { "type": "string", "pattern": "^[A-Z]{3}$" } }
+        },
+        "fee": {
+          "type": "object", "required": ["value", "currency"], "additionalProperties": false,
+          "properties": { "value": { "type": "number", "minimum": 0 }, "currency": { "type": "string", "pattern": "^[A-Z]{3}$" } }
+        },
+        "reference": { "type": "string", "description": "The permit or consent number the authority gives back" },
+        "issued": { "type": "string", "format": "date" },
+        "expires": { "type": "string", "format": "date", "description": "A permit usually lapses if the work does not start or finish in time" },
+        "inspections": {
+          "type": "array",
+          "description": "The inspections the permit requires, each with its result. An inspection slot is often the date the whole schedule is built around",
+          "items": {
+            "type": "object", "required": ["id", "name"], "additionalProperties": false,
+            "properties": {
+              "id": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+              "name": { "type": "string", "minLength": 1, "description": "Such as rough-in, framing or final" },
+              "scheduled": { "type": "string", "format": "date" },
+              "date": { "type": "string", "format": "date" },
+              "result": { "enum": ["pass", "fail", "not-done"] }
+            }
+          }
+        },
+        "conditions": { "type": "string", "description": "What it requires of the venture while it holds it. Anything that outlives the work goes to risk and compliance as an obligation" }
+      },
+      "refs": [
+        { "field": "lease", "to": "lease" },
+        { "field": "asset", "to": "fixed-asset" },
+        { "field": "contractor", "to": "supplier" }
+      ],
+      "decision_class": "legal-or-terms",
+      "writer": "function",
+      "need_now": { "discovery": 0.0, "validation": 0.0, "beachhead": 0.2, "scale": 0.4, "platform": 0.4 },
+      "why": "A permission is the thing that most often stops a small build mid-way, and a business needs to know which ones it holds, when each lapses and what each one still asks of it"
+    },
+    {
+      "id": "hazardous-substance",
+      "title": "Hazardous substance",
+      "description": "One hazardous material the venture holds, read from its safety data sheet: what it is, how it is classified, how much there is, where it is kept, what the sheet requires for storage and handling, and whether those controls are actually in place.",
+      "folder": "assets/hazardous-substances",
+      "data": "master",
+      "lifecycle": "register",
+      "standard": "GHS rev. 10 safety data sheet sections 1, 2, 7, 8 and 14; OSHA Hazard Communication Standard 29 CFR 1910.1200",
+      "required": ["name"],
+      "properties": {
+        "name": { "type": "string", "minLength": 1, "description": "The product identifier as the sheet gives it (GHS section 1)" },
+        "supplier": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$", "description": "Who supplies it, by supplier id" },
+        "un_number": { "type": "string", "pattern": "^UN[0-9]{4}$", "description": "The UN number for transport (GHS section 14), such as UN3480 for lithium ion batteries" },
+        "shipping_name": { "type": "string", "description": "The proper shipping name a carrier asks for (GHS section 14)" },
+        "hazard_classes": { "type": "array", "items": { "type": "string" }, "description": "The GHS hazard class and category (section 2), such as Flammable liquid category 2" },
+        "hazard_statements": { "type": "array", "items": { "type": "string", "pattern": "^H[0-9]{3}[A-Za-z]*$" }, "description": "The H codes of the sheet (section 2)" },
+        "storage": { "type": "string", "description": "What the sheet requires for storage and incompatible materials (section 7)" },
+        "protection": { "type": "string", "description": "The protective equipment and controls the sheet requires (section 8)" },
+        "controls_held": { "type": "array", "items": { "enum": ["labelling", "storage", "protective-equipment", "spill-kit", "training"] }, "description": "What is actually on the shelf, not what the sheet asks for. The gap between the two is the finding" },
+        "sds": {
+          "type": "object", "additionalProperties": false,
+          "description": "Where the current safety data sheet is kept and when it was last read, because these sheets are revised",
+          "properties": {
+            "source": { "type": "string", "description": "Where it is kept or where it was downloaded from" },
+            "version": { "type": "string" },
+            "read_on": { "type": "string", "format": "date" }
+          }
+        },
+        "quantity": {
+          "type": "object", "required": ["amount", "unit"], "additionalProperties": false,
+          "properties": { "amount": { "type": "number", "minimum": 0 }, "unit": { "enum": ["kg", "l", "units"] } }
+        },
+        "location": { "type": "string", "description": "Where it is kept" },
+        "expires": { "type": "string", "format": "date", "description": "When it must leave, by its own shelf life or by a rule on how long it may be held" }
+      },
+      "refs": [{ "field": "supplier", "to": "supplier" }],
+      "writer": "function",
+      "need_now": { "discovery": 0.0, "validation": 0.0, "beachhead": 0.1, "scale": 0.3, "platform": 0.3 },
+      "why": "A business that holds batteries, solvents, aerosols or gas has to know what it holds before it can ship it, store it lawfully or dispose of it"
+    },
+    {
+      "id": "waste-manifest",
+      "title": "Waste manifest",
+      "description": "One shipment of hazardous waste off the venture's site, from the venture to a transporter to a receiving facility: what is in it, who carries it, who takes it and the date it arrived. A person certifies it, and it settles when the facility's signed copy comes back.",
+      "folder": "assets/waste-manifests",
+      "data": "transactional",
+      "lifecycle": "commitment",
+      "standard": "US EPA Form 8700-22 uniform hazardous waste manifest; 40 CFR 262 subpart B",
+      "required": ["wastes"],
+      "properties": {
+        "tracking_number": { "type": "string", "pattern": "^[0-9]{9}[A-Z]{3}$", "description": "The manifest tracking number, nine digits and a three letter suffix (item 4)" },
+        "epa_ids": {
+          "type": "object", "additionalProperties": false,
+          "description": "The identification numbers the form requires of each party (items 1, 5 and 8)",
+          "properties": {
+            "generator": { "type": "string", "description": "The venture's own EPA identification number" },
+            "transporter": { "type": "string" },
+            "facility": { "type": "string" }
+          }
+        },
+        "transporter": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$", "description": "Who carries it, by supplier id. Confirm the handler is licensed for this material before anything moves" },
+        "facility": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$", "description": "The designated receiving facility, by supplier id" },
+        "wastes": {
+          "type": "array", "minItems": 1,
+          "description": "What is in the shipment, one line per waste (items 9 to 13)",
+          "items": {
+            "type": "object", "required": ["id", "shipping_name"], "additionalProperties": false,
+            "properties": {
+              "id": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+              "substance": { "type": "string", "pattern": "^[a-z0-9-]+$", "description": "The hazardous substance record it is, by id" },
+              "shipping_name": { "type": "string", "minLength": 1, "description": "The US DOT description: proper shipping name, hazard class and packing group" },
+              "un_number": { "type": "string", "pattern": "^UN[0-9]{4}$" },
+              "containers": {
+                "type": "object", "required": ["count", "type"], "additionalProperties": false,
+                "properties": { "count": { "type": "integer", "minimum": 1 }, "type": { "type": "string", "description": "The container code, such as DM for a metal drum" } }
+              },
+              "quantity": {
+                "type": "object", "required": ["amount", "unit"], "additionalProperties": false,
+                "properties": { "amount": { "type": "number", "minimum": 0 }, "unit": { "enum": ["kg", "l", "pounds", "gallons"] } }
+              },
+              "waste_codes": { "type": "array", "items": { "type": "string" }, "description": "The federal and state waste codes (item 13)" }
+            }
+          }
+        },
+        "assets": { "type": "array", "items": { "type": "string", "pattern": "^[a-z0-9-]+$" }, "description": "The register items this shipment takes away, by id, so each one's disposal can cite it" },
+        "special_handling": { "type": "string", "description": "Special handling instructions and additional information (item 14)" },
+        "shipped": { "type": "string", "format": "date", "description": "The date a person certified and the transporter took it (item 15)" },
+        "received": { "type": "string", "format": "date", "description": "The date the facility signed for it (item 20). This is what settles the manifest" },
+        "discrepancy": { "type": "string", "description": "What the facility reported as different from the manifest (item 18)" },
+        "certified_by": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$", "description": "The person who signed the generator's certification, by people record id. Only a person signs one" },
+        "cost": {
+          "type": "object", "required": ["value", "currency"], "additionalProperties": false,
+          "properties": { "value": { "type": "number", "minimum": 0 }, "currency": { "type": "string", "pattern": "^[A-Z]{3}$" } }
+        },
+        "spend": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$", "description": "The spend register line that paid for it, by id" },
+        "evidence": { "type": "string", "description": "Where the signed copy, the weight receipt and any certificate of destruction are kept. These are asked for years later" }
+      },
+      "refs": [
+        { "field": "transporter", "to": "supplier" },
+        { "field": "facility", "to": "supplier" },
+        { "field": "wastes[].substance", "to": "hazardous-substance" },
+        { "field": "assets", "to": "fixed-asset" },
+        { "field": "spend", "to": "spend-register" }
+      ],
+      "decision_class": "legal-or-terms",
+      "writer": "function",
+      "need_now": { "discovery": 0.0, "validation": 0.0, "beachhead": 0.1, "scale": 0.3, "platform": 0.3 },
+      "why": "A business stays answerable for waste after it has left the door, so the proof of where it went has to be a record and not a receipt in a drawer"
+    },
+    {
+      "id": "access-grant",
+      "title": "Access grant",
+      "description": "One key, fob, badge or code issued to one holder for one place: what it opens, who has it, when it was issued and when it came back. Keys outlive the people who held them, so this is the list that is checked against the people record and the list a person revokes from.",
+      "folder": "assets/access",
+      "data": "master",
+      "lifecycle": "register",
+      "standard": "ISO/IEC 27001:2022 A.7.2 physical entry and A.5.18 access rights",
+      "required": ["kind"],
+      "properties": {
+        "holder": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$", "description": "Who holds it, by people record id" },
+        "contractor": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$", "description": "The supplier who holds it, by id, where the holder is from outside the venture" },
+        "kind": { "enum": ["key", "fob", "badge", "door-code", "alarm-code", "gate-remote", "parking"] },
+        "site": { "type": "string", "description": "The place it opens, by the short name the venture uses for it" },
+        "lease": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$", "description": "The lease on that place, by id (assets/leases/<id>)" },
+        "areas": { "type": "array", "items": { "type": "string" }, "description": "Which areas it reaches, such as the main door, the studio or the server cupboard" },
+        "identifier": { "type": "string", "description": "The number stamped on the key, fob or badge. Never the code itself: a door or alarm code is a secret and is never written in a record" },
+        "issued": { "type": "string", "format": "date" },
+        "issued_by": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$", "description": "Who issued it, by people record id" },
+        "expires": { "type": "string", "format": "date", "description": "When it should stop working, where it is time limited" },
+        "returned": {
+          "type": "object", "additionalProperties": false,
+          "description": "How it came back, which is what closes the grant",
+          "properties": {
+            "date": { "type": "string", "format": "date" },
+            "to": { "type": "string", "description": "Who took it back, by people record id" },
+            "method": { "enum": ["handed-back", "code-changed", "deactivated", "lost"], "description": "lost means the lock or the code has to change, which is a cost and a risk" }
+          }
+        },
+        "last_reviewed": { "type": "string", "format": "date", "description": "When the list was last read against the people record (A.5.18). Anything held by someone who has left goes to a person to revoke" }
+      },
+      "refs": [
+        { "field": "contractor", "to": "supplier" },
+        { "field": "lease", "to": "lease" }
+      ],
+      "writer": "function",
+      "need_now": { "discovery": 0.0, "validation": 0.0, "beachhead": 0.3, "scale": 0.5, "platform": 0.5 },
+      "why": "Once a business has a space and more than one person, who can get in is the quiet risk, and it is only honest if every key and code issued is a record"
+    },
+    {
+      "id": "property-option",
+      "title": "Property option",
+      "description": "One place the venture could work from, read from a public listing: what it is, what it holds, what it costs over a common period including the cost of getting out, and how it scores against the written requirement. Staying remote is one of the options and is costed beside the rest.",
+      "folder": "assets/property-options",
+      "data": "transactional",
+      "lifecycle": "register",
+      "standard": "OSCRE Industry Data Model property and space listing attributes",
+      "required": ["name", "kind"],
+      "properties": {
+        "name": { "type": "string", "minLength": 1, "description": "What to call it, such as the Oak Street studio" },
+        "kind": { "enum": ["premises", "coworking", "sublet", "virtual-office", "storage", "remote"], "description": "remote is the option of taking no space, costed beside the others" },
+        "location": { "type": "string", "description": "The area or building as the public listing names it" },
+        "area": {
+          "type": "object", "required": ["amount", "unit"], "additionalProperties": false,
+          "properties": { "amount": { "type": "number", "minimum": 0 }, "unit": { "enum": ["sqft", "sqm", "desks"] } }
+        },
+        "capacity": { "type": "integer", "minimum": 0, "description": "How many people it seats" },
+        "rent": {
+          "type": "object", "required": ["value", "currency", "cadence"], "additionalProperties": false,
+          "description": "The asking rent, which is a starting number and not the cost",
+          "properties": {
+            "value": { "type": "number", "minimum": 0 },
+            "currency": { "type": "string", "pattern": "^[A-Z]{3}$" },
+            "cadence": { "enum": ["monthly", "quarterly", "annual"] }
+          }
+        },
+        "other_costs": {
+          "type": "array",
+          "description": "Everything beside the rent: service charge, utilities, insurance, parking, moving. Costing the rent alone is the trap this field exists to close",
+          "items": {
+            "type": "object", "required": ["id", "name"], "additionalProperties": false,
+            "properties": {
+              "id": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+              "name": { "type": "string", "minLength": 1 },
+              "amount": {
+                "type": "object", "required": ["value", "currency"], "additionalProperties": false,
+                "properties": { "value": { "type": "number", "minimum": 0 }, "currency": { "type": "string", "pattern": "^[A-Z]{3}$" } }
+              },
+              "cadence": { "enum": ["one-off", "monthly", "quarterly", "annual"] }
+            }
+          }
+        },
+        "fit_out": {
+          "type": "object", "required": ["value", "currency"], "additionalProperties": false,
+          "description": "What it would take to make the place usable. This is what turns a reasonable lease into an expensive one",
+          "properties": { "value": { "type": "number", "minimum": 0 }, "currency": { "type": "string", "pattern": "^[A-Z]{3}$" } }
+        },
+        "exit_cost": {
+          "type": "object", "required": ["value", "currency"], "additionalProperties": false,
+          "description": "What getting out costs: the remaining term, restoration, the deposit at risk",
+          "properties": { "value": { "type": "number", "minimum": 0 }, "currency": { "type": "string", "pattern": "^[A-Z]{3}$" } }
+        },
+        "term_months": { "type": "integer", "minimum": 0, "description": "The term asked for. Twelve months or less stays off the balance sheet under ASC 842 and IFRS 16" },
+        "available_from": { "type": "string", "format": "date" },
+        "source": {
+          "type": "object", "required": ["listing", "read_on"], "additionalProperties": false,
+          "description": "Public listings only, each with the date it was read, because these numbers go stale in weeks",
+          "properties": { "listing": { "type": "string", "minLength": 1 }, "read_on": { "type": "string", "format": "date" } }
+        },
+        "requirements_met": {
+          "type": "array",
+          "description": "How it scores against the written place requirement, line by line, so a place is judged against the work and not against how it felt on the tour",
+          "items": {
+            "type": "object", "required": ["requirement", "met"], "additionalProperties": false,
+            "properties": {
+              "requirement": { "type": "string", "minLength": 1 },
+              "met": { "enum": ["yes", "no", "partly"] },
+              "needed": { "type": "boolean", "description": "True when the requirement is needed, false when it is wanted" },
+              "note": { "type": "string" }
+            }
+          }
+        },
+        "lease": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$", "description": "The lease record it became, by id, once a person took it" }
+      },
+      "refs": [{ "field": "lease", "to": "lease" }],
+      "writer": "function",
+      "need_now": { "discovery": 0.0, "validation": 0.1, "beachhead": 0.3, "scale": 0.3, "platform": 0.2 },
+      "why": "Space is the hardest commitment to undo after people, so the options have to sit side by side with the cost of leaving each one before anyone is in a room with a landlord"
+    }
+  ]
+}

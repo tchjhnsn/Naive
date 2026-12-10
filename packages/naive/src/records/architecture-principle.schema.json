@@ -1,0 +1,148 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "architecture-principle.schema.json",
+  "title": "Architecture principle",
+  "description": "One rule the business's systems are built to, with the reason behind it and what it means for the work. A design is judged against the principles that are active; an exception to one is the risk and compliance function's policy exception. At <business>/it/architecture-principles/<id>.json (TOGAF 10 architecture principles (name, statement, rationale, implications)).",
+  "type": "object",
+  "required": [
+    "id",
+    "name",
+    "statement",
+    "rationale"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "venture": {
+      "type": "string",
+      "description": "The business this record belongs to"
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9-]+$"
+    },
+    "status": {
+      "enum": [
+        "proposed",
+        "active",
+        "retired"
+      ],
+      "description": "Where it stands in the register lifecycle; it starts proposed and moves only along that lifecycle's rows"
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "description": "A short name a person can quote, such as Records before screens"
+    },
+    "statement": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The rule itself, said in the imperative"
+    },
+    "rationale": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Why the business holds it, and what it costs to break"
+    },
+    "implications": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "What following it means for the work, one plain sentence each"
+    },
+    "domain": {
+      "enum": [
+        "business",
+        "data",
+        "application",
+        "technology"
+      ],
+      "description": "The architecture domain it governs"
+    },
+    "precedence": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Its order against the others, lowest first, for the times two principles pull apart"
+    },
+    "conformance": {
+      "type": "string",
+      "description": "How a design or a change is judged against it"
+    },
+    "decision": {
+      "type": "string",
+      "description": "The decision id in which a person adopted it"
+    },
+    "updated": {
+      "type": "string",
+      "format": "date",
+      "description": "When it last changed"
+    }
+  },
+  "transitions": [
+    {
+      "field": "status",
+      "says": "Architecture principle follows the register lifecycle",
+      "default": "proposed",
+      "states": {
+        "proposed": {
+          "stage": "proposed"
+        },
+        "active": {
+          "stage": "done"
+        },
+        "retired": {
+          "stage": "gone",
+          "absorbing": true
+        }
+      },
+      "events": {
+        "create": {
+          "class": "act",
+          "by": "anyone",
+          "agent": "hold",
+          "why": "anyone writes {id} first as proposed"
+        },
+        "activate": {
+          "class": "act",
+          "by": "person",
+          "agent": "hold",
+          "why": "Only a person puts {id} in force."
+        },
+        "retire": {
+          "class": "act",
+          "by": "person",
+          "agent": "hold",
+          "why": "Only a person retires {id}, because retiring takes it out of force."
+        },
+        "retire-proposed": {
+          "class": "act",
+          "by": "anyone",
+          "agent": "hold",
+          "why": "Only a person retires {id}, because retiring takes it out of force."
+        }
+      },
+      "moves": [
+        {
+          "from": "absent",
+          "on": "create",
+          "to": "proposed"
+        },
+        {
+          "from": "proposed",
+          "on": "activate",
+          "to": "active"
+        },
+        {
+          "from": "active",
+          "on": "retire",
+          "to": "retired"
+        },
+        {
+          "from": "proposed",
+          "on": "retire-proposed",
+          "to": "retired"
+        }
+      ]
+    }
+  ]
+}

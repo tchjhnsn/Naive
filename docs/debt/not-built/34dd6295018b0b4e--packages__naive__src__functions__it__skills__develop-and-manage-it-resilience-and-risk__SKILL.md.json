@@ -1,6 +1,0 @@
-{
-  "file": "packages/naive/src/functions/it/skills/develop-and-manage-it-resilience-and-risk/SKILL.md",
-  "anchor": "34dd6295018b0b4e",
-  "owner": "F-record-types",
-  "text": "Not built: Naive has no record type for an IT risk register row, an IT control and its dated test result, a security policy, a continuity plan, an incident or a compliance finding. All of these live on the connection record and the handoff today. Say that plainly instead of writing them to a route that means something else."
-}

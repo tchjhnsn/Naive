@@ -1,0 +1,72 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "exchange-rate.schema.json",
+  "title": "Exchange rate",
+  "description": "One rate between two currencies on one date, with where it came from and what it is used for: a spot rate for a conversion, a closing rate for a balance, an average rate for a period. It is appended once and never edited, so a conversion or a translation can always be read back at the rate it actually used, and a currency exposure is computed from the rates rather than stored. At <business>/finance/exchange-rates/<id>.json (ISO 4217 currency codes; European Central Bank euro reference rates).",
+  "type": "object",
+  "required": [
+    "id",
+    "base_currency",
+    "quote_currency",
+    "rate",
+    "rate_date"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "venture": {
+      "type": "string",
+      "description": "The business this record belongs to"
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9-]+$"
+    },
+    "base_currency": {
+      "type": "string",
+      "pattern": "^[A-Z]{3}$",
+      "description": "The currency one unit of which is priced"
+    },
+    "quote_currency": {
+      "type": "string",
+      "pattern": "^[A-Z]{3}$",
+      "description": "The currency it is priced in"
+    },
+    "rate": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "description": "How many units of the quote currency one unit of the base currency buys"
+    },
+    "rate_date": {
+      "type": "string",
+      "format": "date"
+    },
+    "kind": {
+      "enum": [
+        "spot",
+        "closing",
+        "average",
+        "budget"
+      ],
+      "description": "A dealt or spot rate, the rate at a period end, a period average, or the rate the budget was set at"
+    },
+    "period_start": {
+      "type": "string",
+      "format": "date",
+      "description": "The first day an average rate covers"
+    },
+    "period_end": {
+      "type": "string",
+      "format": "date",
+      "description": "The last day an average rate covers"
+    },
+    "source": {
+      "type": "string",
+      "description": "Where the rate was read, such as the ECB reference rates, the bank's own rate on a statement, or the tax authority's published rate"
+    },
+    "updated": {
+      "type": "string",
+      "format": "date",
+      "description": "When it last changed"
+    }
+  }
+}

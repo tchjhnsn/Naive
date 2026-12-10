@@ -1,6 +1,0 @@
-{
-  "file": "packages/naive/src/functions/marketing-and-sales/skills/develop-and-manage-sales-plans/SKILL.md",
-  "anchor": "dd45fa959b01930c",
-  "owner": "F-record-types",
-  "text": "A proposal or quote, an order, a partner, an outlet and a sales visit have no record types of their own: that is not built. Each is recorded against its opportunity or its customer, and a field no record type has, such as a buyer's email or phone number, stays in the system of record the source map names and is never written into a Naive record."
-}

@@ -59,7 +59,7 @@ Read: `finance/spend/[id]`, `finance/budget/[id]`, `money/[id]`, `purpose/money/
 
 Write: `finance/spend/[id]` for the category list and the corrections reconciliation turns up, `money/[id]` for a balance the statement proves, `purpose/money/summary` for the period's cash, burn, runway, revenue and margin, `decisions/[id]` to raise a question, and `operations/handoff/[id]` for the policy page, the prepared entries, the reconciliation and the statements.
 
-Not built: Naive has no record for an accounting policy, a chart of accounts, a journal entry, a trial balance, a financial statement or a filing. The policy page, the prepared entries and the statements go on the handoff as evidence, and the asset register they draw on is `assets/register`, which the finance agent reads and the assets function writes.
+The chart of accounts is written at `finance/accounts/[id]`, each prepared entry at `finance/journal/[id]`, and each period's statements at `finance/statements/[id]`. A trial balance is not stored: it is read from the entries, as a receivable is read from the payments against an invoice. An accounting policy is the policy record and a filing is the filing record, both of which the risk and compliance function owns, and the asset register the statements draw on is `assets/register`, which the finance agent reads and the assets function writes.
 
 ## Standards
 

@@ -1,0 +1,6 @@
+{
+  "file": "packages/naive/src/functions/risk-and-compliance/skills/manage-enterprise-risk/SKILL.md",
+  "anchor": "583c5533ca626dad",
+  "owner": "F-record-types",
+  "text": "The risk policy and the tolerance figures are one policy on `legal/policies/[id]`, topic risk, each tolerance a limit with its figure and what it rests on, and only a person approves it. The board risk page still has no record type of its own: that is not built, so it lives on the handoff as evidence and in the decision the founder settles, and you do not invent a route for it."
+}

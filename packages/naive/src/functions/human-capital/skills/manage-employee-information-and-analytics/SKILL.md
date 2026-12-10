@@ -65,7 +65,7 @@ The workflows read `people`, `people/founders`, `people/founders/[id]`, `people/
 
 They write `people`, `people/founders/[id]`, `decisions/[id]` and the handoff they run under.
 
-A people report, an inquiry log, a time entry, a people measure definition and a workforce analysis: not built. Naive has no route for any of them, so each lives on the handoff as evidence, and a measure the venture decides to keep is recorded in the decision that adopts it.
+Time is recorded on a timesheet at `people/timesheets/[id]`: one person's hours for one period, entry by entry with the pay code it is paid under, what it was for and whether it is billable, approved by a named person before payroll or customer billing reads it. A people report, an inquiry log, a people measure definition and a workforce analysis are not built. Naive has no route for any of those, so each lives on the handoff as evidence, and a measure the venture decides to keep is recorded in the decision that adopts it.
 
 ## Standards
 

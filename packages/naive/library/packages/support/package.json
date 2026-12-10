@@ -16,11 +16,19 @@
   "layer": "operations",
   "records": [
     "support-policy",
-    "support-case"
+    "support-case",
+    "survey",
+    "survey-response",
+    "recall",
+    "return-authorisation"
   ],
   "schemas": [
     "packages/naive/src/records/support-policy.schema.json",
-    "packages/naive/src/records/support-case.schema.json"
+    "packages/naive/src/records/support-case.schema.json",
+    "packages/naive/src/records/survey.schema.json",
+    "packages/naive/src/records/survey-response.schema.json",
+    "packages/naive/src/records/recall.schema.json",
+    "packages/naive/src/records/return-authorisation.schema.json"
   ],
   "templates": [],
   "checks": [],

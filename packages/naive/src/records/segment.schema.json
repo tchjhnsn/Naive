@@ -1,0 +1,186 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "segment.schema.json",
+  "title": "Segment",
+  "description": "One group of buyers the business treats as one: how a buyer is placed in it, how many there are, what one is worth and whether it is being pursued. It narrows a customer profile and sits inside a market. At <business>/marketing/segments/<id>.json (ISO 20252:2019 market, opinion and social research (universe, sampling frame, population definition)).",
+  "type": "object",
+  "required": [
+    "id",
+    "name",
+    "definition"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "venture": {
+      "type": "string",
+      "description": "The business this record belongs to"
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9-]+$"
+    },
+    "status": {
+      "enum": [
+        "proposed",
+        "active",
+        "retired"
+      ],
+      "description": "Where it stands in the register lifecycle; it starts proposed and moves only along that lifecycle's rows"
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1
+    },
+    "definition": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Who is in it and who is not, written so a buyer can be placed with no judgment"
+    },
+    "basis": {
+      "enum": [
+        "job-to-be-done",
+        "need",
+        "behaviour",
+        "industry",
+        "size",
+        "geography",
+        "demographic"
+      ],
+      "description": "What the split is on; the job a buyer is hiring the offering for is preferred over what they look like"
+    },
+    "icp": {
+      "type": "string",
+      "description": "The customer profile id it narrows"
+    },
+    "market": {
+      "type": "string",
+      "description": "The market id it sits inside"
+    },
+    "size": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "How many buyers it holds, counted rather than assumed",
+      "properties": {
+        "buyers": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "basis": {
+          "type": "string",
+          "description": "How the count was arrived at"
+        },
+        "as_of": {
+          "type": "string",
+          "format": "date"
+        }
+      }
+    },
+    "deal_size": {
+      "type": "object",
+      "required": [
+        "value",
+        "currency"
+      ],
+      "additionalProperties": false,
+      "description": "What one buyer in it is typically worth on a first sale",
+      "properties": {
+        "value": {
+          "type": "number",
+          "minimum": 0
+        },
+        "currency": {
+          "type": "string",
+          "pattern": "^[A-Z]{3}$"
+        }
+      }
+    },
+    "study": {
+      "type": "string",
+      "description": "The market study id the numbers came from"
+    },
+    "priority": {
+      "enum": [
+        "primary",
+        "secondary",
+        "out-of-scope"
+      ],
+      "description": "Whether the business is pursuing it now"
+    },
+    "owner": {
+      "type": "string",
+      "description": "The person or role who answers for it"
+    },
+    "updated": {
+      "type": "string",
+      "format": "date",
+      "description": "When it last changed"
+    }
+  },
+  "transitions": [
+    {
+      "field": "status",
+      "says": "Segment follows the register lifecycle",
+      "default": "proposed",
+      "states": {
+        "proposed": {
+          "stage": "proposed"
+        },
+        "active": {
+          "stage": "done"
+        },
+        "retired": {
+          "stage": "gone",
+          "absorbing": true
+        }
+      },
+      "events": {
+        "create": {
+          "class": "act",
+          "by": "anyone",
+          "agent": "hold",
+          "why": "anyone writes {id} first as proposed"
+        },
+        "activate": {
+          "class": "act",
+          "by": "person",
+          "agent": "hold",
+          "why": "Only a person puts {id} in force."
+        },
+        "retire": {
+          "class": "act",
+          "by": "person",
+          "agent": "hold",
+          "why": "Only a person retires {id}, because retiring takes it out of force."
+        },
+        "retire-proposed": {
+          "class": "act",
+          "by": "anyone",
+          "agent": "hold",
+          "why": "Only a person retires {id}, because retiring takes it out of force."
+        }
+      },
+      "moves": [
+        {
+          "from": "absent",
+          "on": "create",
+          "to": "proposed"
+        },
+        {
+          "from": "proposed",
+          "on": "activate",
+          "to": "active"
+        },
+        {
+          "from": "active",
+          "on": "retire",
+          "to": "retired"
+        },
+        {
+          "from": "proposed",
+          "on": "retire-proposed",
+          "to": "retired"
+        }
+      ]
+    }
+  ]
+}

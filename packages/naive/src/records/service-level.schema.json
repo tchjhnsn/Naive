@@ -1,0 +1,239 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "service-level.schema.json",
+  "title": "Service level",
+  "description": "One promise about how well a service is delivered: the targets it is measured against, the hours they hold in, what is left out and what the customer gets when a target is missed. One record is the standard promise for an offer, or the promise made to one customer. At <business>/service-delivery/service-levels/<id>.json (ISO/IEC 20000-1:2018 8.3.3 service level management).",
+  "type": "object",
+  "required": [
+    "id",
+    "name",
+    "targets"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "venture": {
+      "type": "string",
+      "description": "The business this record belongs to"
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9-]+$"
+    },
+    "status": {
+      "enum": [
+        "draft",
+        "in-review",
+        "approved",
+        "superseded",
+        "retired"
+      ],
+      "description": "Where it stands in the document lifecycle; it starts draft and moves only along that lifecycle's rows"
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1
+    },
+    "kind": {
+      "enum": [
+        "customer",
+        "internal",
+        "supplier"
+      ],
+      "description": "Who the promise is made to: a customer, the business itself, or a supplier who promises it to the business"
+    },
+    "offer": {
+      "type": "string",
+      "description": "The service offer id it covers"
+    },
+    "customer": {
+      "type": "string",
+      "description": "The customer id, when the promise is made to one customer rather than to everyone on the offer"
+    },
+    "targets": {
+      "type": "array",
+      "minItems": 1,
+      "description": "What is promised, each measurable and each with the way it is measured",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "measures",
+          "target"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9-]+$"
+          },
+          "measures": {
+            "type": "string",
+            "minLength": 1,
+            "description": "What is measured, in plain words (uptime, time to first answer, time to fix)"
+          },
+          "target": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The line it must meet, as it is written to the customer (99.5 percent, 4 working hours)"
+          },
+          "window": {
+            "enum": [
+              "day",
+              "week",
+              "month",
+              "quarter",
+              "year"
+            ],
+            "description": "The period the target is read over"
+          },
+          "method": {
+            "type": "string",
+            "description": "How it is measured and from which record or tool"
+          }
+        }
+      }
+    },
+    "service_hours": {
+      "type": "string",
+      "description": "When the targets hold, with the time zone (Monday to Friday, 9 to 5 Central)"
+    },
+    "exclusions": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "What does not count against a target (planned maintenance, an outage the customer caused, a third party down)"
+    },
+    "remedy": {
+      "type": "string",
+      "description": "What the customer gets when a target is missed (a service credit, a free month, an extension)"
+    },
+    "review_cycle": {
+      "enum": [
+        "monthly",
+        "quarterly",
+        "half-yearly",
+        "yearly"
+      ],
+      "description": "How often performance against the targets is reviewed with whoever it was promised to"
+    },
+    "effective_from": {
+      "type": "string",
+      "format": "date"
+    },
+    "effective_to": {
+      "type": "string",
+      "format": "date"
+    },
+    "owner": {
+      "type": "string",
+      "description": "The person or role who answers for it"
+    },
+    "updated": {
+      "type": "string",
+      "format": "date",
+      "description": "When it last changed"
+    }
+  },
+  "transitions": [
+    {
+      "field": "status",
+      "says": "Service level follows the document lifecycle",
+      "default": "draft",
+      "states": {
+        "draft": {
+          "stage": "proposed"
+        },
+        "in-review": {
+          "stage": "open"
+        },
+        "approved": {
+          "stage": "done"
+        },
+        "superseded": {
+          "stage": "gone",
+          "absorbing": true
+        },
+        "retired": {
+          "stage": "gone",
+          "absorbing": true
+        }
+      },
+      "events": {
+        "create": {
+          "class": "act",
+          "by": "anyone",
+          "agent": "hold",
+          "why": "anyone writes {id} first as draft"
+        },
+        "submit": {
+          "class": "act",
+          "by": "anyone",
+          "agent": "hold",
+          "why": "Anyone puts {id} forward for a person to look at."
+        },
+        "revise": {
+          "class": "act",
+          "by": "anyone",
+          "agent": "hold",
+          "why": "Anyone takes {id} back to rework it."
+        },
+        "approve": {
+          "class": "act",
+          "by": "person",
+          "agent": "hold",
+          "why": "Only a person approves {id}, because approving is the business standing behind it."
+        },
+        "supersede": {
+          "class": "act",
+          "by": "person",
+          "agent": "hold",
+          "why": "Only a person replaces an approved {id} with a newer one."
+        },
+        "retire": {
+          "class": "act",
+          "by": "person",
+          "agent": "hold",
+          "why": "Only a person retires {id}, because retiring takes it out of force."
+        }
+      },
+      "moves": [
+        {
+          "from": "absent",
+          "on": "create",
+          "to": "draft"
+        },
+        {
+          "from": "draft",
+          "on": "submit",
+          "to": "in-review"
+        },
+        {
+          "from": "in-review",
+          "on": "revise",
+          "to": "draft"
+        },
+        {
+          "from": "in-review",
+          "on": "approve",
+          "to": "approved"
+        },
+        {
+          "from": "approved",
+          "on": "supersede",
+          "to": "superseded"
+        },
+        {
+          "from": "approved",
+          "on": "retire",
+          "to": "retired"
+        },
+        {
+          "from": "draft",
+          "on": "retire",
+          "to": "retired"
+        }
+      ]
+    }
+  ]
+}

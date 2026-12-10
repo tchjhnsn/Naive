@@ -1,0 +1,312 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "customs-declaration.schema.json",
+  "title": "Customs declaration",
+  "description": "One declaration to a customs authority for goods moving in or out: the goods with their tariff classification and value, the duty and tax calculated on them, and any preference claimed under a trade agreement. The screening it rests on and the payment of the duty are named by id. At <business>/finance/customs-declarations/<id>.json (WCO Data Model 3.x declaration (goods item, commodity code, customs value, duty and tax); HS 2022 tariff nomenclature).",
+  "type": "object",
+  "required": [
+    "id",
+    "direction",
+    "declared_on",
+    "goods"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "venture": {
+      "type": "string",
+      "description": "The business this record belongs to"
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9-]+$"
+    },
+    "status": {
+      "enum": [
+        "draft",
+        "issued",
+        "settled",
+        "disputed",
+        "void"
+      ],
+      "description": "Where it stands in the commitment lifecycle; it starts draft and moves only along that lifecycle's rows"
+    },
+    "direction": {
+      "enum": [
+        "import",
+        "export"
+      ]
+    },
+    "declaration_reference": {
+      "type": "string",
+      "description": "The reference customs gives it, such as a movement reference number"
+    },
+    "declared_on": {
+      "type": "string",
+      "format": "date"
+    },
+    "customs_office": {
+      "type": "string",
+      "description": "The office of entry or exit, by its code or name"
+    },
+    "exporter": {
+      "type": "string",
+      "description": "The party id sending the goods"
+    },
+    "importer": {
+      "type": "string",
+      "description": "The party id receiving them"
+    },
+    "broker": {
+      "type": "string",
+      "description": "The party id of the customs broker, where one files it"
+    },
+    "destination_country": {
+      "type": "string",
+      "pattern": "^[A-Z]{2}$",
+      "description": "The ISO 3166-1 country the goods go to"
+    },
+    "incoterms": {
+      "type": "string",
+      "description": "The delivery term agreed, such as DAP or EXW, which decides who pays the duty"
+    },
+    "goods": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "description",
+          "hs_code",
+          "customs_value"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "description": {
+            "type": "string",
+            "minLength": 1
+          },
+          "hs_code": {
+            "type": "string",
+            "pattern": "^[0-9]{6,10}$",
+            "description": "The tariff classification under HS 2022, to six digits or the fuller national code"
+          },
+          "origin_country": {
+            "type": "string",
+            "pattern": "^[A-Z]{2}$"
+          },
+          "quantity": {
+            "type": "number",
+            "minimum": 0
+          },
+          "net_weight_kg": {
+            "type": "number",
+            "minimum": 0
+          },
+          "customs_value": {
+            "type": "object",
+            "required": [
+              "value",
+              "currency"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "value": {
+                "type": "number",
+                "minimum": 0
+              },
+              "currency": {
+                "type": "string",
+                "pattern": "^[A-Z]{3}$"
+              }
+            }
+          },
+          "duty_rate_percent": {
+            "type": "number",
+            "minimum": 0
+          },
+          "duty": {
+            "type": "object",
+            "required": [
+              "value",
+              "currency"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "value": {
+                "type": "number",
+                "minimum": 0
+              },
+              "currency": {
+                "type": "string",
+                "pattern": "^[A-Z]{3}$"
+              }
+            }
+          },
+          "preference_scheme": {
+            "type": "string",
+            "description": "The agreement a lower rate is claimed under, with the proof of origin held as evidence"
+          }
+        }
+      }
+    },
+    "duty_total": {
+      "type": "object",
+      "required": [
+        "value",
+        "currency"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "value": {
+          "type": "number",
+          "minimum": 0
+        },
+        "currency": {
+          "type": "string",
+          "pattern": "^[A-Z]{3}$"
+        }
+      }
+    },
+    "tax_total": {
+      "type": "object",
+      "required": [
+        "value",
+        "currency"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "value": {
+          "type": "number",
+          "minimum": 0
+        },
+        "currency": {
+          "type": "string",
+          "pattern": "^[A-Z]{3}$"
+        }
+      },
+      "description": "Import tax charged beside the duty"
+    },
+    "screening": {
+      "type": "string",
+      "description": "The trade screening id taken before the goods moved"
+    },
+    "payment": {
+      "type": "string",
+      "description": "The payment id that settled the duty and tax"
+    },
+    "updated": {
+      "type": "string",
+      "format": "date",
+      "description": "When it last changed"
+    }
+  },
+  "transitions": [
+    {
+      "field": "status",
+      "says": "Customs declaration follows the commitment lifecycle",
+      "default": "draft",
+      "states": {
+        "draft": {
+          "stage": "proposed"
+        },
+        "issued": {
+          "stage": "open"
+        },
+        "settled": {
+          "stage": "done",
+          "absorbing": true
+        },
+        "disputed": {
+          "stage": "open"
+        },
+        "void": {
+          "stage": "gone",
+          "absorbing": true
+        }
+      },
+      "events": {
+        "create": {
+          "class": "act",
+          "by": "anyone",
+          "agent": "hold",
+          "why": "anyone writes {id} first as draft"
+        },
+        "issue": {
+          "class": "act",
+          "by": "person",
+          "agent": "hold",
+          "why": "Only a person issues {id}, because issuing commits the business to it."
+        },
+        "settle": {
+          "class": "observation",
+          "by": {
+            "system": "evidence"
+          },
+          "agent": "refuse",
+          "refuse_rule": "wrong-party",
+          "why": "{id} is settled when the records that settle it show it; the system reports it."
+        },
+        "dispute": {
+          "class": "act",
+          "by": "anyone",
+          "agent": "hold",
+          "why": "Anyone records that {id} is disputed."
+        },
+        "void": {
+          "class": "act",
+          "by": "person",
+          "agent": "hold",
+          "why": "Only a person voids {id} once it is issued; anyone may void a draft."
+        },
+        "void-draft": {
+          "class": "act",
+          "by": "anyone",
+          "agent": "hold",
+          "why": "Only a person voids {id} once it is issued; anyone may void a draft."
+        }
+      },
+      "moves": [
+        {
+          "from": "absent",
+          "on": "create",
+          "to": "draft"
+        },
+        {
+          "from": "draft",
+          "on": "issue",
+          "to": "issued"
+        },
+        {
+          "from": "issued",
+          "on": "settle",
+          "to": "settled"
+        },
+        {
+          "from": "issued",
+          "on": "dispute",
+          "to": "disputed"
+        },
+        {
+          "from": "disputed",
+          "on": "settle",
+          "to": "settled"
+        },
+        {
+          "from": "issued",
+          "on": "void",
+          "to": "void"
+        },
+        {
+          "from": "disputed",
+          "on": "void",
+          "to": "void"
+        },
+        {
+          "from": "draft",
+          "on": "void-draft",
+          "to": "void"
+        }
+      ]
+    }
+  ]
+}

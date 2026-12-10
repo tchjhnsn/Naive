@@ -70,9 +70,9 @@ Each measure needs a threshold and the action beside it, which is the founder's 
 
 Read: `foundation/telos`, `foundation/goals`, `foundation/icp`, `product`, `markets`, `purpose/competitor`, `customers`, `sales/opportunities`, `support/cases`, `service-delivery/offers`, `validation/product-market-fit`, `finance/budget`, `finance/spend`, `money`, `people`, `people/team-plan`, `legal/obligations`, `legal/risks`, `governance/publication-policy`, `operations/time-box`.
 
-Write: `sales/opportunities/[id]` for the opportunities an account plan creates, and `operations/handoff/[id]` and `decisions/[id]` for the forecast, the budget, the measures and the partner questions a run produces.
+Write: `sales/opportunities/[id]` for the opportunities an account plan creates, `marketing/campaigns/[id]` for a trade program aimed at resellers or partners, and `operations/handoff/[id]` and `decisions/[id]` for the forecast, the budget, the measures and the partner questions a run produces.
 
-A forecast, a sales budget, a partner or alliance, a trade program and a sales measure have no record types of their own: that is not built. The forecast and the budget go on the handoff as evidence and into the decision that settles them, the measures are handed to strategy to land on a goal record, and a partner is recorded on `customers/[id]` where it also buys from the venture.
+A trade program is `marketing/campaigns/[id]` with its kind set to trade-program, so the incentives, the dates and what came back sit on one record. A sales forecast and a sales budget are the finance function's `forecast` record, which holds each as a scenario, so this function hands finance the pipeline numbers and the assumptions behind them rather than writing its own. A sales measure is the capabilities function's `measure` record, so the measures are handed on and the goal they serve stays strategy's. A partner or alliance is a role on a party, which the external relationships function owns as its `partner` record, and a partner that also buys from the venture is still recorded on `customers/[id]`.
 
 ## Standards
 

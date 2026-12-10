@@ -55,7 +55,7 @@ Read: `money/[id]`, `finance/spend/[id]`, `finance/budget/[id]`, `purpose/money/
 
 Write: `money/[id]` for a balance or a settlement gain the statement proves, `finance/spend/[id]` for the conversion and transfer cost, `purpose/money/summary` for the cash position in the reporting currency, `decisions/[id]` to raise a question, and `operations/handoff/[id]` for the rate record, the transaction list, the exposure working and the translated report.
 
-Not built: Naive has no record for an exchange rate, a conversion, a currency exposure or a translated statement. The rates, the transactions, the exposure measurement and the report go on the handoff as evidence, and only the balances, the costs and the position reach `money/[id]`, `finance/spend/[id]` and `purpose/money/summary`.
+Each rate is written at `finance/exchange-rates/[id]` with its date, its kind and where it was read, and it is appended once and never edited. A conversion is the entry at `finance/journal/[id]` that names the rate it used, and a translated statement is `finance/statements/[id]` naming the statement it translates and that rate. The balances, the costs and the position still reach `money/[id]`, `finance/spend/[id]` and `purpose/money/summary`. Not built: a currency exposure has no record type, because it is computed on each read from the rates, the balances and the open invoices, so the exposure working goes on the handoff.
 
 ## Standards
 

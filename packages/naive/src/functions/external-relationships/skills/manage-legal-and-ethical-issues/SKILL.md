@@ -70,7 +70,7 @@ Runs `workflows/12-4-5-manage-outside-counsel.json`.
 
 Counsel is expensive per hour and cheap per good question, so the whole method is to arrive with the question already written: what happened with dates, what the venture wants, the records that bear on it, the deadline, and which parts the venture's own records already answer. That last part is what stops the venture paying for work it has already done.
 
-Keep the engagement letter's rate and fee cap, the strategy and budget as received with the date, and a matter log of every document, filing, deadline and task owed, naming every deadline inside fourteen days. Check each invoice line against the rate and the approved budget and list every line outside them. Afterwards, record what was spent against what was budgeted and whether the outcome matched what counsel predicted, which is what makes the next choice of counsel cheap.
+Open one matter at `relationships/matters/[id]` with the firm in `counsel`, the id counsel bills under in `client_matter_id` and the approved fee cap in `budget`, so an invoice line can be matched to it, and keep the engagement letter itself at `relationships/contracts/[id]`. Keep the strategy as received with the date, and a matter log of every document, filing, deadline and task owed on the handoff, naming every deadline inside fourteen days. Check each invoice line against the rate and the approved budget and list every line outside them. Afterwards, record what was spent against what was budgeted and whether the outcome matched what counsel predicted, which is what makes the next choice of counsel cheap.
 
 To the person: engaging counsel, which is `spend-money` and `legal-or-terms`, signing the engagement letter, and approving every payment. You never pay and never sign.
 
@@ -78,9 +78,9 @@ To the person: engaging counsel, which is `spend-money` and `legal-or-terms`, si
 
 Runs `workflows/12-4-6-protect-intellectual-property.json`.
 
-Ownership on paper is the whole question. For each asset, the venture's name and marks from `marketing/brand`, the product's code and written work, any invention, say whether it is registered, where, who holds it on paper, and the next renewal or filing date. Then say what the venture may and may not do with it: the licence of everything it ships that it did not write, the assignment from each founder and contractor, and anything it cannot use publicly.
+Ownership on paper is the whole question. Write one record at `relationships/ip/[id]` per asset, the venture's name and marks from `marketing/brand`, the product's code and written work, any invention, saying whether it is registered in `registration_number`, where in `jurisdiction`, who holds it on paper in `holder`, and the next renewal or filing date in `renewal_due`. Then say what the venture may and may not do with it: the licence of everything it ships that it did not write, which is a contract record, the `assignment` from each founder and contractor, and anything it cannot use publicly.
 
-A missing assignment from a founder or a contractor is the most common and most expensive gap, and it is cheapest to fix before anyone has a reason to argue. Licences and options that renew or lapse on their own are the other trap, so name the ones falling due in the next ninety days.
+A missing assignment from a founder or a contractor is the most common and most expensive gap, so `assignment` says plainly where the signed one sits or that none exists, and it is cheapest to fix before anyone has a reason to argue. Licences and options that renew or lapse on their own are the other trap, so name the ones falling due in the next ninety days from `renewal_due`.
 
 To the person: registering anything, which costs money, agreeing to any licence term, which is `legal-or-terms`, and asking a founder or contractor to sign an assignment.
 
@@ -88,7 +88,7 @@ To the person: registering anything, which costs money, agreeing to any licence 
 
 Runs `workflows/12-4-7-resolve-disputes-and-litigations.json`.
 
-Build the timeline from the records alone, with where each document sits and what the records do not show marked plainly, because a timeline that mixes memory with records cannot be relied on later. Put a hold on everything the dispute reaches before anything else is done, saying which records must be kept and from what date, so nothing is deleted or archived while it is open.
+Open the dispute at `relationships/matters/[id]` and build the timeline from the records alone on the handoff, with where each document sits and what the records do not show marked plainly, because a timeline that mixes memory with records cannot be relied on later. Put a hold on everything the dispute reaches before anything else is done: write which records must be kept and from what date in the matter's `hold`, and hand the hold itself to risk and compliance, which owns it, so nothing is deleted or archived while the matter is open.
 
 Then write what each side wants, with the least the venture would accept, asking the founder for what was said and promised outside the records. Cost settle, defend and do nothing in money and in the founder's weeks, with what would have to be true for each to be right. The founder's weeks are usually the larger cost and the one nobody writes down.
 
@@ -110,7 +110,7 @@ Runs `workflows/12-4-9-negotiate-and-document-agreements-contracts.json`.
 
 Read the draft against what the venture has already decided: a price in `service-delivery/offers`, an exclusivity `foundation/icp` contradicts, a data term `governance/publication-policy` forbids, a limit in `foundation/constraints`. Name the record each conflicting term conflicts with, so the founder argues from the venture's own decisions rather than from taste.
 
-Then rank the open terms by what each would cost if it went the other way and write, for each, the position, the reason and the least the venture would accept. Draft the changed wording as a proposal only. After signing, record the parties, dates, fee, term and how it ends with where the signed file sits, and hand every obligation it creates to the function that must meet it, which is how a contract stops being a document nobody reads again.
+Then rank the open terms by what each would cost if it went the other way and write, for each, the position, the reason and the least the venture would accept. Draft the changed wording as a proposal only. After signing, write it at `relationships/contracts/[id]`: the parties, the dates, the value, the renewal and notice that say how it ends, `document` for where the signed file sits, and one entry in `terms` for every obligation, permission, prohibition and covenant it carries with the function that must meet it in `owner`. Hand each of those to that function, which is how a contract stops being a document nobody reads again.
 
 To the person: negotiating, initialling and signing, which is `legal-or-terms`. An agent never agrees to a term.
 
@@ -118,9 +118,9 @@ To the person: negotiating, initialling and signing, which is `legal-or-terms`. 
 
 Read: `legal/obligations`, `legal/risks`, `evidence`, `deals`, `service-delivery/offers`, `service-delivery/engagements`, `support/cases`, `customers`, `finance/budget`, `finance/spend`, `governance/decision-rights`, `governance/delegation`, `governance/board`, `governance/founder-agreement`, `governance/ownership`, `governance/internal-terms`, `governance/exit`, `governance/publication-policy`, `governance/pillar`, `foundation/alignment`, `foundation/constraints`, `foundation/icp`, `marketing/brand`, `marketing/message`, `marketing/content`, `product`, `product/capabilities`, `people/founders`, `people/team`, `industries`, `markets`, `operations/handoff` and the open decisions.
 
-Write: `operations/handoff/[id]` for every register, timeline, matter log and markup, and `decisions/[id]` to raise what the founder must settle.
+Write: `relationships/contracts/[id]` for every signed agreement and its terms, `relationships/matters/[id]` for every matter with counsel and every dispute, `relationships/ip/[id]` for every intellectual property asset, `operations/handoff/[id]` for every timeline, matter log and markup, and `decisions/[id]` to raise what the founder must settle.
 
-`legal/obligations` and `legal/risks` are risk and compliance's to write, so a gap found here is handed to it. An ethics policy, a contract register, a matter file for outside counsel, an intellectual property register, a litigation hold and a dispute record have no record type at all: these are not built, and each lives on the handoff as evidence until one exists.
+The contract register is the set of contract records, and the intellectual property register the set of ip asset records, so neither is assembled on a handoff any more. `legal/obligations` and `legal/risks` are risk and compliance's to write, so a gap found here is handed to it, and so are an ethics policy, which is a policy record, and a litigation hold, which is a legal hold record; the matter names in `hold` which records must be kept and from when.
 
 ## Standards
 

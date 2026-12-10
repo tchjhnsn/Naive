@@ -66,7 +66,7 @@ Read: `customers/[id]`, `deals/[id]`, `validation/pricing`, `service-delivery/of
 
 Write: `money/[id]` for a balance the statement proves, `finance/budget/[id]` for expected receipts and the corrections an adjustment makes to them, `purpose/money/summary` for what is owed and how overdue it is, `decisions/[id]` to raise a question, and `operations/handoff/[id]` for the reports and workings this process produces.
 
-Not built: Naive has no record for an invoice, a receivable, a receipt, a credit limit, a payment plan or a ledger entry. The invoice drafts, the matched and unmatched receipts, the ageing report and the entries a bookkeeper must post all go on the handoff as evidence, and only the figures that must survive go into `finance/budget/[id]`, `money/[id]` and `purpose/money/summary`.
+Each invoice is written at `finance/invoices/[id]`, with a payment plan held as its installments, each receipt is an incoming payment at `finance/payments/[id]`, and each entry a bookkeeper posts is `finance/journal/[id]` against the accounts in `finance/accounts/[id]`. A receivable is not stored: what is owed is read from the payments against each invoice, which is also how the ageing report is built, and the figures that must survive still go into `finance/budget/[id]`, `money/[id]` and `purpose/money/summary`. Not built: a customer credit limit has no record type, so the limit and the credit review go on the handoff.
 
 ## Standards
 

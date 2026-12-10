@@ -1,0 +1,294 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "contract.schema.json",
+  "title": "Contract",
+  "description": "One signed agreement between the business and someone outside: a service contract, a supply agreement, an employment agreement, a licence, a loan or a partnership. Its terms are held one by one, so a covenant or a promise can be read, dated and handed to the function that must meet it. At <business>/relationships/contracts/<id>.json (UBL 2.3 Contract; OASIS LegalRuleML deontic statements).",
+  "type": "object",
+  "required": [
+    "id",
+    "title",
+    "counterparty",
+    "contract_type"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "venture": {
+      "type": "string",
+      "description": "The business this record belongs to"
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9-]+$"
+    },
+    "status": {
+      "enum": [
+        "draft",
+        "issued",
+        "settled",
+        "disputed",
+        "void"
+      ],
+      "description": "Where it stands in the commitment lifecycle; it starts draft and moves only along that lifecycle's rows"
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1
+    },
+    "counterparty": {
+      "type": "string",
+      "description": "The party id of the person or organization on the other side"
+    },
+    "contract_type": {
+      "enum": [
+        "service",
+        "supply",
+        "employment",
+        "contractor",
+        "licence",
+        "lease",
+        "loan",
+        "nda",
+        "partnership",
+        "reseller",
+        "other"
+      ],
+      "description": "What kind of agreement it is"
+    },
+    "our_role": {
+      "enum": [
+        "buyer",
+        "seller",
+        "employer",
+        "borrower",
+        "lender",
+        "licensor",
+        "licensee",
+        "partner"
+      ],
+      "description": "Which side of it the business is on"
+    },
+    "signed_on": {
+      "type": "string",
+      "format": "date"
+    },
+    "starts": {
+      "type": "string",
+      "format": "date"
+    },
+    "ends": {
+      "type": "string",
+      "format": "date"
+    },
+    "renewal": {
+      "enum": [
+        "none",
+        "automatic",
+        "on-notice"
+      ],
+      "description": "How it continues past its end date"
+    },
+    "notice_days": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "The days of notice needed to end it or stop a renewal"
+    },
+    "amount": {
+      "type": "object",
+      "required": [
+        "value",
+        "currency"
+      ],
+      "additionalProperties": false,
+      "description": "What it is worth over its term",
+      "properties": {
+        "value": {
+          "type": "number"
+        },
+        "currency": {
+          "type": "string",
+          "pattern": "^[A-Z]{3}$"
+        }
+      }
+    },
+    "terms": {
+      "type": "array",
+      "description": "The terms that bind someone, one per line: an obligation, a permission, a prohibition or a lender's covenant, with the figure it tests and when it is tested",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "kind",
+          "text"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9-]+$"
+          },
+          "kind": {
+            "enum": [
+              "obligation",
+              "permission",
+              "prohibition",
+              "covenant"
+            ]
+          },
+          "text": {
+            "type": "string",
+            "minLength": 1
+          },
+          "on": {
+            "enum": [
+              "us",
+              "them"
+            ],
+            "description": "Which side the term binds"
+          },
+          "owner": {
+            "type": "string",
+            "description": "The function or role that must meet it"
+          },
+          "measured_by": {
+            "type": "string",
+            "description": "The route of the record the figure comes from, where the term tests one"
+          },
+          "due": {
+            "type": "string",
+            "format": "date",
+            "description": "When it is next tested or owed"
+          }
+        }
+      }
+    },
+    "document": {
+      "type": "string",
+      "description": "The artifact id or path where the signed file sits; the file itself is kept outside this record"
+    },
+    "governing_law": {
+      "type": "string",
+      "description": "The law it is governed by, and the forum where it names one"
+    },
+    "obligations": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "The obligation ids risk and compliance opened from its terms"
+    },
+    "updated": {
+      "type": "string",
+      "format": "date",
+      "description": "When it last changed"
+    }
+  },
+  "transitions": [
+    {
+      "field": "status",
+      "says": "Contract follows the commitment lifecycle",
+      "default": "draft",
+      "states": {
+        "draft": {
+          "stage": "proposed"
+        },
+        "issued": {
+          "stage": "open"
+        },
+        "settled": {
+          "stage": "done",
+          "absorbing": true
+        },
+        "disputed": {
+          "stage": "open"
+        },
+        "void": {
+          "stage": "gone",
+          "absorbing": true
+        }
+      },
+      "events": {
+        "create": {
+          "class": "act",
+          "by": "anyone",
+          "agent": "hold",
+          "why": "anyone writes {id} first as draft"
+        },
+        "issue": {
+          "class": "act",
+          "by": "person",
+          "agent": "hold",
+          "why": "Only a person issues {id}, because issuing commits the business to it."
+        },
+        "settle": {
+          "class": "observation",
+          "by": {
+            "system": "evidence"
+          },
+          "agent": "refuse",
+          "refuse_rule": "wrong-party",
+          "why": "{id} is settled when the records that settle it show it; the system reports it."
+        },
+        "dispute": {
+          "class": "act",
+          "by": "anyone",
+          "agent": "hold",
+          "why": "Anyone records that {id} is disputed."
+        },
+        "void": {
+          "class": "act",
+          "by": "person",
+          "agent": "hold",
+          "why": "Only a person voids {id} once it is issued; anyone may void a draft."
+        },
+        "void-draft": {
+          "class": "act",
+          "by": "anyone",
+          "agent": "hold",
+          "why": "Only a person voids {id} once it is issued; anyone may void a draft."
+        }
+      },
+      "moves": [
+        {
+          "from": "absent",
+          "on": "create",
+          "to": "draft"
+        },
+        {
+          "from": "draft",
+          "on": "issue",
+          "to": "issued"
+        },
+        {
+          "from": "issued",
+          "on": "settle",
+          "to": "settled"
+        },
+        {
+          "from": "issued",
+          "on": "dispute",
+          "to": "disputed"
+        },
+        {
+          "from": "disputed",
+          "on": "settle",
+          "to": "settled"
+        },
+        {
+          "from": "issued",
+          "on": "void",
+          "to": "void"
+        },
+        {
+          "from": "disputed",
+          "on": "void",
+          "to": "void"
+        },
+        {
+          "from": "draft",
+          "on": "void-draft",
+          "to": "void"
+        }
+      ]
+    }
+  ]
+}

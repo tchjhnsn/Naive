@@ -1,0 +1,198 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "financial-instrument.schema.json",
+  "title": "Financial instrument",
+  "description": "One loan, investment, hedge, letter of credit or company card the business holds or owes: its terms, its counterparty and the account it settles on. It carries the instrument's terms and never a card number or a bank account number, which belong to the money account it points at. At <business>/finance/instruments/<id>.json (ISO 10962 classification of financial instruments (CFI code); ISO 17442 legal entity identifier).",
+  "type": "object",
+  "required": [
+    "id",
+    "kind",
+    "counterparty"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "venture": {
+      "type": "string",
+      "description": "The business this record belongs to"
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9-]+$"
+    },
+    "status": {
+      "enum": [
+        "proposed",
+        "active",
+        "retired"
+      ],
+      "description": "Where it stands in the register lifecycle; it starts proposed and moves only along that lifecycle's rows"
+    },
+    "kind": {
+      "enum": [
+        "loan",
+        "investment",
+        "hedge",
+        "letter-of-credit",
+        "credit-card",
+        "guarantee",
+        "lease-finance"
+      ]
+    },
+    "cfi_code": {
+      "type": "string",
+      "pattern": "^[A-Z]{6}$",
+      "description": "The ISO 10962 classification, where the instrument is a traded one"
+    },
+    "counterparty": {
+      "type": "string",
+      "description": "The party id of the lender, bank, issuer or investee"
+    },
+    "counterparty_lei": {
+      "type": "string",
+      "pattern": "^[A-Z0-9]{20}$",
+      "description": "The counterparty's legal entity identifier, when it has one"
+    },
+    "principal": {
+      "type": "object",
+      "required": [
+        "value",
+        "currency"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "value": {
+          "type": "number",
+          "minimum": 0
+        },
+        "currency": {
+          "type": "string",
+          "pattern": "^[A-Z]{3}$"
+        }
+      },
+      "description": "The amount lent, invested or covered"
+    },
+    "limit": {
+      "type": "object",
+      "required": [
+        "value",
+        "currency"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "value": {
+          "type": "number",
+          "minimum": 0
+        },
+        "currency": {
+          "type": "string",
+          "pattern": "^[A-Z]{3}$"
+        }
+      },
+      "description": "The facility or card limit, where the instrument is a line rather than a sum"
+    },
+    "rate_percent": {
+      "type": "number",
+      "description": "The interest or coupon rate a year"
+    },
+    "rate_basis": {
+      "enum": [
+        "fixed",
+        "floating"
+      ],
+      "description": "Whether the rate moves, and with what is said in the terms"
+    },
+    "start_date": {
+      "type": "string",
+      "format": "date"
+    },
+    "maturity_date": {
+      "type": "string",
+      "format": "date",
+      "description": "When it is repaid, expires or is next reviewed"
+    },
+    "money_account": {
+      "type": "string",
+      "description": "The money account id it is drawn on or settles to"
+    },
+    "collateral": {
+      "type": "string",
+      "description": "The fixed asset id pledged against it, when something is"
+    },
+    "terms": {
+      "type": "string",
+      "description": "What the business is bound to beyond the rate and the date, in plain words, with the contract holding the full wording"
+    },
+    "updated": {
+      "type": "string",
+      "format": "date",
+      "description": "When it last changed"
+    }
+  },
+  "transitions": [
+    {
+      "field": "status",
+      "says": "Financial instrument follows the register lifecycle",
+      "default": "proposed",
+      "states": {
+        "proposed": {
+          "stage": "proposed"
+        },
+        "active": {
+          "stage": "done"
+        },
+        "retired": {
+          "stage": "gone",
+          "absorbing": true
+        }
+      },
+      "events": {
+        "create": {
+          "class": "act",
+          "by": "anyone",
+          "agent": "hold",
+          "why": "anyone writes {id} first as proposed"
+        },
+        "activate": {
+          "class": "act",
+          "by": "person",
+          "agent": "hold",
+          "why": "Only a person puts {id} in force."
+        },
+        "retire": {
+          "class": "act",
+          "by": "person",
+          "agent": "hold",
+          "why": "Only a person retires {id}, because retiring takes it out of force."
+        },
+        "retire-proposed": {
+          "class": "act",
+          "by": "anyone",
+          "agent": "hold",
+          "why": "Only a person retires {id}, because retiring takes it out of force."
+        }
+      },
+      "moves": [
+        {
+          "from": "absent",
+          "on": "create",
+          "to": "proposed"
+        },
+        {
+          "from": "proposed",
+          "on": "activate",
+          "to": "active"
+        },
+        {
+          "from": "active",
+          "on": "retire",
+          "to": "retired"
+        },
+        {
+          "from": "proposed",
+          "on": "retire-proposed",
+          "to": "retired"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,218 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "software-release.schema.json",
+  "title": "Software release",
+  "description": "One deployment of a version of the business's own software or configuration into an environment: what goes out, into what, when, how it was checked afterwards and how it is backed out. It is not Naive's frozen release shell. At <business>/it/releases/<id>.json (ISO/IEC 20000-1:2018 8.5.3 release and deployment management).",
+  "type": "object",
+  "required": [
+    "id",
+    "name",
+    "environment"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "venture": {
+      "type": "string",
+      "description": "The business this record belongs to"
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9-]+$"
+    },
+    "status": {
+      "enum": [
+        "planned",
+        "approved",
+        "running",
+        "completed",
+        "failed",
+        "cancelled"
+      ],
+      "description": "Where it stands in the run lifecycle; it starts planned and moves only along that lifecycle's rows"
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1
+    },
+    "version": {
+      "type": "string",
+      "description": "The version that goes out, as the business numbers it"
+    },
+    "version_scope": {
+      "type": "string",
+      "description": "The version scope id this release ships, when the products function has cut one"
+    },
+    "product": {
+      "type": "string",
+      "description": "The product id it belongs to"
+    },
+    "environment": {
+      "enum": [
+        "production",
+        "staging",
+        "test"
+      ],
+      "description": "Where it is deployed"
+    },
+    "services": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "The service ids it lands on"
+    },
+    "configuration_items": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "The configuration item ids it updates"
+    },
+    "changes": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "The change request ids it carries"
+    },
+    "planned_for": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "deployed_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "verification": {
+      "type": "string",
+      "description": "How the result was checked once it was out, and what the check said"
+    },
+    "rollback": {
+      "type": "string",
+      "description": "How it is backed out, and whether that has been tried"
+    },
+    "incidents": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "The incident ids this release caused, which is how change failure rate is counted"
+    },
+    "updated": {
+      "type": "string",
+      "format": "date",
+      "description": "When it last changed"
+    }
+  },
+  "transitions": [
+    {
+      "field": "status",
+      "says": "Software release follows the run lifecycle",
+      "default": "planned",
+      "states": {
+        "planned": {
+          "stage": "proposed"
+        },
+        "approved": {
+          "stage": "open"
+        },
+        "running": {
+          "stage": "open"
+        },
+        "completed": {
+          "stage": "done",
+          "absorbing": true
+        },
+        "failed": {
+          "stage": "gone",
+          "absorbing": true
+        },
+        "cancelled": {
+          "stage": "gone",
+          "absorbing": true
+        }
+      },
+      "events": {
+        "create": {
+          "class": "act",
+          "by": "anyone",
+          "agent": "hold",
+          "why": "anyone writes {id} first as planned"
+        },
+        "approve": {
+          "class": "act",
+          "by": "person",
+          "agent": "hold",
+          "why": "Only a person approves {id}, because approving is the business standing behind it."
+        },
+        "start": {
+          "class": "act",
+          "by": "anyone",
+          "agent": "hold",
+          "why": "Anyone starts work on {id}."
+        },
+        "finish": {
+          "class": "observation",
+          "by": {
+            "system": "runner"
+          },
+          "agent": "refuse",
+          "refuse_rule": "wrong-party",
+          "why": "The runner reports that {id} finished."
+        },
+        "fail": {
+          "class": "observation",
+          "by": {
+            "system": "runner"
+          },
+          "agent": "refuse",
+          "refuse_rule": "wrong-party",
+          "why": "The runner reports that {id} failed."
+        },
+        "cancel": {
+          "class": "act",
+          "by": "person",
+          "agent": "hold",
+          "why": "Only a person cancels {id} once it is past a draft; anyone may drop a draft."
+        }
+      },
+      "moves": [
+        {
+          "from": "absent",
+          "on": "create",
+          "to": "planned"
+        },
+        {
+          "from": "planned",
+          "on": "approve",
+          "to": "approved"
+        },
+        {
+          "from": "approved",
+          "on": "start",
+          "to": "running"
+        },
+        {
+          "from": "running",
+          "on": "finish",
+          "to": "completed"
+        },
+        {
+          "from": "running",
+          "on": "fail",
+          "to": "failed"
+        },
+        {
+          "from": "planned",
+          "on": "cancel",
+          "to": "cancelled"
+        },
+        {
+          "from": "approved",
+          "on": "cancel",
+          "to": "cancelled"
+        }
+      ]
+    }
+  ]
+}

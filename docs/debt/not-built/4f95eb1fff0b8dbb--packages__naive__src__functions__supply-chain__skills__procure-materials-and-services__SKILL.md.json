@@ -1,6 +1,0 @@
-{
-  "file": "packages/naive/src/functions/supply-chain/skills/procure-materials-and-services/SKILL.md",
-  "anchor": "4f95eb1fff0b8dbb",
-  "owner": "F-record-types",
-  "text": "Naive has no record type for a requisition, a request for quotation, a received quote, a procurement or category plan, or a supplier scorecard: not built. A quote and a score go on the supplier record as the figures with the date they were given; a requisition, a plan and a comparison go on the handoff (`operations/handoff/*`) as the run's evidence, and the money itself is recorded by the finance function in `finance/spend`, which this function reads and never writes."
-}

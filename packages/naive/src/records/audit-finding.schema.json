@@ -1,0 +1,203 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "audit-finding.schema.json",
+  "title": "Audit finding",
+  "description": "One thing an audit, a control test or a review found wrong, written in the four parts a finding needs: what the rule said, what was actually so, why, and what it costs. It stays open until somebody answers it. At <business>/legal/audit-findings/<id>.json (ISO 19011:2018 clause 6.4.8, generating audit findings).",
+  "type": "object",
+  "required": [
+    "id",
+    "title",
+    "condition",
+    "grade"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "venture": {
+      "type": "string",
+      "description": "The business this record belongs to"
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9-]+$"
+    },
+    "status": {
+      "enum": [
+        "open",
+        "in-progress",
+        "resolved",
+        "closed",
+        "withdrawn"
+      ],
+      "description": "Where it stands in the case lifecycle; it starts open and moves only along that lifecycle's rows"
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1
+    },
+    "audit": {
+      "type": "string",
+      "pattern": "^[a-z0-9-]+$",
+      "description": "The audit id it came from, when an audit raised it"
+    },
+    "criterion": {
+      "type": "string",
+      "description": "What it is measured against: a policy rule, an obligation, a standard clause or a contract clause, cited"
+    },
+    "condition": {
+      "type": "string",
+      "minLength": 1,
+      "description": "What was actually found, in plain words"
+    },
+    "cause": {
+      "type": "string",
+      "description": "The condition that let it happen, named as a condition and not as a person"
+    },
+    "effect": {
+      "type": "string",
+      "description": "What it costs or risks"
+    },
+    "grade": {
+      "enum": [
+        "conformity",
+        "observation",
+        "minor-nonconformity",
+        "major-nonconformity"
+      ]
+    },
+    "control": {
+      "type": "string",
+      "pattern": "^[a-z0-9-]+$",
+      "description": "The control id it concerns"
+    },
+    "obligation": {
+      "type": "string",
+      "pattern": "^[a-z0-9-]+$",
+      "description": "The obligation id it concerns"
+    },
+    "risk": {
+      "type": "string",
+      "pattern": "^[a-z0-9-]+$",
+      "description": "The risk id it proves or raises"
+    },
+    "corrective_action": {
+      "type": "string",
+      "pattern": "^[a-z0-9-]+$",
+      "description": "The corrective action id that answers it"
+    },
+    "owner": {
+      "type": "string",
+      "description": "Who must answer it, by people record id or role"
+    },
+    "due": {
+      "type": "string",
+      "format": "date",
+      "description": "When the answer is due"
+    },
+    "updated": {
+      "type": "string",
+      "format": "date",
+      "description": "When it last changed"
+    }
+  },
+  "transitions": [
+    {
+      "field": "status",
+      "says": "Audit finding follows the case lifecycle",
+      "default": "open",
+      "states": {
+        "open": {
+          "stage": "open"
+        },
+        "in-progress": {
+          "stage": "open"
+        },
+        "resolved": {
+          "stage": "done"
+        },
+        "closed": {
+          "stage": "done",
+          "absorbing": true
+        },
+        "withdrawn": {
+          "stage": "gone",
+          "absorbing": true
+        }
+      },
+      "events": {
+        "create": {
+          "class": "act",
+          "by": "anyone",
+          "agent": "hold",
+          "why": "anyone writes {id} first as open"
+        },
+        "start": {
+          "class": "act",
+          "by": "anyone",
+          "agent": "hold",
+          "why": "Anyone starts work on {id}."
+        },
+        "resolve": {
+          "class": "act",
+          "by": "anyone",
+          "agent": "hold",
+          "why": "Anyone marks {id} resolved once the work is done."
+        },
+        "reopen": {
+          "class": "act",
+          "by": "anyone",
+          "agent": "hold",
+          "why": "Anyone reopens {id} when the resolution did not hold."
+        },
+        "close": {
+          "class": "act",
+          "by": "person",
+          "agent": "hold",
+          "why": "Only a person closes {id}, confirming the resolution."
+        },
+        "withdraw": {
+          "class": "act",
+          "by": "person",
+          "agent": "hold",
+          "why": "Only a person withdraws {id}."
+        }
+      },
+      "moves": [
+        {
+          "from": "absent",
+          "on": "create",
+          "to": "open"
+        },
+        {
+          "from": "open",
+          "on": "start",
+          "to": "in-progress"
+        },
+        {
+          "from": "in-progress",
+          "on": "resolve",
+          "to": "resolved"
+        },
+        {
+          "from": "resolved",
+          "on": "reopen",
+          "to": "in-progress"
+        },
+        {
+          "from": "resolved",
+          "on": "close",
+          "to": "closed"
+        },
+        {
+          "from": "open",
+          "on": "withdraw",
+          "to": "withdrawn"
+        },
+        {
+          "from": "in-progress",
+          "on": "withdraw",
+          "to": "withdrawn"
+        }
+      ]
+    }
+  ]
+}

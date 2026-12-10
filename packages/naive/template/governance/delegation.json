@@ -358,6 +358,76 @@
       "expires": null
     },
     {
+      "id": "chief-of-staff-to-strategy-lead-priorities-people-org-units",
+      "from": "chief-of-staff",
+      "to": "strategy-lead",
+      "classes": ["set-priorities"],
+      "scope": "people/org-units/",
+      "may_redelegate": false,
+      "may_merge": false,
+      "expires": null
+    },
+    {
+      "id": "chief-of-staff-to-strategy-lead-priorities-people-schedules",
+      "from": "chief-of-staff",
+      "to": "strategy-lead",
+      "classes": ["set-priorities"],
+      "scope": "people/schedules/",
+      "may_redelegate": false,
+      "may_merge": false,
+      "expires": null
+    },
+    {
+      "id": "chief-of-staff-to-strategy-lead-priorities-people-skills",
+      "from": "chief-of-staff",
+      "to": "strategy-lead",
+      "classes": ["set-priorities"],
+      "scope": "people/skills/",
+      "may_redelegate": false,
+      "may_merge": false,
+      "expires": null
+    },
+    {
+      "id": "chief-of-staff-to-strategy-lead-priorities-people-timesheets",
+      "from": "chief-of-staff",
+      "to": "strategy-lead",
+      "classes": ["set-priorities"],
+      "scope": "people/timesheets/",
+      "may_redelegate": false,
+      "may_merge": false,
+      "expires": null
+    },
+    {
+      "id": "chief-of-staff-to-strategy-lead-priorities-people-training-plans",
+      "from": "chief-of-staff",
+      "to": "strategy-lead",
+      "classes": ["set-priorities"],
+      "scope": "people/training-plans/",
+      "may_redelegate": false,
+      "may_merge": false,
+      "expires": null
+    },
+    {
+      "id": "chief-of-staff-to-strategy-lead-priorities-people-training-records",
+      "from": "chief-of-staff",
+      "to": "strategy-lead",
+      "classes": ["set-priorities"],
+      "scope": "people/training-records/",
+      "may_redelegate": false,
+      "may_merge": false,
+      "expires": null
+    },
+    {
+      "id": "chief-of-staff-to-strategy-lead-priorities-relationships",
+      "from": "chief-of-staff",
+      "to": "strategy-lead",
+      "classes": ["set-priorities"],
+      "scope": "relationships/",
+      "may_redelegate": false,
+      "may_merge": false,
+      "expires": null
+    },
+    {
       "id": "chief-of-staff-to-strategy-lead-priorities-competitors",
       "from": "chief-of-staff",
       "to": "strategy-lead",

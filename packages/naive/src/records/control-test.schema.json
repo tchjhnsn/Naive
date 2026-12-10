@@ -1,0 +1,87 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "control-test.schema.json",
+  "title": "Control test",
+  "description": "One dated test of one control: how it was tested, how much was examined, what failed and what the test read. It is appended once and never moved, so the history of a control is the tests under it. At <business>/legal/control-tests/<id>.json (COSO 2013 monitoring activities; ISO 19011:2018 clause 6.4).",
+  "type": "object",
+  "required": [
+    "id",
+    "control",
+    "tested_on",
+    "method",
+    "result"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "venture": {
+      "type": "string",
+      "description": "The business this record belongs to"
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9-]+$"
+    },
+    "control": {
+      "type": "string",
+      "pattern": "^[a-z0-9-]+$",
+      "description": "The control id tested"
+    },
+    "tested_on": {
+      "type": "string",
+      "format": "date"
+    },
+    "tested_by": {
+      "type": "string",
+      "description": "Who tested it, by people record id or role"
+    },
+    "method": {
+      "enum": [
+        "inquiry",
+        "observation",
+        "inspection",
+        "re-performance"
+      ],
+      "description": "How it was tested. Inquiry alone is the weakest of the four and says so"
+    },
+    "population": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "How many times the control should have run in the period"
+    },
+    "sample": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "How many of those were examined"
+    },
+    "exceptions": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "How many of the examined ones failed"
+    },
+    "result": {
+      "enum": [
+        "effective",
+        "partly-effective",
+        "ineffective",
+        "not-tested"
+      ]
+    },
+    "evidence": {
+      "type": "string",
+      "description": "What was actually read, as a record route or a named document. A screenshot of a form before submission proves nothing"
+    },
+    "finding": {
+      "type": "string",
+      "pattern": "^[a-z0-9-]+$",
+      "description": "The audit finding id raised when the test failed"
+    },
+    "note": {
+      "type": "string"
+    },
+    "updated": {
+      "type": "string",
+      "format": "date",
+      "description": "When it last changed"
+    }
+  }
+}

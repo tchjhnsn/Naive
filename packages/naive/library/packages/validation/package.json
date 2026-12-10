@@ -46,7 +46,22 @@
     "a person has confirmed every required record and every record this package reads"
   ],
   "gate_rules": [
-    { "id": "validation-low-confidence", "routes": ["validation/**", "foundation/problem", "people/team"], "actors": ["agent"], "when": { "confidence_below": "confidence" }, "then": "owner", "note": "A validation record an agent is not confident in goes to its function owner" }
+    {
+      "id": "validation-low-confidence",
+      "routes": [
+        "validation/**",
+        "foundation/problem",
+        "people/team"
+      ],
+      "actors": [
+        "agent"
+      ],
+      "when": {
+        "confidence_below": "confidence"
+      },
+      "then": "owner",
+      "note": "A validation record an agent is not confident in goes to its function owner"
+    }
   ],
   "schemas": [
     "packages/naive/src/records/validation-problem.schema.json",
@@ -59,7 +74,8 @@
     "packages/naive/src/records/evidence.schema.json",
     "packages/naive/src/records/validation-interview.schema.json",
     "packages/naive/src/records/validation-feedback.schema.json",
-    "packages/naive/src/records/validation-plan.schema.json"
+    "packages/naive/src/records/validation-plan.schema.json",
+    "packages/naive/src/records/research-synthesis.schema.json"
   ],
   "templates": [
     "packages/naive/src/functions/strategy/kits/validation/templates/go-to-market.md",
@@ -104,7 +120,8 @@
     "validation-weights",
     "validation-interview",
     "validation-feedback",
-    "validation-plan"
+    "validation-plan",
+    "research-synthesis"
   ],
   "reads": [
     "venture",

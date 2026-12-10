@@ -1,6 +1,0 @@
-{
-  "file": "packages/naive/src/functions/finance/skills/manage-treasury-operations/SKILL.md",
-  "anchor": "87d2930759d98075",
-  "owner": "F-record-types",
-  "text": "Not built: Naive has no record for a treasury policy, a payment approval, a cash forecast of its own, a loan, an investment, a hedge, an internal entity account or a fraud case. The forecast's figures go into `finance/budget/[id]` and `purpose/money/summary`, and the policies, procedures, instrument terms, exposure workings and case files go on the handoff as evidence."
-}

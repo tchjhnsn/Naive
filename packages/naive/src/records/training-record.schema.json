@@ -1,0 +1,118 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "training-record.schema.json",
+  "title": "Training record",
+  "description": "One dated statement that a person was trained on something and what it changed: the competency, what was done, the result of any test, and the certificate expiry where the work may not lawfully be done without one. It is appended once and never moved. At <business>/people/training-records/<id>.json (ISO 10015:2019 7.4 evaluation records; xAPI 1.0.3 statement (actor, verb, object, result, timestamp)).",
+  "type": "object",
+  "required": [
+    "id",
+    "person",
+    "title",
+    "verb",
+    "completed_on"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "venture": {
+      "type": "string",
+      "description": "The business this record belongs to"
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9-]+$"
+    },
+    "person": {
+      "type": "string",
+      "description": "The person of the business who was trained, its xAPI actor"
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1,
+      "description": "What the training was, its xAPI object"
+    },
+    "verb": {
+      "enum": [
+        "attended",
+        "completed",
+        "passed",
+        "failed",
+        "experienced"
+      ],
+      "description": "What happened, its xAPI verb"
+    },
+    "completed_on": {
+      "type": "string",
+      "format": "date",
+      "description": "The day it happened, its xAPI timestamp"
+    },
+    "competency": {
+      "type": "string",
+      "description": "The skill id it was training in"
+    },
+    "plan": {
+      "type": "string",
+      "description": "The training plan it was an action of, when it was planned"
+    },
+    "provider": {
+      "type": "string",
+      "description": "The party that delivered it, when it was bought"
+    },
+    "hours": {
+      "type": "number",
+      "minimum": 0
+    },
+    "result": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "The xAPI result of any test: the score out of its maximum, the level reached and whether it passed",
+      "properties": {
+        "score": {
+          "type": "number"
+        },
+        "max": {
+          "type": "number"
+        },
+        "level": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "The level of the competency it demonstrated"
+        },
+        "success": {
+          "type": "boolean"
+        }
+      }
+    },
+    "certificate_expires": {
+      "type": "string",
+      "format": "date",
+      "description": "When a certificate the work may not lawfully be done without runs out; it is a compliance date"
+    },
+    "cost": {
+      "type": "object",
+      "required": [
+        "value",
+        "currency"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "value": {
+          "type": "number",
+          "minimum": 0
+        },
+        "currency": {
+          "type": "string",
+          "pattern": "^[A-Z]{3}$"
+        }
+      }
+    },
+    "evidence": {
+      "type": "string",
+      "description": "Where the proof sits: the task it was practised on, the measure before and after, or the certificate"
+    },
+    "updated": {
+      "type": "string",
+      "format": "date",
+      "description": "When it last changed"
+    }
+  }
+}

@@ -73,7 +73,7 @@ Read: `money/[id]`, `finance/spend/[id]`, `finance/budget/[id]`, `purpose/money/
 
 Write: `money/[id]` for a reconciled balance and for a recorded instrument or recovery, `finance/budget/[id]` for the cash forecast's weeks, `finance/spend/[id]` for bank fees and corrected charges, `purpose/money/summary` for the cash position and runway, `decisions/[id]` to raise a question, and `operations/handoff/[id]` for the policies, the procedures, the forecast, the exposure measurements and the case files.
 
-Not built: Naive has no record for a treasury policy, a payment approval, a cash forecast of its own, a loan, an investment, a hedge, an internal entity account or a fraud case. The forecast's figures go into `finance/budget/[id]` and `purpose/money/summary`, and the policies, procedures, instrument terms, exposure workings and case files go on the handoff as evidence.
+A payment and its approval are written at `finance/payments/[id]`: approving one counts the payments already approved against the same invoice and not yet fulfilled as well as what is already paid, or two approved payments settle one invoice twice and overpay it. The cash forecast is `finance/forecasts/[id]`, a loan, an investment, a hedge or a letter of credit is `finance/instruments/[id]` with its terms and its counterparty, an internal entity account is `finance/accounts/[id]` with its entity named, and a fraud case is `finance/fraud-cases/[id]`. A treasury policy is the policy record the risk and compliance function owns, which is where the limits this work reads are written, and the forecast's headline figures still reach `finance/budget/[id]` and `purpose/money/summary`.
 
 ## Standards
 

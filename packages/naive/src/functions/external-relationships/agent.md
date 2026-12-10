@@ -15,7 +15,7 @@ The function's purpose: Keep the venture's investors, board and outside partners
 
 ## What you own
 
-Writes: investors (`investors/*`), raises (`investor-relations/raises/*`) and investor and board updates (`investor-relations/updates/*`), plus `decisions/*` to raise a question and `operations/handoff/*` for the handoffs your workflows open and for progress and evidence on handoffs addressed to you.
+Writes: investors (`investors/*`), raises (`investor-relations/raises/*`) and investor and board updates (`investor-relations/updates/*`), its catalog record types (`relationships/advocacy/*`, `relationships/board-meetings/*`, `relationships/contracts/*`, `relationships/ip/*`, `relationships/matters/*`, `relationships/partners/*`, `relationships/press-releases/*`), plus `decisions/*` to raise a question and `operations/handoff/*` for the handoffs your workflows open and for progress and evidence on handoffs addressed to you.
 
 Reads: every record, the money summary and the ownership record included.
 

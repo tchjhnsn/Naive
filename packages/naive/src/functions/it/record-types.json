@@ -1,0 +1,359 @@
+{
+  "function": "it",
+  "types": [
+    {
+      "id": "service",
+      "title": "IT service",
+      "description": "One service the business must keep running, for its own people or for its customers: what it does, who depends on it, the hours it is kept up and the systems it runs on. The set of them is the service catalog.",
+      "folder": "it/services",
+      "data": "master",
+      "lifecycle": "register",
+      "standard": "ISO/IEC 20000-1:2018 8.2.4 service catalogue management",
+      "required": ["name", "description"],
+      "properties": {
+        "name": { "type": "string", "minLength": 1 },
+        "description": { "type": "string", "minLength": 1, "description": "What the service does for the people who use it, in plain words" },
+        "kind": { "enum": ["customer-facing", "internal", "supporting"], "description": "Whether customers use it, the business's own people use it, or it holds another service up" },
+        "users": { "type": "string", "description": "Who depends on it: the founder, a function, an agent role, a kind of customer" },
+        "owner": { "type": "string", "description": "The person or role who answers for it" },
+        "supplier": { "type": "string", "description": "The supplier id, when the service is bought from outside rather than run by the business" },
+        "connections": { "type": "array", "items": { "type": "string" }, "description": "The connection ids of the outside systems it runs on" },
+        "configuration_items": { "type": "array", "items": { "type": "string" }, "description": "The configuration item ids it is made of" },
+        "operating_schedule": {
+          "type": "object", "additionalProperties": false,
+          "description": "The hours the service is kept up and watched, which is not a promise to a customer: a service level target is the service delivery function's own record",
+          "properties": {
+            "days": { "type": "array", "items": { "enum": ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"] } },
+            "from": { "type": "string", "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$" },
+            "to": { "type": "string", "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$" },
+            "timezone": { "type": "string", "description": "The IANA time zone the hours are read in, such as America/Chicago" },
+            "note": { "type": "string", "description": "What happens outside those hours" }
+          }
+        },
+        "support": { "type": "string", "description": "How a person gets help with it and where a request for it goes" }
+      },
+      "refs": [
+        { "field": "supplier", "to": "supplier" },
+        { "field": "connections[]", "to": "connection" },
+        { "field": "configuration_items[]", "to": "configuration-item" }
+      ],
+      "need_now": { "discovery": 0.0, "validation": 0.1, "beachhead": 0.4, "scale": 0.7, "platform": 0.8 },
+      "why": "Once anything the business runs can go down on a customer, it needs one list of what must stay up and who answers for each one"
+    },
+    {
+      "id": "configuration-item",
+      "title": "Configuration item",
+      "description": "One thing the business's systems are made of: an application, a dependency, a device, an environment, a data store or an account, with what it is, where it runs and what it rests on. The set of them is the inventory a release, an incident and a security baseline all read.",
+      "folder": "it/configuration-items",
+      "data": "master",
+      "lifecycle": "register",
+      "standard": "ISO/IEC 20000-1:2018 8.2.6 configuration management; SPDX 3.0 software bill of materials",
+      "required": ["name", "kind"],
+      "properties": {
+        "name": { "type": "string", "minLength": 1 },
+        "kind": { "enum": ["application", "dependency", "device", "environment", "data-store", "domain", "account", "network"], "description": "What sort of thing it is" },
+        "version": { "type": "string", "description": "The version in use, as the supplier names it" },
+        "purl": { "type": "string", "description": "The package URL of a dependency, such as pkg:npm/effect@4.1.5 (SPDX external reference)" },
+        "license": { "type": "string", "description": "The licence it is offered under, as an SPDX license expression" },
+        "supplier": { "type": "string", "description": "The supplier id, when an outside party provides it" },
+        "connection": { "type": "string", "description": "The connection id, when the item is an outside system the business has connected" },
+        "fixed_asset": { "type": "string", "description": "The fixed asset id, when the item is a device the business owns" },
+        "environment": { "enum": ["production", "staging", "development", "office"], "description": "Where it runs" },
+        "owner": { "type": "string", "description": "The person or role who answers for it" },
+        "depends_on": { "type": "array", "items": { "type": "string" }, "description": "The configuration item ids it needs to work" },
+        "services": { "type": "array", "items": { "type": "string" }, "description": "The service ids it holds up" },
+        "criticality": { "enum": ["low", "medium", "high"], "description": "How much is lost while it is down, which decides how closely it is controlled" }
+      },
+      "refs": [
+        { "field": "supplier", "to": "supplier" },
+        { "field": "connection", "to": "connection" },
+        { "field": "fixed_asset", "to": "fixed-asset" },
+        { "field": "depends_on[]", "to": "configuration-item" },
+        { "field": "services[]", "to": "service" }
+      ],
+      "need_now": { "discovery": 0.0, "validation": 0.2, "beachhead": 0.5, "scale": 0.7, "platform": 0.8 },
+      "why": "A business cannot patch, restore or price what it has not written down, and the dependency list is the first thing a security question asks for"
+    },
+    {
+      "id": "incident",
+      "title": "Incident",
+      "description": "One unplanned interruption or loss of quality: a system down, a security or privacy event, a service the business failed to deliver. It is opened when it is noticed, worked, resolved, and closed by a person once the cause and the fix are written down.",
+      "folder": "it/incidents",
+      "data": "transactional",
+      "lifecycle": "case",
+      "standard": "ISO/IEC 20000-1:2018 8.6.1 incident management; ITIL 4 incident management",
+      "required": ["title", "kind", "reported_at"],
+      "properties": {
+        "title": { "type": "string", "minLength": 1, "description": "What happened, in one line" },
+        "kind": { "enum": ["service", "security", "privacy", "delivery", "other"], "description": "A system interruption, a security event, a personal data event, a service the business failed to deliver, or something else" },
+        "priority": { "enum": ["p1", "p2", "p3", "p4"], "description": "How far it reaches and how fast it must be answered, p1 highest" },
+        "reported_at": { "type": "string", "format": "date-time", "description": "When it was noticed or reported" },
+        "impact": { "type": "string", "description": "Who or what is affected, and how badly" },
+        "services": { "type": "array", "items": { "type": "string" }, "description": "The service ids that are down or degraded" },
+        "configuration_items": { "type": "array", "items": { "type": "string" }, "description": "The configuration item ids involved" },
+        "connection": { "type": "string", "description": "The connection id of the outside system it happened in, when it is one" },
+        "risk": { "type": "string", "description": "The risk id this incident is the realisation of, when the business had named it" },
+        "resolved_at": { "type": "string", "format": "date-time", "description": "When normal service came back" },
+        "resolution": { "type": "string", "description": "What was done to bring it back" },
+        "cause": { "type": "string", "description": "What made it happen, once that is known, so the same one can be prevented" },
+        "postmortem": { "type": "string", "description": "The postmortem id, when the business wrote one" }
+      },
+      "refs": [
+        { "field": "services[]", "to": "service" },
+        { "field": "configuration_items[]", "to": "configuration-item" },
+        { "field": "connection", "to": "connection" },
+        { "field": "risk", "to": "risk" },
+        { "field": "postmortem", "to": "postmortem" }
+      ],
+      "need_now": { "discovery": 0.0, "validation": 0.1, "beachhead": 0.5, "scale": 0.8, "platform": 0.9 },
+      "why": "From the first customer who can be let down, every interruption needs a dated record with its cause, or the same one happens again unseen"
+    },
+    {
+      "id": "service-request",
+      "title": "Service request",
+      "description": "One request from someone inside the business for something the IT side provides: access to a system, a device, a piece of software, an answer or a small standard change. A person approves it, and it is fulfilled or cancelled.",
+      "folder": "it/service-requests",
+      "data": "transactional",
+      "lifecycle": "request",
+      "standard": "ISO/IEC 20000-1:2018 8.6.2 service request management",
+      "required": ["title", "kind", "description"],
+      "properties": {
+        "title": { "type": "string", "minLength": 1 },
+        "kind": { "enum": ["access", "equipment", "software", "information", "standard-change", "other"], "description": "What is being asked for" },
+        "description": { "type": "string", "minLength": 1, "description": "What is wanted and why" },
+        "requested_by": { "type": "string", "description": "The person id in people/people.json who asked, or the role that asked" },
+        "requested_at": { "type": "string", "format": "date-time" },
+        "service": { "type": "string", "description": "The service id the request is against" },
+        "connection": { "type": "string", "description": "The connection id of the system access is asked for in" },
+        "role": { "type": "string", "description": "The role the access or equipment is for, when it is asked for a role rather than a person" },
+        "needed_by": { "type": "string", "format": "date" },
+        "priority": { "enum": ["low", "normal", "high"] },
+        "cost": {
+          "type": "object", "required": ["value", "currency"], "additionalProperties": false,
+          "description": "What fulfilling it costs, when it costs anything; the spend itself is the finance function's record",
+          "properties": { "value": { "type": "number", "minimum": 0 }, "currency": { "type": "string", "pattern": "^[A-Z]{3}$" } }
+        },
+        "fulfilment": { "type": "string", "description": "What was actually done" },
+        "fulfilled_at": { "type": "string", "format": "date-time" }
+      },
+      "refs": [
+        { "field": "service", "to": "service" },
+        { "field": "connection", "to": "connection" }
+      ],
+      "need_now": { "discovery": 0.0, "validation": 0.0, "beachhead": 0.2, "scale": 0.5, "platform": 0.6 },
+      "why": "Once more than one person works in the business, asks for access and tools need a queue with an approval rather than a message nobody can find"
+    },
+    {
+      "id": "change-request",
+      "title": "Change request",
+      "description": "One proposed change to something that is already running: what changes, why, what it touches, when it is done, how it is backed out and how it went. A person approves it before anything moves.",
+      "folder": "it/changes",
+      "data": "transactional",
+      "lifecycle": "request",
+      "standard": "ISO/IEC 20000-1:2018 8.5.1 change management; ITIL 4 change enablement",
+      "required": ["title", "description", "type"],
+      "properties": {
+        "title": { "type": "string", "minLength": 1 },
+        "description": { "type": "string", "minLength": 1, "description": "What changes" },
+        "type": { "enum": ["standard", "normal", "emergency"], "description": "Pre-approved and routine, assessed one at a time, or done at once because something is broken" },
+        "reason": { "type": "string", "description": "Why it is worth doing now" },
+        "risk_level": { "enum": ["low", "medium", "high"], "description": "What could go wrong if it is applied, judged before approval" },
+        "services": { "type": "array", "items": { "type": "string" }, "description": "The service ids it affects" },
+        "configuration_items": { "type": "array", "items": { "type": "string" }, "description": "The configuration item ids it changes" },
+        "window": {
+          "type": "object", "additionalProperties": false,
+          "description": "The deployment window: when the change may be applied",
+          "properties": { "starts": { "type": "string", "format": "date-time" }, "ends": { "type": "string", "format": "date-time" } }
+        },
+        "rollout_groups": {
+          "type": "array",
+          "description": "The groups it reaches in turn, each one a stop where the business can hold or back out",
+          "items": {
+            "type": "object", "required": ["id", "who"], "additionalProperties": false,
+            "properties": {
+              "id": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+              "who": { "type": "string", "description": "Who is in the group, such as the founder alone, ten named customers, everyone" },
+              "starts": { "type": "string", "format": "date-time" },
+              "hold_if": { "type": "string", "description": "What would stop the rollout here" }
+            }
+          }
+        },
+        "rollback": { "type": "string", "description": "How it is undone, and the point after which it cannot be" },
+        "release": { "type": "string", "description": "The software release id it goes out in" },
+        "outcome": { "enum": ["successful", "partly", "failed", "rolled-back"], "description": "How it went, reviewed after it was applied" }
+      },
+      "refs": [
+        { "field": "services[]", "to": "service" },
+        { "field": "configuration_items[]", "to": "configuration-item" },
+        { "field": "release", "to": "software-release" }
+      ],
+      "need_now": { "discovery": 0.0, "validation": 0.1, "beachhead": 0.4, "scale": 0.7, "platform": 0.8 },
+      "why": "Once a change can break what customers already use, each one needs a written reason, a window, a way back and a person who said yes"
+    },
+    {
+      "id": "software-release",
+      "title": "Software release",
+      "description": "One deployment of a version of the business's own software or configuration into an environment: what goes out, into what, when, how it was checked afterwards and how it is backed out. It is not Naive's frozen release shell.",
+      "folder": "it/releases",
+      "data": "transactional",
+      "lifecycle": "run",
+      "standard": "ISO/IEC 20000-1:2018 8.5.3 release and deployment management",
+      "required": ["name", "environment"],
+      "properties": {
+        "name": { "type": "string", "minLength": 1 },
+        "version": { "type": "string", "description": "The version that goes out, as the business numbers it" },
+        "version_scope": { "type": "string", "description": "The version scope id this release ships, when the products function has cut one" },
+        "product": { "type": "string", "description": "The product id it belongs to" },
+        "environment": { "enum": ["production", "staging", "test"], "description": "Where it is deployed" },
+        "services": { "type": "array", "items": { "type": "string" }, "description": "The service ids it lands on" },
+        "configuration_items": { "type": "array", "items": { "type": "string" }, "description": "The configuration item ids it updates" },
+        "changes": { "type": "array", "items": { "type": "string" }, "description": "The change request ids it carries" },
+        "planned_for": { "type": "string", "format": "date-time" },
+        "deployed_at": { "type": "string", "format": "date-time" },
+        "verification": { "type": "string", "description": "How the result was checked once it was out, and what the check said" },
+        "rollback": { "type": "string", "description": "How it is backed out, and whether that has been tried" },
+        "incidents": { "type": "array", "items": { "type": "string" }, "description": "The incident ids this release caused, which is how change failure rate is counted" }
+      },
+      "refs": [
+        { "field": "version_scope", "to": "version-scope" },
+        { "field": "product", "to": "product" },
+        { "field": "services[]", "to": "service" },
+        { "field": "configuration_items[]", "to": "configuration-item" },
+        { "field": "changes[]", "to": "change-request" },
+        { "field": "incidents[]", "to": "incident" }
+      ],
+      "decision_class": "production-ship",
+      "need_now": { "discovery": 0.0, "validation": 0.2, "beachhead": 0.6, "scale": 0.8, "platform": 0.9 },
+      "why": "From the first deployment customers can see, the business needs to know what went out, when, who approved it and how it is undone"
+    },
+    {
+      "id": "architecture-principle",
+      "title": "Architecture principle",
+      "description": "One rule the business's systems are built to, with the reason behind it and what it means for the work. A design is judged against the principles that are active; an exception to one is the risk and compliance function's policy exception.",
+      "folder": "it/architecture-principles",
+      "data": "reference",
+      "lifecycle": "register",
+      "standard": "TOGAF 10 architecture principles (name, statement, rationale, implications)",
+      "required": ["name", "statement", "rationale"],
+      "properties": {
+        "name": { "type": "string", "minLength": 1, "description": "A short name a person can quote, such as Records before screens" },
+        "statement": { "type": "string", "minLength": 1, "description": "The rule itself, said in the imperative" },
+        "rationale": { "type": "string", "minLength": 1, "description": "Why the business holds it, and what it costs to break" },
+        "implications": { "type": "array", "items": { "type": "string" }, "description": "What following it means for the work, one plain sentence each" },
+        "domain": { "enum": ["business", "data", "application", "technology"], "description": "The architecture domain it governs" },
+        "precedence": { "type": "integer", "minimum": 1, "description": "Its order against the others, lowest first, for the times two principles pull apart" },
+        "conformance": { "type": "string", "description": "How a design or a change is judged against it" },
+        "decision": { "type": "string", "description": "The decision id in which a person adopted it" }
+      },
+      "refs": [{ "field": "decision", "to": "decision-record" }],
+      "need_now": { "discovery": 0.0, "validation": 0.1, "beachhead": 0.3, "scale": 0.5, "platform": 0.6 },
+      "why": "Once more than one person or agent builds in the same systems, the few rules they all build to are worth writing down rather than re-arguing"
+    },
+    {
+      "id": "venture-data-model",
+      "title": "Venture data model",
+      "description": "The business's own model of what its product and its operations store: the entities, what each one means, the attributes that make them up and the rules that bind them. It is the model the 1B gate asks for, and it is not Naive's own data model.",
+      "folder": "it/data-models",
+      "data": "reference",
+      "lifecycle": "document",
+      "standard": "ISO/IEC 11179-3 metadata registry (data element concept, data element, value domain, definition)",
+      "required": ["name", "entities"],
+      "properties": {
+        "name": { "type": "string", "minLength": 1 },
+        "scope": { "type": "string", "description": "Which part of the business it models, such as the product's own store or the booking side" },
+        "steward": { "type": "string", "description": "The person or role who answers for the definitions and decides what a term means" },
+        "conventions": { "type": "string", "description": "How things are named and identified across the model" },
+        "entities": {
+          "type": "array", "minItems": 1,
+          "description": "The things the business stores, each defined once",
+          "items": {
+            "type": "object", "required": ["id", "name", "definition"], "additionalProperties": false,
+            "properties": {
+              "id": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+              "name": { "type": "string", "minLength": 1 },
+              "definition": { "type": "string", "minLength": 1, "description": "What one of them is, said so that two people would sort the same case the same way" },
+              "identifier": { "type": "string", "description": "The attribute that tells one of them from another" },
+              "personal_data": { "type": "boolean", "description": "Whether it holds data about an identified person, which decides what may be kept and for how long" },
+              "attributes": {
+                "type": "array",
+                "items": {
+                  "type": "object", "required": ["name", "definition"], "additionalProperties": false,
+                  "properties": {
+                    "name": { "type": "string", "minLength": 1 },
+                    "definition": { "type": "string", "minLength": 1 },
+                    "datatype": { "enum": ["text", "number", "boolean", "date", "date-time", "money", "reference", "list"] },
+                    "value_domain": { "type": "string", "description": "The values it may take: a list, a range, a format or the entity it points at" },
+                    "required": { "type": "boolean" }
+                  }
+                }
+              },
+              "relates_to": {
+                "type": "array",
+                "items": {
+                  "type": "object", "required": ["entity", "kind"], "additionalProperties": false,
+                  "properties": {
+                    "entity": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+                    "kind": { "enum": ["one-to-one", "one-to-many", "many-to-many"] },
+                    "note": { "type": "string" }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "constraints": {
+          "type": "array",
+          "description": "The rules that bind the data beyond the shape of one entity",
+          "items": {
+            "type": "object", "required": ["id", "entity", "rule"], "additionalProperties": false,
+            "properties": {
+              "id": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+              "entity": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+              "kind": { "enum": ["unique", "required", "range", "format", "reference", "retention", "other"] },
+              "rule": { "type": "string", "minLength": 1, "description": "What must hold, in plain words" }
+            }
+          }
+        },
+        "systems": { "type": "array", "items": { "type": "string" }, "description": "The configuration item ids of the stores the data actually sits in" }
+      },
+      "refs": [{ "field": "systems[]", "to": "configuration-item" }],
+      "need_now": { "discovery": 0.0, "validation": 0.5, "beachhead": 0.6, "scale": 0.6, "platform": 0.7 },
+      "why": "Before anything is built, the business has to say what it stores and what rules bind it, which is the question the 1B staffing gate asks and no other record answers"
+    },
+    {
+      "id": "instruction-file",
+      "title": "Instruction file",
+      "description": "One file of instructions agents read in the business (an AGENTS.md, a CLAUDE.md, a SKILL.md or a harness rule file): where it is, whether Naive generates it, who keeps it, and when the instruction steward last checked it against the code. Only a person activates one or retires an active one, so an agent can propose a stale instruction for deletion and never delete one.",
+      "folder": "it/instruction-files",
+      "data": "master",
+      "lifecycle": "register",
+      "standard": "AGENTS.md convention (agents.md); ISO/IEC/IEEE 26514:2022 information for users",
+      "required": ["path", "kind"],
+      "properties": {
+        "path": { "type": "string", "minLength": 1, "description": "The file's path from the top of the business folder, such as Strategy/AGENTS.md" },
+        "kind": { "enum": ["agents-md", "claude-md", "skill-md", "cursor-rule", "other"], "description": "Which convention the file follows, which says which harness reads it" },
+        "generated": { "type": "boolean", "description": "True when Naive writes it (naive render folders, the agent rules install), so a person's edit to it is kept and reported rather than written over" },
+        "owner": { "type": "string", "description": "The person or role who keeps it true" },
+        "checked_at": { "type": "string", "format": "date-time", "description": "When the instruction steward last read it against the code" },
+        "stale": {
+          "type": "array",
+          "description": "The instructions in it the last check found no code supports, each with the decision that proposes what to do about it",
+          "items": {
+            "type": "object", "required": ["instruction"], "additionalProperties": false,
+            "properties": {
+              "instruction": { "type": "string", "minLength": 1, "description": "The instruction, quoted as it is written" },
+              "why": { "type": "string", "description": "What in the code it no longer matches" },
+              "decision": { "type": "string", "description": "The open decision that proposes deleting or rewording it" }
+            }
+          }
+        },
+        "retired_reason": { "type": "string", "description": "Why a person retired it, when they did" }
+      },
+      "refs": [
+        { "field": "stale[].decision", "to": "decision-record" }
+      ],
+      "need_now": { "discovery": 0.0, "validation": 0.1, "beachhead": 0.3, "scale": 0.5, "platform": 0.6 },
+      "why": "Agents follow a stale instruction over the code, so each instruction file is kept as a record the steward checks and only a person retires"
+    }
+  ]
+}

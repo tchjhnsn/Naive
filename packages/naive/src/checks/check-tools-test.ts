@@ -70,7 +70,7 @@ fails("a process group with no tool", (c) => { c.tools = c.tools.filter((x) => x
 
 // Status is derived, never written.
 t("status: a tool that proposes nothing is ready", statusOf(tool(original, "books")) === "ready");
-t("status: a tool that reads and proposes is partial", statusOf(tool(original, "invoices")) === "partial");
+t("status: a tool that reads and proposes is partial", statusOf(tool(original, "roadmap")) === "partial");
 t("status: a tool that only proposes is proposed", statusOf(tool(original, "production")) === "proposed");
 t("status: storage that keeps a path and proposes nothing is ready", statusOf(tool(original, "files")) === "ready");
 

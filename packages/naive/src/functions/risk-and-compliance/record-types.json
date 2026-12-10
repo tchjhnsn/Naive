@@ -1,0 +1,533 @@
+{
+  "function": "risk-and-compliance",
+  "types": [
+    {
+      "id": "policy",
+      "title": "Policy",
+      "description": "One written rule set the business binds itself to, on one topic: what it is for, who it binds, the rules themselves and the figures they fix, such as the risk tolerance. A person approves it, and every later duty, control and exception points back at the rule it serves.",
+      "folder": "legal/policies",
+      "data": "master",
+      "lifecycle": "document",
+      "standard": "ISO 37301:2021 clause 5.2 compliance policy; ISO/IEC 27001:2022 clause 5.2 policy",
+      "writer": "function",
+      "required": ["title", "topic", "purpose", "scope", "owner", "rules", "effective_from", "review_date"],
+      "properties": {
+        "title": { "type": "string", "minLength": 1 },
+        "topic": {
+          "enum": ["treasury", "accounting", "budget", "pricing", "risk", "security", "privacy", "ethics", "labour", "partner", "service-delivery", "maintenance", "knowledge", "compliance", "it", "other"],
+          "description": "The one subject it governs, so a reader finds the rule by topic instead of reading every policy"
+        },
+        "purpose": { "type": "string", "minLength": 1, "description": "What it is for, in a sentence (ISO 37301 5.2: appropriate to the purpose of the organisation)" },
+        "scope": { "type": "string", "minLength": 1, "description": "Who and what it binds, and what it leaves out" },
+        "owner": { "type": "string", "minLength": 1, "description": "Who answers for it, by people record id or role" },
+        "rules": {
+          "type": "array", "minItems": 1,
+          "description": "The rules it sets, each one sentence a reader could follow or break",
+          "items": {
+            "type": "object", "required": ["id", "text"], "additionalProperties": false,
+            "properties": {
+              "id": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+              "text": { "type": "string", "minLength": 1 },
+              "basis": { "type": "string", "description": "The law, standard clause or decision the rule comes from, cited" }
+            }
+          }
+        },
+        "limits": {
+          "type": "array",
+          "description": "The figures the policy fixes, such as the most one risk may carry and the most the whole register may carry. A tolerance written as low or moderate cannot be compared with anything, so it is a figure here or it is not a limit",
+          "items": {
+            "type": "object", "required": ["id", "name"], "additionalProperties": false,
+            "properties": {
+              "id": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+              "name": { "type": "string", "minLength": 1 },
+              "amount": {
+                "type": "object", "required": ["value", "currency"], "additionalProperties": false,
+                "properties": { "value": { "type": "number" }, "currency": { "type": "string", "pattern": "^[A-Z]{3}$" } }
+              },
+              "text": { "type": "string", "description": "The limit when it is not money, such as a count or a share" },
+              "basis": { "type": "string", "description": "What the figure rests on: a record route or a reference id" }
+            }
+          }
+        },
+        "effective_from": { "type": "string", "format": "date" },
+        "review_date": { "type": "string", "format": "date", "description": "When the owner next reads it against what the business actually does" },
+        "supersedes": { "type": "string", "pattern": "^[a-z0-9-]+$", "description": "The policy id this one replaces" },
+        "decision": { "type": "string", "description": "The decision record id the person settled it with" }
+      },
+      "refs": [
+        { "field": "supersedes", "to": "policy" },
+        { "field": "decision", "to": "decision-record" }
+      ],
+      "decision_class": "strategy-or-constitution",
+      "need_now": { "discovery": 0.0, "validation": 0.1, "beachhead": 0.4, "scale": 0.7, "platform": 0.8 },
+      "why": "Once a business has rules and limits worth keeping, they belong in one approved place instead of in prose on a handoff nobody reads again"
+    },
+    {
+      "id": "policy-exception",
+      "title": "Policy exception",
+      "description": "One request to depart from a rule a policy sets, with the reason, what holds the risk down meanwhile and the date it lapses. Approving one widens what the rules permit, so a person approves it and it always expires.",
+      "folder": "legal/policy-exceptions",
+      "data": "transactional",
+      "lifecycle": "request",
+      "standard": "ISO/IEC 27001:2022 Annex A 5.1 policies for information security; ISO 37301:2021 clause 8.1",
+      "writer": "function",
+      "required": ["policy", "requested_by", "reason", "expires"],
+      "properties": {
+        "policy": { "type": "string", "pattern": "^[a-z0-9-]+$", "description": "The policy id it departs from" },
+        "rule": { "type": "string", "pattern": "^[a-z0-9-]+$", "description": "The rule id inside that policy, when it is one rule and not the whole policy" },
+        "requested_by": { "type": "string", "minLength": 1, "description": "Who is asking, by people record id or role" },
+        "reason": { "type": "string", "minLength": 1, "description": "Why the rule cannot be met, in plain words" },
+        "scope": { "type": "string", "description": "What the exception covers and what it does not" },
+        "compensating_controls": { "type": "array", "items": { "type": "string", "pattern": "^[a-z0-9-]+$" }, "description": "The control ids that hold the risk down while the exception stands" },
+        "risk": { "type": "string", "pattern": "^[a-z0-9-]+$", "description": "The risk id it raises or widens" },
+        "expires": { "type": "string", "format": "date", "description": "When it lapses and the rule binds again. An exception with no end date is an amendment to the policy, so write that instead" },
+        "approver": { "type": "string", "description": "The person who approves it, by people record id" },
+        "decision": { "type": "string", "description": "The decision record id the person settled it with" }
+      },
+      "refs": [
+        { "field": "policy", "to": "policy" },
+        { "field": "compensating_controls[]", "to": "control" },
+        { "field": "risk", "to": "risk" },
+        { "field": "decision", "to": "decision-record" }
+      ],
+      "decision_class": "security-loosening",
+      "need_now": { "discovery": 0.0, "validation": 0.0, "beachhead": 0.2, "scale": 0.4, "platform": 0.6 },
+      "why": "A rule that is quietly broken teaches the business nothing, and a rule that is openly waived until a date teaches it what the rule costs"
+    },
+    {
+      "id": "control",
+      "title": "Control",
+      "description": "One thing the business actually does to keep a risk down or a duty met: what it is for, who performs it, how often, and which catalogue entry it comes from. The register of them is what an audit and a control test read.",
+      "folder": "legal/controls",
+      "data": "master",
+      "lifecycle": "register",
+      "standard": "COSO Internal Control, Integrated Framework (2013); ISO/IEC 27001:2022 Annex A",
+      "writer": "function",
+      "required": ["name", "objective", "kind", "owner"],
+      "properties": {
+        "name": { "type": "string", "minLength": 1 },
+        "objective": { "type": "string", "minLength": 1, "description": "What it is there to prevent, detect or put right, in a sentence" },
+        "component": {
+          "enum": ["control-environment", "risk-assessment", "control-activity", "information-and-communication", "monitoring"],
+          "description": "The COSO 2013 component it belongs to"
+        },
+        "kind": { "enum": ["preventive", "detective", "corrective", "directive"] },
+        "operation": { "enum": ["manual", "automated", "hybrid"], "description": "Whether a person performs it, a tool performs it, or both" },
+        "frequency": { "enum": ["continuous", "daily", "weekly", "monthly", "quarterly", "annual", "on-event"] },
+        "owner": { "type": "string", "minLength": 1, "description": "Who performs it, by people record id or role" },
+        "risks": { "type": "array", "items": { "type": "string", "pattern": "^[a-z0-9-]+$" }, "description": "The risk ids it treats" },
+        "obligations": { "type": "array", "items": { "type": "string", "pattern": "^[a-z0-9-]+$" }, "description": "The obligation ids it serves" },
+        "reference": { "type": "string", "description": "The catalogue entry it comes from, such as an ISO/IEC 27001 Annex A control id or a NIST Cybersecurity Framework subcategory" },
+        "connection": { "type": "string", "pattern": "^[a-z0-9-]+$", "description": "The it/connections id of the tool that enforces it or leaves its evidence, when one does" },
+        "tested_every": { "enum": ["monthly", "quarterly", "annual", "never"], "description": "How often a control test is due. A control nobody has tried is an intention" },
+        "evidence": { "type": "string", "description": "What one run of it leaves behind that a test can read, named as a record route or a place, never a credential" }
+      },
+      "refs": [
+        { "field": "risks[]", "to": "risk" },
+        { "field": "obligations[]", "to": "obligation" },
+        { "field": "connection", "to": "connection" }
+      ],
+      "need_now": { "discovery": 0.0, "validation": 0.0, "beachhead": 0.5, "scale": 0.6, "platform": 0.8 },
+      "why": "A risk treated and a duty met both rest on something somebody does on a schedule, and that thing needs a name, an owner and a test date"
+    },
+    {
+      "id": "control-test",
+      "title": "Control test",
+      "description": "One dated test of one control: how it was tested, how much was examined, what failed and what the test read. It is appended once and never moved, so the history of a control is the tests under it.",
+      "folder": "legal/control-tests",
+      "data": "transactional",
+      "lifecycle": null,
+      "standard": "COSO 2013 monitoring activities; ISO 19011:2018 clause 6.4",
+      "writer": "function",
+      "required": ["control", "tested_on", "method", "result"],
+      "properties": {
+        "control": { "type": "string", "pattern": "^[a-z0-9-]+$", "description": "The control id tested" },
+        "tested_on": { "type": "string", "format": "date" },
+        "tested_by": { "type": "string", "description": "Who tested it, by people record id or role" },
+        "method": { "enum": ["inquiry", "observation", "inspection", "re-performance"], "description": "How it was tested. Inquiry alone is the weakest of the four and says so" },
+        "population": { "type": "integer", "minimum": 0, "description": "How many times the control should have run in the period" },
+        "sample": { "type": "integer", "minimum": 0, "description": "How many of those were examined" },
+        "exceptions": { "type": "integer", "minimum": 0, "description": "How many of the examined ones failed" },
+        "result": { "enum": ["effective", "partly-effective", "ineffective", "not-tested"] },
+        "evidence": { "type": "string", "description": "What was actually read, as a record route or a named document. A screenshot of a form before submission proves nothing" },
+        "finding": { "type": "string", "pattern": "^[a-z0-9-]+$", "description": "The audit finding id raised when the test failed" },
+        "note": { "type": "string" }
+      },
+      "refs": [
+        { "field": "control", "to": "control" },
+        { "field": "finding", "to": "audit-finding" }
+      ],
+      "need_now": { "discovery": 0.0, "validation": 0.0, "beachhead": 0.2, "scale": 0.5, "platform": 0.7 },
+      "why": "A control is only worth the last time somebody tried it, and that attempt has to be dated and say how much it looked at"
+    },
+    {
+      "id": "audit",
+      "title": "Audit",
+      "description": "One audit of the business, internal or by somebody outside: what it was against, what period it covered, who performed it and what it concluded. The compliance scorecard is counted from these and from the obligations register, not written by hand.",
+      "folder": "legal/audits",
+      "data": "transactional",
+      "lifecycle": "program",
+      "standard": "ISO 19011:2018 clauses 5 and 6, managing and performing an audit programme",
+      "writer": "function",
+      "required": ["title", "kind", "objective", "scope"],
+      "properties": {
+        "title": { "type": "string", "minLength": 1 },
+        "kind": { "enum": ["internal", "external", "regulatory", "certification", "customer"] },
+        "objective": { "type": "string", "minLength": 1, "description": "What it must establish, written before it starts (ISO 19011 6.2.2)" },
+        "scope": { "type": "string", "minLength": 1, "description": "What is in and what is out, in a sentence" },
+        "criteria": { "type": "array", "items": { "type": "string" }, "description": "What it audits against: a policy id, an obligation id, a standard clause or a contract clause, each cited" },
+        "auditor": { "type": "string", "description": "Who performs it, by people record id or role" },
+        "party": { "type": "string", "pattern": "^[a-z0-9-]+$", "description": "The party id of the firm or authority performing it, when it is not the business" },
+        "period_start": { "type": "string", "format": "date", "description": "The first day of the period audited" },
+        "period_end": { "type": "string", "format": "date", "description": "The last day of the period audited" },
+        "reported_on": { "type": "string", "format": "date" },
+        "findings": { "type": "array", "items": { "type": "string", "pattern": "^[a-z0-9-]+$" }, "description": "The audit finding ids it raised" },
+        "conclusion": { "type": "string", "description": "What the audit concluded, in a sentence (ISO 19011 6.4.9)" },
+        "report": { "type": "string", "description": "Where the report itself sits, as a record route or an artifact id" }
+      },
+      "refs": [
+        { "field": "party", "to": "party" },
+        { "field": "findings[]", "to": "audit-finding" }
+      ],
+      "need_now": { "discovery": 0.0, "validation": 0.0, "beachhead": 0.2, "scale": 0.5, "platform": 0.7 },
+      "why": "An audit is the one place the evidence behind the duties marked met is opened and read, and what it finds has to outlive the run"
+    },
+    {
+      "id": "audit-finding",
+      "title": "Audit finding",
+      "description": "One thing an audit, a control test or a review found wrong, written in the four parts a finding needs: what the rule said, what was actually so, why, and what it costs. It stays open until somebody answers it.",
+      "folder": "legal/audit-findings",
+      "data": "transactional",
+      "lifecycle": "case",
+      "standard": "ISO 19011:2018 clause 6.4.8, generating audit findings",
+      "writer": "function",
+      "required": ["title", "condition", "grade"],
+      "properties": {
+        "title": { "type": "string", "minLength": 1 },
+        "audit": { "type": "string", "pattern": "^[a-z0-9-]+$", "description": "The audit id it came from, when an audit raised it" },
+        "criterion": { "type": "string", "description": "What it is measured against: a policy rule, an obligation, a standard clause or a contract clause, cited" },
+        "condition": { "type": "string", "minLength": 1, "description": "What was actually found, in plain words" },
+        "cause": { "type": "string", "description": "The condition that let it happen, named as a condition and not as a person" },
+        "effect": { "type": "string", "description": "What it costs or risks" },
+        "grade": { "enum": ["conformity", "observation", "minor-nonconformity", "major-nonconformity"] },
+        "control": { "type": "string", "pattern": "^[a-z0-9-]+$", "description": "The control id it concerns" },
+        "obligation": { "type": "string", "pattern": "^[a-z0-9-]+$", "description": "The obligation id it concerns" },
+        "risk": { "type": "string", "pattern": "^[a-z0-9-]+$", "description": "The risk id it proves or raises" },
+        "corrective_action": { "type": "string", "pattern": "^[a-z0-9-]+$", "description": "The corrective action id that answers it" },
+        "owner": { "type": "string", "description": "Who must answer it, by people record id or role" },
+        "due": { "type": "string", "format": "date", "description": "When the answer is due" }
+      },
+      "refs": [
+        { "field": "audit", "to": "audit" },
+        { "field": "control", "to": "control" },
+        { "field": "obligation", "to": "obligation" },
+        { "field": "risk", "to": "risk" },
+        { "field": "corrective_action", "to": "corrective-action" }
+      ],
+      "need_now": { "discovery": 0.0, "validation": 0.0, "beachhead": 0.2, "scale": 0.5, "platform": 0.7 },
+      "why": "A finding is the part of an audit a business must answer, and it has to outlast the audit that raised it"
+    },
+    {
+      "id": "corrective-action",
+      "title": "Corrective action",
+      "description": "The plan after something has gone wrong: what stops the harm now, what the cause was, what puts it right, and the dated steps with owners. Stopping the harm is kept apart from putting it right, because merging them is how the urgent part slips.",
+      "folder": "legal/corrective-actions",
+      "data": "transactional",
+      "lifecycle": "program",
+      "standard": "ISO 9001:2015 clause 10.2, nonconformity and corrective action",
+      "writer": "function",
+      "required": ["title", "owner", "steps"],
+      "properties": {
+        "title": { "type": "string", "minLength": 1 },
+        "trigger": { "enum": ["audit-finding", "control-failure", "incident", "complaint", "authority-notice", "exercise", "other"], "description": "What set it off" },
+        "finding": { "type": "string", "pattern": "^[a-z0-9-]+$", "description": "The audit finding id it answers, when one raised it" },
+        "risk": { "type": "string", "pattern": "^[a-z0-9-]+$", "description": "The risk id the event proves or the plan treats" },
+        "containment": {
+          "type": "array",
+          "description": "What stops the harm now, in hours rather than weeks",
+          "items": {
+            "type": "object", "required": ["id", "step"], "additionalProperties": false,
+            "properties": {
+              "id": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+              "step": { "type": "string", "minLength": 1 },
+              "owner": { "type": "string", "description": "One owner, by people record id or role. A step owned by everyone is owned by nobody" },
+              "due": { "type": "string", "format": "date" },
+              "done": { "type": "string", "format": "date" }
+            }
+          }
+        },
+        "root_cause": { "type": "string", "description": "The condition that let it happen, named as a condition and not as a person" },
+        "steps": {
+          "type": "array", "minItems": 1,
+          "description": "What puts it right and stops a repeat, each step with one owner, a date and the evidence that closes it",
+          "items": {
+            "type": "object", "required": ["id", "step"], "additionalProperties": false,
+            "properties": {
+              "id": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+              "step": { "type": "string", "minLength": 1 },
+              "owner": { "type": "string" },
+              "due": { "type": "string", "format": "date" },
+              "done": { "type": "string", "format": "date" },
+              "evidence": { "type": "string", "description": "What closes it, as a record route" }
+            }
+          }
+        },
+        "timeline": {
+          "type": "array",
+          "description": "What happened and when, each entry naming what it rests on. A gap is written as a gap",
+          "items": {
+            "type": "object", "required": ["at", "what"], "additionalProperties": false,
+            "properties": {
+              "at": { "type": "string", "format": "date-time" },
+              "what": { "type": "string", "minLength": 1 },
+              "source": { "type": "string", "description": "What the entry rests on: a record route, a provenance line or a person's account" }
+            }
+          }
+        },
+        "owner": { "type": "string", "minLength": 1, "description": "Who answers for the whole plan, by people record id or role" },
+        "target_date": { "type": "string", "format": "date" },
+        "verified_on": { "type": "string", "format": "date", "description": "When somebody checked the action actually worked (ISO 9001 10.2.1 e)" },
+        "verified_by": { "type": "string", "description": "Who checked it, by people record id or role, and never the person who did the work" },
+        "decision": { "type": "string", "description": "The decision record id the person settled the plan and its displacement with" }
+      },
+      "refs": [
+        { "field": "finding", "to": "audit-finding" },
+        { "field": "risk", "to": "risk" },
+        { "field": "decision", "to": "decision-record" }
+      ],
+      "need_now": { "discovery": 0.0, "validation": 0.0, "beachhead": 0.2, "scale": 0.4, "platform": 0.6 },
+      "why": "After something goes wrong the dates, the owners and the cause are the part a handoff loses first, so they need a record that outlives the run"
+    },
+    {
+      "id": "continuity-plan",
+      "title": "Continuity plan",
+      "description": "One priority activity the business cannot stop doing, the founder's two limits on it, what it depends on, and the runbook somebody could follow on a bad day. It names where a backup or a credential is kept and never the credential itself.",
+      "folder": "legal/continuity-plans",
+      "data": "master",
+      "lifecycle": "document",
+      "standard": "ISO 22301:2019 clause 8.4, business continuity plans and procedures",
+      "writer": "function",
+      "required": ["activity", "rto_hours", "rpo_hours", "steps", "owner"],
+      "properties": {
+        "activity": { "type": "string", "minLength": 1, "description": "The thing the business cannot stop doing for long, in plain words, such as serving customers, taking money or keeping its records readable" },
+        "rto_hours": { "type": "number", "minimum": 0, "description": "The recovery time objective: how long the activity may be down. Only a person sets it, because it is a judgment about what the business can survive" },
+        "rpo_hours": { "type": "number", "minimum": 0, "description": "The recovery point objective: how much work or data may be lost, in hours" },
+        "set_by": { "type": "string", "description": "The person who set the two figures, by people record id" },
+        "dependencies": {
+          "type": "array",
+          "description": "What the activity needs, marked where one account or one person is the only way in",
+          "items": {
+            "type": "object", "required": ["id", "what", "kind"], "additionalProperties": false,
+            "properties": {
+              "id": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+              "what": { "type": "string", "minLength": 1 },
+              "kind": { "enum": ["account", "platform", "key", "payment-rail", "person", "supplier", "site", "record"] },
+              "single_point": { "type": "boolean", "description": "True when it is the only way in, which is the whole value of the exercise" },
+              "connection": { "type": "string", "pattern": "^[a-z0-9-]+$", "description": "The it/connections id, when a connection is what it depends on" },
+              "party": { "type": "string", "pattern": "^[a-z0-9-]+$", "description": "The party id of the supplier or platform, when the business keeps one" }
+            }
+          }
+        },
+        "steps": {
+          "type": "array", "minItems": 1,
+          "description": "The runbook in order: who acts, and what they need. The trap is a plan whose first step needs the credential that is locked",
+          "items": {
+            "type": "object", "required": ["id", "step"], "additionalProperties": false,
+            "properties": {
+              "id": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+              "step": { "type": "string", "minLength": 1 },
+              "who": { "type": "string", "description": "Who acts, by people record id or role" },
+              "needs": { "type": "string", "description": "Which credential or backup the step needs and where it is kept, named as a place and never as the secret itself" }
+            }
+          }
+        },
+        "owner": { "type": "string", "minLength": 1, "description": "Who keeps the plan current, by people record id or role" },
+        "obligations": { "type": "array", "items": { "type": "string", "pattern": "^[a-z0-9-]+$" }, "description": "The obligation ids for the recurring duties the plan creates, such as a backup to verify or a certificate that must not lapse" },
+        "risks": { "type": "array", "items": { "type": "string", "pattern": "^[a-z0-9-]+$" }, "description": "The risk ids for the dependencies nobody knows how to recover" },
+        "last_exercised": { "type": "string", "format": "date" },
+        "review_date": { "type": "string", "format": "date", "description": "When the plan is read against the records as they stand. It decays faster than almost anything else the business writes" },
+        "decision": { "type": "string", "description": "The decision record id the person set the two limits with" }
+      },
+      "refs": [
+        { "field": "dependencies[].connection", "to": "connection" },
+        { "field": "dependencies[].party", "to": "party" },
+        { "field": "obligations[]", "to": "obligation" },
+        { "field": "risks[]", "to": "risk" },
+        { "field": "decision", "to": "decision-record" }
+      ],
+      "need_now": { "discovery": 0.0, "validation": 0.0, "beachhead": 0.2, "scale": 0.5, "platform": 0.7 },
+      "why": "Once customers depend on the business, the few things it cannot stop doing need written limits and steps somebody could follow when the usual way in is gone"
+    },
+    {
+      "id": "exercise",
+      "title": "Continuity exercise",
+      "description": "One run of a continuity plan, planned against the plan's limits before anything is done: what it had to show, what it actually took, what was lost and which step failed. Anything touching live data, a customer or a production account is approved by a person first.",
+      "folder": "legal/exercises",
+      "data": "transactional",
+      "lifecycle": "run",
+      "standard": "ISO 22301:2019 clause 8.5, exercise programme",
+      "writer": "function",
+      "required": ["plan", "kind", "objective"],
+      "properties": {
+        "plan": { "type": "string", "pattern": "^[a-z0-9-]+$", "description": "The continuity plan id exercised" },
+        "title": { "type": "string" },
+        "kind": { "enum": ["walkthrough", "tabletop", "restore-test", "failover", "full"], "description": "From a discussion to a live run, in order of how much it touches" },
+        "objective": { "type": "string", "minLength": 1, "description": "What the exercise must show against the plan's limits, written before anything runs, including what the exercise itself could break" },
+        "touches_live": { "type": "boolean", "description": "Whether any part touches live data, a customer or a production account. A person approves before it runs, and the agent runs none of it" },
+        "scheduled_for": { "type": "string", "format": "date" },
+        "ran_on": { "type": "string", "format": "date" },
+        "elapsed_minutes": { "type": "integer", "minimum": 0, "description": "How long recovery actually took. The elapsed time is the result" },
+        "data_lost_hours": { "type": "number", "minimum": 0, "description": "How much work the restore did not recover, in hours" },
+        "met_rto": { "type": "boolean", "description": "Whether the elapsed time came in under the plan's recovery time objective" },
+        "met_rpo": { "type": "boolean", "description": "Whether the work lost came in under the plan's recovery point objective" },
+        "steps": {
+          "type": "array",
+          "description": "What each part of the exercise showed. A restore that produced a file nobody opened did not pass",
+          "items": {
+            "type": "object", "required": ["id", "outcome"], "additionalProperties": false,
+            "properties": {
+              "id": { "type": "string", "pattern": "^[a-z0-9-]+$", "description": "The plan step id it exercised" },
+              "outcome": { "enum": ["passed", "failed", "not-run"] },
+              "note": { "type": "string" }
+            }
+          }
+        },
+        "raises": { "type": "array", "items": { "type": "string", "pattern": "^[a-z0-9-]+$" }, "description": "The risk ids the result added or moved" }
+      },
+      "refs": [
+        { "field": "plan", "to": "continuity-plan" },
+        { "field": "raises[]", "to": "risk" }
+      ],
+      "need_now": { "discovery": 0.0, "validation": 0.0, "beachhead": 0.1, "scale": 0.4, "platform": 0.6 },
+      "why": "An untested plan is a belief, so each attempt records what it showed, how long it took and what it changed in the register"
+    },
+    {
+      "id": "legal-hold",
+      "title": "Legal hold",
+      "description": "One dated instruction to stop changing or deleting what a live matter touches: what set the duty off, who holds the material, which sources are frozen and which routine deletions are suspended. It names records and systems, never a credential.",
+      "folder": "legal/legal-holds",
+      "data": "transactional",
+      "lifecycle": "program",
+      "standard": "EDRM preservation; Federal Rule of Civil Procedure 37(e), United States",
+      "writer": "function",
+      "required": ["matter", "trigger", "issued_on", "sources"],
+      "properties": {
+        "matter": { "type": "string", "minLength": 1, "description": "What the hold is for: the claim, investigation or dispute, in a sentence" },
+        "trigger": { "type": "string", "minLength": 1, "description": "What made the matter reasonably foreseeable, and the date it did" },
+        "issued_on": { "type": "string", "format": "date" },
+        "custodians": { "type": "array", "items": { "type": "string" }, "description": "Who holds the material, by people record id or role, with no contact details" },
+        "sources": {
+          "type": "array", "minItems": 1,
+          "description": "What must not change while the matter is live",
+          "items": {
+            "type": "object", "required": ["id", "what", "kind"], "additionalProperties": false,
+            "properties": {
+              "id": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+              "what": { "type": "string", "minLength": 1 },
+              "kind": { "enum": ["record", "message", "log", "file", "account", "device"] },
+              "where": { "type": "string", "description": "The record route or the system it sits in, never a credential" }
+            }
+          }
+        },
+        "scope_from": { "type": "string", "format": "date", "description": "The first day the hold covers" },
+        "scope_to": { "type": ["string", "null"], "format": "date", "description": "The last day it covers, or null while the matter is live" },
+        "suspends": { "type": "array", "items": { "type": "string" }, "description": "The retention rules and routine deletions it suspends, each named. A deletion a rule or a customer request would otherwise make goes to a person first" },
+        "instructions": { "type": "string", "description": "What custodians must do and must not do, in plain sentences" },
+        "acknowledged": {
+          "type": "array",
+          "description": "Who confirmed the hold and when. An unacknowledged hold is a message, not a hold",
+          "items": {
+            "type": "object", "required": ["custodian", "at"], "additionalProperties": false,
+            "properties": { "custodian": { "type": "string" }, "at": { "type": "string", "format": "date-time" } }
+          }
+        },
+        "released_on": { "type": "string", "format": "date", "description": "When the hold was lifted, which only a person does" },
+        "counsel": { "type": "string", "pattern": "^[a-z0-9-]+$", "description": "The party id of the firm advising, when one is" },
+        "decision": { "type": "string", "description": "The decision record id the person settled it with" }
+      },
+      "refs": [
+        { "field": "counsel", "to": "party" },
+        { "field": "decision", "to": "decision-record" }
+      ],
+      "decision_class": "legal-or-terms",
+      "need_now": { "discovery": 0.0, "validation": 0.0, "beachhead": 0.1, "scale": 0.3, "platform": 0.5 },
+      "why": "When a matter is live the records that must not change need one dated list with who holds them, because deleting the evidence is worse than the original harm"
+    },
+    {
+      "id": "filing",
+      "title": "Filing",
+      "description": "One return, report or registration the business files with an authority: what it is made on, the period it covers, when it was due, who signed and filed it, and what proves it was received.",
+      "folder": "legal/filings",
+      "data": "transactional",
+      "lifecycle": "commitment",
+      "standard": "XBRL 2.1 and Inline XBRL; Standard Business Reporting",
+      "writer": "function",
+      "required": ["title", "kind", "authority", "due"],
+      "properties": {
+        "title": { "type": "string", "minLength": 1 },
+        "kind": { "enum": ["tax-return", "payroll-tax", "information-return", "annual-report", "registration", "election", "regulatory-report", "financial-statement", "other"] },
+        "authority": { "type": "string", "minLength": 1, "description": "Who it goes to: the tax authority, regulator, registry or court, by name" },
+        "form": { "type": "string", "description": "The form or taxonomy entry it is made on, such as a form number or an SBR taxonomy name" },
+        "period_start": { "type": "string", "format": "date", "description": "The first day of the period reported" },
+        "period_end": { "type": "string", "format": "date", "description": "The last day of the period reported" },
+        "due": { "type": "string", "format": "date", "description": "The date it must be filed by" },
+        "filed_on": { "type": "string", "format": "date" },
+        "filed_by": { "type": "string", "description": "The person who signed and filed it, by people record id. Only a person files" },
+        "obligation": { "type": "string", "pattern": "^[a-z0-9-]+$", "description": "The obligation id it discharges" },
+        "amount": {
+          "type": "object", "required": ["value", "currency"], "additionalProperties": false,
+          "description": "What was paid or claimed with it",
+          "properties": { "value": { "type": "number" }, "currency": { "type": "string", "pattern": "^[A-Z]{3}$" } }
+        },
+        "money_account": { "type": "string", "pattern": "^[a-z0-9-]+$", "description": "The money account id it was paid from, never an account number" },
+        "confirmation": { "type": "string", "description": "What proves it was received: the authority's confirmation reference, a receipt or a proof of mailing with its date" }
+      },
+      "refs": [
+        { "field": "obligation", "to": "obligation" },
+        { "field": "money_account", "to": "money-account" }
+      ],
+      "decision_class": "legal-or-terms",
+      "need_now": { "discovery": 0.0, "validation": 0.1, "beachhead": 0.5, "scale": 0.7, "platform": 0.8 },
+      "why": "A business with an entity has returns from its first year, and each one needs its own dated record with the proof of filing rather than a note on the duty"
+    },
+    {
+      "id": "authority-notice",
+      "title": "Authority notice",
+      "description": "One letter from a tax authority, regulator, registry or court, with its own reference, what it is about, the clock on it and the answer the business sent back. Only a person answers an authority.",
+      "folder": "legal/authority-notices",
+      "data": "transactional",
+      "lifecycle": "case",
+      "standard": "Standard Business Reporting; ISO 37301:2021 clause 9.1.2",
+      "writer": "function",
+      "required": ["authority", "received_on", "kind", "subject"],
+      "properties": {
+        "authority": { "type": "string", "minLength": 1, "description": "Who sent it, by name" },
+        "received_on": { "type": "string", "format": "date" },
+        "reference": { "type": "string", "description": "The authority's own notice or case number, so later letters match to this one" },
+        "kind": { "enum": ["assessment", "penalty", "information-request", "audit-notice", "deficiency", "licence", "ruling", "other"] },
+        "subject": { "type": "string", "minLength": 1, "description": "What it is about, in a sentence" },
+        "filing": { "type": "string", "pattern": "^[a-z0-9-]+$", "description": "The filing id it concerns, when it answers one" },
+        "obligation": { "type": "string", "pattern": "^[a-z0-9-]+$", "description": "The obligation id it concerns" },
+        "amount": {
+          "type": "object", "required": ["value", "currency"], "additionalProperties": false,
+          "description": "What it demands or refunds",
+          "properties": { "value": { "type": "number" }, "currency": { "type": "string", "pattern": "^[A-Z]{3}$" } }
+        },
+        "respond_by": { "type": "string", "format": "date", "description": "The date the answer is due. This is the whole reason the notice is a record and not a file" },
+        "responded_on": { "type": "string", "format": "date" },
+        "response": { "type": "string", "description": "What the business sent back, in a sentence, with the record that answers it" },
+        "responded_by": { "type": "string", "description": "The person who answered, by people record id. The agent prepares the draft and sends nothing" },
+        "decision": { "type": "string", "description": "The decision record id the person settled the answer with" },
+        "risk": { "type": "string", "pattern": "^[a-z0-9-]+$", "description": "The risk id it raises or proves" }
+      },
+      "refs": [
+        { "field": "filing", "to": "filing" },
+        { "field": "obligation", "to": "obligation" },
+        { "field": "decision", "to": "decision-record" },
+        { "field": "risk", "to": "risk" }
+      ],
+      "need_now": { "discovery": 0.0, "validation": 0.0, "beachhead": 0.3, "scale": 0.5, "platform": 0.6 },
+      "why": "A letter from an authority carries a deadline, and the notice, the clock and the answer belong in one place a person can find in a hurry"
+    }
+  ]
+}

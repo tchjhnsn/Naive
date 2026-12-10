@@ -1,0 +1,93 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "inspection.schema.json",
+  "title": "Inspection",
+  "description": "One check performed against a named acceptance standard: what was inspected, the procedure followed, the sample taken, the verdict and the certificate behind it. It covers an incoming or final quality check, a commissioning check and an equipment calibration. It is appended once and never edited. At <business>/supply-chain/inspections/<id>.json (ISO 2859-1 sampling by attributes; ISO 9001:2015 clause 8.6 release of products and services; ISO/IEC 17025 for a calibration certificate).",
+  "type": "object",
+  "required": [
+    "id",
+    "kind",
+    "inspected_at",
+    "verdict"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "venture": {
+      "type": "string",
+      "description": "The business this record belongs to"
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9-]+$"
+    },
+    "kind": {
+      "enum": [
+        "incoming",
+        "in-process",
+        "final",
+        "commissioning",
+        "calibration"
+      ]
+    },
+    "item": {
+      "type": "string",
+      "description": "The inventory item id inspected"
+    },
+    "lot": {
+      "type": "string",
+      "description": "The lot id inspected"
+    },
+    "asset": {
+      "type": "string",
+      "description": "The fixed asset id commissioned or calibrated"
+    },
+    "inspected_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "procedure": {
+      "type": "string",
+      "description": "The test procedure followed, so that two people testing the same lot reach the same verdict"
+    },
+    "acceptance": {
+      "type": "string",
+      "description": "The acceptance standard it was read against: dimensions with tolerances, the functions that must pass, which cosmetic faults are allowed and the acceptance quality limit"
+    },
+    "sample_size": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "How many units were tested (ISO 2859-1 sample size)"
+    },
+    "defects": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "How many of the sample failed"
+    },
+    "verdict": {
+      "enum": [
+        "accept",
+        "accept-with-concession",
+        "rework",
+        "reject"
+      ]
+    },
+    "inspected_by": {
+      "type": "string",
+      "description": "The person or laboratory who performed it"
+    },
+    "certificate": {
+      "type": "string",
+      "description": "The report or calibration certificate reference, and the laboratory that issued it"
+    },
+    "next_due": {
+      "type": "string",
+      "format": "date",
+      "description": "When the next calibration or periodic check is due"
+    },
+    "updated": {
+      "type": "string",
+      "format": "date",
+      "description": "When it last changed"
+    }
+  }
+}

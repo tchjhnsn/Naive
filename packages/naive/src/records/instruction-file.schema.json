@@ -1,0 +1,161 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "instruction-file.schema.json",
+  "title": "Instruction file",
+  "description": "One file of instructions agents read in the business (an AGENTS.md, a CLAUDE.md, a SKILL.md or a harness rule file): where it is, whether Naive generates it, who keeps it, and when the instruction steward last checked it against the code. Only a person activates one or retires an active one, so an agent can propose a stale instruction for deletion and never delete one. At <business>/it/instruction-files/<id>.json (AGENTS.md convention (agents.md); ISO/IEC/IEEE 26514:2022 information for users).",
+  "type": "object",
+  "required": [
+    "id",
+    "path",
+    "kind"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "venture": {
+      "type": "string",
+      "description": "The business this record belongs to"
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9-]+$"
+    },
+    "status": {
+      "enum": [
+        "proposed",
+        "active",
+        "retired"
+      ],
+      "description": "Where it stands in the register lifecycle; it starts proposed and moves only along that lifecycle's rows"
+    },
+    "path": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The file's path from the top of the business folder, such as Strategy/AGENTS.md"
+    },
+    "kind": {
+      "enum": [
+        "agents-md",
+        "claude-md",
+        "skill-md",
+        "cursor-rule",
+        "other"
+      ],
+      "description": "Which convention the file follows, which says which harness reads it"
+    },
+    "generated": {
+      "type": "boolean",
+      "description": "True when Naive writes it (naive render folders, the agent rules install), so a person's edit to it is kept and reported rather than written over"
+    },
+    "owner": {
+      "type": "string",
+      "description": "The person or role who keeps it true"
+    },
+    "checked_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When the instruction steward last read it against the code"
+    },
+    "stale": {
+      "type": "array",
+      "description": "The instructions in it the last check found no code supports, each with the decision that proposes what to do about it",
+      "items": {
+        "type": "object",
+        "required": [
+          "instruction"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "instruction": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The instruction, quoted as it is written"
+          },
+          "why": {
+            "type": "string",
+            "description": "What in the code it no longer matches"
+          },
+          "decision": {
+            "type": "string",
+            "description": "The open decision that proposes deleting or rewording it"
+          }
+        }
+      }
+    },
+    "retired_reason": {
+      "type": "string",
+      "description": "Why a person retired it, when they did"
+    },
+    "updated": {
+      "type": "string",
+      "format": "date",
+      "description": "When it last changed"
+    }
+  },
+  "transitions": [
+    {
+      "field": "status",
+      "says": "Instruction file follows the register lifecycle",
+      "default": "proposed",
+      "states": {
+        "proposed": {
+          "stage": "proposed"
+        },
+        "active": {
+          "stage": "done"
+        },
+        "retired": {
+          "stage": "gone",
+          "absorbing": true
+        }
+      },
+      "events": {
+        "create": {
+          "class": "act",
+          "by": "anyone",
+          "agent": "hold",
+          "why": "anyone writes {id} first as proposed"
+        },
+        "activate": {
+          "class": "act",
+          "by": "person",
+          "agent": "hold",
+          "why": "Only a person puts {id} in force."
+        },
+        "retire": {
+          "class": "act",
+          "by": "person",
+          "agent": "hold",
+          "why": "Only a person retires {id}, because retiring takes it out of force."
+        },
+        "retire-proposed": {
+          "class": "act",
+          "by": "anyone",
+          "agent": "hold",
+          "why": "Only a person retires {id}, because retiring takes it out of force."
+        }
+      },
+      "moves": [
+        {
+          "from": "absent",
+          "on": "create",
+          "to": "proposed"
+        },
+        {
+          "from": "proposed",
+          "on": "activate",
+          "to": "active"
+        },
+        {
+          "from": "active",
+          "on": "retire",
+          "to": "retired"
+        },
+        {
+          "from": "proposed",
+          "on": "retire-proposed",
+          "to": "retired"
+        }
+      ]
+    }
+  ]
+}

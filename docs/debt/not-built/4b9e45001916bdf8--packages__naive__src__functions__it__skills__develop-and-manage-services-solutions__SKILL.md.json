@@ -1,0 +1,6 @@
+{
+  "file": "packages/naive/src/functions/it/skills/develop-and-manage-services-solutions/SKILL.md",
+  "anchor": "4b9e45001916bdf8",
+  "owner": "F-record-types",
+  "text": "An architecture decision record is a document, not a record type: it is the `adr` kind of the document catalog, built with `naive render adr` from the decision it reads. A standards exception is the risk and compliance function's policy exception, which you read and never write. A whole architecture description, with its stakeholders, concerns, viewpoints and views, is not built: carry it on the handoff as evidence and say so."
+}

@@ -1,0 +1,242 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "skill.schema.json",
+  "title": "Skill",
+  "description": "One competency the work takes, in the business's own words: what it is, the levels it is judged at, who holds it and which roles need it. The register is the business's skills taxonomy, and a skill nobody holds is a gap a person decides about. At <business>/people/skills/<id>.json (ESCO v1 skill pillar (preferredLabel, skillType, reuseLevel); O*NET content model elements).",
+  "type": "object",
+  "required": [
+    "id",
+    "name"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "venture": {
+      "type": "string",
+      "description": "The business this record belongs to"
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9-]+$"
+    },
+    "status": {
+      "enum": [
+        "proposed",
+        "active",
+        "retired"
+      ],
+      "description": "Where it stands in the register lifecycle; it starts proposed and moves only along that lifecycle's rows"
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The competency's name, its preferred label"
+    },
+    "alt_names": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Other names the business or its sources use for it"
+    },
+    "description": {
+      "type": "string",
+      "description": "What someone who holds it can do, in plain words"
+    },
+    "kind": {
+      "enum": [
+        "skill",
+        "knowledge",
+        "attitude"
+      ],
+      "description": "ESCO skillType: a thing done, a thing known, or a way of working"
+    },
+    "reuse_level": {
+      "enum": [
+        "transversal",
+        "cross-sector",
+        "sector-specific",
+        "occupation-specific"
+      ],
+      "description": "ESCO reuseLevel: how widely the competency carries"
+    },
+    "onet": {
+      "type": "string",
+      "description": "The O*NET element or occupation code this maps to, when one fits"
+    },
+    "esco": {
+      "type": "string",
+      "description": "The ESCO concept id this maps to, when one fits"
+    },
+    "levels": {
+      "type": "array",
+      "description": "The levels it is judged at; two are enough for a small business, enough to do it alone and enough to do it under review",
+      "items": {
+        "type": "object",
+        "required": [
+          "level",
+          "name"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "level": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "held_by": {
+      "type": "array",
+      "description": "Who holds it now, at which level, and the dated evidence that says so",
+      "items": {
+        "type": "object",
+        "required": [
+          "person"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "person": {
+            "type": "string"
+          },
+          "level": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "assessed_on": {
+            "type": "string",
+            "format": "date"
+          },
+          "evidence": {
+            "type": "string",
+            "description": "The training record, work or assessment it was read from"
+          }
+        }
+      }
+    },
+    "needed_by": {
+      "type": "array",
+      "description": "The roles the work says need it, and at which level",
+      "items": {
+        "type": "object",
+        "required": [
+          "role"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "role": {
+            "type": "string"
+          },
+          "level": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "why": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "gap": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "What the business decided to do about a competency nobody holds",
+      "properties": {
+        "action": {
+          "enum": [
+            "learn",
+            "hire",
+            "contract",
+            "drop"
+          ]
+        },
+        "decision": {
+          "type": "string",
+          "description": "The decision a person took"
+        },
+        "blocks": {
+          "type": "string",
+          "description": "The goal the gap blocks"
+        }
+      }
+    },
+    "updated": {
+      "type": "string",
+      "format": "date",
+      "description": "When it last changed"
+    }
+  },
+  "transitions": [
+    {
+      "field": "status",
+      "says": "Skill follows the register lifecycle",
+      "default": "proposed",
+      "states": {
+        "proposed": {
+          "stage": "proposed"
+        },
+        "active": {
+          "stage": "done"
+        },
+        "retired": {
+          "stage": "gone",
+          "absorbing": true
+        }
+      },
+      "events": {
+        "create": {
+          "class": "act",
+          "by": "anyone",
+          "agent": "hold",
+          "why": "anyone writes {id} first as proposed"
+        },
+        "activate": {
+          "class": "act",
+          "by": "person",
+          "agent": "hold",
+          "why": "Only a person puts {id} in force."
+        },
+        "retire": {
+          "class": "act",
+          "by": "person",
+          "agent": "hold",
+          "why": "Only a person retires {id}, because retiring takes it out of force."
+        },
+        "retire-proposed": {
+          "class": "act",
+          "by": "anyone",
+          "agent": "hold",
+          "why": "Only a person retires {id}, because retiring takes it out of force."
+        }
+      },
+      "moves": [
+        {
+          "from": "absent",
+          "on": "create",
+          "to": "proposed"
+        },
+        {
+          "from": "proposed",
+          "on": "activate",
+          "to": "active"
+        },
+        {
+          "from": "active",
+          "on": "retire",
+          "to": "retired"
+        },
+        {
+          "from": "proposed",
+          "on": "retire-proposed",
+          "to": "retired"
+        }
+      ]
+    }
+  ]
+}

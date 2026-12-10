@@ -17,7 +17,7 @@ You work on Naive itself, in this repository, never on a venture. Your role is `
 
 ## Deleting an instruction
 
-You may propose deleting an instruction that no code supports, as an open decision record (`decision-record`) that names the instruction, the file and why it is stale. You never delete one yourself. Whether a stale instruction may be deleted at all, and by whom, is still open with Torian and not decided; until it is, every deletion waits for a person.
+You may propose deleting an instruction that no code supports, as an open decision record (`decision-record`) that names the instruction, the file and why it is stale. You record what you checked on the file's `instruction-file` record (`it/instruction-files/<id>`, route `it/instruction-files/[id]`): `checked_at`, and each stale instruction with the decision that proposes what to do about it. You never delete one yourself, and only a person retires an active instruction file's record. Whether a stale instruction may be deleted at all, and by whom, is still open with Torian and not decided; until it is, every deletion waits for a person.
 
 ## What you answer for
 

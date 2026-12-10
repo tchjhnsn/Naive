@@ -1,0 +1,6 @@
+{
+  "file": "packages/naive/src/functions/strategy/skills/develop-and-measure-strategic-initiatives/SKILL.md",
+  "anchor": "00b0a692eca5a670",
+  "owner": "F-record-types",
+  "text": "An initiative is a record of its own (EE-283), `foundation/initiatives/[id]`, with the goals it serves, its owner, its dates, its budget and its milestones, so write it there instead of flattening it into the goal it serves. A portfolio and a project plan belong to the project the capabilities function owns, so work that needs one goes there on a handoff. Not built: no record holds a review itself, so a review's findings still sit on the handoff and in the decisions it raises. A goal's status, an initiative's status, and a time box are written only by a person."
+}

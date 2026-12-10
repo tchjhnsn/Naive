@@ -1,0 +1,6 @@
+{
+  "file": "packages/naive/src/functions/human-capital/skills/develop-and-manage-human-resources-hr-planning/SKILL.md",
+  "anchor": "d187413402f8b911",
+  "owner": "F-record-types",
+  "text": "The competency list is the skills register at `people/skills/[id]`: one record per competency, in the venture's own words, with the levels it is judged at, who holds it and at what level, the roles that need it, and what a person decided to do about a competency nobody holds. The venture's HR strategy, its policies and its job descriptions have no record route of their own: not built. Each of those lives on the handoff as evidence and in the decision that adopts it until Naive has a route for it."
+}

@@ -1,6 +1,0 @@
-{
-  "file": "packages/naive/src/functions/capabilities/skills/manage-business-processes/SKILL.md",
-  "anchor": "c50b13e52c2fb80e",
-  "owner": "F-record-types",
-  "text": "A process map as a drawing, a separate measure series over time, and a record of who was trained on what are not built: the process record holds the current measures with one as-of date, and history is read from provenance."
-}

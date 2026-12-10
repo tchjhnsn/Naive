@@ -1,6 +1,0 @@
-{
-  "file": "packages/naive/src/functions/finance/skills/perform-revenue-accounting/SKILL.md",
-  "anchor": "ecdcbe5ebb3b7c6a",
-  "owner": "F-record-types",
-  "text": "Not built: Naive has no record for an invoice, a receivable, a receipt, a credit limit, a payment plan or a ledger entry. The invoice drafts, the matched and unmatched receipts, the ageing report and the entries a bookkeeper must post all go on the handoff as evidence, and only the figures that must survive go into `finance/budget/[id]`, `money/[id]` and `purpose/money/summary`."
-}

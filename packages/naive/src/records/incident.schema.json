@@ -1,0 +1,212 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "incident.schema.json",
+  "title": "Incident",
+  "description": "One unplanned interruption or loss of quality: a system down, a security or privacy event, a service the business failed to deliver. It is opened when it is noticed, worked, resolved, and closed by a person once the cause and the fix are written down. At <business>/it/incidents/<id>.json (ISO/IEC 20000-1:2018 8.6.1 incident management; ITIL 4 incident management).",
+  "type": "object",
+  "required": [
+    "id",
+    "title",
+    "kind",
+    "reported_at"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "venture": {
+      "type": "string",
+      "description": "The business this record belongs to"
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9-]+$"
+    },
+    "status": {
+      "enum": [
+        "open",
+        "in-progress",
+        "resolved",
+        "closed",
+        "withdrawn"
+      ],
+      "description": "Where it stands in the case lifecycle; it starts open and moves only along that lifecycle's rows"
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1,
+      "description": "What happened, in one line"
+    },
+    "kind": {
+      "enum": [
+        "service",
+        "security",
+        "privacy",
+        "delivery",
+        "other"
+      ],
+      "description": "A system interruption, a security event, a personal data event, a service the business failed to deliver, or something else"
+    },
+    "priority": {
+      "enum": [
+        "p1",
+        "p2",
+        "p3",
+        "p4"
+      ],
+      "description": "How far it reaches and how fast it must be answered, p1 highest"
+    },
+    "reported_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When it was noticed or reported"
+    },
+    "impact": {
+      "type": "string",
+      "description": "Who or what is affected, and how badly"
+    },
+    "services": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "The service ids that are down or degraded"
+    },
+    "configuration_items": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "The configuration item ids involved"
+    },
+    "connection": {
+      "type": "string",
+      "description": "The connection id of the outside system it happened in, when it is one"
+    },
+    "risk": {
+      "type": "string",
+      "description": "The risk id this incident is the realisation of, when the business had named it"
+    },
+    "resolved_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When normal service came back"
+    },
+    "resolution": {
+      "type": "string",
+      "description": "What was done to bring it back"
+    },
+    "cause": {
+      "type": "string",
+      "description": "What made it happen, once that is known, so the same one can be prevented"
+    },
+    "postmortem": {
+      "type": "string",
+      "description": "The postmortem id, when the business wrote one"
+    },
+    "updated": {
+      "type": "string",
+      "format": "date",
+      "description": "When it last changed"
+    }
+  },
+  "transitions": [
+    {
+      "field": "status",
+      "says": "Incident follows the case lifecycle",
+      "default": "open",
+      "states": {
+        "open": {
+          "stage": "open"
+        },
+        "in-progress": {
+          "stage": "open"
+        },
+        "resolved": {
+          "stage": "done"
+        },
+        "closed": {
+          "stage": "done",
+          "absorbing": true
+        },
+        "withdrawn": {
+          "stage": "gone",
+          "absorbing": true
+        }
+      },
+      "events": {
+        "create": {
+          "class": "act",
+          "by": "anyone",
+          "agent": "hold",
+          "why": "anyone writes {id} first as open"
+        },
+        "start": {
+          "class": "act",
+          "by": "anyone",
+          "agent": "hold",
+          "why": "Anyone starts work on {id}."
+        },
+        "resolve": {
+          "class": "act",
+          "by": "anyone",
+          "agent": "hold",
+          "why": "Anyone marks {id} resolved once the work is done."
+        },
+        "reopen": {
+          "class": "act",
+          "by": "anyone",
+          "agent": "hold",
+          "why": "Anyone reopens {id} when the resolution did not hold."
+        },
+        "close": {
+          "class": "act",
+          "by": "person",
+          "agent": "hold",
+          "why": "Only a person closes {id}, confirming the resolution."
+        },
+        "withdraw": {
+          "class": "act",
+          "by": "person",
+          "agent": "hold",
+          "why": "Only a person withdraws {id}."
+        }
+      },
+      "moves": [
+        {
+          "from": "absent",
+          "on": "create",
+          "to": "open"
+        },
+        {
+          "from": "open",
+          "on": "start",
+          "to": "in-progress"
+        },
+        {
+          "from": "in-progress",
+          "on": "resolve",
+          "to": "resolved"
+        },
+        {
+          "from": "resolved",
+          "on": "reopen",
+          "to": "in-progress"
+        },
+        {
+          "from": "resolved",
+          "on": "close",
+          "to": "closed"
+        },
+        {
+          "from": "open",
+          "on": "withdraw",
+          "to": "withdrawn"
+        },
+        {
+          "from": "in-progress",
+          "on": "withdraw",
+          "to": "withdrawn"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,6 @@
+{
+  "file": "packages/naive/src/functions/risk-and-compliance/skills/manage-remediation-efforts/SKILL.md",
+  "anchor": "131abd0901551215",
+  "owner": "F-record-types",
+  "text": "The remediation plan, the timeline, the legal hold and the policy document each have their own record now, on the routes above, so none of them goes on the handoff as evidence. Two names still have no record type of this function: an expert's opinion, which is not built and stays recorded as the expert's words on the handoff and in the decision the founder settles, and an incident, which belongs to the IT function, so hand it over rather than writing it. `capabilities/postmortems` likewise belongs to the capabilities function, so hand the longer write-up over."
+}

@@ -1,0 +1,413 @@
+{
+  "note": "The lifecycle shapes catalog record types share (F-record-types), each model-checked once under TLC. A row's who is person (only a person fires it; an agent's attempt is held), anyone, or system (an observation the system reports).",
+  "shapes": {
+    "document": {
+      "start": "draft",
+      "absorbing": [
+        "superseded",
+        "retired"
+      ],
+      "rows": [
+        {
+          "event": "submit",
+          "from": "draft",
+          "to": "in-review",
+          "who": "anyone"
+        },
+        {
+          "event": "revise",
+          "from": "in-review",
+          "to": "draft",
+          "who": "anyone"
+        },
+        {
+          "event": "approve",
+          "from": "in-review",
+          "to": "approved",
+          "who": "person"
+        },
+        {
+          "event": "supersede",
+          "from": "approved",
+          "to": "superseded",
+          "who": "person"
+        },
+        {
+          "event": "retire",
+          "from": "approved",
+          "to": "retired",
+          "who": "person"
+        },
+        {
+          "event": "retire",
+          "from": "draft",
+          "to": "retired",
+          "who": "person"
+        }
+      ],
+      "stages": {
+        "draft": "proposed",
+        "in-review": "open",
+        "approved": "done",
+        "superseded": "gone",
+        "retired": "gone"
+      },
+      "why": {
+        "submit": "Anyone puts {id} forward for a person to look at.",
+        "revise": "Anyone takes {id} back to rework it.",
+        "approve": "Only a person approves {id}, because approving is the business standing behind it.",
+        "supersede": "Only a person replaces an approved {id} with a newer one.",
+        "retire": "Only a person retires {id}, because retiring takes it out of force."
+      }
+    },
+    "case": {
+      "start": "open",
+      "absorbing": [
+        "closed",
+        "withdrawn"
+      ],
+      "rows": [
+        {
+          "event": "start",
+          "from": "open",
+          "to": "in-progress",
+          "who": "anyone"
+        },
+        {
+          "event": "resolve",
+          "from": "in-progress",
+          "to": "resolved",
+          "who": "anyone"
+        },
+        {
+          "event": "reopen",
+          "from": "resolved",
+          "to": "in-progress",
+          "who": "anyone"
+        },
+        {
+          "event": "close",
+          "from": "resolved",
+          "to": "closed",
+          "who": "person"
+        },
+        {
+          "event": "withdraw",
+          "from": "open",
+          "to": "withdrawn",
+          "who": "person"
+        },
+        {
+          "event": "withdraw",
+          "from": "in-progress",
+          "to": "withdrawn",
+          "who": "person"
+        }
+      ],
+      "stages": {
+        "open": "open",
+        "in-progress": "open",
+        "resolved": "done",
+        "closed": "done",
+        "withdrawn": "gone"
+      },
+      "why": {
+        "start": "Anyone starts work on {id}.",
+        "resolve": "Anyone marks {id} resolved once the work is done.",
+        "reopen": "Anyone reopens {id} when the resolution did not hold.",
+        "close": "Only a person closes {id}, confirming the resolution.",
+        "withdraw": "Only a person withdraws {id}."
+      }
+    },
+    "request": {
+      "start": "draft",
+      "absorbing": [
+        "rejected",
+        "fulfilled",
+        "cancelled"
+      ],
+      "rows": [
+        {
+          "event": "submit",
+          "from": "draft",
+          "to": "submitted",
+          "who": "anyone"
+        },
+        {
+          "event": "approve",
+          "from": "submitted",
+          "to": "approved",
+          "who": "person"
+        },
+        {
+          "event": "reject",
+          "from": "submitted",
+          "to": "rejected",
+          "who": "person"
+        },
+        {
+          "event": "fulfil",
+          "from": "approved",
+          "to": "fulfilled",
+          "who": "anyone"
+        },
+        {
+          "event": "cancel",
+          "from": "approved",
+          "to": "cancelled",
+          "who": "person"
+        },
+        {
+          "event": "cancel",
+          "from": "draft",
+          "to": "cancelled",
+          "who": "anyone"
+        }
+      ],
+      "stages": {
+        "draft": "proposed",
+        "submitted": "open",
+        "approved": "open",
+        "rejected": "gone",
+        "fulfilled": "done",
+        "cancelled": "gone"
+      },
+      "why": {
+        "submit": "Anyone puts {id} forward for a person to look at.",
+        "approve": "Only a person approves {id}, because approving is the business standing behind it.",
+        "reject": "Only a person turns {id} down.",
+        "fulfil": "Anyone records that an approved {id} was carried out.",
+        "cancel": "Only a person cancels {id} once it is past a draft; anyone may drop a draft."
+      }
+    },
+    "commitment": {
+      "start": "draft",
+      "absorbing": [
+        "settled",
+        "void"
+      ],
+      "rows": [
+        {
+          "event": "issue",
+          "from": "draft",
+          "to": "issued",
+          "who": "person"
+        },
+        {
+          "event": "settle",
+          "from": "issued",
+          "to": "settled",
+          "who": "system",
+          "system": "evidence"
+        },
+        {
+          "event": "dispute",
+          "from": "issued",
+          "to": "disputed",
+          "who": "anyone"
+        },
+        {
+          "event": "settle",
+          "from": "disputed",
+          "to": "settled",
+          "who": "system",
+          "system": "evidence"
+        },
+        {
+          "event": "void",
+          "from": "issued",
+          "to": "void",
+          "who": "person"
+        },
+        {
+          "event": "void",
+          "from": "disputed",
+          "to": "void",
+          "who": "person"
+        },
+        {
+          "event": "void",
+          "from": "draft",
+          "to": "void",
+          "who": "anyone"
+        }
+      ],
+      "stages": {
+        "draft": "proposed",
+        "issued": "open",
+        "disputed": "open",
+        "settled": "done",
+        "void": "gone"
+      },
+      "why": {
+        "issue": "Only a person issues {id}, because issuing commits the business to it.",
+        "settle": "{id} is settled when the records that settle it show it; the system reports it.",
+        "dispute": "Anyone records that {id} is disputed.",
+        "void": "Only a person voids {id} once it is issued; anyone may void a draft."
+      }
+    },
+    "program": {
+      "start": "proposed",
+      "absorbing": [
+        "completed",
+        "cancelled"
+      ],
+      "rows": [
+        {
+          "event": "activate",
+          "from": "proposed",
+          "to": "active",
+          "who": "person"
+        },
+        {
+          "event": "pause",
+          "from": "active",
+          "to": "on-hold",
+          "who": "anyone"
+        },
+        {
+          "event": "resume",
+          "from": "on-hold",
+          "to": "active",
+          "who": "person"
+        },
+        {
+          "event": "complete",
+          "from": "active",
+          "to": "completed",
+          "who": "anyone"
+        },
+        {
+          "event": "cancel",
+          "from": "proposed",
+          "to": "cancelled",
+          "who": "person"
+        },
+        {
+          "event": "cancel",
+          "from": "active",
+          "to": "cancelled",
+          "who": "person"
+        },
+        {
+          "event": "cancel",
+          "from": "on-hold",
+          "to": "cancelled",
+          "who": "person"
+        }
+      ],
+      "stages": {
+        "proposed": "proposed",
+        "active": "open",
+        "on-hold": "open",
+        "completed": "done",
+        "cancelled": "gone"
+      },
+      "why": {
+        "activate": "Only a person puts {id} in force.",
+        "pause": "Anyone pauses {id}.",
+        "resume": "Only a person resumes {id}.",
+        "complete": "Anyone marks {id} completed.",
+        "cancel": "Only a person cancels {id} once it is past a draft; anyone may drop a draft."
+      }
+    },
+    "register": {
+      "start": "proposed",
+      "absorbing": [
+        "retired"
+      ],
+      "rows": [
+        {
+          "event": "activate",
+          "from": "proposed",
+          "to": "active",
+          "who": "person"
+        },
+        {
+          "event": "retire",
+          "from": "active",
+          "to": "retired",
+          "who": "person"
+        },
+        {
+          "event": "retire",
+          "from": "proposed",
+          "to": "retired",
+          "who": "anyone"
+        }
+      ],
+      "stages": {
+        "proposed": "proposed",
+        "active": "done",
+        "retired": "gone"
+      },
+      "why": {
+        "activate": "Only a person puts {id} in force.",
+        "retire": "Only a person retires {id}, because retiring takes it out of force."
+      }
+    },
+    "run": {
+      "start": "planned",
+      "absorbing": [
+        "completed",
+        "failed",
+        "cancelled"
+      ],
+      "rows": [
+        {
+          "event": "approve",
+          "from": "planned",
+          "to": "approved",
+          "who": "person"
+        },
+        {
+          "event": "start",
+          "from": "approved",
+          "to": "running",
+          "who": "anyone"
+        },
+        {
+          "event": "finish",
+          "from": "running",
+          "to": "completed",
+          "who": "system",
+          "system": "runner"
+        },
+        {
+          "event": "fail",
+          "from": "running",
+          "to": "failed",
+          "who": "system",
+          "system": "runner"
+        },
+        {
+          "event": "cancel",
+          "from": "planned",
+          "to": "cancelled",
+          "who": "person"
+        },
+        {
+          "event": "cancel",
+          "from": "approved",
+          "to": "cancelled",
+          "who": "person"
+        }
+      ],
+      "stages": {
+        "planned": "proposed",
+        "approved": "open",
+        "running": "open",
+        "completed": "done",
+        "failed": "gone",
+        "cancelled": "gone"
+      },
+      "why": {
+        "approve": "Only a person approves {id}, because approving is the business standing behind it.",
+        "start": "Anyone starts work on {id}.",
+        "finish": "The runner reports that {id} finished.",
+        "fail": "The runner reports that {id} failed.",
+        "cancel": "Only a person cancels {id} once it is past a draft; anyone may drop a draft."
+      }
+    }
+  }
+}

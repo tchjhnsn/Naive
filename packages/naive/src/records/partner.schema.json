@@ -1,0 +1,214 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "partner.schema.json",
+  "title": "Partner",
+  "description": "One outside organization the business keeps a standing relationship with, and the role it plays: a partner or alliance, an analyst, a publication or outlet, a government body, a standards body, a trade group or a community. The organization itself is a party record; this says what it is to the business, who holds the relationship, what it costs and when it is next up for renewal. At <business>/relationships/partners/<id>.json (W3C ORG organization and membership; a role held on a party).",
+  "type": "object",
+  "required": [
+    "id",
+    "party",
+    "kind"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "venture": {
+      "type": "string",
+      "description": "The business this record belongs to"
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9-]+$"
+    },
+    "status": {
+      "enum": [
+        "proposed",
+        "active",
+        "retired"
+      ],
+      "description": "Where it stands in the register lifecycle; it starts proposed and moves only along that lifecycle's rows"
+    },
+    "party": {
+      "type": "string",
+      "description": "The party id of the organization"
+    },
+    "kind": {
+      "enum": [
+        "partner",
+        "alliance",
+        "reseller",
+        "analyst",
+        "publication",
+        "outlet",
+        "government-body",
+        "standards-body",
+        "trade-group",
+        "community"
+      ],
+      "description": "The role this organization plays for the business, which is what the relationship is managed as"
+    },
+    "purpose": {
+      "type": "string",
+      "description": "What the relationship is for, in one sentence"
+    },
+    "tier": {
+      "enum": [
+        "strategic",
+        "active",
+        "watch"
+      ],
+      "description": "How much attention it is worth now"
+    },
+    "owner": {
+      "type": "string",
+      "description": "The person or role who holds the relationship"
+    },
+    "since": {
+      "type": "string",
+      "format": "date"
+    },
+    "until": {
+      "type": "string",
+      "format": "date",
+      "description": "When the relationship ends or lapses, where it has an end"
+    },
+    "contacts": {
+      "type": "array",
+      "description": "The people the business deals with there, as W3C ORG memberships: a party id and the role each holds. No contact detail is kept here.",
+      "items": {
+        "type": "object",
+        "required": [
+          "party"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "party": {
+            "type": "string",
+            "description": "The party id of the person"
+          },
+          "role": {
+            "type": "string",
+            "description": "The role they hold in that organization"
+          },
+          "since": {
+            "type": "string",
+            "format": "date"
+          }
+        }
+      }
+    },
+    "topics": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "What this body decides, covers or sets standards for, in the words it uses"
+    },
+    "agreement": {
+      "type": "string",
+      "description": "The contract id behind the relationship, where one is signed"
+    },
+    "obligations": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "The obligation ids this body's rules create for the business, which risk and compliance owns"
+    },
+    "fee": {
+      "type": "object",
+      "required": [
+        "value",
+        "currency"
+      ],
+      "additionalProperties": false,
+      "description": "What membership or the relationship costs each period",
+      "properties": {
+        "value": {
+          "type": "number",
+          "minimum": 0
+        },
+        "currency": {
+          "type": "string",
+          "pattern": "^[A-Z]{3}$"
+        }
+      }
+    },
+    "renews_on": {
+      "type": "string",
+      "format": "date",
+      "description": "The next renewal date, which is the cheap moment to leave"
+    },
+    "updated": {
+      "type": "string",
+      "format": "date",
+      "description": "When it last changed"
+    }
+  },
+  "transitions": [
+    {
+      "field": "status",
+      "says": "Partner follows the register lifecycle",
+      "default": "proposed",
+      "states": {
+        "proposed": {
+          "stage": "proposed"
+        },
+        "active": {
+          "stage": "done"
+        },
+        "retired": {
+          "stage": "gone",
+          "absorbing": true
+        }
+      },
+      "events": {
+        "create": {
+          "class": "act",
+          "by": "anyone",
+          "agent": "hold",
+          "why": "anyone writes {id} first as proposed"
+        },
+        "activate": {
+          "class": "act",
+          "by": "person",
+          "agent": "hold",
+          "why": "Only a person puts {id} in force."
+        },
+        "retire": {
+          "class": "act",
+          "by": "person",
+          "agent": "hold",
+          "why": "Only a person retires {id}, because retiring takes it out of force."
+        },
+        "retire-proposed": {
+          "class": "act",
+          "by": "anyone",
+          "agent": "hold",
+          "why": "Only a person retires {id}, because retiring takes it out of force."
+        }
+      },
+      "moves": [
+        {
+          "from": "absent",
+          "on": "create",
+          "to": "proposed"
+        },
+        {
+          "from": "proposed",
+          "on": "activate",
+          "to": "active"
+        },
+        {
+          "from": "active",
+          "on": "retire",
+          "to": "retired"
+        },
+        {
+          "from": "proposed",
+          "on": "retire-proposed",
+          "to": "retired"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,223 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "advocacy-position.schema.json",
+  "title": "Advocacy position",
+  "description": "One position the business takes on a rule or a public question: what it asks for, why, which bodies it would be put to, and whether asking crosses a lobbying registration or reporting line. Most businesses hold none, and a record saying the business does not lobby is a real answer. At <business>/relationships/advocacy/<id>.json (US Lobbying Disclosure Act LD-1 and LD-2 disclosure fields).",
+  "type": "object",
+  "required": [
+    "id",
+    "issue",
+    "position"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "venture": {
+      "type": "string",
+      "description": "The business this record belongs to"
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9-]+$"
+    },
+    "status": {
+      "enum": [
+        "draft",
+        "in-review",
+        "approved",
+        "superseded",
+        "retired"
+      ],
+      "description": "Where it stands in the document lifecycle; it starts draft and moves only along that lifecycle's rows"
+    },
+    "issue": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The rule or question at stake, in a short title"
+    },
+    "issue_area": {
+      "type": "string",
+      "description": "The general issue area code the disclosure form uses, such as TAX or TRD"
+    },
+    "position": {
+      "type": "string",
+      "minLength": 1,
+      "description": "What the business asks for, in one sentence"
+    },
+    "rationale": {
+      "type": "string",
+      "description": "Why it matters to this business, read against its own records"
+    },
+    "bodies": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "The partner ids of the chambers, agencies and bodies the position would be put to"
+    },
+    "represented_by": {
+      "type": "string",
+      "description": "Who would speak for the business: a person id, or the party id of the firm engaged"
+    },
+    "registration": {
+      "enum": [
+        "unknown",
+        "not-required",
+        "required",
+        "registered"
+      ],
+      "description": "Where the business stands against the registration threshold that applies"
+    },
+    "threshold": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Where the threshold was read and when, because a threshold crossed unknowingly is the whole risk here",
+      "properties": {
+        "source": {
+          "type": "string"
+        },
+        "read_on": {
+          "type": "string",
+          "format": "date"
+        }
+      }
+    },
+    "counsel_confirmed": {
+      "type": "boolean",
+      "description": "Whether counsel has confirmed the registration reading"
+    },
+    "period": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-Q[1-4]$",
+      "description": "The quarter a report would cover"
+    },
+    "spend": {
+      "type": "object",
+      "required": [
+        "value",
+        "currency"
+      ],
+      "additionalProperties": false,
+      "description": "What the business spent on the activity in the period, as a disclosure would state it",
+      "properties": {
+        "value": {
+          "type": "number",
+          "minimum": 0
+        },
+        "currency": {
+          "type": "string",
+          "pattern": "^[A-Z]{3}$"
+        }
+      }
+    },
+    "risk": {
+      "type": "string",
+      "description": "The risk id this position is read against, which is where a political risk assessment lives"
+    },
+    "updated": {
+      "type": "string",
+      "format": "date",
+      "description": "When it last changed"
+    }
+  },
+  "transitions": [
+    {
+      "field": "status",
+      "says": "Advocacy position follows the document lifecycle",
+      "default": "draft",
+      "states": {
+        "draft": {
+          "stage": "proposed"
+        },
+        "in-review": {
+          "stage": "open"
+        },
+        "approved": {
+          "stage": "done"
+        },
+        "superseded": {
+          "stage": "gone",
+          "absorbing": true
+        },
+        "retired": {
+          "stage": "gone",
+          "absorbing": true
+        }
+      },
+      "events": {
+        "create": {
+          "class": "act",
+          "by": "anyone",
+          "agent": "hold",
+          "why": "anyone writes {id} first as draft"
+        },
+        "submit": {
+          "class": "act",
+          "by": "anyone",
+          "agent": "hold",
+          "why": "Anyone puts {id} forward for a person to look at."
+        },
+        "revise": {
+          "class": "act",
+          "by": "anyone",
+          "agent": "hold",
+          "why": "Anyone takes {id} back to rework it."
+        },
+        "approve": {
+          "class": "act",
+          "by": "person",
+          "agent": "hold",
+          "why": "Only a person approves {id}, because approving is the business standing behind it."
+        },
+        "supersede": {
+          "class": "act",
+          "by": "person",
+          "agent": "hold",
+          "why": "Only a person replaces an approved {id} with a newer one."
+        },
+        "retire": {
+          "class": "act",
+          "by": "person",
+          "agent": "hold",
+          "why": "Only a person retires {id}, because retiring takes it out of force."
+        }
+      },
+      "moves": [
+        {
+          "from": "absent",
+          "on": "create",
+          "to": "draft"
+        },
+        {
+          "from": "draft",
+          "on": "submit",
+          "to": "in-review"
+        },
+        {
+          "from": "in-review",
+          "on": "revise",
+          "to": "draft"
+        },
+        {
+          "from": "in-review",
+          "on": "approve",
+          "to": "approved"
+        },
+        {
+          "from": "approved",
+          "on": "supersede",
+          "to": "superseded"
+        },
+        {
+          "from": "approved",
+          "on": "retire",
+          "to": "retired"
+        },
+        {
+          "from": "draft",
+          "on": "retire",
+          "to": "retired"
+        }
+      ]
+    }
+  ]
+}

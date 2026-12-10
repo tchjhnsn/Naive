@@ -65,16 +65,16 @@ Read the bug and the support cases behind it first, and say what the fix is wort
 
 The workflows read `product`, `product/capabilities`, `product/bugs`, `support/cases`, `foundation/requirements`, `foundation/constraints`, `it/connections`, `finance/spend`, `finance/budget`, `purpose/competitor`, `system/naive-config` and `operations/handoff`.
 
-They write `it/connections/[id]` for each development tool, hosted service or system the venture adopts, with its scopes and what it is authoritative for; `operations/handoff/[id]` for the capability answers, the standards, the component list, the architecture, the exceptions and the test output; and `decisions/[id]` for every build, buy or connect answer, every licence to accept, every spend and every retirement.
+They write `it/configuration-items/[id]`, one per application, dependency, device, environment, data store, domain or account the venture depends on, with its version, its package URL, its SPDX licence, its supplier and what it rests on, which is the dependency inventory; `it/architecture-principles/[id]` for the rules the venture's own code is built to; `it/connections/[id]` for each development tool, hosted service or system the venture adopts, with its scopes and what it is authoritative for; `operations/handoff/[id]` for the capability answers, the standards and the test output; and `decisions/[id]` for every build, buy or connect answer, every licence to accept, every spend and every retirement.
 
-There is no record type for an architecture description, an architecture decision record, a dependency inventory or a standards exception: those are not built, so they are carried on the handoff as evidence and settled in the decision the founder reads.
+An architecture decision record is a document, not a record type: it is the `adr` kind of the document catalog, built with `naive render adr` from the decision it reads. A standards exception is the risk and compliance function's policy exception, which you read and never write. A whole architecture description, with its stakeholders, concerns, viewpoints and views, is not built: carry it on the handoff as evidence and say so.
 
 ## Standards
 
 - ISO/IEC/IEEE 42010 is the reference for an architecture description: stakeholders, concerns, viewpoints and views, and the rule that every architectural decision records the concern it answers.
 - ISO/IEC/IEEE 12207 names the software life cycle processes this group performs, and is why requirements validation, design, construction, integration, verification and packaging are kept as separate pieces of work even inside one activity.
 - ISO/IEC 25010 gives the product quality characteristics to write non-functional requirements against, including performance efficiency, reliability, security and maintainability.
-- An architecture decision record, one short file per decision with its context, the choice and its consequences, is the usual way to keep the rejected alternatives; Naive has no route for one, so it goes on the handoff.
+- An architecture decision record, one short file per decision with its context, the choice and its consequences, is the usual way to keep the rejected alternatives; in Naive it is the `adr` document kind, built from the decision it reads, and its own prose is kept at `documents/[id]`.
 
 ## What the person decides
 

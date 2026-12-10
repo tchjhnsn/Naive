@@ -15,7 +15,7 @@ The function's purpose: Know what equipment and space the venture has, who holds
 
 ## What you own
 
-Writes: the asset register (`assets/register/*`) and leases (`assets/leases/*`), plus `decisions/*` to raise a question and `operations/handoff/*` for progress and evidence on handoffs addressed to you.
+Writes: the asset register (`assets/register/*`) and leases (`assets/leases/*`); what the venture plans to buy and how each class is looked after (`assets/plans/*`); the work itself and the permissions it needs (`assets/work-orders/*`, `assets/permits/*`); where the venture could work from and who can get in (`assets/property-options/*`, `assets/access/*`); and what it holds that is hazardous and how it left (`assets/hazardous-substances/*`, `assets/waste-manifests/*`), plus `decisions/*` to raise a question and `operations/handoff/*` for progress and evidence on handoffs addressed to you.
 
 Reads: every record, the spend register (`finance/spend`), the budget (`finance/budget`) and the people record included.
 

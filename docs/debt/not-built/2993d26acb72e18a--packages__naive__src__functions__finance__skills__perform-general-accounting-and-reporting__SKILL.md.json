@@ -1,6 +1,0 @@
-{
-  "file": "packages/naive/src/functions/finance/skills/perform-general-accounting-and-reporting/SKILL.md",
-  "anchor": "2993d26acb72e18a",
-  "owner": "F-record-types",
-  "text": "Not built: Naive has no record for an accounting policy, a chart of accounts, a journal entry, a trial balance, a financial statement or a filing. The policy page, the prepared entries and the statements go on the handoff as evidence, and the asset register they draw on is `assets/register`, which the finance agent reads and the assets function writes."
-}

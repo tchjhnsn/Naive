@@ -1,0 +1,221 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "press-release.schema.json",
+  "title": "Press release",
+  "description": "One announcement the business issues outside: the headline, the words, the quote, the records behind each claim, where it went and when. The text a person approves is the text that goes out, so issuing it is a commitment and not a draft. At <business>/relationships/press-releases/<id>.json (Schema.org NewsArticle).",
+  "type": "object",
+  "required": [
+    "id",
+    "headline",
+    "body"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "venture": {
+      "type": "string",
+      "description": "The business this record belongs to"
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9-]+$"
+    },
+    "status": {
+      "enum": [
+        "draft",
+        "issued",
+        "settled",
+        "disputed",
+        "void"
+      ],
+      "description": "Where it stands in the commitment lifecycle; it starts draft and moves only along that lifecycle's rows"
+    },
+    "headline": {
+      "type": "string",
+      "minLength": 1
+    },
+    "dateline": {
+      "type": "string",
+      "description": "The place and date it is issued from"
+    },
+    "summary": {
+      "type": "string",
+      "description": "The opening line a reader sees first"
+    },
+    "body": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The release as it is issued, word for word"
+    },
+    "quotes": {
+      "type": "array",
+      "description": "The quotes in it, each in the words the person gave",
+      "items": {
+        "type": "object",
+        "required": [
+          "said_by",
+          "text"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "said_by": {
+            "type": "string",
+            "description": "The person id, or the party id of someone outside"
+          },
+          "text": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "about": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "The records that show the thing announced happened, each named by its route"
+    },
+    "embargo_until": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "published_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "url": {
+      "type": "string",
+      "format": "uri",
+      "description": "Where it sits on the business's own pages"
+    },
+    "issued_to": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "The partner ids of the outlets, journalists' publications and communities it went to"
+    },
+    "publication": {
+      "type": "string",
+      "description": "The entry in the publications register, which marketing and sales writes once it is out"
+    },
+    "approval": {
+      "type": "string",
+      "description": "The decision id in which a person approved this exact text"
+    },
+    "updated": {
+      "type": "string",
+      "format": "date",
+      "description": "When it last changed"
+    }
+  },
+  "transitions": [
+    {
+      "field": "status",
+      "says": "Press release follows the commitment lifecycle",
+      "default": "draft",
+      "states": {
+        "draft": {
+          "stage": "proposed"
+        },
+        "issued": {
+          "stage": "open"
+        },
+        "settled": {
+          "stage": "done",
+          "absorbing": true
+        },
+        "disputed": {
+          "stage": "open"
+        },
+        "void": {
+          "stage": "gone",
+          "absorbing": true
+        }
+      },
+      "events": {
+        "create": {
+          "class": "act",
+          "by": "anyone",
+          "agent": "hold",
+          "why": "anyone writes {id} first as draft"
+        },
+        "issue": {
+          "class": "act",
+          "by": "person",
+          "agent": "hold",
+          "why": "Only a person issues {id}, because issuing commits the business to it."
+        },
+        "settle": {
+          "class": "observation",
+          "by": {
+            "system": "evidence"
+          },
+          "agent": "refuse",
+          "refuse_rule": "wrong-party",
+          "why": "{id} is settled when the records that settle it show it; the system reports it."
+        },
+        "dispute": {
+          "class": "act",
+          "by": "anyone",
+          "agent": "hold",
+          "why": "Anyone records that {id} is disputed."
+        },
+        "void": {
+          "class": "act",
+          "by": "person",
+          "agent": "hold",
+          "why": "Only a person voids {id} once it is issued; anyone may void a draft."
+        },
+        "void-draft": {
+          "class": "act",
+          "by": "anyone",
+          "agent": "hold",
+          "why": "Only a person voids {id} once it is issued; anyone may void a draft."
+        }
+      },
+      "moves": [
+        {
+          "from": "absent",
+          "on": "create",
+          "to": "draft"
+        },
+        {
+          "from": "draft",
+          "on": "issue",
+          "to": "issued"
+        },
+        {
+          "from": "issued",
+          "on": "settle",
+          "to": "settled"
+        },
+        {
+          "from": "issued",
+          "on": "dispute",
+          "to": "disputed"
+        },
+        {
+          "from": "disputed",
+          "on": "settle",
+          "to": "settled"
+        },
+        {
+          "from": "issued",
+          "on": "void",
+          "to": "void"
+        },
+        {
+          "from": "disputed",
+          "on": "void",
+          "to": "void"
+        },
+        {
+          "from": "draft",
+          "on": "void-draft",
+          "to": "void"
+        }
+      ]
+    }
+  ]
+}

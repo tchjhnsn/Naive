@@ -1,0 +1,179 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "configuration-item.schema.json",
+  "title": "Configuration item",
+  "description": "One thing the business's systems are made of: an application, a dependency, a device, an environment, a data store or an account, with what it is, where it runs and what it rests on. The set of them is the inventory a release, an incident and a security baseline all read. At <business>/it/configuration-items/<id>.json (ISO/IEC 20000-1:2018 8.2.6 configuration management; SPDX 3.0 software bill of materials).",
+  "type": "object",
+  "required": [
+    "id",
+    "name",
+    "kind"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "venture": {
+      "type": "string",
+      "description": "The business this record belongs to"
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9-]+$"
+    },
+    "status": {
+      "enum": [
+        "proposed",
+        "active",
+        "retired"
+      ],
+      "description": "Where it stands in the register lifecycle; it starts proposed and moves only along that lifecycle's rows"
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1
+    },
+    "kind": {
+      "enum": [
+        "application",
+        "dependency",
+        "device",
+        "environment",
+        "data-store",
+        "domain",
+        "account",
+        "network"
+      ],
+      "description": "What sort of thing it is"
+    },
+    "version": {
+      "type": "string",
+      "description": "The version in use, as the supplier names it"
+    },
+    "purl": {
+      "type": "string",
+      "description": "The package URL of a dependency, such as pkg:npm/effect@4.1.5 (SPDX external reference)"
+    },
+    "license": {
+      "type": "string",
+      "description": "The licence it is offered under, as an SPDX license expression"
+    },
+    "supplier": {
+      "type": "string",
+      "description": "The supplier id, when an outside party provides it"
+    },
+    "connection": {
+      "type": "string",
+      "description": "The connection id, when the item is an outside system the business has connected"
+    },
+    "fixed_asset": {
+      "type": "string",
+      "description": "The fixed asset id, when the item is a device the business owns"
+    },
+    "environment": {
+      "enum": [
+        "production",
+        "staging",
+        "development",
+        "office"
+      ],
+      "description": "Where it runs"
+    },
+    "owner": {
+      "type": "string",
+      "description": "The person or role who answers for it"
+    },
+    "depends_on": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "The configuration item ids it needs to work"
+    },
+    "services": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "The service ids it holds up"
+    },
+    "criticality": {
+      "enum": [
+        "low",
+        "medium",
+        "high"
+      ],
+      "description": "How much is lost while it is down, which decides how closely it is controlled"
+    },
+    "updated": {
+      "type": "string",
+      "format": "date",
+      "description": "When it last changed"
+    }
+  },
+  "transitions": [
+    {
+      "field": "status",
+      "says": "Configuration item follows the register lifecycle",
+      "default": "proposed",
+      "states": {
+        "proposed": {
+          "stage": "proposed"
+        },
+        "active": {
+          "stage": "done"
+        },
+        "retired": {
+          "stage": "gone",
+          "absorbing": true
+        }
+      },
+      "events": {
+        "create": {
+          "class": "act",
+          "by": "anyone",
+          "agent": "hold",
+          "why": "anyone writes {id} first as proposed"
+        },
+        "activate": {
+          "class": "act",
+          "by": "person",
+          "agent": "hold",
+          "why": "Only a person puts {id} in force."
+        },
+        "retire": {
+          "class": "act",
+          "by": "person",
+          "agent": "hold",
+          "why": "Only a person retires {id}, because retiring takes it out of force."
+        },
+        "retire-proposed": {
+          "class": "act",
+          "by": "anyone",
+          "agent": "hold",
+          "why": "Only a person retires {id}, because retiring takes it out of force."
+        }
+      },
+      "moves": [
+        {
+          "from": "absent",
+          "on": "create",
+          "to": "proposed"
+        },
+        {
+          "from": "proposed",
+          "on": "activate",
+          "to": "active"
+        },
+        {
+          "from": "active",
+          "on": "retire",
+          "to": "retired"
+        },
+        {
+          "from": "proposed",
+          "on": "retire-proposed",
+          "to": "retired"
+        }
+      ]
+    }
+  ]
+}

@@ -50,7 +50,7 @@ Read: `finance/spend/[id]`, `finance/budget/[id]`, `money/[id]`, `purpose/money/
 
 Write: `finance/spend/[id]` for each bill, card charge and reimbursed cost with its document, `money/[id]` for the balance a statement proves after a payment, `decisions/[id]` to put an approval, a dispute or a cancellation in front of the founder, and `operations/handoff/[id]` for the payment run, the held bills, the claims and the statement reconciliation.
 
-Not built: Naive has no record for a supplier bill, a payment, an expense claim, a receipt, a credit card or a card statement. Each bill and claim lives as a spend register entry plus its document on the handoff, and the supplier and order records the matching reads are `supply-chain/suppliers` and `supply-chain/purchase-orders`, which the supply chain function owns.
+A supplier bill is written at `finance/invoices/[id]` with its direction received and the order it matches, each payment at `finance/payments/[id]`, and each expense claim with its receipts at `finance/expenses/[id]`, whose lines carry the card statement line they reconcile to. A company card is an instrument at `finance/instruments/[id]` of kind credit-card beside the `money/[id]` account it draws on, and no record holds a card number. Each bill and claim still produces its spend register entry, and the supplier and order records the matching reads are `supply-chain/suppliers` and `supply-chain/purchase-orders`, which the supply chain function owns. Not built: the card statement itself has no record type, so it stays the document on the handoff that each line is matched against.
 
 ## Standards
 

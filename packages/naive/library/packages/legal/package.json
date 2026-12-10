@@ -56,7 +56,19 @@
   "layer": "governance",
   "records": [
     "risk",
-    "obligation"
+    "obligation",
+    "policy",
+    "policy-exception",
+    "control",
+    "control-test",
+    "audit",
+    "audit-finding",
+    "corrective-action",
+    "continuity-plan",
+    "exercise",
+    "legal-hold",
+    "filing",
+    "authority-notice"
   ],
   "schemas": [
     "packages/naive/src/records/ownership.schema.json",
@@ -65,7 +77,19 @@
     "packages/naive/src/records/exit.schema.json",
     "packages/naive/src/records/publication-policy.schema.json",
     "packages/naive/src/records/risk.schema.json",
-    "packages/naive/src/records/obligation.schema.json"
+    "packages/naive/src/records/obligation.schema.json",
+    "packages/naive/src/records/policy.schema.json",
+    "packages/naive/src/records/policy-exception.schema.json",
+    "packages/naive/src/records/control.schema.json",
+    "packages/naive/src/records/control-test.schema.json",
+    "packages/naive/src/records/audit.schema.json",
+    "packages/naive/src/records/audit-finding.schema.json",
+    "packages/naive/src/records/corrective-action.schema.json",
+    "packages/naive/src/records/continuity-plan.schema.json",
+    "packages/naive/src/records/exercise.schema.json",
+    "packages/naive/src/records/legal-hold.schema.json",
+    "packages/naive/src/records/filing.schema.json",
+    "packages/naive/src/records/authority-notice.schema.json"
   ],
   "templates": [],
   "checks": [

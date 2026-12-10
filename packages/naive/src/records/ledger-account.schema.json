@@ -1,0 +1,159 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "ledger-account.schema.json",
+  "title": "Ledger account",
+  "description": "One account of the business's chart of accounts: its code, what it holds, where it sits under its parent and the taxonomy element it reports as. An account that tracks a cost driver names the driver, so costs can be read by what causes them, and a cash account names the money account it mirrors. At <business>/finance/accounts/<id>.json (XBRL US GAAP taxonomy element names; SIE chart of accounts (BAS account classes)).",
+  "type": "object",
+  "required": [
+    "id",
+    "code",
+    "name",
+    "account_type"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "venture": {
+      "type": "string",
+      "description": "The business this record belongs to"
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9-]+$"
+    },
+    "status": {
+      "enum": [
+        "proposed",
+        "active",
+        "retired"
+      ],
+      "description": "Where it stands in the register lifecycle; it starts proposed and moves only along that lifecycle's rows"
+    },
+    "code": {
+      "type": "string",
+      "pattern": "^[0-9A-Z][0-9A-Z.-]*$",
+      "description": "The account code in the chart, as the bookkeeping system uses it"
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1
+    },
+    "account_type": {
+      "enum": [
+        "asset",
+        "liability",
+        "equity",
+        "income",
+        "expense"
+      ],
+      "description": "The class the account belongs to"
+    },
+    "normal_balance": {
+      "enum": [
+        "debit",
+        "credit"
+      ],
+      "description": "The side that increases it"
+    },
+    "parent": {
+      "type": "string",
+      "description": "The ledger account id it rolls up into"
+    },
+    "currency": {
+      "type": "string",
+      "pattern": "^[A-Z]{3}$",
+      "description": "The currency it is kept in, when it is kept in one"
+    },
+    "taxonomy_element": {
+      "type": "string",
+      "description": "The XBRL US GAAP element it reports as, such as us-gaap:CashAndCashEquivalentsAtCarryingValue"
+    },
+    "money_account": {
+      "type": "string",
+      "description": "The money account id this account mirrors, for a bank or card account"
+    },
+    "entity": {
+      "type": "string",
+      "description": "The internal entity or subsidiary whose books it belongs to, when the business keeps more than one set"
+    },
+    "cost_driver": {
+      "type": "string",
+      "description": "What drives the cost on this account, in plain words, when it is a cost the business measures by driver"
+    },
+    "note": {
+      "type": "string",
+      "description": "What belongs on it and what does not"
+    },
+    "updated": {
+      "type": "string",
+      "format": "date",
+      "description": "When it last changed"
+    }
+  },
+  "transitions": [
+    {
+      "field": "status",
+      "says": "Ledger account follows the register lifecycle",
+      "default": "proposed",
+      "states": {
+        "proposed": {
+          "stage": "proposed"
+        },
+        "active": {
+          "stage": "done"
+        },
+        "retired": {
+          "stage": "gone",
+          "absorbing": true
+        }
+      },
+      "events": {
+        "create": {
+          "class": "act",
+          "by": "anyone",
+          "agent": "hold",
+          "why": "anyone writes {id} first as proposed"
+        },
+        "activate": {
+          "class": "act",
+          "by": "person",
+          "agent": "hold",
+          "why": "Only a person puts {id} in force."
+        },
+        "retire": {
+          "class": "act",
+          "by": "person",
+          "agent": "hold",
+          "why": "Only a person retires {id}, because retiring takes it out of force."
+        },
+        "retire-proposed": {
+          "class": "act",
+          "by": "anyone",
+          "agent": "hold",
+          "why": "Only a person retires {id}, because retiring takes it out of force."
+        }
+      },
+      "moves": [
+        {
+          "from": "absent",
+          "on": "create",
+          "to": "proposed"
+        },
+        {
+          "from": "proposed",
+          "on": "activate",
+          "to": "active"
+        },
+        {
+          "from": "active",
+          "on": "retire",
+          "to": "retired"
+        },
+        {
+          "from": "proposed",
+          "on": "retire-proposed",
+          "to": "retired"
+        }
+      ]
+    }
+  ]
+}

@@ -22,7 +22,7 @@ A role here may extend a library role (`extends`) and leave out what it inherits
 | [`requirements-engineer/`](./requirements-engineer/SKILL.md) | Requirements and the three requirements specifications ISO/IEC/IEEE 29148 defines, at the stakeholder, system and software levels (EE-264). PCF 2.3.1.6 accountable, 2.3.1.3 responsible. O*NET 15-1211.00. Verified by the product manager |
 | [`release-manager/`](./release-manager/SKILL.md) | The release record, the facts of a release, to ISO/IEC/IEEE 12207. Extends the library's change and release manager (`release-manager`, EE-273), from which it inherits PCF 8.6.3 accountable and 8.6.5 responsible. Verified by the product manager; production ship stays the founder's |
 | [`technical-writer/`](./technical-writer/SKILL.md) | The docs site's pages: `docs-page`, `release-note` and `changelog-entry`, the only role that may name them, to ISO/IEC/IEEE 26514. PCF 13.6.5 accountable, 13.6.6 responsible. O*NET 27-3042.00. Verified by the product manager |
-| [`instruction-steward/`](./instruction-steward/SKILL.md) | Keeps AGENTS.md, CLAUDE.md and every SKILL.md true against the code, memoryless and reading only the codebase. PCF 13.6.4 accountable, 8.1.5.3 responsible. Proposes deletions as decision records and never deletes. Verified by the founder |
+| [`instruction-steward/`](./instruction-steward/SKILL.md) | Keeps AGENTS.md, CLAUDE.md and every SKILL.md true against the code, memoryless and reading only the codebase. PCF 13.6.4 accountable, 8.1.5.3 responsible. Records each check on the file's `instruction-file` record (`it/instruction-files/[id]`) and proposes deletions as decision records; only a person retires an active instruction file, and whether a stale instruction may be deleted at all is still Torian's open question. Verified by the founder |
 | [`chief-of-staff/`](./chief-of-staff/AGENTS.md) | The chief of staff agent, for a venture's founder |
 
 ## Run and test
@@ -46,6 +46,7 @@ flowchart LR
   PM -- "product-capability" --> TW
   TW -- "docs-page, release-note,<br/>changelog-entry (made_by)" --> SITE["site/"]
   IS["instruction-steward<br/>memoryless, reads the code"] -- "proposed deletions,<br/>decision-record" --> F["founder decides"]
+  IS -- "checked_at, stale" --> IF["instruction-file<br/>it/instruction-files"]
   IS -. "keeps true" .-> INS["AGENTS.md, CLAUDE.md, SKILL.md"]
 ```
 
@@ -55,5 +56,4 @@ flowchart LR
 ## Not built
 
 - Running these roles as digital workers on Naive's own records, and a staffing gate for Naive (steps 7 and 8 of `docs/design/ROLES_AS_AGENTS_2026-11-28.md`).
-- A record type for an instruction file. The instruction steward's artifact is the decision record that proposes a deletion; whether a stale instruction may be deleted, and by whom, is not decided.
 - An O*NET occupation for the product manager, the release manager and the instruction steward: none in O*NET 31.0 fits closely enough.

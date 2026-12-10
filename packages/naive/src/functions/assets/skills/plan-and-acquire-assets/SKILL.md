@@ -59,11 +59,11 @@ Access is the quiet risk. Keys, badges, fobs and door codes outlive the people w
 
 ## Records
 
-Read: `venture`, `people`, `people/team`, `people/team-plan`, `assets/register`, `assets/leases`, `finance/budget`, `finance/spend`, `foundation/telos`, `foundation/goals`, `legal/risks`, `decisions`.
+Read: `venture`, `people`, `people/team`, `people/team-plan`, `assets/register`, `assets/leases`, `assets/property-options`, `assets/access`, `finance/budget`, `finance/spend`, `foundation/telos`, `foundation/goals`, `legal/risks`, `decisions`.
 
-Write: `assets/leases/[id]` (one record per lease, membership or rental, status proposed until the founder signs), `assets/register/[id]` (one per item, with custodian and location), `decisions/[id]` and `operations/handoff/[id]` for progress and evidence.
+Write: `assets/property-options/[id]` for each place the venture could work from, with the asking rent, everything beside the rent, the fit-out, the cost of getting out, the public listing it was read from and the date, and how it scores line by line against the written requirement, with staying remote costed as one of the options; `assets/leases/[id]` (one record per lease, membership or rental, status proposed until the founder signs); `assets/access/[id]` for every key, fob, badge or code issued, with its holder, what it opens, when it was last checked against `people` and how it came back; `assets/register/[id]` (one per item, with custodian and location); `decisions/[id]`; and `operations/handoff/[id]` for progress and evidence.
 
-Not built: Naive has no record for a property shortlist, a fit-out project, a facilities access list or a move plan. Those outputs go on the handoff as evidence and into the decision they serve, and an issued key or fob is registered as an item so that at least its holder is a record.
+A code's own value is never written in a record, so an access grant holds the number stamped on the key or badge and nothing more. A fit-out and a move are projects, which the capabilities function owns, so each reaches you as a handoff and the spending in it goes to the founder before it starts.
 
 ## Standards
 

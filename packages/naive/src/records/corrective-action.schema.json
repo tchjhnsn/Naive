@@ -1,0 +1,295 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "corrective-action.schema.json",
+  "title": "Corrective action",
+  "description": "The plan after something has gone wrong: what stops the harm now, what the cause was, what puts it right, and the dated steps with owners. Stopping the harm is kept apart from putting it right, because merging them is how the urgent part slips. At <business>/legal/corrective-actions/<id>.json (ISO 9001:2015 clause 10.2, nonconformity and corrective action).",
+  "type": "object",
+  "required": [
+    "id",
+    "title",
+    "owner",
+    "steps"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "venture": {
+      "type": "string",
+      "description": "The business this record belongs to"
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9-]+$"
+    },
+    "status": {
+      "enum": [
+        "proposed",
+        "active",
+        "on-hold",
+        "completed",
+        "cancelled"
+      ],
+      "description": "Where it stands in the program lifecycle; it starts proposed and moves only along that lifecycle's rows"
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1
+    },
+    "trigger": {
+      "enum": [
+        "audit-finding",
+        "control-failure",
+        "incident",
+        "complaint",
+        "authority-notice",
+        "exercise",
+        "other"
+      ],
+      "description": "What set it off"
+    },
+    "finding": {
+      "type": "string",
+      "pattern": "^[a-z0-9-]+$",
+      "description": "The audit finding id it answers, when one raised it"
+    },
+    "risk": {
+      "type": "string",
+      "pattern": "^[a-z0-9-]+$",
+      "description": "The risk id the event proves or the plan treats"
+    },
+    "containment": {
+      "type": "array",
+      "description": "What stops the harm now, in hours rather than weeks",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "step"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9-]+$"
+          },
+          "step": {
+            "type": "string",
+            "minLength": 1
+          },
+          "owner": {
+            "type": "string",
+            "description": "One owner, by people record id or role. A step owned by everyone is owned by nobody"
+          },
+          "due": {
+            "type": "string",
+            "format": "date"
+          },
+          "done": {
+            "type": "string",
+            "format": "date"
+          }
+        }
+      }
+    },
+    "root_cause": {
+      "type": "string",
+      "description": "The condition that let it happen, named as a condition and not as a person"
+    },
+    "steps": {
+      "type": "array",
+      "minItems": 1,
+      "description": "What puts it right and stops a repeat, each step with one owner, a date and the evidence that closes it",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "step"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9-]+$"
+          },
+          "step": {
+            "type": "string",
+            "minLength": 1
+          },
+          "owner": {
+            "type": "string"
+          },
+          "due": {
+            "type": "string",
+            "format": "date"
+          },
+          "done": {
+            "type": "string",
+            "format": "date"
+          },
+          "evidence": {
+            "type": "string",
+            "description": "What closes it, as a record route"
+          }
+        }
+      }
+    },
+    "timeline": {
+      "type": "array",
+      "description": "What happened and when, each entry naming what it rests on. A gap is written as a gap",
+      "items": {
+        "type": "object",
+        "required": [
+          "at",
+          "what"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "what": {
+            "type": "string",
+            "minLength": 1
+          },
+          "source": {
+            "type": "string",
+            "description": "What the entry rests on: a record route, a provenance line or a person's account"
+          }
+        }
+      }
+    },
+    "owner": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Who answers for the whole plan, by people record id or role"
+    },
+    "target_date": {
+      "type": "string",
+      "format": "date"
+    },
+    "verified_on": {
+      "type": "string",
+      "format": "date",
+      "description": "When somebody checked the action actually worked (ISO 9001 10.2.1 e)"
+    },
+    "verified_by": {
+      "type": "string",
+      "description": "Who checked it, by people record id or role, and never the person who did the work"
+    },
+    "decision": {
+      "type": "string",
+      "description": "The decision record id the person settled the plan and its displacement with"
+    },
+    "updated": {
+      "type": "string",
+      "format": "date",
+      "description": "When it last changed"
+    }
+  },
+  "transitions": [
+    {
+      "field": "status",
+      "says": "Corrective action follows the program lifecycle",
+      "default": "proposed",
+      "states": {
+        "proposed": {
+          "stage": "proposed"
+        },
+        "active": {
+          "stage": "open"
+        },
+        "on-hold": {
+          "stage": "open"
+        },
+        "completed": {
+          "stage": "done",
+          "absorbing": true
+        },
+        "cancelled": {
+          "stage": "gone",
+          "absorbing": true
+        }
+      },
+      "events": {
+        "create": {
+          "class": "act",
+          "by": "anyone",
+          "agent": "hold",
+          "why": "anyone writes {id} first as proposed"
+        },
+        "activate": {
+          "class": "act",
+          "by": "person",
+          "agent": "hold",
+          "why": "Only a person puts {id} in force."
+        },
+        "pause": {
+          "class": "act",
+          "by": "anyone",
+          "agent": "hold",
+          "why": "Anyone pauses {id}."
+        },
+        "resume": {
+          "class": "act",
+          "by": "person",
+          "agent": "hold",
+          "why": "Only a person resumes {id}."
+        },
+        "complete": {
+          "class": "act",
+          "by": "anyone",
+          "agent": "hold",
+          "why": "Anyone marks {id} completed."
+        },
+        "cancel": {
+          "class": "act",
+          "by": "person",
+          "agent": "hold",
+          "why": "Only a person cancels {id} once it is past a draft; anyone may drop a draft."
+        }
+      },
+      "moves": [
+        {
+          "from": "absent",
+          "on": "create",
+          "to": "proposed"
+        },
+        {
+          "from": "proposed",
+          "on": "activate",
+          "to": "active"
+        },
+        {
+          "from": "active",
+          "on": "pause",
+          "to": "on-hold"
+        },
+        {
+          "from": "on-hold",
+          "on": "resume",
+          "to": "active"
+        },
+        {
+          "from": "active",
+          "on": "complete",
+          "to": "completed"
+        },
+        {
+          "from": "proposed",
+          "on": "cancel",
+          "to": "cancelled"
+        },
+        {
+          "from": "active",
+          "on": "cancel",
+          "to": "cancelled"
+        },
+        {
+          "from": "on-hold",
+          "on": "cancel",
+          "to": "cancelled"
+        }
+      ]
+    }
+  ]
+}

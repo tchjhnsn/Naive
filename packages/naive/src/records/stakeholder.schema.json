@@ -1,0 +1,168 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "stakeholder.schema.json",
+  "title": "Stakeholder",
+  "description": "One person or organisation a project or a change affects or depends on: what they stand to gain or lose, how much they can influence it, where they stand today, and who in the business holds the relationship. It carries no contact details; those sit on the party or people record it points at. At <business>/capabilities/stakeholders/<id>.json (ISO 21502:2020 4.4 stakeholder engagement; IAP2 levels of engagement).",
+  "type": "object",
+  "required": [
+    "id",
+    "name",
+    "interest"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "venture": {
+      "type": "string",
+      "description": "The business this record belongs to"
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9-]+$"
+    },
+    "status": {
+      "enum": [
+        "proposed",
+        "active",
+        "retired"
+      ],
+      "description": "Where it stands in the register lifecycle; it starts proposed and moves only along that lifecycle's rows"
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "description": "What to call them in the register"
+    },
+    "party": {
+      "type": "string",
+      "description": "The party id, when the stakeholder is an organisation the business already knows"
+    },
+    "person": {
+      "type": "string",
+      "description": "The id in people/people.json, when the stakeholder works for the business"
+    },
+    "role": {
+      "type": "string",
+      "description": "What they are to the work: the one who signs it off, the one who has to use it, the one who pays"
+    },
+    "project": {
+      "type": "string",
+      "description": "The project or change this entry is for"
+    },
+    "interest": {
+      "type": "string",
+      "minLength": 1,
+      "description": "What they stand to gain or lose, in their terms and not the business's"
+    },
+    "influence": {
+      "enum": [
+        "low",
+        "medium",
+        "high"
+      ],
+      "description": "How much they can help or stop it"
+    },
+    "attitude": {
+      "enum": [
+        "champion",
+        "supporter",
+        "neutral",
+        "sceptic",
+        "blocker"
+      ],
+      "description": "Where they stand today, which is read from what they have done and not from hope"
+    },
+    "engagement": {
+      "enum": [
+        "inform",
+        "consult",
+        "involve",
+        "collaborate"
+      ],
+      "description": "What the business owes them: to tell them, to ask them, to work with them"
+    },
+    "needs": {
+      "type": "string",
+      "description": "What they must know and be able to do before the change lands"
+    },
+    "frequency": {
+      "type": "string",
+      "description": "How often they hear from the business, such as weekly or at each milestone"
+    },
+    "owner": {
+      "type": "string",
+      "description": "The person or role who holds the relationship"
+    },
+    "updated": {
+      "type": "string",
+      "format": "date",
+      "description": "When it last changed"
+    }
+  },
+  "transitions": [
+    {
+      "field": "status",
+      "says": "Stakeholder follows the register lifecycle",
+      "default": "proposed",
+      "states": {
+        "proposed": {
+          "stage": "proposed"
+        },
+        "active": {
+          "stage": "done"
+        },
+        "retired": {
+          "stage": "gone",
+          "absorbing": true
+        }
+      },
+      "events": {
+        "create": {
+          "class": "act",
+          "by": "anyone",
+          "agent": "hold",
+          "why": "anyone writes {id} first as proposed"
+        },
+        "activate": {
+          "class": "act",
+          "by": "person",
+          "agent": "hold",
+          "why": "Only a person puts {id} in force."
+        },
+        "retire": {
+          "class": "act",
+          "by": "person",
+          "agent": "hold",
+          "why": "Only a person retires {id}, because retiring takes it out of force."
+        },
+        "retire-proposed": {
+          "class": "act",
+          "by": "anyone",
+          "agent": "hold",
+          "why": "Only a person retires {id}, because retiring takes it out of force."
+        }
+      },
+      "moves": [
+        {
+          "from": "absent",
+          "on": "create",
+          "to": "proposed"
+        },
+        {
+          "from": "proposed",
+          "on": "activate",
+          "to": "active"
+        },
+        {
+          "from": "active",
+          "on": "retire",
+          "to": "retired"
+        },
+        {
+          "from": "proposed",
+          "on": "retire-proposed",
+          "to": "retired"
+        }
+      ]
+    }
+  ]
+}

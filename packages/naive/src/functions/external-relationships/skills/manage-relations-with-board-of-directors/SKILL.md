@@ -26,7 +26,7 @@ A board report is the one place where a figure the venture cannot trace is most 
 
 Runs `workflows/12-3-1-report-financial-results.json`.
 
-Read `governance/board` first, for the seats, the reserved matters and the reporting cadence, then the last board update, and list what this period owes the board and by when. Only then assemble figures: cash, monthly flows and runway from `purpose/money/summary`, the plan from `finance/budget`, the actuals from `finance/spend`.
+Read `governance/board` first, for the seats, the reserved matters and the reporting cadence, then the last board update, and open the meeting at `relationships/board-meetings/[id]` with its `agenda`, so what this period owes the board and by when is on the record. Only then assemble figures: cash, monthly flows and runway from `purpose/money/summary`, the plan from `finance/budget`, the actuals from `finance/spend`.
 
 Order matters in the draft. One headline change, then the figures, then what went wrong or is at risk before the highlights, then the asks. The asks are only decisions the board itself must take, each with its options and your recommendation, so the board can settle them in the meeting instead of asking for a follow-up pack. A matter the board record reserves is `ownership-or-control`, so it is raised, never decided.
 
@@ -50,9 +50,9 @@ To the person: approving and sending, which is `public-commitment`, and any deci
 
 Read: `governance/board`, `governance/ownership`, `purpose/money/summary`, `finance/budget`, `finance/spend`, `evidence`, `legal/risks`, `legal/obligations`, `investor-relations/updates`, `operations/handoff`, `foundation/goals`, `foundation/telos` and the open decisions.
 
-Write: `investor-relations/updates/[id]` with audience board, `operations/handoff/[id]` for the assembled figures and the findings list, and `decisions/[id]` to raise what the board or the founder must settle.
+Write: `relationships/board-meetings/[id]` for each meeting, its notice, attendees, quorum, agenda, motions and approved minutes, `investor-relations/updates/[id]` with audience board, `operations/handoff/[id]` for the assembled figures and the evidence behind each one, and `decisions/[id]` to raise what the board or the founder must settle.
 
-There is no board meeting record, no minutes record and no audit record: these are not built, so the agenda, the findings list and the evidence behind each figure go on the handoff. Resolutions a board passes belong to governance, not to this function.
+The agenda and the minutes are fields of the board meeting record now, and the motions carried are on it beside the decision ids they settled. An audit and its findings are risk and compliance's records, so a review the venture commissions is handed to that function and the findings list is read back from it. Resolutions a board passes belong to governance, not to this function.
 
 ## Standards
 

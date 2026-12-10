@@ -1,0 +1,189 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "org-unit.schema.json",
+  "title": "Organisational unit",
+  "description": "One unit of the business and the seats in it: what it is for, which unit it sits under, who heads it and which role each seat carries, held by a person or by a digital worker. The chart is the set of units, read on each call from the units that are active. At <business>/people/org-units/<id>.json (W3C Organization Ontology (org:OrganizationalUnit, org:unitOf, org:Post, org:headOf, org:classification)).",
+  "type": "object",
+  "required": [
+    "id",
+    "name"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "venture": {
+      "type": "string",
+      "description": "The business this record belongs to"
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9-]+$"
+    },
+    "status": {
+      "enum": [
+        "proposed",
+        "active",
+        "retired"
+      ],
+      "description": "Where it stands in the register lifecycle; it starts proposed and moves only along that lifecycle's rows"
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The unit's name, its skos:prefLabel"
+    },
+    "purpose": {
+      "type": "string",
+      "description": "What the unit is for, in a sentence (org:purpose)"
+    },
+    "unit_of": {
+      "type": "string",
+      "pattern": "^[a-z0-9-]+$",
+      "description": "The org unit this one sits under (org:unitOf); left out for the business itself"
+    },
+    "classification": {
+      "enum": [
+        "company",
+        "division",
+        "department",
+        "team",
+        "board",
+        "committee"
+      ],
+      "description": "What kind of unit it is (org:classification)"
+    },
+    "function": {
+      "type": "string",
+      "description": "The function of the 13 this unit carries, when it carries one"
+    },
+    "head": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Who answers for the unit (org:headOf): a person of the business, a role, or both",
+      "properties": {
+        "person": {
+          "type": "string"
+        },
+        "role": {
+          "type": "string"
+        }
+      }
+    },
+    "posts": {
+      "type": "array",
+      "description": "The seats in the unit (org:Post) and who holds each (org:Membership); a seat with neither a person nor a worker is vacant",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "role"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9-]+$"
+          },
+          "role": {
+            "type": "string",
+            "description": "The role the seat carries"
+          },
+          "person": {
+            "type": "string",
+            "description": "The person holding it"
+          },
+          "worker": {
+            "type": "string",
+            "description": "The digital worker holding it"
+          },
+          "since": {
+            "type": "string",
+            "format": "date"
+          },
+          "note": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "team": {
+      "type": "string",
+      "description": "The team record this unit is run as, when it is run as one"
+    },
+    "reports_to": {
+      "type": "string",
+      "description": "The unit or role this one reports into when that is not its parent"
+    },
+    "updated": {
+      "type": "string",
+      "format": "date",
+      "description": "When it last changed"
+    }
+  },
+  "transitions": [
+    {
+      "field": "status",
+      "says": "Organisational unit follows the register lifecycle",
+      "default": "proposed",
+      "states": {
+        "proposed": {
+          "stage": "proposed"
+        },
+        "active": {
+          "stage": "done"
+        },
+        "retired": {
+          "stage": "gone",
+          "absorbing": true
+        }
+      },
+      "events": {
+        "create": {
+          "class": "act",
+          "by": "anyone",
+          "agent": "hold",
+          "why": "anyone writes {id} first as proposed"
+        },
+        "activate": {
+          "class": "act",
+          "by": "person",
+          "agent": "hold",
+          "why": "Only a person puts {id} in force."
+        },
+        "retire": {
+          "class": "act",
+          "by": "person",
+          "agent": "hold",
+          "why": "Only a person retires {id}, because retiring takes it out of force."
+        },
+        "retire-proposed": {
+          "class": "act",
+          "by": "anyone",
+          "agent": "hold",
+          "why": "Only a person retires {id}, because retiring takes it out of force."
+        }
+      },
+      "moves": [
+        {
+          "from": "absent",
+          "on": "create",
+          "to": "proposed"
+        },
+        {
+          "from": "proposed",
+          "on": "activate",
+          "to": "active"
+        },
+        {
+          "from": "active",
+          "on": "retire",
+          "to": "retired"
+        },
+        {
+          "from": "proposed",
+          "on": "retire-proposed",
+          "to": "retired"
+        }
+      ]
+    }
+  ]
+}

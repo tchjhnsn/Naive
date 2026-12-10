@@ -15,7 +15,7 @@ The function's purpose: Know where the venture's money comes from, where it goes
 
 ## What you own
 
-Writes: money accounts (`money/*`), the spend register (`finance/spend/*`), budgets (`finance/budget/*`), the money summary (`purpose/money/summary`), ownership (`governance/ownership`), exits (`governance/exit`) and, for a fund, its thesis and terms (`fund/thesis`, `fund/terms`), plus `decisions/*` to raise a question and `operations/handoff/*` for progress and evidence on handoffs addressed to you.
+Writes: money accounts (`money/*`), the spend register (`finance/spend/*`), budgets (`finance/budget/*`), the money summary (`purpose/money/summary`), ownership (`governance/ownership`), exits (`governance/exit`) and, for a fund, its thesis and terms (`fund/thesis`, `fund/terms`), its catalog record types (`finance/accounts/*`, `finance/customs-declarations/*`, `finance/exchange-rates/*`, `finance/expenses/*`, `finance/forecasts/*`, `finance/fraud-cases/*`, `finance/instruments/*`, `finance/invoices/*`, `finance/journal/*`, `finance/pay-runs/*`, `finance/payments/*`, `finance/statements/*`, `finance/tax-registrations/*`, `finance/trade-screenings/*`), plus `decisions/*` to raise a question and `operations/handoff/*` for progress and evidence on handoffs addressed to you.
 
 Reads: every record.
 

@@ -1,0 +1,193 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "channel.schema.json",
+  "title": "Channel",
+  "description": "One way the business reaches people: a search listing, an email list, an event series, a reseller, a marketplace. It says who it reaches, who owns it, what it costs and what is counted on it, so channels are chosen on evidence instead of habit. At <business>/marketing/channels/<id>.json (Schema.org ServiceChannel; the bullseye framework for testing channels few at a time).",
+  "type": "object",
+  "required": [
+    "id",
+    "name",
+    "kind"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "venture": {
+      "type": "string",
+      "description": "The business this record belongs to"
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9-]+$"
+    },
+    "status": {
+      "enum": [
+        "proposed",
+        "active",
+        "retired"
+      ],
+      "description": "Where it stands in the register lifecycle; it starts proposed and moves only along that lifecycle's rows"
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1
+    },
+    "kind": {
+      "enum": [
+        "owned",
+        "earned",
+        "paid",
+        "partner"
+      ],
+      "description": "Whether the business runs it, is written about on it, pays for it, or reaches people through someone else"
+    },
+    "medium": {
+      "type": "string",
+      "description": "The specific medium in plain words, such as search, email, a podcast, a conference or a reseller"
+    },
+    "purpose": {
+      "enum": [
+        "acquisition",
+        "engagement",
+        "sales",
+        "support"
+      ],
+      "description": "What the business uses it for"
+    },
+    "audience": {
+      "type": "string",
+      "description": "The segment id it is meant to reach"
+    },
+    "reaches": {
+      "type": "string",
+      "description": "Who it actually reaches, as the records show rather than as hoped"
+    },
+    "property": {
+      "type": "string",
+      "description": "The public property it runs on, such as the company blog or the company account name; never a credential and never a personal contact detail"
+    },
+    "connection": {
+      "type": "string",
+      "description": "The IT connection id of the tool that runs it, when one is connected"
+    },
+    "cost": {
+      "type": "object",
+      "required": [
+        "value",
+        "currency"
+      ],
+      "additionalProperties": false,
+      "description": "What it costs for one period or one use",
+      "properties": {
+        "value": {
+          "type": "number",
+          "minimum": 0
+        },
+        "currency": {
+          "type": "string",
+          "pattern": "^[A-Z]{3}$"
+        }
+      }
+    },
+    "cost_basis": {
+      "enum": [
+        "per-month",
+        "per-year",
+        "per-use",
+        "per-sale"
+      ],
+      "description": "What the cost is per"
+    },
+    "measures": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "What is counted on it, such as arrivals, replies or opportunities"
+    },
+    "verdict": {
+      "enum": [
+        "untested",
+        "testing",
+        "keep",
+        "drop"
+      ],
+      "description": "What the tests so far say about it"
+    },
+    "owner": {
+      "type": "string",
+      "description": "The person or role who answers for it"
+    },
+    "updated": {
+      "type": "string",
+      "format": "date",
+      "description": "When it last changed"
+    }
+  },
+  "transitions": [
+    {
+      "field": "status",
+      "says": "Channel follows the register lifecycle",
+      "default": "proposed",
+      "states": {
+        "proposed": {
+          "stage": "proposed"
+        },
+        "active": {
+          "stage": "done"
+        },
+        "retired": {
+          "stage": "gone",
+          "absorbing": true
+        }
+      },
+      "events": {
+        "create": {
+          "class": "act",
+          "by": "anyone",
+          "agent": "hold",
+          "why": "anyone writes {id} first as proposed"
+        },
+        "activate": {
+          "class": "act",
+          "by": "person",
+          "agent": "hold",
+          "why": "Only a person puts {id} in force."
+        },
+        "retire": {
+          "class": "act",
+          "by": "person",
+          "agent": "hold",
+          "why": "Only a person retires {id}, because retiring takes it out of force."
+        },
+        "retire-proposed": {
+          "class": "act",
+          "by": "anyone",
+          "agent": "hold",
+          "why": "Only a person retires {id}, because retiring takes it out of force."
+        }
+      },
+      "moves": [
+        {
+          "from": "absent",
+          "on": "create",
+          "to": "proposed"
+        },
+        {
+          "from": "proposed",
+          "on": "activate",
+          "to": "active"
+        },
+        {
+          "from": "active",
+          "on": "retire",
+          "to": "retired"
+        },
+        {
+          "from": "proposed",
+          "on": "retire-proposed",
+          "to": "retired"
+        }
+      ]
+    }
+  ]
+}

@@ -161,7 +161,9 @@ expect("a field with two lists in it is an error", "error" in resolve({ field: "
 {
   const { blocks, problems } = await runPromise(readBlocks());
   expect("every committed block resolves with no problem", problems.length === 0, problems.join("; "));
-  expect("the pilot blocks are the six", blocks.map((b) => b.kind).join(",") === "bug,goal,meeting,meeting-agenda-item,risk,support-case", blocks.map((b) => b.kind).join(","));
+  const kinds = blocks.map((b) => b.kind);
+  expect("the pilot six are among the blocks", ["bug", "goal", "meeting", "meeting-agenda-item", "risk", "support-case"].every((k) => kinds.includes(k)));
+  expect("every block kind is unique", new Set(kinds).size === kinds.length);
   expect("each block's states are its schema's status words", blocks.every((b) => {
     const schema = readSchema(b.schema);
     const values = statusEnum(schema, b.field);

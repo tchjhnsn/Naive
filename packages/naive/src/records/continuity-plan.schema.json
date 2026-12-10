@@ -1,0 +1,275 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "continuity-plan.schema.json",
+  "title": "Continuity plan",
+  "description": "One priority activity the business cannot stop doing, the founder's two limits on it, what it depends on, and the runbook somebody could follow on a bad day. It names where a backup or a credential is kept and never the credential itself. At <business>/legal/continuity-plans/<id>.json (ISO 22301:2019 clause 8.4, business continuity plans and procedures).",
+  "type": "object",
+  "required": [
+    "id",
+    "activity",
+    "rto_hours",
+    "rpo_hours",
+    "steps",
+    "owner"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "venture": {
+      "type": "string",
+      "description": "The business this record belongs to"
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9-]+$"
+    },
+    "status": {
+      "enum": [
+        "draft",
+        "in-review",
+        "approved",
+        "superseded",
+        "retired"
+      ],
+      "description": "Where it stands in the document lifecycle; it starts draft and moves only along that lifecycle's rows"
+    },
+    "activity": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The thing the business cannot stop doing for long, in plain words, such as serving customers, taking money or keeping its records readable"
+    },
+    "rto_hours": {
+      "type": "number",
+      "minimum": 0,
+      "description": "The recovery time objective: how long the activity may be down. Only a person sets it, because it is a judgment about what the business can survive"
+    },
+    "rpo_hours": {
+      "type": "number",
+      "minimum": 0,
+      "description": "The recovery point objective: how much work or data may be lost, in hours"
+    },
+    "set_by": {
+      "type": "string",
+      "description": "The person who set the two figures, by people record id"
+    },
+    "dependencies": {
+      "type": "array",
+      "description": "What the activity needs, marked where one account or one person is the only way in",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "what",
+          "kind"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9-]+$"
+          },
+          "what": {
+            "type": "string",
+            "minLength": 1
+          },
+          "kind": {
+            "enum": [
+              "account",
+              "platform",
+              "key",
+              "payment-rail",
+              "person",
+              "supplier",
+              "site",
+              "record"
+            ]
+          },
+          "single_point": {
+            "type": "boolean",
+            "description": "True when it is the only way in, which is the whole value of the exercise"
+          },
+          "connection": {
+            "type": "string",
+            "pattern": "^[a-z0-9-]+$",
+            "description": "The it/connections id, when a connection is what it depends on"
+          },
+          "party": {
+            "type": "string",
+            "pattern": "^[a-z0-9-]+$",
+            "description": "The party id of the supplier or platform, when the business keeps one"
+          }
+        }
+      }
+    },
+    "steps": {
+      "type": "array",
+      "minItems": 1,
+      "description": "The runbook in order: who acts, and what they need. The trap is a plan whose first step needs the credential that is locked",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "step"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9-]+$"
+          },
+          "step": {
+            "type": "string",
+            "minLength": 1
+          },
+          "who": {
+            "type": "string",
+            "description": "Who acts, by people record id or role"
+          },
+          "needs": {
+            "type": "string",
+            "description": "Which credential or backup the step needs and where it is kept, named as a place and never as the secret itself"
+          }
+        }
+      }
+    },
+    "owner": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Who keeps the plan current, by people record id or role"
+    },
+    "obligations": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z0-9-]+$"
+      },
+      "description": "The obligation ids for the recurring duties the plan creates, such as a backup to verify or a certificate that must not lapse"
+    },
+    "risks": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z0-9-]+$"
+      },
+      "description": "The risk ids for the dependencies nobody knows how to recover"
+    },
+    "last_exercised": {
+      "type": "string",
+      "format": "date"
+    },
+    "review_date": {
+      "type": "string",
+      "format": "date",
+      "description": "When the plan is read against the records as they stand. It decays faster than almost anything else the business writes"
+    },
+    "decision": {
+      "type": "string",
+      "description": "The decision record id the person set the two limits with"
+    },
+    "updated": {
+      "type": "string",
+      "format": "date",
+      "description": "When it last changed"
+    }
+  },
+  "transitions": [
+    {
+      "field": "status",
+      "says": "Continuity plan follows the document lifecycle",
+      "default": "draft",
+      "states": {
+        "draft": {
+          "stage": "proposed"
+        },
+        "in-review": {
+          "stage": "open"
+        },
+        "approved": {
+          "stage": "done"
+        },
+        "superseded": {
+          "stage": "gone",
+          "absorbing": true
+        },
+        "retired": {
+          "stage": "gone",
+          "absorbing": true
+        }
+      },
+      "events": {
+        "create": {
+          "class": "act",
+          "by": "anyone",
+          "agent": "hold",
+          "why": "anyone writes {id} first as draft"
+        },
+        "submit": {
+          "class": "act",
+          "by": "anyone",
+          "agent": "hold",
+          "why": "Anyone puts {id} forward for a person to look at."
+        },
+        "revise": {
+          "class": "act",
+          "by": "anyone",
+          "agent": "hold",
+          "why": "Anyone takes {id} back to rework it."
+        },
+        "approve": {
+          "class": "act",
+          "by": "person",
+          "agent": "hold",
+          "why": "Only a person approves {id}, because approving is the business standing behind it."
+        },
+        "supersede": {
+          "class": "act",
+          "by": "person",
+          "agent": "hold",
+          "why": "Only a person replaces an approved {id} with a newer one."
+        },
+        "retire": {
+          "class": "act",
+          "by": "person",
+          "agent": "hold",
+          "why": "Only a person retires {id}, because retiring takes it out of force."
+        }
+      },
+      "moves": [
+        {
+          "from": "absent",
+          "on": "create",
+          "to": "draft"
+        },
+        {
+          "from": "draft",
+          "on": "submit",
+          "to": "in-review"
+        },
+        {
+          "from": "in-review",
+          "on": "revise",
+          "to": "draft"
+        },
+        {
+          "from": "in-review",
+          "on": "approve",
+          "to": "approved"
+        },
+        {
+          "from": "approved",
+          "on": "supersede",
+          "to": "superseded"
+        },
+        {
+          "from": "approved",
+          "on": "retire",
+          "to": "retired"
+        },
+        {
+          "from": "draft",
+          "on": "retire",
+          "to": "retired"
+        }
+      ]
+    }
+  ]
+}

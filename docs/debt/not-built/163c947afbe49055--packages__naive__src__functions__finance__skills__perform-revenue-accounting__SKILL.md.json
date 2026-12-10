@@ -1,0 +1,6 @@
+{
+  "file": "packages/naive/src/functions/finance/skills/perform-revenue-accounting/SKILL.md",
+  "anchor": "163c947afbe49055",
+  "owner": "F-record-types",
+  "text": "Each invoice is written at `finance/invoices/[id]`, with a payment plan held as its installments, each receipt is an incoming payment at `finance/payments/[id]`, and each entry a bookkeeper posts is `finance/journal/[id]` against the accounts in `finance/accounts/[id]`. A receivable is not stored: what is owed is read from the payments against each invoice, which is also how the ageing report is built, and the figures that must survive still go into `finance/budget/[id]`, `money/[id]` and `purpose/money/summary`. Not built: a customer credit limit has no record type, so the limit and the credit review go on the handoff."
+}

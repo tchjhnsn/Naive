@@ -20,7 +20,11 @@
 //   workflow-blocked  one of its workflows that `naive due` reports blocked on its prerequisites (EE-217, EE-272): a record,
 //                   meeting or decision it waits on is missing, so the work this element does cannot start. It
 //                   degrades a started or operating element and leaves an absent one absent.
-// Retirement has no record yet, so no element is derived retired (not built). A record written to a shared route
+//   retire          an element retirement (capabilities/element-retirements/<id>.json) naming it, which a person
+//                   approved (status approved or fulfilled), from the start of its effective date. Retired absorbs, so
+//                   nothing after it moves the element. A retirement still in draft, submitted, rejected or cancelled
+//                   retires nothing.
+// A record written to a shared route
 // counts for every element whose steps write it, whether or not the venture lists that function.
 //
 // Its own level is levelOf() over that state and its runs. Effects are propagate() over the feeds edges.
@@ -32,13 +36,13 @@
 //   naive effects [<element>] [--venture <dir>] [--at <iso>] [--json]
 
 import { Effect } from "effect";
-import { join } from "node:path";
-import { readJson } from "../core/effect/fs.ts";
+import { dirname, join } from "node:path";
+import { VentureFs, readJson } from "../core/effect/fs.ts";
 import { CannotRun } from "../core/effect/errors.ts";
 import type { NaiveError } from "../core/effect/errors.ts";
 import { runMain } from "../core/effect/run.ts";
 import { entriesEffect } from "../core/provenance.ts";
-import { dataOf } from "../records/index.ts";
+import { dataOf, readDataModel, venturePaths } from "../records/index.ts";
 import { resolve } from "../records/routes/routes.ts";
 import { LIVE, dueFor, readRuns } from "./due.ts";
 import type { WorkflowRun } from "./due.ts";
@@ -93,6 +97,23 @@ export interface VentureEvidence {
   readonly blocked: readonly string[],
   /** The functions venture.json departments lists. */
   readonly listed: readonly string[],
+  /** Approved element retirements: the element, when it takes effect, who approved it and the record. */
+  readonly retirements?: readonly Retirement[],
+}
+
+/** One element retirement a person approved. */
+export interface Retirement { readonly element: string, readonly at: string, readonly by: string, readonly path: string }
+
+/** The statuses of an element retirement in which it holds: a person approved it, and fulfilling it keeps it. */
+export const RETIRING: ReadonlySet<string> = new Set(["approved", "fulfilled"]);
+
+/** The retirements a set of element-retirement records give, each from the start of its effective date. Pure. */
+export function retirementsOf(records: readonly { readonly path: string, readonly record: unknown }[]): Retirement[] {
+  return records.flatMap(({ path, record }) => {
+    const r = record as { element?: unknown, effective?: unknown, status?: unknown, decided_by?: unknown } | null;
+    if (!r || typeof r.element !== "string" || typeof r.effective !== "string" || typeof r.status !== "string" || !RETIRING.has(r.status)) return [];
+    return [{ element: r.element, at: `${r.effective}T00:00:00.000Z`, by: typeof r.decided_by === "string" ? r.decided_by : "person", path }];
+  });
 }
 export interface ElementReport {
   readonly element: ElementNode,
@@ -105,8 +126,9 @@ export interface ElementReport {
 }
 
 /** The events an element's evidence gives, in time order, with now's conditions last. Pure. */
-export function eventsOf(a: Attachment, v: VentureEvidence, now: string): ElementEvent[] {
+export function eventsOf(a: Attachment, v: VentureEvidence, now: string, element?: string): ElementEvent[] {
   const timed: { at: string, e: ElementEvent }[] = [];
+  for (const r of v.retirements ?? []) if (element !== undefined && r.element === element && r.at <= now) timed.push({ at: r.at, e: { kind: "retire", by: r.by } });
   for (const w of v.writes) if (w.at <= now && a.records.includes(w.record)) timed.push({ at: w.at, e: { kind: "record-written", record: w.path, data: w.data } });
   for (const r of v.runs) {
     if (r.at > now || !a.workflows.includes(r.workflow)) continue;
@@ -130,8 +152,9 @@ export function report(g: ElementGraph, v: VentureEvidence, now: string): Elemen
   const feeds: Feeds[] = toJson(g).edges.flatMap((e) => (e.kind === "feeds" ? [{ from: e.from.slice("element:".length), to: e.to.slice("element:".length) }] : []));
   const parts = nodes.map((n) => {
     const a = att.get(n.id)!;
-    const events = eventsOf(a, v, now);
+    const events = eventsOf(a, v, now, n.id);
     const state = replay(events);
+    const retired = (v.retirements ?? []).find((r) => r.element === n.id && r.at <= now);
     const runs = v.runs.filter((r) => r.at <= now && a.workflows.includes(r.workflow) && r.outcome !== "skipped").sort((x, y) => (x.at < y.at ? -1 : 1));
     const finished = runs.filter((r) => r.outcome === "done");
     const written = v.writes.filter((w) => w.at <= now && a.records.includes(w.record));
@@ -140,6 +163,7 @@ export function report(g: ElementGraph, v: VentureEvidence, now: string): Elemen
       written.length ? `${written.length} live ${written.length === 1 ? "write" : "writes"} to its records, the first ${written[0].path} on ${written[0].at.slice(0, 10)}.` : `No live write to its records (${a.records.join(", ") || "none"}).`,
       finished.length ? `${finished.length} finished ${finished.length === 1 ? "run" : "runs"}, the last ${finished.at(-1)!.workflow} on ${finished.at(-1)!.at.slice(0, 10)}.` : `No finished run of ${a.workflows.join(", ") || "any workflow"}.`,
       ...(state.tag === "degraded" ? [`Degraded by ${state.causes.map(causeKey).join(", ")}.`] : []),
+      ...(retired ? [`Retired on ${retired.at.slice(0, 10)} by ${retired.by} (${retired.path}).`] : []),
       ...(n.function && !v.listed.includes(n.function) ? [`venture.json departments does not list ${n.function}.`] : []),
     ];
     return { element: n as ElementNode, attachment: a, events, quality, state, why };
@@ -155,6 +179,17 @@ export function whatIfs(g: ElementGraph, reports: readonly ElementReport[], elem
   return (Object.keys(SCENARIOS) as Scenario[]).map((s) => whatIf(own, feeds, element, s));
 }
 
+/** Every element-retirement record in a venture, each with its path relative to the venture. */
+const retirementRecords = Effect.fnUntraced(function* (dir: string): Effect.fn.Return<{ path: string, record: unknown }[], NaiveError, "naive/VentureFs"> {
+  const fs = yield* VentureFs;
+  const out: { path: string, record: unknown }[] = [];
+  for (const glob of venturePaths(readDataModel().records.find((r) => r.id === "element-retirement"))) {
+    const folder = dirname(glob);
+    for (const f of yield* fs.list(join(dir, folder))) if (f.endsWith(".json")) out.push({ path: `${folder}/${f}`, record: yield* readJson(join(dir, folder, f)) });
+  }
+  return out;
+});
+
 /** Reads a venture's evidence at now. */
 export const evidenceOf = Effect.fn("evidenceOf")(function* (dir: string, now: string): Effect.fn.Return<VentureEvidence, NaiveError, "naive/VentureFs"> {
   yield* readJson(join(dir, "venture.json"));
@@ -168,7 +203,8 @@ export const evidenceOf = Effect.fn("evidenceOf")(function* (dir: string, now: s
   const blocked = entries.filter((d) => d.status === "blocked").map((d) => d.workflow);
   const fresh = yield* Effect.tryPromise({ try: () => freshness(dir, { now, light: true }), catch: (cause) => new CannotRun({ message: `freshness could not be read: ${String(cause)}`, cause }) });
   const stale = fresh.items.filter((i) => i.state !== "fresh").map((i) => ({ path: i.path, record: i.record }));
-  return { writes, runs: yield* readRuns(dir), overdue, stale, blocked, listed: functionsOf(dir) };
+  const retirements = retirementsOf(yield* retirementRecords(dir));
+  return { writes, runs: yield* readRuns(dir), overdue, stale, blocked, listed: functionsOf(dir), retirements };
 });
 
 const stateLabel = (e: Effective): string => (e.state.tag === "degraded" ? `degraded (${e.state.causes.map(causeKey).join(", ")})` : e.state.tag);

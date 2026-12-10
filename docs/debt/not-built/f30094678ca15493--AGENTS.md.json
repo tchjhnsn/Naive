@@ -1,6 +1,0 @@
-{
-  "file": "AGENTS.md",
-  "anchor": "f30094678ca15493",
-  "owner": "F-record-types",
-  "text": "The gates are data in `packages/naive/src/phases/spec-gates.json` (record type `spec-gates`, `packages/naive/src/records/spec-gates.schema.json`): each gate is named by its question, each answer by the record type and field it is read from, and a question no record type answers is a hole, reported as not built and never blocking (the research synthesis and the venture's own data model)."
-}

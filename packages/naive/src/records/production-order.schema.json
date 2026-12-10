@@ -1,0 +1,200 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "production-order.schema.json",
+  "title": "Production order",
+  "description": "One batch the business makes: the product, the bill it is built to, how many were asked for, when it ran, the lot it produced and how many units came out good. At <business>/supply-chain/production-orders/<id>.json (ISA-95 (IEC 62264) work order and job response).",
+  "type": "object",
+  "required": [
+    "id",
+    "product",
+    "quantity"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "venture": {
+      "type": "string",
+      "description": "The business this record belongs to"
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9-]+$"
+    },
+    "status": {
+      "enum": [
+        "planned",
+        "approved",
+        "running",
+        "completed",
+        "failed",
+        "cancelled"
+      ],
+      "description": "Where it stands in the run lifecycle; it starts planned and moves only along that lifecycle's rows"
+    },
+    "product": {
+      "type": "string",
+      "description": "The product id it makes"
+    },
+    "bill_of_materials": {
+      "type": "string",
+      "description": "The bill of materials id, with its revision, it is built to"
+    },
+    "quantity": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "description": "How many units it is to make"
+    },
+    "scheduled_start": {
+      "type": "string",
+      "format": "date"
+    },
+    "started_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "finished_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "lot": {
+      "type": "string",
+      "description": "The lot id it produced"
+    },
+    "produced": {
+      "type": "number",
+      "minimum": 0,
+      "description": "Good units out"
+    },
+    "scrapped": {
+      "type": "number",
+      "minimum": 0,
+      "description": "Units scrapped or reworked, so first pass yield is produced over produced plus scrapped"
+    },
+    "run_by": {
+      "type": "string",
+      "description": "The person who ran it"
+    },
+    "contract_manufacturer": {
+      "type": "string",
+      "description": "The supplier id that made it, when someone else did"
+    },
+    "note": {
+      "type": "string"
+    },
+    "updated": {
+      "type": "string",
+      "format": "date",
+      "description": "When it last changed"
+    }
+  },
+  "transitions": [
+    {
+      "field": "status",
+      "says": "Production order follows the run lifecycle",
+      "default": "planned",
+      "states": {
+        "planned": {
+          "stage": "proposed"
+        },
+        "approved": {
+          "stage": "open"
+        },
+        "running": {
+          "stage": "open"
+        },
+        "completed": {
+          "stage": "done",
+          "absorbing": true
+        },
+        "failed": {
+          "stage": "gone",
+          "absorbing": true
+        },
+        "cancelled": {
+          "stage": "gone",
+          "absorbing": true
+        }
+      },
+      "events": {
+        "create": {
+          "class": "act",
+          "by": "anyone",
+          "agent": "hold",
+          "why": "anyone writes {id} first as planned"
+        },
+        "approve": {
+          "class": "act",
+          "by": "person",
+          "agent": "hold",
+          "why": "Only a person approves {id}, because approving is the business standing behind it."
+        },
+        "start": {
+          "class": "act",
+          "by": "anyone",
+          "agent": "hold",
+          "why": "Anyone starts work on {id}."
+        },
+        "finish": {
+          "class": "observation",
+          "by": {
+            "system": "runner"
+          },
+          "agent": "refuse",
+          "refuse_rule": "wrong-party",
+          "why": "The runner reports that {id} finished."
+        },
+        "fail": {
+          "class": "observation",
+          "by": {
+            "system": "runner"
+          },
+          "agent": "refuse",
+          "refuse_rule": "wrong-party",
+          "why": "The runner reports that {id} failed."
+        },
+        "cancel": {
+          "class": "act",
+          "by": "person",
+          "agent": "hold",
+          "why": "Only a person cancels {id} once it is past a draft; anyone may drop a draft."
+        }
+      },
+      "moves": [
+        {
+          "from": "absent",
+          "on": "create",
+          "to": "planned"
+        },
+        {
+          "from": "planned",
+          "on": "approve",
+          "to": "approved"
+        },
+        {
+          "from": "approved",
+          "on": "start",
+          "to": "running"
+        },
+        {
+          "from": "running",
+          "on": "finish",
+          "to": "completed"
+        },
+        {
+          "from": "running",
+          "on": "fail",
+          "to": "failed"
+        },
+        {
+          "from": "planned",
+          "on": "cancel",
+          "to": "cancelled"
+        },
+        {
+          "from": "approved",
+          "on": "cancel",
+          "to": "cancelled"
+        }
+      ]
+    }
+  ]
+}

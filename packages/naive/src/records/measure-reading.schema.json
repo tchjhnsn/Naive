@@ -1,0 +1,76 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "measure-reading.schema.json",
+  "title": "Measure reading",
+  "description": "One reading of one measure at one moment: the figure, the window it covers, the count behind it and where it came from. It is appended once and never edited, so the series is the readings in order and a trend is read across several of them. At <business>/capabilities/measure-readings/<id>.json (ISO/IEC 15939:2017 measurement process; XBRL fact (entity, period and scenario as its context)).",
+  "type": "object",
+  "required": [
+    "id",
+    "measure",
+    "as_of",
+    "value"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "venture": {
+      "type": "string",
+      "description": "The business this record belongs to"
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9-]+$"
+    },
+    "measure": {
+      "type": "string",
+      "pattern": "^[a-z0-9-]+$",
+      "description": "The measure id this reading is of"
+    },
+    "as_of": {
+      "type": "string",
+      "format": "date",
+      "description": "The day the reading is for, or the last day of the window it covers"
+    },
+    "period_start": {
+      "type": "string",
+      "format": "date",
+      "description": "The first day of the window, when the reading covers one"
+    },
+    "value": {
+      "type": "number"
+    },
+    "unit": {
+      "type": "string",
+      "description": "The unit, when it differs from the measure's own"
+    },
+    "count": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "How many runs or observations the figure rests on, so a reading on too few is visible"
+    },
+    "scenario": {
+      "enum": [
+        "actual",
+        "budget",
+        "forecast"
+      ],
+      "description": "The XBRL scenario dimension; a reading with none is actual"
+    },
+    "entity": {
+      "type": "string",
+      "description": "Which part the reading is for, when the measure covers several"
+    },
+    "source": {
+      "type": "string",
+      "description": "Where the figure came from: a record route, a handoff id or a named export"
+    },
+    "note": {
+      "type": "string",
+      "description": "What the figure cannot tell, and anything that changed in the business before it moved"
+    },
+    "updated": {
+      "type": "string",
+      "format": "date",
+      "description": "When it last changed"
+    }
+  }
+}

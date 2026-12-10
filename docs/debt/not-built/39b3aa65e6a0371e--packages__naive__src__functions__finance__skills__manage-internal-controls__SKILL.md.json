@@ -1,6 +1,0 @@
-{
-  "file": "packages/naive/src/functions/finance/skills/manage-internal-controls/SKILL.md",
-  "anchor": "39b3aa65e6a0371e",
-  "owner": "F-record-types",
-  "text": "Not built: Naive has no record for a control, a control test, a risk tolerance, a remediation plan or a compliance report. The control list, the tests and the reports go on the handoff as evidence, the decision rights and delegation the work reads are `governance/decision-rights` and `governance/delegation`, which the governance side owns, and the detectors in `governance/detector` are the nearest thing the framework has to an automated control."
-}

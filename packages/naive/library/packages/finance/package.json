@@ -42,11 +42,39 @@
   "layer": "purpose",
   "records": [
     "spend-register",
-    "budget"
+    "budget",
+    "ledger-account",
+    "journal-entry",
+    "financial-statement",
+    "invoice",
+    "payment",
+    "expense-claim",
+    "exchange-rate",
+    "forecast",
+    "financial-instrument",
+    "tax-registration",
+    "fraud-case",
+    "pay-run",
+    "trade-screening",
+    "customs-declaration"
   ],
   "schemas": [
     "packages/naive/src/records/spend-register.schema.json",
-    "packages/naive/src/records/budget.schema.json"
+    "packages/naive/src/records/budget.schema.json",
+    "packages/naive/src/records/ledger-account.schema.json",
+    "packages/naive/src/records/journal-entry.schema.json",
+    "packages/naive/src/records/financial-statement.schema.json",
+    "packages/naive/src/records/invoice.schema.json",
+    "packages/naive/src/records/payment.schema.json",
+    "packages/naive/src/records/expense-claim.schema.json",
+    "packages/naive/src/records/exchange-rate.schema.json",
+    "packages/naive/src/records/forecast.schema.json",
+    "packages/naive/src/records/financial-instrument.schema.json",
+    "packages/naive/src/records/tax-registration.schema.json",
+    "packages/naive/src/records/fraud-case.schema.json",
+    "packages/naive/src/records/pay-run.schema.json",
+    "packages/naive/src/records/trade-screening.schema.json",
+    "packages/naive/src/records/customs-declaration.schema.json"
   ],
   "templates": [],
   "checks": [

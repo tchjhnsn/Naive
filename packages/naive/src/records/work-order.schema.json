@@ -1,0 +1,326 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "work-order.schema.json",
+  "title": "Work order",
+  "description": "One piece of work on an asset or a site: what is to be done, who does it, when it is due and what it cost. It carries the job as it was done, so the history of an item is read from its work orders instead of from a note. Approving one commits money, so a person approves it. At <business>/assets/work-orders/<id>.json (ISO 55000:2024 asset management; ISO 14224:2016 maintenance record and failure data; EN 13306 maintenance types).",
+  "type": "object",
+  "required": [
+    "id",
+    "kind",
+    "summary"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "venture": {
+      "type": "string",
+      "description": "The business this record belongs to"
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9-]+$"
+    },
+    "status": {
+      "enum": [
+        "draft",
+        "submitted",
+        "approved",
+        "rejected",
+        "fulfilled",
+        "cancelled"
+      ],
+      "description": "Where it stands in the request lifecycle; it starts draft and moves only along that lifecycle's rows"
+    },
+    "asset": {
+      "type": "string",
+      "pattern": "^[a-z0-9-]+$",
+      "description": "The register item the work is on, by id (assets/register/<id>), when it is on one item"
+    },
+    "kind": {
+      "enum": [
+        "preventive",
+        "corrective",
+        "inspection",
+        "construction",
+        "modification",
+        "defect-rectification"
+      ],
+      "description": "The EN 13306 maintenance types, plus the construction and defect work of APQC 10.2"
+    },
+    "summary": {
+      "type": "string",
+      "minLength": 1,
+      "description": "What is to be done, in plain words"
+    },
+    "priority": {
+      "enum": [
+        "immediate",
+        "high",
+        "normal",
+        "low"
+      ],
+      "description": "immediate means work stops until it is done"
+    },
+    "requested_by": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]*$",
+      "description": "Who raised it, by people record id"
+    },
+    "due": {
+      "type": "string",
+      "format": "date",
+      "description": "The date the work is needed by"
+    },
+    "supplier": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]*$",
+      "description": "The supplier who does it, by id, when it is not done in house"
+    },
+    "licensed_work": {
+      "type": "boolean",
+      "description": "True when it needs a licence or a qualification, so nobody in the venture may do it (mains electrical, gas, pressure, work above head height)"
+    },
+    "plan": {
+      "type": "string",
+      "pattern": "^[a-z0-9-]+$",
+      "description": "The maintenance plan it comes from, by id"
+    },
+    "cost": {
+      "type": "object",
+      "required": [
+        "value",
+        "currency"
+      ],
+      "additionalProperties": false,
+      "description": "The quote before the work, then what it actually cost",
+      "properties": {
+        "value": {
+          "type": "number",
+          "minimum": 0
+        },
+        "currency": {
+          "type": "string",
+          "pattern": "^[A-Z]{3}$"
+        }
+      }
+    },
+    "spend": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]*$",
+      "description": "The spend register line that paid for it, by id (finance/spend/<id>)"
+    },
+    "failure": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Why the item failed, for corrective work (ISO 14224 7.2 failure data). Repeat failures on one item are read from these",
+      "properties": {
+        "mode": {
+          "type": "string",
+          "description": "How the item failed to do its job, such as will not start or leaks"
+        },
+        "cause": {
+          "type": "string",
+          "description": "What was behind it, such as wear, a part that failed or misuse"
+        },
+        "detected": {
+          "type": "string",
+          "format": "date"
+        }
+      }
+    },
+    "performed": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "The job as it was done (ISO 14224 7.3 maintenance data). This is the item's history",
+      "properties": {
+        "started": {
+          "type": "string",
+          "format": "date"
+        },
+        "finished": {
+          "type": "string",
+          "format": "date"
+        },
+        "by": {
+          "type": "string",
+          "description": "Who did it: a people record id, or the supplier's name where a supplier did it"
+        },
+        "hours": {
+          "type": "number",
+          "minimum": 0,
+          "description": "Maintenance hours spent"
+        },
+        "downtime_days": {
+          "type": "number",
+          "minimum": 0,
+          "description": "Days the item was out of use"
+        },
+        "parts": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "The parts fitted, in plain words"
+        },
+        "result": {
+          "type": "string",
+          "description": "What was found and what was done"
+        },
+        "next_due": {
+          "type": "string",
+          "format": "date",
+          "description": "When the same work is due again"
+        }
+      }
+    },
+    "defects": {
+      "type": "array",
+      "description": "The defect list for construction work (APQC 10.2.4). The final payment waits until every line is closed",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "breach"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9-]+$"
+          },
+          "location": {
+            "type": "string"
+          },
+          "breach": {
+            "type": "string",
+            "minLength": 1,
+            "description": "What the specification said and what was built instead"
+          },
+          "owner": {
+            "type": "string",
+            "description": "Who puts it right"
+          },
+          "closed": {
+            "type": "string",
+            "format": "date"
+          }
+        }
+      }
+    },
+    "updated": {
+      "type": "string",
+      "format": "date",
+      "description": "When it last changed"
+    }
+  },
+  "transitions": [
+    {
+      "field": "status",
+      "says": "Work order follows the request lifecycle",
+      "default": "draft",
+      "states": {
+        "draft": {
+          "stage": "proposed"
+        },
+        "submitted": {
+          "stage": "open"
+        },
+        "approved": {
+          "stage": "open"
+        },
+        "rejected": {
+          "stage": "gone",
+          "absorbing": true
+        },
+        "fulfilled": {
+          "stage": "done",
+          "absorbing": true
+        },
+        "cancelled": {
+          "stage": "gone",
+          "absorbing": true
+        }
+      },
+      "events": {
+        "create": {
+          "class": "act",
+          "by": "anyone",
+          "agent": "hold",
+          "why": "anyone writes {id} first as draft"
+        },
+        "submit": {
+          "class": "act",
+          "by": "anyone",
+          "agent": "hold",
+          "why": "Anyone puts {id} forward for a person to look at."
+        },
+        "approve": {
+          "class": "act",
+          "by": "person",
+          "agent": "hold",
+          "why": "Only a person approves {id}, because approving is the business standing behind it."
+        },
+        "reject": {
+          "class": "act",
+          "by": "person",
+          "agent": "hold",
+          "why": "Only a person turns {id} down."
+        },
+        "fulfil": {
+          "class": "act",
+          "by": "anyone",
+          "agent": "hold",
+          "why": "Anyone records that an approved {id} was carried out."
+        },
+        "cancel": {
+          "class": "act",
+          "by": "person",
+          "agent": "hold",
+          "why": "Only a person cancels {id} once it is past a draft; anyone may drop a draft."
+        },
+        "cancel-draft": {
+          "class": "act",
+          "by": "anyone",
+          "agent": "hold",
+          "why": "Only a person cancels {id} once it is past a draft; anyone may drop a draft."
+        }
+      },
+      "moves": [
+        {
+          "from": "absent",
+          "on": "create",
+          "to": "draft"
+        },
+        {
+          "from": "draft",
+          "on": "submit",
+          "to": "submitted"
+        },
+        {
+          "from": "submitted",
+          "on": "approve",
+          "to": "approved"
+        },
+        {
+          "from": "submitted",
+          "on": "reject",
+          "to": "rejected"
+        },
+        {
+          "from": "approved",
+          "on": "fulfil",
+          "to": "fulfilled"
+        },
+        {
+          "from": "approved",
+          "on": "cancel",
+          "to": "cancelled"
+        },
+        {
+          "from": "draft",
+          "on": "cancel-draft",
+          "to": "cancelled"
+        }
+      ]
+    }
+  ]
+}

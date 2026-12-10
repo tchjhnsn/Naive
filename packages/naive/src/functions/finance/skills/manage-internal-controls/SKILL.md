@@ -51,7 +51,7 @@ Read: `money/[id]`, `finance/spend/[id]`, `finance/budget/[id]`, `purpose/money/
 
 Write: `decisions/[id]` to raise an unassigned control, an uncovered risk or a fix that needs the founder's authority, and `operations/handoff/[id]` for the control descriptions, the risk list, the period's tests and every report.
 
-Not built: Naive has no record for a control, a control test, a risk tolerance, a remediation plan or a compliance report. The control list, the tests and the reports go on the handoff as evidence, the decision rights and delegation the work reads are `governance/decision-rights` and `governance/delegation`, which the governance side owns, and the detectors in `governance/detector` are the nearest thing the framework has to an automated control.
+A control, a dated control test and a remediation plan are record types the risk and compliance function owns, and a risk tolerance is a limit written in one of its policy records, so the control list and each period's tests are records the finance agent reads and cites rather than evidence on a handoff. A fraud the controls were there to stop is written at `finance/fraud-cases/[id]`. The decision rights and delegation the work reads are `governance/decision-rights` and `governance/delegation`, which the governance side owns, and the detectors in `governance/detector` are the nearest thing the framework has to an automated control. Not built: a compliance report has no record type, so it is still written from the controls and the tests and goes on the handoff.
 
 ## Standards
 

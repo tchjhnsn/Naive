@@ -16,10 +16,16 @@
   ],
   "layer": "purpose",
   "records": [
-    "opportunity"
+    "opportunity",
+    "price-list",
+    "quote",
+    "sales-order"
   ],
   "schemas": [
-    "packages/naive/src/records/opportunity.schema.json"
+    "packages/naive/src/records/opportunity.schema.json",
+    "packages/naive/src/records/price-list.schema.json",
+    "packages/naive/src/records/quote.schema.json",
+    "packages/naive/src/records/sales-order.schema.json"
   ],
   "templates": [],
   "checks": [],

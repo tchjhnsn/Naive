@@ -1,6 +1,0 @@
-{
-  "file": "packages/naive/src/functions/strategy/skills/develop-and-measure-strategic-initiatives/SKILL.md",
-  "anchor": "8a6ab21aeeadf1e9",
-  "owner": "F-record-types",
-  "text": "Not built: there is no initiative, portfolio or project-plan record type, so an initiative is a goal record and its work is handoffs; no record holds a review itself, so a review's findings sit on the handoff and in the decisions it raises. A goal's status, and a time box, are written only by a person."
-}

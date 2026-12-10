@@ -1,0 +1,72 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "survey-response.schema.json",
+  "title": "Survey response",
+  "description": "One customer's answers to one survey, dated, with the case or customer it came from. It is appended once and never edited; a score is computed from the responses on each read. At <business>/support/survey-responses/<id>.json (ISO 20252:2019 4.7 data collection).",
+  "type": "object",
+  "required": [
+    "id",
+    "survey",
+    "answered_at",
+    "answers"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "venture": {
+      "type": "string",
+      "description": "The business this record belongs to"
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9-]+$"
+    },
+    "survey": {
+      "type": "string",
+      "pattern": "^[a-z0-9-]+$",
+      "description": "The survey id it answers"
+    },
+    "customer": {
+      "type": "string",
+      "description": "The customer id, when the response is not anonymous"
+    },
+    "case": {
+      "type": "string",
+      "description": "The support case it followed, when it did"
+    },
+    "answered_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "answers": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "question"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "question": {
+            "type": "string",
+            "pattern": "^[a-z0-9-]+$"
+          },
+          "score": {
+            "type": "number"
+          },
+          "choice": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "updated": {
+      "type": "string",
+      "format": "date",
+      "description": "When it last changed"
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "file": "packages/naive/src/functions/risk-and-compliance/skills/manage-compliance/SKILL.md",
+  "anchor": "dbf9e0cbcfa2c286",
+  "owner": "F-record-types",
+  "text": "The scorecard has no record type of its own: that is not built, and it should not be, because it is three numbers counted on each read from the obligations register and the audits. Write it on the handoff that reports the period and nowhere else."
+}

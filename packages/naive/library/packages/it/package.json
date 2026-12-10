@@ -17,13 +17,31 @@
     "connection",
     "capability-cluster",
     "language-rubric",
-    "visibility-rubric"
+    "visibility-rubric",
+    "service",
+    "configuration-item",
+    "incident",
+    "service-request",
+    "change-request",
+    "software-release",
+    "architecture-principle",
+    "venture-data-model",
+    "instruction-file"
   ],
   "schemas": [
     "packages/naive/src/records/connection.schema.json",
     "packages/naive/src/records/capability-cluster.schema.json",
     "packages/naive/src/records/language-rubric.schema.json",
-    "packages/naive/src/records/visibility-rubric.schema.json"
+    "packages/naive/src/records/visibility-rubric.schema.json",
+    "packages/naive/src/records/service.schema.json",
+    "packages/naive/src/records/configuration-item.schema.json",
+    "packages/naive/src/records/incident.schema.json",
+    "packages/naive/src/records/service-request.schema.json",
+    "packages/naive/src/records/change-request.schema.json",
+    "packages/naive/src/records/software-release.schema.json",
+    "packages/naive/src/records/architecture-principle.schema.json",
+    "packages/naive/src/records/venture-data-model.schema.json",
+    "packages/naive/src/records/instruction-file.schema.json"
   ],
   "templates": [],
   "checks": [

@@ -49,7 +49,13 @@
   "schemas": [
     "packages/naive/src/records/validation-team.schema.json",
     "packages/naive/src/records/team-plan.schema.json",
-    "packages/naive/src/records/founder-agreement.schema.json"
+    "packages/naive/src/records/founder-agreement.schema.json",
+    "packages/naive/src/records/org-unit.schema.json",
+    "packages/naive/src/records/skill.schema.json",
+    "packages/naive/src/records/training-plan.schema.json",
+    "packages/naive/src/records/training-record.schema.json",
+    "packages/naive/src/records/shift-schedule.schema.json",
+    "packages/naive/src/records/timesheet.schema.json"
   ],
   "templates": [
     "packages/naive/src/functions/human-capital/templates/recruiting-brief.md"
@@ -64,5 +70,14 @@
     "id": "people-function",
     "path": "packages/naive/library/packages/people/skill/SKILL.md"
   },
-  "use_model": []
+  "use_model": [],
+  "records": [
+    "org-unit",
+    "skill",
+    "training-plan",
+    "training-record",
+    "shift-schedule",
+    "timesheet"
+  ],
+  "layer": "operations"
 }

@@ -1,0 +1,327 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "maintenance-plan.schema.json",
+  "title": "Maintenance and capital plan",
+  "description": "One plan for a class of assets or a site: the maintenance approach per class with the reason for it, the targets the founder set, and the purchases planned with the month each is needed and the goal it serves. One plan, not a plan per conversation. At <business>/assets/plans/<id>.json (ISO 55001:2024 6.2.2 asset management plans and 6.2.1 objectives; EN 13306 maintenance policies).",
+  "type": "object",
+  "required": [
+    "id",
+    "name",
+    "scope"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "venture": {
+      "type": "string",
+      "description": "The business this record belongs to"
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9-]+$"
+    },
+    "status": {
+      "enum": [
+        "draft",
+        "in-review",
+        "approved",
+        "superseded",
+        "retired"
+      ],
+      "description": "Where it stands in the document lifecycle; it starts draft and moves only along that lifecycle's rows"
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1
+    },
+    "scope": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Which assets or which site it covers, in a sentence"
+    },
+    "period": {
+      "type": "object",
+      "required": [
+        "from",
+        "to"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "from": {
+          "type": "string",
+          "format": "date"
+        },
+        "to": {
+          "type": "string",
+          "format": "date"
+        }
+      }
+    },
+    "approach": {
+      "type": "array",
+      "description": "The maintenance policy per class of asset, chosen from what a day without the item costs (EN 13306; reliability-centered maintenance)",
+      "items": {
+        "type": "object",
+        "required": [
+          "asset_class",
+          "policy",
+          "why"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "asset_class": {
+            "enum": [
+              "computer",
+              "phone",
+              "peripheral",
+              "furniture",
+              "production-equipment",
+              "lab-equipment",
+              "vehicle",
+              "other"
+            ],
+            "description": "A category of the asset register"
+          },
+          "policy": {
+            "enum": [
+              "run-to-failure",
+              "calendar",
+              "condition-based",
+              "replace-on-cycle"
+            ]
+          },
+          "interval_months": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "How often, where the policy is on a calendar or a cycle"
+          },
+          "why": {
+            "type": "string",
+            "minLength": 1,
+            "description": "What the loss of the function costs, which is what chose the policy"
+          }
+        }
+      }
+    },
+    "targets": {
+      "type": "array",
+      "description": "What the plan is measured by (ISO 55001 6.2.1). Only a person sets a target",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "measure"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9-]+$"
+          },
+          "measure": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Such as days out of use, repeat failures on one item, or cost per item per year"
+          },
+          "target": {
+            "type": "number"
+          },
+          "unit": {
+            "type": "string"
+          },
+          "current": {
+            "type": "number",
+            "description": "The figure the records give today"
+          }
+        }
+      }
+    },
+    "capital_lines": {
+      "type": "array",
+      "description": "The purchases planned, one line each. A line that serves no live goal does not belong here",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "item",
+          "goal"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9-]+$"
+          },
+          "item": {
+            "type": "string",
+            "minLength": 1,
+            "description": "What it is"
+          },
+          "need_by": {
+            "type": "string",
+            "format": "date",
+            "description": "The month it is needed"
+          },
+          "cost": {
+            "type": "object",
+            "required": [
+              "value",
+              "currency"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "value": {
+                "type": "number",
+                "minimum": 0
+              },
+              "currency": {
+                "type": "string",
+                "pattern": "^[A-Z]{3}$"
+              }
+            }
+          },
+          "goal": {
+            "type": "string",
+            "pattern": "^[a-z0-9-]+$",
+            "description": "The goal it serves, by id (foundation/goals/<id>)"
+          },
+          "funding": {
+            "enum": [
+              "cash",
+              "finance",
+              "lease",
+              "used",
+              "rent",
+              "defer"
+            ],
+            "description": "How it is paid for. Finance a founder must guarantee is a legal-or-terms decision as well as a spend-money one"
+          },
+          "replaces": {
+            "type": "string",
+            "pattern": "^[a-z0-9-]+$",
+            "description": "The register item it replaces, by id"
+          }
+        }
+      }
+    },
+    "budget": {
+      "type": "string",
+      "pattern": "^[a-z0-9-]+$",
+      "description": "The budget the lines are held against, by id (finance/budget/<id>)"
+    },
+    "owner": {
+      "type": "string",
+      "description": "The person or role who answers for the plan"
+    },
+    "review_due": {
+      "type": "string",
+      "format": "date",
+      "description": "When the plan is read again"
+    },
+    "updated": {
+      "type": "string",
+      "format": "date",
+      "description": "When it last changed"
+    }
+  },
+  "transitions": [
+    {
+      "field": "status",
+      "says": "Maintenance and capital plan follows the document lifecycle",
+      "default": "draft",
+      "states": {
+        "draft": {
+          "stage": "proposed"
+        },
+        "in-review": {
+          "stage": "open"
+        },
+        "approved": {
+          "stage": "done"
+        },
+        "superseded": {
+          "stage": "gone",
+          "absorbing": true
+        },
+        "retired": {
+          "stage": "gone",
+          "absorbing": true
+        }
+      },
+      "events": {
+        "create": {
+          "class": "act",
+          "by": "anyone",
+          "agent": "hold",
+          "why": "anyone writes {id} first as draft"
+        },
+        "submit": {
+          "class": "act",
+          "by": "anyone",
+          "agent": "hold",
+          "why": "Anyone puts {id} forward for a person to look at."
+        },
+        "revise": {
+          "class": "act",
+          "by": "anyone",
+          "agent": "hold",
+          "why": "Anyone takes {id} back to rework it."
+        },
+        "approve": {
+          "class": "act",
+          "by": "person",
+          "agent": "hold",
+          "why": "Only a person approves {id}, because approving is the business standing behind it."
+        },
+        "supersede": {
+          "class": "act",
+          "by": "person",
+          "agent": "hold",
+          "why": "Only a person replaces an approved {id} with a newer one."
+        },
+        "retire": {
+          "class": "act",
+          "by": "person",
+          "agent": "hold",
+          "why": "Only a person retires {id}, because retiring takes it out of force."
+        }
+      },
+      "moves": [
+        {
+          "from": "absent",
+          "on": "create",
+          "to": "draft"
+        },
+        {
+          "from": "draft",
+          "on": "submit",
+          "to": "in-review"
+        },
+        {
+          "from": "in-review",
+          "on": "revise",
+          "to": "draft"
+        },
+        {
+          "from": "in-review",
+          "on": "approve",
+          "to": "approved"
+        },
+        {
+          "from": "approved",
+          "on": "supersede",
+          "to": "superseded"
+        },
+        {
+          "from": "approved",
+          "on": "retire",
+          "to": "retired"
+        },
+        {
+          "from": "draft",
+          "on": "retire",
+          "to": "retired"
+        }
+      ]
+    }
+  ]
+}

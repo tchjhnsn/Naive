@@ -1,0 +1,323 @@
+{
+  "function": "supply-chain",
+  "types": [
+    {
+      "id": "inventory-item",
+      "title": "Inventory item",
+      "description": "One thing the business holds: a part, a material, a packaging item or a finished unit, with how it is identified, how many are held and free to sell, and where they sit.",
+      "folder": "supply-chain/items",
+      "data": "master",
+      "lifecycle": "register",
+      "standard": "GS1 General Specifications (GTIN); UBL 2.3 Item",
+      "required": ["name", "kind", "unit"],
+      "properties": {
+        "name": { "type": "string", "minLength": 1 },
+        "sku": { "type": "string", "description": "The business's own identifier for it (UBL SellersItemIdentification)" },
+        "gtin": { "type": "string", "pattern": "^[0-9]{8}$|^[0-9]{12,14}$", "description": "The GS1 Global Trade Item Number, 8, 12, 13 or 14 digits, when it has one" },
+        "product": { "type": "string", "description": "The product id it is sold as or goes into" },
+        "kind": { "enum": ["part", "material", "packaging", "work-in-progress", "finished-good", "consumable"] },
+        "unit": { "type": "string", "description": "The unit of measure, such as each, kg or carton" },
+        "on_hand": { "type": "number", "minimum": 0, "description": "How many are held now, as the last stock count left it" },
+        "committed": { "type": "number", "minimum": 0, "description": "How many of those are promised to an order, so free stock is on_hand less committed" },
+        "locations": {
+          "type": "array",
+          "description": "Where they are held, including the founder's home and a partner's warehouse",
+          "items": {
+            "type": "object", "required": ["place"], "additionalProperties": false,
+            "properties": { "place": { "type": "string", "minLength": 1 }, "quantity": { "type": "number", "minimum": 0 } }
+          }
+        },
+        "reorder_point": { "type": "number", "minimum": 0, "description": "The free stock at which more is ordered" },
+        "hazardous": { "type": "boolean", "description": "Whether it is a hazardous material, so handling, storage and carriage carry rules" },
+        "hazard_class": { "type": "string", "description": "The dangerous goods class or battery rule it triggers, when hazardous" },
+        "supplier": { "type": "string", "description": "The approved supplier id it is bought from" },
+        "counted_on": { "type": "string", "format": "date", "description": "When a count last confirmed on_hand" }
+      },
+      "refs": [{ "field": "product", "to": "product" }, { "field": "supplier", "to": "supplier" }],
+      "need_now": { "discovery": 0.0, "validation": 0.1, "beachhead": 0.5, "scale": 0.7, "platform": 0.7 },
+      "why": "A business that holds physical goods needs one list of what it holds, how much of it is free to sell and where it is"
+    },
+    {
+      "id": "stock-count",
+      "title": "Stock count",
+      "description": "One counting of one item at one place: what was counted, when, how many were found against how many the record held, and who counted. It is appended once and never edited; the item's position is corrected with the count named as its source.",
+      "folder": "supply-chain/stock-counts",
+      "data": "transactional",
+      "lifecycle": null,
+      "standard": "GS1 EPCIS 2.0 ObjectEvent (action observe, business step cycle counting)",
+      "required": ["item", "counted_at", "quantity"],
+      "properties": {
+        "item": { "type": "string", "description": "The inventory item id counted" },
+        "lot": { "type": "string", "description": "The lot id counted, when the item is traced by lot" },
+        "counted_at": { "type": "string", "format": "date-time" },
+        "place": { "type": "string", "description": "Where it was counted (EPCIS business location)" },
+        "quantity": { "type": "number", "minimum": 0, "description": "How many were found" },
+        "expected": { "type": "number", "description": "How many the record held before the count, so the difference is the accuracy measure" },
+        "business_step": { "enum": ["cycle-counting", "receiving", "shipping", "inventory-check"], "description": "The EPCIS business step the count sits in" },
+        "disposition": { "enum": ["sellable", "committed", "damaged", "expired", "quarantined", "scrapped"], "description": "The state the counted units are in" },
+        "method": { "enum": ["cycle", "full", "spot", "partner-report"], "description": "How it was counted; a partner's report is their figure, not the business's own" },
+        "counted_by": { "type": "string", "description": "The person or partner who counted" },
+        "note": { "type": "string" }
+      },
+      "refs": [{ "field": "item", "to": "inventory-item" }, { "field": "lot", "to": "lot" }],
+      "need_now": { "discovery": 0.0, "validation": 0.1, "beachhead": 0.4, "scale": 0.6, "platform": 0.6 },
+      "why": "The count is the truth and the record is a claim, so each count is kept as the evidence the position was corrected from"
+    },
+    {
+      "id": "shipment",
+      "title": "Shipment",
+      "description": "One consignment moving in or out: what is in it, who carries it, where it goes, the date promised against the date it arrived, and what happened on delivery.",
+      "folder": "supply-chain/shipments",
+      "data": "transactional",
+      "lifecycle": "run",
+      "standard": "UBL 2.3 Despatch Advice; GS1 EPCIS 2.0 shipping and receiving events",
+      "required": ["direction", "lines"],
+      "properties": {
+        "direction": { "enum": ["inbound", "outbound"] },
+        "lines": {
+          "type": "array", "minItems": 1,
+          "items": {
+            "type": "object", "required": ["item", "quantity"], "additionalProperties": false,
+            "properties": {
+              "item": { "type": "string", "minLength": 1, "description": "The inventory item id, or what is being moved when it has no item record" },
+              "quantity": { "type": "number", "exclusiveMinimum": 0 },
+              "lot": { "type": "string", "description": "The lot id the units came from" }
+            }
+          }
+        },
+        "purchase_order": { "type": "string", "description": "The purchase order id it arrives against, inbound" },
+        "customer": { "type": "string", "description": "The customer id it goes to, outbound" },
+        "carrier": { "type": "string", "description": "The supplier id of the carrier, forwarder or fulfilment partner moving it" },
+        "tracking": { "type": "string", "description": "The carrier's tracking reference" },
+        "from_place": { "type": "string" },
+        "to_place": { "type": "string" },
+        "despatched_on": { "type": "string", "format": "date" },
+        "promised_on": { "type": "string", "format": "date", "description": "The arrival date promised to whoever receives it" },
+        "arrived_on": { "type": "string", "format": "date", "description": "The date it actually arrived, which is what the carrier and the supplier are scored on" },
+        "outcome": { "enum": ["delivered", "delivered-late", "short", "damaged", "lost", "refused", "returned"] },
+        "freight_cost": {
+          "type": "object", "required": ["value", "currency"], "additionalProperties": false,
+          "properties": { "value": { "type": "number", "minimum": 0 }, "currency": { "type": "string", "pattern": "^[A-Z]{3}$" } }
+        }
+      },
+      "refs": [{ "field": "purchase_order", "to": "purchase-order" }, { "field": "customer", "to": "customer" }, { "field": "carrier", "to": "supplier" }],
+      "need_now": { "discovery": 0.0, "validation": 0.1, "beachhead": 0.5, "scale": 0.7, "platform": 0.7 },
+      "why": "A business that moves goods needs each consignment tracked to the door, because the date it arrived is the supplier's real lead time and the carrier's real score"
+    },
+    {
+      "id": "bill-of-materials",
+      "title": "Bill of materials",
+      "description": "One revision of what goes into one product: the items and the quantity of each, what a unit costs in materials, and who approved it. A bill is superseded rather than edited, so a unit made last month can still be read against the bill it was made from.",
+      "folder": "supply-chain/bills-of-materials",
+      "data": "master",
+      "lifecycle": "document",
+      "standard": "ISO 10303-242 (STEP AP242) product structure; ISA-95 material definition",
+      "required": ["product", "lines"],
+      "properties": {
+        "product": { "type": "string", "description": "The product id it builds" },
+        "revision": { "type": "string", "description": "The revision of the bill, such as A or 2, as it is marked on the drawing" },
+        "makes": { "type": "number", "exclusiveMinimum": 0, "description": "How many units of the product one run of these quantities makes" },
+        "lines": {
+          "type": "array", "minItems": 1,
+          "items": {
+            "type": "object", "required": ["item", "quantity"], "additionalProperties": false,
+            "properties": {
+              "item": { "type": "string", "minLength": 1, "description": "The inventory item id consumed" },
+              "quantity": { "type": "number", "exclusiveMinimum": 0 },
+              "unit": { "type": "string" },
+              "scrap_rate": { "type": "number", "minimum": 0, "maximum": 1, "description": "The share of this item lost in making, so purchasing orders for it" },
+              "note": { "type": "string" }
+            }
+          }
+        },
+        "assembly_minutes": { "type": "number", "minimum": 0, "description": "The hands-on minutes one unit takes, which is what capacity is planned from" },
+        "unit_cost": {
+          "type": "object", "required": ["value", "currency"], "additionalProperties": false,
+          "description": "What the materials of one unit cost at the prices the bill was costed at",
+          "properties": { "value": { "type": "number", "minimum": 0 }, "currency": { "type": "string", "pattern": "^[A-Z]{3}$" } }
+        },
+        "effective_from": { "type": "string", "format": "date", "description": "The date units start being made to this revision" },
+        "approved_by": { "type": "string", "description": "The person who approved the revision" },
+        "supersedes": { "type": "string", "description": "The bill of materials id this revision replaces" },
+        "note": { "type": "string" }
+      },
+      "refs": [{ "field": "product", "to": "product" }, { "field": "supersedes", "to": "bill-of-materials" }],
+      "need_now": { "discovery": 0.0, "validation": 0.1, "beachhead": 0.4, "scale": 0.6, "platform": 0.6 },
+      "why": "A business that makes a physical product prices it, buys for it and tests it against one agreed list of what goes into it"
+    },
+    {
+      "id": "requisition",
+      "title": "Purchase requisition",
+      "description": "One request from inside the business to buy something: what is wanted, what it is for, by when and roughly what it costs. A person approves it, and the approved requisition is what a purchase order is raised from.",
+      "folder": "supply-chain/requisitions",
+      "data": "transactional",
+      "lifecycle": "request",
+      "standard": "UBL 2.3 Order, as the requested order before it is placed",
+      "required": ["requested_by", "purpose", "lines"],
+      "properties": {
+        "requested_by": { "type": "string", "minLength": 1, "description": "The person who asked for it" },
+        "purpose": { "type": "string", "minLength": 1, "description": "What it is for, in a sentence" },
+        "lines": {
+          "type": "array", "minItems": 1,
+          "items": {
+            "type": "object", "required": ["description", "quantity"], "additionalProperties": false,
+            "properties": {
+              "item": { "type": "string", "description": "The inventory item id, when the business already holds the item" },
+              "description": { "type": "string", "minLength": 1 },
+              "quantity": { "type": "number", "exclusiveMinimum": 0 },
+              "unit": { "type": "string" },
+              "estimated_price": { "type": "number", "minimum": 0, "description": "Expected price per unit, in the estimate's currency" }
+            }
+          }
+        },
+        "needed_by": { "type": "string", "format": "date" },
+        "estimated_total": {
+          "type": "object", "required": ["value", "currency"], "additionalProperties": false,
+          "properties": { "value": { "type": "number", "minimum": 0 }, "currency": { "type": "string", "pattern": "^[A-Z]{3}$" } }
+        },
+        "budget": { "type": "string", "description": "The budget id it spends against" },
+        "suggested_supplier": { "type": "string", "description": "The supplier id proposed, when one is" },
+        "approved_by": { "type": "string", "description": "The person who approved the spend" },
+        "purchase_order": { "type": "string", "description": "The purchase order id raised to fulfil it" },
+        "note": { "type": "string" }
+      },
+      "refs": [{ "field": "budget", "to": "budget" }, { "field": "suggested_supplier", "to": "supplier" }, { "field": "purchase_order", "to": "purchase-order" }],
+      "decision_class": "spend-money",
+      "need_now": { "discovery": 0.0, "validation": 0.1, "beachhead": 0.4, "scale": 0.6, "platform": 0.6 },
+      "why": "Once more than one person can ask the business to buy something, the ask is written down and approved before any money moves"
+    },
+    {
+      "id": "procurement-plan",
+      "title": "Procurement plan",
+      "description": "One plan for a category of spend, for the materials a period needs, or for where stock is held and how it moves: what it covers, what it costs a year, the suppliers in scope, the approach and what it is meant to save.",
+      "folder": "supply-chain/procurement-plans",
+      "data": "transactional",
+      "lifecycle": "document",
+      "standard": "CIPS category management; sales and operations planning",
+      "required": ["kind", "name", "approach"],
+      "properties": {
+        "kind": { "enum": ["category", "materials", "distribution"], "description": "A category of spend, the materials a period needs, or how stock is held and moved" },
+        "name": { "type": "string", "minLength": 1 },
+        "scope": { "type": "string", "description": "What it covers, in a sentence: the category, the parts or the destinations" },
+        "period_start": { "type": "string", "format": "date" },
+        "period_end": { "type": "string", "format": "date" },
+        "annual_spend": {
+          "type": "object", "required": ["value", "currency"], "additionalProperties": false,
+          "description": "What the business spends here in a year, which is what makes the plan worth writing",
+          "properties": { "value": { "type": "number", "minimum": 0 }, "currency": { "type": "string", "pattern": "^[A-Z]{3}$" } }
+        },
+        "demand": {
+          "type": "array",
+          "description": "What is needed and when, item by item",
+          "items": {
+            "type": "object", "required": ["item", "quantity"], "additionalProperties": false,
+            "properties": {
+              "item": { "type": "string", "minLength": 1, "description": "The inventory item id" },
+              "quantity": { "type": "number", "minimum": 0 },
+              "by": { "type": "string", "format": "date" },
+              "place": { "type": "string", "description": "Where it is needed, for a distribution plan" }
+            }
+          }
+        },
+        "suppliers": { "type": "array", "items": { "type": "string", "pattern": "^[a-z0-9-]+$" }, "description": "The supplier ids in scope" },
+        "approach": { "type": "string", "minLength": 1, "description": "How the business will buy or move it, in a sentence: single source, dual source, consolidate at origin, hold at a partner" },
+        "savings_target": {
+          "type": "object", "required": ["value", "currency"], "additionalProperties": false,
+          "properties": { "value": { "type": "number", "minimum": 0 }, "currency": { "type": "string", "pattern": "^[A-Z]{3}$" } }
+        },
+        "risks": { "type": "array", "items": { "type": "string", "pattern": "^[a-z0-9-]+$" }, "description": "The risk ids the plan carries, such as a single source or a lane that can close" },
+        "owner": { "type": "string", "description": "The person or role who answers for it" },
+        "review_due": { "type": "string", "format": "date" }
+      },
+      "refs": [{ "field": "suppliers", "to": "supplier" }, { "field": "risks", "to": "risk" }],
+      "need_now": { "discovery": 0.0, "validation": 0.1, "beachhead": 0.3, "scale": 0.6, "platform": 0.6 },
+      "why": "Once the business buys the same things again and again, it is cheaper to plan a category than to price each order on its own"
+    },
+    {
+      "id": "production-order",
+      "title": "Production order",
+      "description": "One batch the business makes: the product, the bill it is built to, how many were asked for, when it ran, the lot it produced and how many units came out good.",
+      "folder": "supply-chain/production-orders",
+      "data": "transactional",
+      "lifecycle": "run",
+      "standard": "ISA-95 (IEC 62264) work order and job response",
+      "required": ["product", "quantity"],
+      "properties": {
+        "product": { "type": "string", "description": "The product id it makes" },
+        "bill_of_materials": { "type": "string", "description": "The bill of materials id, with its revision, it is built to" },
+        "quantity": { "type": "number", "exclusiveMinimum": 0, "description": "How many units it is to make" },
+        "scheduled_start": { "type": "string", "format": "date" },
+        "started_at": { "type": "string", "format": "date-time" },
+        "finished_at": { "type": "string", "format": "date-time" },
+        "lot": { "type": "string", "description": "The lot id it produced" },
+        "produced": { "type": "number", "minimum": 0, "description": "Good units out" },
+        "scrapped": { "type": "number", "minimum": 0, "description": "Units scrapped or reworked, so first pass yield is produced over produced plus scrapped" },
+        "run_by": { "type": "string", "description": "The person who ran it" },
+        "contract_manufacturer": { "type": "string", "description": "The supplier id that made it, when someone else did" },
+        "note": { "type": "string" }
+      },
+      "refs": [{ "field": "product", "to": "product" }, { "field": "bill_of_materials", "to": "bill-of-materials" }, { "field": "lot", "to": "lot" }, { "field": "contract_manufacturer", "to": "supplier" }],
+      "need_now": { "discovery": 0.0, "validation": 0.1, "beachhead": 0.4, "scale": 0.6, "platform": 0.6 },
+      "why": "A business that makes units in batches needs each batch on the record, because yield, cost and traceability are all read from it"
+    },
+    {
+      "id": "lot",
+      "title": "Lot",
+      "description": "One batch of a product or material the business can name: its number as marked, how many units it holds, which orders and lots fed it, and where its units stand now. It is what a traceability question is answered from.",
+      "folder": "supply-chain/lots",
+      "data": "transactional",
+      "lifecycle": "register",
+      "standard": "GS1 General Specifications application identifiers 10 (batch or lot), 11 (production date) and 17 (expiry)",
+      "required": ["lot_number"],
+      "properties": {
+        "lot_number": { "type": "string", "minLength": 1, "description": "The batch or lot number as it is marked on the unit and the carton (GS1 AI 10)" },
+        "item": { "type": "string", "description": "The inventory item id this lot is of" },
+        "product": { "type": "string", "description": "The product id, when the lot is of a finished good" },
+        "quantity": { "type": "number", "minimum": 0, "description": "Units in the lot" },
+        "produced_on": { "type": "string", "format": "date", "description": "GS1 AI 11" },
+        "expires_on": { "type": "string", "format": "date", "description": "GS1 AI 17, for anything with a shelf life" },
+        "production_order": { "type": "string", "description": "The production order id that made it" },
+        "consumed_lots": { "type": "array", "items": { "type": "string", "pattern": "^[a-z0-9-]+$" }, "description": "The supplier lots and sub-lots that went into it, which is the chain upstream" },
+        "purchase_orders": { "type": "array", "items": { "type": "string", "pattern": "^[a-z0-9-]+$" }, "description": "The purchase order ids its materials arrived on" },
+        "disposition": { "enum": ["in-stock", "shipped", "quarantined", "reworked", "scrapped", "recalled"] },
+        "marking": { "type": "string", "description": "Where the number is marked, on the unit and on the carton" },
+        "note": { "type": "string" }
+      },
+      "refs": [
+        { "field": "item", "to": "inventory-item" }, { "field": "product", "to": "product" },
+        { "field": "production_order", "to": "production-order" }, { "field": "consumed_lots", "to": "lot" },
+        { "field": "purchase_orders", "to": "purchase-order" }
+      ],
+      "need_now": { "discovery": 0.0, "validation": 0.1, "beachhead": 0.4, "scale": 0.6, "platform": 0.6 },
+      "why": "Given one unit a customer returns, the business has to name the lot, its materials and every other unit affected, and only a lot record answers that"
+    },
+    {
+      "id": "inspection",
+      "title": "Inspection",
+      "description": "One check performed against a named acceptance standard: what was inspected, the procedure followed, the sample taken, the verdict and the certificate behind it. It covers an incoming or final quality check, a commissioning check and an equipment calibration. It is appended once and never edited.",
+      "folder": "supply-chain/inspections",
+      "data": "transactional",
+      "lifecycle": null,
+      "standard": "ISO 2859-1 sampling by attributes; ISO 9001:2015 clause 8.6 release of products and services; ISO/IEC 17025 for a calibration certificate",
+      "required": ["kind", "inspected_at", "verdict"],
+      "properties": {
+        "kind": { "enum": ["incoming", "in-process", "final", "commissioning", "calibration"] },
+        "item": { "type": "string", "description": "The inventory item id inspected" },
+        "lot": { "type": "string", "description": "The lot id inspected" },
+        "asset": { "type": "string", "description": "The fixed asset id commissioned or calibrated" },
+        "inspected_at": { "type": "string", "format": "date-time" },
+        "procedure": { "type": "string", "description": "The test procedure followed, so that two people testing the same lot reach the same verdict" },
+        "acceptance": { "type": "string", "description": "The acceptance standard it was read against: dimensions with tolerances, the functions that must pass, which cosmetic faults are allowed and the acceptance quality limit" },
+        "sample_size": { "type": "integer", "minimum": 0, "description": "How many units were tested (ISO 2859-1 sample size)" },
+        "defects": { "type": "integer", "minimum": 0, "description": "How many of the sample failed" },
+        "verdict": { "enum": ["accept", "accept-with-concession", "rework", "reject"] },
+        "inspected_by": { "type": "string", "description": "The person or laboratory who performed it" },
+        "certificate": { "type": "string", "description": "The report or calibration certificate reference, and the laboratory that issued it" },
+        "next_due": { "type": "string", "format": "date", "description": "When the next calibration or periodic check is due" }
+      },
+      "refs": [{ "field": "item", "to": "inventory-item" }, { "field": "lot", "to": "lot" }, { "field": "asset", "to": "fixed-asset" }],
+      "need_now": { "discovery": 0.0, "validation": 0.1, "beachhead": 0.4, "scale": 0.6, "platform": 0.6 },
+      "why": "A business holding a supplier to a standard, or releasing a lot to customers, needs the check written down with the sample and the line it was judged against"
+    }
+  ]
+}

@@ -254,6 +254,16 @@
             ],
             "description": "Path to the schema that governs it, or null when it has none yet"
           },
+          "route": {
+            "type": "string",
+            "pattern": "^[a-z0-9-]+(/[a-z0-9-]+)*$",
+            "description": "The route its records are served at, when it is not the layer and id: a catalog record type's folder (packages/naive/src/records/record-catalog.ts)"
+          },
+          "catalog": {
+            "type": "string",
+            "pattern": "^packages/naive/src/functions/[a-z-]+/record-types\\.json$",
+            "description": "The function catalog this entry is generated from by scripts/record-catalog.ts; such an entry is never edited by hand"
+          },
           "generator": {
             "type": "string",
             "pattern": "^packages/naive/src/engine/generators/[a-z0-9-]+\\.(mjs|ts)$",

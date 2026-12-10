@@ -1,0 +1,188 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "inventory-item.schema.json",
+  "title": "Inventory item",
+  "description": "One thing the business holds: a part, a material, a packaging item or a finished unit, with how it is identified, how many are held and free to sell, and where they sit. At <business>/supply-chain/items/<id>.json (GS1 General Specifications (GTIN); UBL 2.3 Item).",
+  "type": "object",
+  "required": [
+    "id",
+    "name",
+    "kind",
+    "unit"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "venture": {
+      "type": "string",
+      "description": "The business this record belongs to"
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9-]+$"
+    },
+    "status": {
+      "enum": [
+        "proposed",
+        "active",
+        "retired"
+      ],
+      "description": "Where it stands in the register lifecycle; it starts proposed and moves only along that lifecycle's rows"
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1
+    },
+    "sku": {
+      "type": "string",
+      "description": "The business's own identifier for it (UBL SellersItemIdentification)"
+    },
+    "gtin": {
+      "type": "string",
+      "pattern": "^[0-9]{8}$|^[0-9]{12,14}$",
+      "description": "The GS1 Global Trade Item Number, 8, 12, 13 or 14 digits, when it has one"
+    },
+    "product": {
+      "type": "string",
+      "description": "The product id it is sold as or goes into"
+    },
+    "kind": {
+      "enum": [
+        "part",
+        "material",
+        "packaging",
+        "work-in-progress",
+        "finished-good",
+        "consumable"
+      ]
+    },
+    "unit": {
+      "type": "string",
+      "description": "The unit of measure, such as each, kg or carton"
+    },
+    "on_hand": {
+      "type": "number",
+      "minimum": 0,
+      "description": "How many are held now, as the last stock count left it"
+    },
+    "committed": {
+      "type": "number",
+      "minimum": 0,
+      "description": "How many of those are promised to an order, so free stock is on_hand less committed"
+    },
+    "locations": {
+      "type": "array",
+      "description": "Where they are held, including the founder's home and a partner's warehouse",
+      "items": {
+        "type": "object",
+        "required": [
+          "place"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "place": {
+            "type": "string",
+            "minLength": 1
+          },
+          "quantity": {
+            "type": "number",
+            "minimum": 0
+          }
+        }
+      }
+    },
+    "reorder_point": {
+      "type": "number",
+      "minimum": 0,
+      "description": "The free stock at which more is ordered"
+    },
+    "hazardous": {
+      "type": "boolean",
+      "description": "Whether it is a hazardous material, so handling, storage and carriage carry rules"
+    },
+    "hazard_class": {
+      "type": "string",
+      "description": "The dangerous goods class or battery rule it triggers, when hazardous"
+    },
+    "supplier": {
+      "type": "string",
+      "description": "The approved supplier id it is bought from"
+    },
+    "counted_on": {
+      "type": "string",
+      "format": "date",
+      "description": "When a count last confirmed on_hand"
+    },
+    "updated": {
+      "type": "string",
+      "format": "date",
+      "description": "When it last changed"
+    }
+  },
+  "transitions": [
+    {
+      "field": "status",
+      "says": "Inventory item follows the register lifecycle",
+      "default": "proposed",
+      "states": {
+        "proposed": {
+          "stage": "proposed"
+        },
+        "active": {
+          "stage": "done"
+        },
+        "retired": {
+          "stage": "gone",
+          "absorbing": true
+        }
+      },
+      "events": {
+        "create": {
+          "class": "act",
+          "by": "anyone",
+          "agent": "hold",
+          "why": "anyone writes {id} first as proposed"
+        },
+        "activate": {
+          "class": "act",
+          "by": "person",
+          "agent": "hold",
+          "why": "Only a person puts {id} in force."
+        },
+        "retire": {
+          "class": "act",
+          "by": "person",
+          "agent": "hold",
+          "why": "Only a person retires {id}, because retiring takes it out of force."
+        },
+        "retire-proposed": {
+          "class": "act",
+          "by": "anyone",
+          "agent": "hold",
+          "why": "Only a person retires {id}, because retiring takes it out of force."
+        }
+      },
+      "moves": [
+        {
+          "from": "absent",
+          "on": "create",
+          "to": "proposed"
+        },
+        {
+          "from": "proposed",
+          "on": "activate",
+          "to": "active"
+        },
+        {
+          "from": "active",
+          "on": "retire",
+          "to": "retired"
+        },
+        {
+          "from": "proposed",
+          "on": "retire-proposed",
+          "to": "retired"
+        }
+      ]
+    }
+  ]
+}

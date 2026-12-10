@@ -67,9 +67,9 @@ The trap is to roll out faster than the venture can answer. Before the second gr
 
 The workflows read `product`, `product/capabilities`, `product/bugs`, `customers`, `support/cases`, `support/policy`, `people/team`, `people/team-plan`, `it/connections`, `assets/register`, `legal/obligations`, `governance/publication-policy`, `governance/delegation`, `governance/decision-rights`, `capabilities/processes` and `operations/handoff`.
 
-They write `it/connections/[id]` for the state of the systems a release lands on and their quotas and credentials; `operations/handoff/[id]` for the deployment rule, the procedure, the plan, the log, the check results, the release notes and the rollout record; and `decisions/[id]` for the approval of each release and for every roll-back that passes the point of no return.
+They write `it/changes/[id]`, one per proposed change to something already running, with its type, its assessed risk, the services and configuration items it touches, its deployment window, its rollout groups and its roll-back, and after the event its outcome; `it/releases/[id]`, one per deployment of a version into an environment, with the changes it carries, when it went out, how the result was checked, how it is backed out and any incident it caused; `it/connections/[id]` for the state of the systems a release lands on and their quotas and credentials; `operations/handoff/[id]` for the deployment rule, the procedure and the release notes; and `decisions/[id]` for the approval of each release and for every roll-back that passes the point of no return.
 
-There is no record type for a release, a change request, a deployment window or a rollout group: those are not built, so the release and its outcome are carried on the handoff and the approval lives in the decision the founder settles.
+The deployment window and the rollout groups are fields of the change request, not records of their own. A release is still the founder's to approve: `it/releases/[id]` is a production-ship write, so an agent's write is held as a draft until a person accepts it, and the run's own approval step is a person's too.
 
 ## Standards
 

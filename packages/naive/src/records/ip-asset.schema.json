@@ -1,0 +1,178 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "ip-asset.schema.json",
+  "title": "Intellectual property asset",
+  "description": "One piece of intellectual property the business holds or claims: a patent, a trademark, a design, a copyright work, a trade secret or a domain name. It says where it is registered, who holds it on paper, who made it, what it protects and when the next renewal falls due. At <business>/relationships/ip/<id>.json (WIPO Standard ST.96 intellectual property data; WIPO ST.3 jurisdiction codes).",
+  "type": "object",
+  "required": [
+    "id",
+    "title",
+    "right_type"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "venture": {
+      "type": "string",
+      "description": "The business this record belongs to"
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9-]+$"
+    },
+    "status": {
+      "enum": [
+        "proposed",
+        "active",
+        "retired"
+      ],
+      "description": "Where it stands in the register lifecycle; it starts proposed and moves only along that lifecycle's rows"
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1,
+      "description": "What the asset is: the mark, the invention, the work or the name"
+    },
+    "right_type": {
+      "enum": [
+        "patent",
+        "utility-model",
+        "trademark",
+        "design",
+        "copyright",
+        "trade-secret",
+        "domain-name"
+      ],
+      "description": "The kind of right claimed"
+    },
+    "jurisdiction": {
+      "type": "string",
+      "pattern": "^[A-Z]{2}$",
+      "description": "The two letter office or country code it is filed in, such as US, EP or WO"
+    },
+    "application_number": {
+      "type": "string"
+    },
+    "registration_number": {
+      "type": "string"
+    },
+    "filing_date": {
+      "type": "string",
+      "format": "date"
+    },
+    "registration_date": {
+      "type": "string",
+      "format": "date"
+    },
+    "expiry_date": {
+      "type": "string",
+      "format": "date",
+      "description": "When the right itself ends"
+    },
+    "renewal_due": {
+      "type": "string",
+      "format": "date",
+      "description": "The next renewal, annuity or filing date, which is the one that lapses while nobody is looking"
+    },
+    "classification": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "The classes it is filed under, such as Nice classes for a mark or IPC symbols for a patent"
+    },
+    "holder": {
+      "type": "string",
+      "description": "The party id of whoever holds it on paper, which is not always the business"
+    },
+    "creators": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "The person or party ids of the inventors, authors or designers"
+    },
+    "assignment": {
+      "type": "string",
+      "description": "Where the assignment from each founder or contractor sits, or that none has been signed, which is the most expensive gap here"
+    },
+    "products": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "The product ids it protects"
+    },
+    "updated": {
+      "type": "string",
+      "format": "date",
+      "description": "When it last changed"
+    }
+  },
+  "transitions": [
+    {
+      "field": "status",
+      "says": "Intellectual property asset follows the register lifecycle",
+      "default": "proposed",
+      "states": {
+        "proposed": {
+          "stage": "proposed"
+        },
+        "active": {
+          "stage": "done"
+        },
+        "retired": {
+          "stage": "gone",
+          "absorbing": true
+        }
+      },
+      "events": {
+        "create": {
+          "class": "act",
+          "by": "anyone",
+          "agent": "hold",
+          "why": "anyone writes {id} first as proposed"
+        },
+        "activate": {
+          "class": "act",
+          "by": "person",
+          "agent": "hold",
+          "why": "Only a person puts {id} in force."
+        },
+        "retire": {
+          "class": "act",
+          "by": "person",
+          "agent": "hold",
+          "why": "Only a person retires {id}, because retiring takes it out of force."
+        },
+        "retire-proposed": {
+          "class": "act",
+          "by": "anyone",
+          "agent": "hold",
+          "why": "Only a person retires {id}, because retiring takes it out of force."
+        }
+      },
+      "moves": [
+        {
+          "from": "absent",
+          "on": "create",
+          "to": "proposed"
+        },
+        {
+          "from": "proposed",
+          "on": "activate",
+          "to": "active"
+        },
+        {
+          "from": "active",
+          "on": "retire",
+          "to": "retired"
+        },
+        {
+          "from": "proposed",
+          "on": "retire-proposed",
+          "to": "retired"
+        }
+      ]
+    }
+  ]
+}

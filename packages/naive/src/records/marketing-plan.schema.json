@@ -1,0 +1,254 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "marketing-plan.schema.json",
+  "title": "Marketing plan",
+  "description": "The marketing plan for one period: where the business stands, what it means to achieve, whom it is for, how the marketing mix is set, what it asks finance for and how progress is checked. A go-to-market plan for a launch is the same record with its period set to the launch. At <business>/marketing/plans/<id>.json (American Marketing Association marketing plan (situation analysis, objectives, target market, marketing mix, budget, controls)).",
+  "type": "object",
+  "required": [
+    "id",
+    "period",
+    "objectives"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "venture": {
+      "type": "string",
+      "description": "The business this record belongs to"
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9-]+$"
+    },
+    "status": {
+      "enum": [
+        "draft",
+        "in-review",
+        "approved",
+        "superseded",
+        "retired"
+      ],
+      "description": "Where it stands in the document lifecycle; it starts draft and moves only along that lifecycle's rows"
+    },
+    "period": {
+      "type": "string",
+      "minLength": 1,
+      "description": "What it covers, such as a year, a quarter or a named launch"
+    },
+    "situation": {
+      "type": "string",
+      "description": "Where the business stands now, citing the records the claims come from"
+    },
+    "objectives": {
+      "type": "array",
+      "minItems": 1,
+      "description": "What the period must make true, each tied to a goal and a number",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "statement"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9-]+$"
+          },
+          "statement": {
+            "type": "string",
+            "minLength": 1
+          },
+          "goal": {
+            "type": "string",
+            "description": "The goal id it serves"
+          },
+          "measure": {
+            "type": "string",
+            "description": "What is counted"
+          },
+          "target": {
+            "type": "number"
+          },
+          "by": {
+            "type": "string",
+            "format": "date"
+          }
+        }
+      }
+    },
+    "segments": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "The segment ids the period is aimed at"
+    },
+    "positioning": {
+      "type": "string",
+      "description": "What the offering is, whom it is for and what it replaces"
+    },
+    "mix": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "The marketing mix: product, price, place and promotion, one line each",
+      "properties": {
+        "product": {
+          "type": "string"
+        },
+        "price": {
+          "type": "string"
+        },
+        "place": {
+          "type": "string"
+        },
+        "promotion": {
+          "type": "string"
+        }
+      }
+    },
+    "campaigns": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "The campaign ids the plan runs"
+    },
+    "budget_request": {
+      "type": "object",
+      "required": [
+        "value",
+        "currency"
+      ],
+      "additionalProperties": false,
+      "description": "What the plan asks finance for; finance owns the budget record and the money",
+      "properties": {
+        "value": {
+          "type": "number",
+          "minimum": 0
+        },
+        "currency": {
+          "type": "string",
+          "pattern": "^[A-Z]{3}$"
+        }
+      }
+    },
+    "budget": {
+      "type": "string",
+      "description": "The finance budget id the request landed on, once finance wrote it"
+    },
+    "controls": {
+      "type": "string",
+      "description": "How progress is checked and how often, and what would make the plan change"
+    },
+    "owner": {
+      "type": "string",
+      "description": "The person or role who answers for it"
+    },
+    "updated": {
+      "type": "string",
+      "format": "date",
+      "description": "When it last changed"
+    }
+  },
+  "transitions": [
+    {
+      "field": "status",
+      "says": "Marketing plan follows the document lifecycle",
+      "default": "draft",
+      "states": {
+        "draft": {
+          "stage": "proposed"
+        },
+        "in-review": {
+          "stage": "open"
+        },
+        "approved": {
+          "stage": "done"
+        },
+        "superseded": {
+          "stage": "gone",
+          "absorbing": true
+        },
+        "retired": {
+          "stage": "gone",
+          "absorbing": true
+        }
+      },
+      "events": {
+        "create": {
+          "class": "act",
+          "by": "anyone",
+          "agent": "hold",
+          "why": "anyone writes {id} first as draft"
+        },
+        "submit": {
+          "class": "act",
+          "by": "anyone",
+          "agent": "hold",
+          "why": "Anyone puts {id} forward for a person to look at."
+        },
+        "revise": {
+          "class": "act",
+          "by": "anyone",
+          "agent": "hold",
+          "why": "Anyone takes {id} back to rework it."
+        },
+        "approve": {
+          "class": "act",
+          "by": "person",
+          "agent": "hold",
+          "why": "Only a person approves {id}, because approving is the business standing behind it."
+        },
+        "supersede": {
+          "class": "act",
+          "by": "person",
+          "agent": "hold",
+          "why": "Only a person replaces an approved {id} with a newer one."
+        },
+        "retire": {
+          "class": "act",
+          "by": "person",
+          "agent": "hold",
+          "why": "Only a person retires {id}, because retiring takes it out of force."
+        }
+      },
+      "moves": [
+        {
+          "from": "absent",
+          "on": "create",
+          "to": "draft"
+        },
+        {
+          "from": "draft",
+          "on": "submit",
+          "to": "in-review"
+        },
+        {
+          "from": "in-review",
+          "on": "revise",
+          "to": "draft"
+        },
+        {
+          "from": "in-review",
+          "on": "approve",
+          "to": "approved"
+        },
+        {
+          "from": "approved",
+          "on": "supersede",
+          "to": "superseded"
+        },
+        {
+          "from": "approved",
+          "on": "retire",
+          "to": "retired"
+        },
+        {
+          "from": "draft",
+          "on": "retire",
+          "to": "retired"
+        }
+      ]
+    }
+  ]
+}

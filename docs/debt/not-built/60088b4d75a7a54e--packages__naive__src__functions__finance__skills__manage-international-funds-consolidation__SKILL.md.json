@@ -1,6 +1,0 @@
-{
-  "file": "packages/naive/src/functions/finance/skills/manage-international-funds-consolidation/SKILL.md",
-  "anchor": "60088b4d75a7a54e",
-  "owner": "F-record-types",
-  "text": "Not built: Naive has no record for an exchange rate, a conversion, a currency exposure or a translated statement. The rates, the transactions, the exposure measurement and the report go on the handoff as evidence, and only the balances, the costs and the position reach `money/[id]`, `finance/spend/[id]` and `purpose/money/summary`."
-}

@@ -1,0 +1,247 @@
+{
+  "function": "capabilities",
+  "types": [
+    {
+      "id": "measure",
+      "title": "Measure",
+      "description": "One measure the business computes the same way every window: the question it answers, what is measured, how the figure is derived, its unit and frequency, the records it is computed from, and the reading that would make the business do something different. A definition that has to change becomes a new measure dated from the day it takes force, so a break in the series is never read as a trend.",
+      "folder": "capabilities/measures",
+      "data": "master",
+      "lifecycle": "register",
+      "standard": "ISO/IEC 15939:2017 measurement information model (information need, entity, attribute, base and derived measure, measurement function, indicator, decision criteria)",
+      "required": ["name", "information_need", "kind", "attribute", "unit"],
+      "properties": {
+        "name": { "type": "string", "minLength": 1 },
+        "information_need": { "type": "string", "minLength": 1, "description": "The question a reading of it answers, in one sentence (ISO/IEC 15939 information need)" },
+        "kind": { "enum": ["base", "derived", "indicator"], "description": "A base measure is counted directly, a derived measure is computed from base measures, an indicator is read against a target" },
+        "entity": { "type": "string", "description": "What is measured: a process id, a function, a product or the business itself" },
+        "attribute": { "type": "string", "minLength": 1, "description": "The property of that entity the measure quantifies, such as days from trigger to done" },
+        "measurement_function": { "type": "string", "description": "How a derived measure or an indicator is computed, written so a reader could recompute it from the named sources" },
+        "unit": { "type": "string", "minLength": 1, "description": "The unit the figure is in: days, percent, a currency code, a count" },
+        "frequency": { "enum": ["per-run", "daily", "weekly", "monthly", "quarterly", "yearly"], "description": "How often it is read, set from how fast it can move and how long the business would take to act" },
+        "sources": { "type": "array", "items": { "type": "string" }, "description": "The record routes the figure is computed from, such as capabilities/processes or finance/spend" },
+        "target": {
+          "type": "object", "required": ["value", "direction"], "additionalProperties": false,
+          "properties": {
+            "value": { "type": "number" },
+            "direction": { "enum": ["up", "down", "hold"], "description": "Which way is better" }
+          }
+        },
+        "decision_criteria": { "type": "string", "description": "What reading would make the business do something different (ISO/IEC 15939 decision criteria). A measure with none is dropped" },
+        "goal": { "type": "string", "description": "The goal it serves, as a goal id or <goal>/<measure>" },
+        "owner": { "type": "string", "description": "The person or role who answers for the definition and the reading" },
+        "defined_on": { "type": "string", "format": "date", "description": "The day this definition took force; readings before it belong to the measure it replaced" }
+      },
+      "refs": [{ "field": "goal", "to": "goal" }],
+      "need_now": { "discovery": 0.0, "validation": 0.2, "beachhead": 0.5, "scale": 0.8, "platform": 0.8 },
+      "why": "Once work repeats, the business needs one written definition per measure so two readings can be compared at all"
+    },
+    {
+      "id": "measure-reading",
+      "title": "Measure reading",
+      "description": "One reading of one measure at one moment: the figure, the window it covers, the count behind it and where it came from. It is appended once and never edited, so the series is the readings in order and a trend is read across several of them.",
+      "folder": "capabilities/measure-readings",
+      "data": "transactional",
+      "lifecycle": null,
+      "standard": "ISO/IEC 15939:2017 measurement process; XBRL fact (entity, period and scenario as its context)",
+      "required": ["measure", "as_of", "value"],
+      "properties": {
+        "measure": { "type": "string", "pattern": "^[a-z0-9-]+$", "description": "The measure id this reading is of" },
+        "as_of": { "type": "string", "format": "date", "description": "The day the reading is for, or the last day of the window it covers" },
+        "period_start": { "type": "string", "format": "date", "description": "The first day of the window, when the reading covers one" },
+        "value": { "type": "number" },
+        "unit": { "type": "string", "description": "The unit, when it differs from the measure's own" },
+        "count": { "type": "integer", "minimum": 0, "description": "How many runs or observations the figure rests on, so a reading on too few is visible" },
+        "scenario": { "enum": ["actual", "budget", "forecast"], "description": "The XBRL scenario dimension; a reading with none is actual" },
+        "entity": { "type": "string", "description": "Which part the reading is for, when the measure covers several" },
+        "source": { "type": "string", "description": "Where the figure came from: a record route, a handoff id or a named export" },
+        "note": { "type": "string", "description": "What the figure cannot tell, and anything that changed in the business before it moved" }
+      },
+      "refs": [{ "field": "measure", "to": "measure" }],
+      "need_now": { "discovery": 0.0, "validation": 0.1, "beachhead": 0.4, "scale": 0.8, "platform": 0.8 },
+      "why": "A measure is worth keeping only if its readings are kept, because one figure says nothing and a series says whether the work is getting better"
+    },
+    {
+      "id": "benchmark-comparison",
+      "title": "Benchmark comparison",
+      "description": "One comparison of one of the business's measures with a peer figure, from public sources only: what the business reads, what the peer group reads, which peer group it is, and whether the two are comparable at all. It is appended once and dated, and a figure that is not comparable is marked so rather than adjusted into agreement.",
+      "folder": "capabilities/benchmarks",
+      "data": "transactional",
+      "lifecycle": null,
+      "standard": "APQC Open Standards Benchmarking (measure, peer group and quartiles)",
+      "required": ["measure", "as_of", "our_value"],
+      "properties": {
+        "measure": { "type": "string", "pattern": "^[a-z0-9-]+$", "description": "The measure id compared" },
+        "as_of": { "type": "string", "format": "date", "description": "The day the peer figure was read" },
+        "our_value": { "type": "number", "description": "The business's own reading at that date" },
+        "unit": { "type": "string", "description": "The unit both sides are in; a comparison in two units is not a comparison" },
+        "peer_group": {
+          "type": "object", "additionalProperties": false,
+          "properties": {
+            "industry": { "type": "string", "description": "The peer group's industry as a NAICS code" },
+            "size": { "type": "string", "description": "The size band the peers sit in, such as under 10 people" },
+            "region": { "type": "string", "description": "Where the peers are" },
+            "description": { "type": "string", "description": "What counts as the same work, in a sentence" }
+          }
+        },
+        "median": { "type": "number", "description": "The peer group's median" },
+        "top_quartile": { "type": "number" },
+        "bottom_quartile": { "type": "number" },
+        "our_position": { "enum": ["bottom-quartile", "below-median", "above-median", "top-quartile", "unknown"] },
+        "comparable": { "type": "boolean", "description": "False when the definitions, the window or the size of the business make the two figures incomparable" },
+        "source": { "type": "string", "description": "The reference id of the public source the peer figure was read from" },
+        "note": { "type": "string", "description": "What the gap would be worth in hours or money a month, and what closing it would take" }
+      },
+      "refs": [
+        { "field": "measure", "to": "measure" },
+        { "field": "source", "to": "reference" },
+        { "field": "peer_group.industry", "to": "naics" }
+      ],
+      "need_now": { "discovery": 0.0, "validation": 0.1, "beachhead": 0.3, "scale": 0.5, "platform": 0.6 },
+      "why": "A business asking whether a figure is any good needs the outside figure, its peer group and its date kept beside its own, or the answer is a guess"
+    },
+    {
+      "id": "knowledge-article",
+      "title": "Knowledge article",
+      "description": "One reusable answer written in the words the question was asked in: the issue, the environment it applies to, the cause and the resolution, with the cases it came from and the day it is next reviewed. It is captured in the course of the work, not afterwards, and a person approves it before it is used outside the team.",
+      "folder": "capabilities/knowledge-articles",
+      "data": "master",
+      "lifecycle": "document",
+      "standard": "Knowledge-Centered Service v6 (issue, environment, resolution, cause, and the article's audience)",
+      "required": ["title", "issue", "resolution"],
+      "properties": {
+        "title": { "type": "string", "minLength": 1, "description": "The question or symptom as a reader would say it" },
+        "issue": { "type": "string", "minLength": 1, "description": "What the person was trying to do and what happened instead, in their words" },
+        "environment": { "type": "string", "description": "Where it applies: the product, the version, the plan or the channel" },
+        "cause": { "type": "string", "description": "Why it happens, when that is known. An article with no cause is still useful" },
+        "resolution": { "type": "string", "minLength": 1, "description": "The steps that settle it, in order" },
+        "audience": { "enum": ["internal", "customer", "public"], "description": "Who may read it. A customer or public article goes out through the publication policy, which the publishing function runs" },
+        "product": { "type": "string", "description": "The product id it is about, when it is about one" },
+        "cases": { "type": "array", "items": { "type": "string" }, "description": "The support case ids it was written from or has since answered" },
+        "keywords": { "type": "array", "items": { "type": "string" }, "description": "The words a person would search for, so it can be found at all" },
+        "owner": { "type": "string", "description": "The person or role who answers for it" },
+        "reviewed": { "type": "string", "format": "date", "description": "When it was last read against what is true now" },
+        "review_due": { "type": "string", "format": "date", "description": "When it must be read again or retired" },
+        "reuse_count": { "type": "integer", "minimum": 0, "description": "How many times it has been used to answer someone, which is what says whether keeping it pays" }
+      },
+      "refs": [
+        { "field": "product", "to": "product" },
+        { "field": "cases[]", "to": "support-case" }
+      ],
+      "need_now": { "discovery": 0.0, "validation": 0.1, "beachhead": 0.4, "scale": 0.7, "platform": 0.7 },
+      "why": "Once the same question is asked twice, the answer is worth writing once and finding again instead of being rewritten each time"
+    },
+    {
+      "id": "project",
+      "title": "Project",
+      "description": "One piece of work with a start, an end and a budget that is not part of the running of the business: a build, a fit-out, a system change, a move or a process change. Its portfolio field says which portfolio or program it sits in, its milestones say where it stands, and its benefits name the measures it is meant to move. Activating one is a person's decision, because it commits money and people.",
+      "folder": "capabilities/projects",
+      "data": "master",
+      "lifecycle": "program",
+      "standard": "ISO 21502:2020 project management guidance (sponsor, scope, schedule, cost and benefits); ISO 21504:2022 for the portfolio field",
+      "required": ["name", "purpose", "sponsor"],
+      "properties": {
+        "name": { "type": "string", "minLength": 1 },
+        "purpose": { "type": "string", "minLength": 1, "description": "What the business gets from it, in a sentence" },
+        "kind": { "enum": ["capital", "fit-out", "it", "move", "process", "product", "other"] },
+        "portfolio": { "type": "string", "description": "The portfolio or program it sits in, so projects can be ranked against each other (ISO 21504)" },
+        "sponsor": { "type": "string", "minLength": 1, "description": "The one person accountable for the benefits, by name or role id. A project with two sponsors has none" },
+        "manager": { "type": "string", "description": "The person or role running it day to day" },
+        "starts": { "type": "string", "format": "date" },
+        "ends": { "type": "string", "format": "date", "description": "The date it is planned to finish" },
+        "deliverables": { "type": "array", "items": { "type": "string" }, "description": "What it will produce, which is also what says it is finished" },
+        "milestones": {
+          "type": "array",
+          "description": "The few dates that say where it stands, in order",
+          "items": {
+            "type": "object", "required": ["id", "name", "due"], "additionalProperties": false,
+            "properties": {
+              "id": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+              "name": { "type": "string", "minLength": 1 },
+              "due": { "type": "string", "format": "date" },
+              "met": { "type": "string", "format": "date", "description": "The day it was actually met" }
+            }
+          }
+        },
+        "budget": {
+          "type": "object", "required": ["value", "currency"], "additionalProperties": false,
+          "properties": { "value": { "type": "number", "minimum": 0 }, "currency": { "type": "string", "pattern": "^[A-Z]{3}$" } }
+        },
+        "cost_to_date": {
+          "type": "object", "required": ["value", "currency"], "additionalProperties": false,
+          "properties": { "value": { "type": "number", "minimum": 0 }, "currency": { "type": "string", "pattern": "^[A-Z]{3}$" } }
+        },
+        "benefits": {
+          "type": "array",
+          "description": "What the project is meant to move, each against a measure where there is one (ISO 21502 7.3)",
+          "items": {
+            "type": "object", "required": ["what"], "additionalProperties": false,
+            "properties": {
+              "what": { "type": "string", "minLength": 1 },
+              "measure": { "type": "string", "pattern": "^[a-z0-9-]+$", "description": "The measure id that would show it" },
+              "target": { "type": "number" }
+            }
+          }
+        },
+        "decision": { "type": "string", "description": "The decision id a person took to start it" }
+      },
+      "refs": [
+        { "field": "benefits[].measure", "to": "measure" },
+        { "field": "decision", "to": "decision-record" }
+      ],
+      "decision_class": "spend-money",
+      "need_now": { "discovery": 0.0, "validation": 0.5, "beachhead": 0.5, "scale": 0.6, "platform": 0.7 },
+      "why": "Work with an end date and a budget needs its own record, or its cost and its milestones are only in somebody's head"
+    },
+    {
+      "id": "stakeholder",
+      "title": "Stakeholder",
+      "description": "One person or organisation a project or a change affects or depends on: what they stand to gain or lose, how much they can influence it, where they stand today, and who in the business holds the relationship. It carries no contact details; those sit on the party or people record it points at.",
+      "folder": "capabilities/stakeholders",
+      "data": "master",
+      "lifecycle": "register",
+      "standard": "ISO 21502:2020 4.4 stakeholder engagement; IAP2 levels of engagement",
+      "required": ["name", "interest"],
+      "properties": {
+        "name": { "type": "string", "minLength": 1, "description": "What to call them in the register" },
+        "party": { "type": "string", "description": "The party id, when the stakeholder is an organisation the business already knows" },
+        "person": { "type": "string", "description": "The id in people/people.json, when the stakeholder works for the business" },
+        "role": { "type": "string", "description": "What they are to the work: the one who signs it off, the one who has to use it, the one who pays" },
+        "project": { "type": "string", "description": "The project or change this entry is for" },
+        "interest": { "type": "string", "minLength": 1, "description": "What they stand to gain or lose, in their terms and not the business's" },
+        "influence": { "enum": ["low", "medium", "high"], "description": "How much they can help or stop it" },
+        "attitude": { "enum": ["champion", "supporter", "neutral", "sceptic", "blocker"], "description": "Where they stand today, which is read from what they have done and not from hope" },
+        "engagement": { "enum": ["inform", "consult", "involve", "collaborate"], "description": "What the business owes them: to tell them, to ask them, to work with them" },
+        "needs": { "type": "string", "description": "What they must know and be able to do before the change lands" },
+        "frequency": { "type": "string", "description": "How often they hear from the business, such as weekly or at each milestone" },
+        "owner": { "type": "string", "description": "The person or role who holds the relationship" }
+      },
+      "refs": [
+        { "field": "party", "to": "party" },
+        { "field": "person", "to": "people" },
+        { "field": "project", "to": "project" }
+      ],
+      "need_now": { "discovery": 0.0, "validation": 0.1, "beachhead": 0.3, "scale": 0.5, "platform": 0.6 },
+      "why": "A change lands or fails on the few people it affects, so each one is named with what they want and who is talking to them"
+    },
+    {
+      "id": "element-retirement",
+      "title": "Element retirement",
+      "description": "A person's choice to stop performing one APQC element in this business: which element, why, and the date it stops. Once a person approves it and that date has come, the element is derived retired, which is absorbing, and every element it feeds is degraded by it.",
+      "folder": "capabilities/element-retirements",
+      "data": "transactional",
+      "lifecycle": "request",
+      "standard": "APQC Process Classification Framework 8.0, 13.2 Manage business processes",
+      "required": ["element", "reason", "effective"],
+      "properties": {
+        "element": { "type": "string", "pattern": "^[0-9]+(\\.[0-9]+)*$", "description": "The APQC hierarchy id of the element retired, such as 3.5.1.6" },
+        "reason": { "type": "string", "minLength": 1, "description": "Why the business stops performing it, in plain words" },
+        "effective": { "type": "string", "format": "date", "description": "The date it stops; the element is retired from the start of that day" },
+        "replaced_by": { "type": "string", "pattern": "^[0-9]+(\\.[0-9]+)*$", "description": "The element that takes its work over, when one does" },
+        "decided_by": { "type": "string", "minLength": 1, "description": "The person who approved the retirement" }
+      },
+      "need_now": { "discovery": 0.0, "validation": 0.0, "beachhead": 0.1, "scale": 0.3, "platform": 0.4 },
+      "why": "Work a business has chosen to stop doing must read as retired, not absent or failing, so it is not flagged as a gap and what it fed is warned"
+    }
+  ]
+}

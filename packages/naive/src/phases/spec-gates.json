@@ -47,7 +47,7 @@
         {
           "id": "research-synthesized",
           "question": "Has the research been synthesized into findings?",
-          "hole": "Not built: no record type holds a research synthesis. Interviews, sources and the problem record hold the research itself, and nothing records what was concluded from all of it together."
+          "answers": [{ "record": "research-synthesis", "field": "findings" }]
         }
       ]
     },
@@ -136,7 +136,7 @@
         {
           "id": "data-modelled",
           "question": "What does the product store, and what rules bind it?",
-          "hole": "Not built: no record type holds a venture's own data model, its entities and their constraints. A requirements specification may describe it in words, which this gate cannot read as a model."
+          "answers": [{ "record": "venture-data-model", "field": "entities" }]
         },
         {
           "id": "decisions-settled",
