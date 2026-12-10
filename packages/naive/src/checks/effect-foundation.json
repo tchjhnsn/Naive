@@ -32,7 +32,6 @@
     "packages/naive/src/checks/check-recipes.ts": { "fs-sync": 9, "async-fn": 1 },
     "packages/naive/src/checks/check-roles.ts": { "fs-sync": 10, "run-effect": 1, "async-fn": 1 },
     "packages/naive/src/checks/check-route-not-path.ts": { "spawn-sync": 1 },
-    "packages/naive/src/checks/check-sdlc-catalog.ts": { "console": 4 },
     "packages/naive/src/checks/check-seams.ts": { "run-effect": 1 },
     "packages/naive/src/checks/check-signals.ts": { "fs-sync": 18, "async-fn": 7 },
     "packages/naive/src/checks/check-team.ts": { "fs-sync": 19, "console": 4 },

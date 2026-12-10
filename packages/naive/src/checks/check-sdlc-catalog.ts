@@ -9,9 +9,10 @@
 // --phase <id> [--processes a,b] (process ids) prints what a method-request's `open` and `enumeration`
 // carry for that phase: the catalog file's sha256, the count, and each task a MAD module
 // routes that is needed by then (needed_from at or before the phase), so `open` is a
-// projection of the catalog, never a hand-made list (R-63, MAD contract 0.2.0).
+// projection of the catalog, never a hand-made list (R-63, MAD contract 0.2.0). --venture <dir> takes the phase from
+// that business's own record instead, so the projection is the one its phase calls for; naming both is refused.
 //
-//   node packages/naive/src/checks/check-sdlc-catalog.ts [--refs] [--phase <id> [--processes a,b]]
+//   node packages/naive/src/checks/check-sdlc-catalog.ts [--refs] [--phase <id> | --venture <dir>] [--processes a,b]
 //
 // The catalog, the departments, the decision rights and the bytes the sha256 is taken over are read through
 // VentureFs (EE-125), and the CLI runs that one Effect at the edge.
@@ -23,6 +24,7 @@ import { fileURLToPath } from "node:url";
 import type { IoError, NotFound, ParseError } from "../core/effect/errors.ts";
 import { readJson, VentureFs } from "../core/effect/fs.ts";
 import { runMain } from "../core/effect/run.ts";
+import { ventureFile } from "../core/venture-paths.ts";
 import type { SdlcCatalog } from "../records/types/records.d.ts";
 import { loadRoles } from "../roles/roles.ts";
 
@@ -94,7 +96,16 @@ export const checkSdlcCatalog = Effect.fn("checkSdlcCatalog")(function* (root: s
     else return value;
     return undefined;
   };
-  const phase = arg("--phase");
+  const asked = arg("--phase");
+  const dir = arg("--venture");
+  if (asked && dir) errors.push("--phase and --venture both name a phase; give one");
+  let phase = asked && dir ? undefined : asked;
+  if (dir && !asked) {
+    const venture = yield* readJson(ventureFile(dir, "venture.json"));
+    const value = typeof venture === "object" && venture !== null ? (venture as { phase?: unknown }).phase : undefined;
+    if (typeof value === "string") phase = value;
+    else errors.push(`--venture ${dir}: its record names no phase`);
+  }
   let enumeration: unknown | null = null;
   if (phase) {
     if (!PHASES.includes(phase)) errors.push(`--phase ${phase} is not one of ${PHASES.join(", ")}`);
@@ -111,7 +122,7 @@ export const checkSdlcCatalog = Effect.fn("checkSdlcCatalog")(function* (root: s
 });
 
 const root = fileURLToPath(new URL("../../../..", import.meta.url));
-await runMain(Effect.map(checkSdlcCatalog(root, process.argv), ({ errors, processes, references, enumeration }) => {
+if (import.meta.url === `file://${process.argv[1]}`) await runMain(Effect.map(checkSdlcCatalog(root, process.argv), ({ errors, processes, references, enumeration }) => {
   if (enumeration !== null) console.log(JSON.stringify(enumeration, null, 2));
   if (process.argv.includes("--refs")) for (const ref of references) console.log(ref);
   for (const e of errors) console.error(e);

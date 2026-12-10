@@ -1,10 +1,12 @@
 // Record generator for the phase gate policies (EE-099, EE-156), packages/naive/src/phases/gate-policies.json. The
 // policies are framework data, so a draft is a change to the framework (a pull request), not a venture route. A draft
 // takes the phases, each with its gate items and presets, and checks what the schema cannot: every item's record is a
-// record type in the data model (or null for a person's act), and every preset gives every item of its phase a
-// minimum level and boundary and names no other. strictness scores a preset from 0 to 100.
+// record type in the data model (or null for a person's act), a count item that counts records other than interviews
+// names the record type it counts, and every preset gives every item of its phase a minimum level and boundary and
+// names no other. strictness scores a preset from 0 to 100.
 import { readDataModel } from "../../records/index.ts";
 import { cli, describeFrom, validate } from "./function-common.ts";
+import { COUNTED } from "../phase-gate.ts";
 import type { PhaseGatePolicies } from "../../records/types/records.d.ts";
 
 export const record = "phase-gate-policies";
@@ -21,6 +23,10 @@ export function problems(p: PhaseGatePolicies): string[] {
   for (const [phase, ph] of Object.entries(p.phases ?? {})) {
     const ids = ph.items.map((i) => i.id);
     for (const i of ph.items) if (i.record !== null && !types.has(i.record)) out.push(`${phase}/${i.id}: record ${i.record} is no record type in the data model`);
+    for (const i of ph.items) {
+      const from = i.measure.kind === "count" && i.measure.of ? COUNTED[i.measure.of].from : null;
+      if (from && from !== "validation-interview" && i.record !== from) out.push(`${phase}/${i.id}: it counts ${from} records, so its record is ${from}, not ${i.record}`);
+    }
     for (const [name, preset] of Object.entries(ph.presets ?? {})) {
       for (const id of ids) if (!preset[id]) out.push(`${phase} preset ${name}: no rule for item ${id}`);
       for (const id of Object.keys(preset)) if (!ids.includes(id)) out.push(`${phase} preset ${name}: rule for unknown item ${id}`);

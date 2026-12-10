@@ -2182,6 +2182,21 @@
       "note": "One lead's plan (lead agents design, build plan item 3): its portfolio, the telos measures it is bound to, its bets citing measure and handoff ids, and its review cadence. A lead spans functions, so the type names none (function null). Route operations/lead/[id]; the file name avoids *.plan.json, which evidence/eval-plan matches"
     },
     {
+      "id": "decision-queue-order",
+      "layer": "operations",
+      "function": null,
+      "level": "venture",
+      "data": "reference",
+      "schema": "packages/naive/src/records/decision-queue-order.schema.json",
+      "generator": "packages/naive/src/engine/generators/decision-queue-order.ts",
+      "writer": "person",
+      "paths": [
+        "instance/**/operations/decision-queue.json",
+        "packages/naive/src/records/examples/**/operations/decision-queue.json"
+      ],
+      "note": "A person's own order of the decision queue and their notes on its items (EE-127): the decision ids whose themes come first, in that order, and a note per decision. The queue (packages/naive/src/engine/decision-queue.ts) reads it after scoring, so no score changes, and reports an id that names no open decision as stale. The queue spans functions, so the type names none (function null). Only a person writes it (writer person). Route operations/decision-queue"
+    },
+    {
       "id": "time-box",
       "layer": "operations",
       "function": null,

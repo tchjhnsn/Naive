@@ -11,7 +11,9 @@
 //
 // The measures:
 //   grade      the record's evidence grade
-//   count      the higher of the level its interviews reach (count_levels) and the record's own grade
+//   count      the higher of the level its counted records reach (count_levels) and the record's own grade; what is
+//              counted is one row of COUNTED: interviews in discovery, accounts, processes, connections or updates later
+//   present    high once the record is written with the fields it requires, for a record type with no evidence
 //   coverage   the share of the other items below high that a validation plan assumption (open or passed) names
 //   authority  high only when a person decided; otherwise pending
 //   ambiguity  the premise lint's ambiguity rate per record type against the lines the venture set; not set when
@@ -71,6 +73,8 @@ export type GateContext = {
   records: Record<string, Found>, interviews: Interview[], icps: Icp[], countLevels: Record<string, number>,
   decidedBy?: string | null, levels?: Record<string, Level>, items?: GateItem[], today?: Date, staleMonths?: number,
   ambiguity?: Ambiguity,
+  /** Every record of each record type a count item counts, other than interviews, which come in `interviews`. */
+  lists?: Record<string, Record<string, unknown>[]>,
 };
 export type Strength = { level: Level, missing: string[], why: string[], next: string | null, pending?: boolean, unset?: boolean, count?: number };
 export type GateRow = { id: string, label: string, record: string | null, file: string | null, level: Level, min: Level, boundary: Boundary, passed: boolean, missing: string[], why: string[], next: string | null, unset?: boolean };
@@ -102,20 +106,37 @@ export const GRADE_NEXT = Object.freeze({
   high: "add behavior from the target audience with a sample of 5 or more (what they paid, used or switched)",
 });
 
-/** Which interviews count for a count measure: consenting ones, filtered by what the measure counts. */
-export function countedInterviews(of: string | undefined, ctx: GateContext) {
-  const consenting = ctx.interviews.filter((i) => i.consent?.given === true);
-  if (of === "interviews-with-primary-icp") {
-    const ids = ctx.icps.filter((p) => p.primary === true).map((p) => p.id);
-    const allowed = new Set(ids.length ? ids : ctx.icps.map((p) => p.id));
-    return consenting.filter((i) => typeof i.icp === "string" && allowed.has(i.icp));
-  }
-  if (of === "interviews-with-current-solutions") return consenting.filter((i) => Array.isArray(i.current_solutions) && i.current_solutions.length > 0);
-  return consenting;
-}
+export type CountOf = NonNullable<Measure["of"]>;
+type Row = Record<string, unknown>;
+const consented = (r: Row) => (r as Interview).consent?.given === true;
+const primaryIcps = (ctx: GateContext) => {
+  const ids = ctx.icps.filter((p) => p.primary === true).map((p) => p.id);
+  return new Set(ids.length ? ids : ctx.icps.map((p) => p.id));
+};
 
-const countNoun = (of: string | undefined) => of === "interviews-with-primary-icp" ? "consenting interviews with someone who fits the primary ICP"
-  : of === "interviews-with-current-solutions" ? "consenting interviews that record how the person copes today (current_solutions)" : "consenting interviews";
+/**
+ * What a count item counts: the record type it reads, which of its records count, the noun the hint prints, and
+ * whether the item's own record carries evidence a grade could raise. One row per measure.of, so the rule and its
+ * words are named once.
+ */
+export const COUNTED: Readonly<Record<CountOf, { from: string, keep: (_row: Row, _ctx: GateContext) => boolean, noun: string, graded: boolean }>> = {
+  "interviews-with-primary-icp": { from: "validation-interview", graded: true, noun: "consenting interviews with someone who fits the primary ICP",
+    keep: (r, ctx) => consented(r) && typeof r.icp === "string" && primaryIcps(ctx).has(r.icp) },
+  "interviews-with-current-solutions": { from: "validation-interview", graded: true, noun: "consenting interviews that record how the person copes today (current_solutions)",
+    keep: (r) => consented(r) && Array.isArray(r.current_solutions) && r.current_solutions.length > 0 },
+  "accounts-won": { from: "account", graded: false, noun: "active customer or client accounts",
+    keep: (r) => r.status === "active" && (r.relationship === "customer" || r.relationship === "client") },
+  "processes-in-use": { from: "process", graded: false, noun: "active processes", keep: (r) => r.status === "active" },
+  "connections-connected": { from: "connection", graded: false, noun: "connected connections", keep: (r) => r.status === "connected" },
+  "updates-sent": { from: "stakeholder-update", graded: false, noun: "stakeholder updates sent", keep: (r) => r.status === "sent" },
+};
+
+/** The records a count measure counts. Pure. */
+export function counted(of: CountOf, ctx: GateContext): Row[] {
+  const c = COUNTED[of];
+  const rows: Row[] = c.from === "validation-interview" ? ctx.interviews : ctx.lists?.[c.from] ?? [];
+  return rows.filter((r) => c.keep(r, ctx));
+}
 
 /** The record types the premise lint rates, which are the record types an ambiguity line may name. */
 export const RATED: readonly string[] = Object.values(RECORD_TYPES);
@@ -181,6 +202,8 @@ export function itemStrength(item: GateItem, ctx: GateContext): Strength {
   const missing = item.requires.filter((f) => empty(rec[f]));
   if (missing.length) return { level: "very low", missing, why: [`${missing.join(", ")} ${missing.length === 1 ? "is" : "are"} empty`], next: `fill ${missing.join(", ")} in ${found?.file}` };
 
+  if (kind === "present") return { level: "high", missing: [], why: [`${found?.file ?? item.record} is written${item.requires.length ? ` with ${item.requires.join(", ")}` : ""}`], next: null };
+
   if (kind === "grade") {
     const g = gradeRecord(rec, ctx.today ?? now(), ctx.staleMonths);
     const level = g.level as Level;
@@ -189,15 +212,17 @@ export function itemStrength(item: GateItem, ctx: GateContext): Strength {
   }
 
   if (kind === "count") {
-    const n = countedInterviews(item.measure.of, ctx).length;
+    const of = item.measure.of ?? "interviews-with-primary-icp";
+    const { noun, graded } = COUNTED[of];
+    const n = counted(of, ctx).length;
     const byCount = levelFromCount(n, ctx.countLevels);
-    const g = gradeRecord(rec, ctx.today ?? now(), ctx.staleMonths).level as Level;
+    const g = graded ? gradeRecord(rec, ctx.today ?? now(), ctx.staleMonths).level as Level : "very low";
     const level = rank(g) > rank(byCount) ? g : byCount;
-    const why = [`${n} ${countNoun(item.measure.of)} (${byCount})`, ...(rank(g) > rank(byCount) ? [`the record's own evidence grades ${g}`] : [])];
+    const why = [`${n} ${noun} (${byCount})`, ...(rank(g) > rank(byCount) ? [`the record's own evidence grades ${g}`] : [])];
     if (rank(level) >= 3) return { level, missing: [], why, next: null, count: n };
     const up = at(rank(level) + 1);
     const need = Math.max(1, (ctx.countLevels[up] ?? 0) - n);
-    return { level, missing: [], why, count: n, next: `${up}: ${need} more ${countNoun(item.measure.of)}, or ${GRADE_NEXT[up as "low" | "moderate" | "high"]} on the record` };
+    return { level, missing: [], why, count: n, next: `${up}: ${need} more ${noun}${graded ? `, or ${GRADE_NEXT[up as "low" | "moderate" | "high"]} on the record` : ""}` };
   }
 
   // coverage: the other items below high, each named by an open or passed assumption.
@@ -277,7 +302,12 @@ export const filesFor = Effect.fn("filesFor")(function* (dir: string, globs: str
     if (star < 0) { if (yield* fs.exists(ventureFile(dir, g))) out.push(g); continue; }
     const folder = g.slice(0, star), rest = g.slice(star + 1);
     if (rest.includes("*")) continue;
-    for (const f of yield* fs.list(ventureFile(dir, folder))) if (f.endsWith(rest)) out.push(folder + f);
+    // A star that names a folder (accounts/*/account.json) holds one file in each folder; one that names a file is
+    // matched on its ending.
+    for (const f of yield* fs.list(ventureFile(dir, folder))) {
+      if (!rest.startsWith("/")) { if (f.endsWith(rest)) out.push(folder + f); continue; }
+      if (yield* fs.exists(ventureFile(dir, folder + f + rest))) out.push(folder + f + rest);
+    }
   }
   return out;
 });
@@ -328,7 +358,7 @@ export const phaseGateEffect = Effect.fn("phaseGateEffect")(function* (dir: stri
       continue;
     }
     const found = yield* all(t);
-    records[t] = found[0] ?? { file: globsOf(t)[0] ?? t, value: null };
+    records[t] = found[0] ?? { file: globsOf(t)[0]?.replace("*", "<id>") ?? t, value: null };
   }
 
   // The ambiguity rate is read only for a phase whose gate has such an item and a venture that set a line: with no
@@ -338,7 +368,14 @@ export const phaseGateEffect = Effect.fn("phaseGateEffect")(function* (dir: stri
     ? { rates: rateOfRecords(dir), max: lines.max, setBy: lines.set_by?.person ?? null }
     : lines ? { rates: [], max: lines.max ?? {}, setBy: lines.set_by?.person ?? null } : undefined;
 
-  const ctx: GateContext = { records, interviews: interviews.map((x) => x.value as Interview), icps: icps.map((x) => x.value as Icp), countLevels: { ...policies.count_levels, ...config.phase_gates?.count_levels }, staleMonths: config.phase_gates?.staleness_months, decidedBy: opts.decidedBy ?? null, today: opts.today, ambiguity };
+  // Every record a count item counts, by record type; interviews are read above.
+  const lists: Record<string, Record<string, unknown>[]> = {};
+  for (const i of def.items) {
+    const from = i.measure.kind === "count" && i.measure.of ? COUNTED[i.measure.of].from : null;
+    if (from && from !== "validation-interview" && !lists[from]) lists[from] = (yield* all(from)).map((x) => x.value);
+  }
+
+  const ctx: GateContext = { lists, records, interviews: interviews.map((x) => x.value as Interview), icps: icps.map((x) => x.value as Icp), countLevels: { ...policies.count_levels, ...config.phase_gates?.count_levels }, staleMonths: config.phase_gates?.staleness_months, decidedBy: opts.decidedBy ?? null, today: opts.today, ambiguity };
   const items = scoreItems(def.items, policy, ctx);
   const authority = new Set(def.items.filter((i) => i.measure.kind === "authority").map((i) => i.id));
   const closed = items.filter((r) => r.boundary === "fail-closed" && !r.passed && !r.unset);

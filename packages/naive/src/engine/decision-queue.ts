@@ -9,7 +9,10 @@
 //      when the decision bears on a telos measure a lead plan binds, x 2 when it settles a record the phase's gate
 //      asks for as exit evidence (phase.json gate.evidence, EE-155), so the queue asks first what the gate needs;
 //   4. themes (themesOf): decisions that touch the same record or the same handoff, grouped so the queue shows one
-//      item per theme. A theme is a plain grouping by shared keys, no model and no clustering library.
+//      item per theme. A theme is a plain grouping by shared keys, no model and no clustering library;
+//   5. a person's own order and notes (placeThemes, operations/decision-queue.json, writer person): the themes holding
+//      the decisions the person named come first, in their order, and each note shows beside its decision. It is
+//      applied after scoring, so no score changes, and an id that names no open decision is reported as stale.
 //
 // The rules are pure functions. Reading what they need (phase weights, the role library, decision rights, the function
 // matrices, lead plans, goals and handoffs) is an Effect through VentureFs (EE-125); rank() runs it with runSync.
@@ -47,11 +50,17 @@ export type IndexEntry = { id: string; question?: string; score: number; why?: s
 export type DecisionView = { class?: string; decides?: { record?: string | null; path?: string } };
 export type RawDecision = { outcomes?: { measure?: string }[] };
 export type Item = { entry: IndexEntry; decision: DecisionView; raw: RawDecision };
+/** A person's own order of the queue and notes on its decisions (operations/decision-queue.json). */
+export type PersonOrder = { order: readonly string[]; notes: Readonly<Record<string, string>>; by: string; at: string };
 export type RankingContext = {
   phase: string; functions: string[]; weights: Record<string, number>; classes: Record<string, string>;
   recordFunctions: Record<string, string | null>; leads: { id: string; portfolio: string[] }[];
   bound: Record<string, string>; goalMeasures: Record<string, string[]>; handoffs: Record<string, string[]>; gate: string[];
+  person?: PersonOrder | null;
 };
+
+/** Where the person's order lives in a venture. */
+export const ORDER_FILE = "operations/decision-queue.json";
 
 /**
  * The function that owns a decision. The rule, in order:
@@ -131,6 +140,21 @@ export function themesOf(ranked: readonly Keyed[]): Theme[] {
 }
 
 /**
+ * Themes in a person's own order: a theme the order names takes the place of the first of its members named, and
+ * those come first in that order; every other theme keeps its place after them. placed gives each placed theme its
+ * place from 1, and stale the ids of the order and the notes that name no decision in any theme. Pure.
+ */
+export function placeThemes(themes: readonly Theme[], person: Pick<PersonOrder, "order" | "notes">): { themes: Theme[]; placed: Map<string, number>; stale: string[] } {
+  const pos = new Map(person.order.map((id, i) => [id, i]));
+  const at = (t: Theme) => Math.min(...t.members.map((m) => pos.get(m) ?? Infinity));
+  const named = themes.filter((t) => at(t) < Infinity).sort((a, b) => at(a) - at(b));
+  const placed = new Map(named.map((t, i) => [t.id, i + 1]));
+  const members = new Set(themes.flatMap((t) => t.members));
+  const stale = [...new Set([...person.order, ...Object.keys(person.notes)])].filter((id) => !members.has(id)).sort();
+  return { themes: [...named, ...themes.filter((t) => !placed.has(t.id))], placed, stale };
+}
+
+/**
  * The measures a decision bears on: an outcome whose measure names a measure id (bare, or <goal>/<measure>), and the
  * measures of a goal file it would change. goalMeasures maps a goal file to its measure ids.
  */
@@ -156,13 +180,18 @@ export function rankItems(items: readonly Item[], ctx: RankingContext, { size = 
     const mine = rows.filter((r) => r.owner.function === fn).sort((a, b) => b.score - a.score || a.id.localeCompare(b.id));
     if (mine.length) by_function[fn] = mine.map((r, i) => ({ rank: i + 1, id: r.id, score: r.score }));
   }
-  const themes = themesOf(rows);
+  const scored = themesOf(rows);
+  const person = ctx.person ?? null;
+  const { themes, placed, stale } = person ? placeThemes(scored, person) : { themes: scored, placed: new Map<string, number>(), stale: [] as string[] };
   const byId = new Map(rows.map((r) => [r.id, r]));
   const leadOf = (fn: string) => { const ls = ctx.leads.filter((l) => l.portfolio.includes(fn)).map((l) => l.id); return ls.length === 1 ? ls[0] : null; };
   const queue = themes.slice(0, size).map((t, i) => {
     const head = byId.get(t.id) as (typeof rows)[number];
     const fn = head.owner.function;
+    const place = placed.get(t.id);
+    const notes = person ? Object.fromEntries(t.members.filter((m) => person.notes[m] !== undefined).map((m) => [m, person.notes[m]])) : {};
     const why = [
+      ...(place !== undefined && person ? [`placed ${place} by ${person.by}'s own order, which changes no score`] : []),
       head.owner.why,
       ...(fn === VENTURE ? [] : [`${fn} weighs ${head.parts.function_weight} in ${ctx.phase} (x${head.parts.multiplier} the mean)`]),
       ...head.parts.measures.map((m) => `bears on measure ${m}, which ${ctx.bound[m]}'s lead plan binds`),
@@ -170,12 +199,14 @@ export function rankItems(items: readonly Item[], ctx: RankingContext, { size = 
       ...(t.members.length > 1 ? [`one theme with ${t.members.slice(1).join(", ")}: they share ${t.keys.map((k) => k.replace(/^[a-z]+:/, "")).join(", ")}`] : []),
       ...head.why,
     ];
-    return { rank: i + 1, theme: t.id, id: head.id, question: head.question, function: fn, lead: fn === VENTURE ? null : leadOf(fn), score: head.cross, parts: head.parts, members: t.members, why };
+    return { rank: i + 1, theme: t.id, id: head.id, question: head.question, function: fn, lead: fn === VENTURE ? null : leadOf(fn), score: head.cross, parts: head.parts, members: t.members,
+      ...(place !== undefined ? { placed: place } : {}), ...(Object.keys(notes).length ? { notes } : {}), why };
   });
   return {
     by_function,
     themes: themes.map((t) => ({ id: t.id, function: byId.get(t.id)?.owner.function ?? VENTURE, keys: t.keys, members: t.members })),
     queue,
+    ...(person ? { order: { by: person.by, at: person.at, stale } } : {}),
   };
 }
 
@@ -255,7 +286,23 @@ export const rankingContextEffect = Effect.fn("rankingContextEffect")(function* 
     const id = typeof value.id === "string" ? value.id : name.replace(/\.json$/, "");
     for (const d of strings(value.governed_by)) handoffs[d] = [...(handoffs[d] ?? []), id];
   }
-  return { phase, functions, weights, classes, recordFunctions, leads, bound, goalMeasures, handoffs, gate };
+  return { phase, functions, weights, classes, recordFunctions, leads, bound, goalMeasures, handoffs, gate, person: yield* personOrderEffect(dir) };
+});
+
+/**
+ * The person's own order, read from operations/decision-queue.json, or null when there is none. The router holds the
+ * file to its schema and to a person's write; a file that cannot be read, or that names nobody in set_by, orders
+ * nothing, so a broken order never stops the index.
+ */
+export const personOrderEffect = Effect.fn("personOrderEffect")(function* (dir: string) {
+  const fs = yield* VentureFs;
+  const file = ventureFile(dir, ORDER_FILE);
+  if (!(yield* fs.exists(file))) return null;
+  const v = yield* Effect.orElseSucceed(readJson(file), () => null);
+  if (!isObject(v) || !isObject(v.set_by) || typeof v.set_by.person !== "string" || !v.set_by.person.trim()) return null;
+  const notes = isObject(v.notes) ? Object.fromEntries(Object.entries(v.notes).filter((e): e is [string, string] => typeof e[1] === "string")) : {};
+  const order: PersonOrder = { order: strings(v.order), notes, by: v.set_by.person, at: typeof v.set_by.at === "string" ? v.set_by.at : "" };
+  return order;
 });
 
 /**

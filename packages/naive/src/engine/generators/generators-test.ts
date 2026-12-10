@@ -267,6 +267,8 @@ t("phase-gate-policies: strictness ranks lenient below standard below strict", g
 const { decision: _d, ...short } = presets.standard;
 t("phase-gate-policies: a preset missing an item is refused", !gatePolicies.draft({ ...shipped, phases: { discovery: { ...shipped.phases.discovery, presets: { standard: short } } } }).ok);
 t("phase-gate-policies: an item naming an unknown record type is refused", !gatePolicies.draft({ ...shipped, phases: { discovery: { ...shipped.phases.discovery, items: [{ ...shipped.phases.discovery.items[0], record: "nope" }, ...shipped.phases.discovery.items.slice(1)] } } }).ok);
+const bh = shipped.phases.beachhead;
+t("phase-gate-policies: a count item whose record is not the record type it counts is refused", !gatePolicies.draft({ ...shipped, phases: { beachhead: { ...bh, items: bh.items.map((i: { id: string }) => i.id === "accounts" ? { ...i, record: "process" } : i) } } }).ok);
 const shippedCal = JSON.parse(readFileSync(new URL("../../phases/gate-calibration.json", import.meta.url), "utf8"));
 const { version: _calVersion, ...calRest } = shippedCal;
 t("gate-calibration: the shipped rules redraft and pass", gateCalibration.draft(calRest).ok);

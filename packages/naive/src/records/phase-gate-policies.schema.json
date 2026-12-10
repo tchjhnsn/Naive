@@ -48,8 +48,8 @@
                   "type": "object",
                   "required": ["kind"],
                   "properties": {
-                    "kind": { "enum": ["count", "grade", "coverage", "authority", "ambiguity"], "description": "count: counted evidence mapped by count_levels; grade: the GRADE level of the record's cited evidence; coverage: share of open items a plan names; authority: a person's act; ambiguity: the premise lint's ambiguity rate per record type against the lines the venture sets under phase_gates.ambiguity in naive.config.json, high when every lined record type is at or below its line and not set when the venture has set none (EE-264)" },
-                    "of": { "type": "string", "description": "What is counted, for kind count" }
+                    "kind": { "enum": ["count", "grade", "coverage", "authority", "ambiguity", "present"], "description": "count: counted evidence mapped by count_levels; present: high once the record is written with the fields it requires, very low otherwise, for a record type that cites no evidence of its own; grade: the GRADE level of the record's cited evidence; coverage: share of open items a plan names; authority: a person's act; ambiguity: the premise lint's ambiguity rate per record type against the lines the venture sets under phase_gates.ambiguity in naive.config.json, high when every lined record type is at or below its line and not set when the venture has set none (EE-264)" },
+                    "of": { "enum": ["interviews-with-primary-icp", "interviews-with-current-solutions", "accounts-won", "processes-in-use", "connections-connected", "updates-sent"], "description": "What is counted, for kind count: consenting interviews with the primary ICP or that record current solutions, active customer or client accounts, active processes, connected connections, or stakeholder updates sent (COUNTED in packages/naive/src/engine/phase-gate.ts)" }
                   },
                   "additionalProperties": false
                 },
