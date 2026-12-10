@@ -1,0 +1,6 @@
+{
+  "file": "AGENTS.md",
+  "anchor": "bbbfef4655406c89",
+  "owner": "L4",
+  "text": "A person decides and runs `mentura merge`, which writes the chosen body with a provenance line in their name; `--list` writes nothing, a rerun files nothing it filed, a business with no provenance log is refused, and records that are not JSON are not checked (not built) (`node packages/naive/src/engine/unattributed-test.ts`)."
+}

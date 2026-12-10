@@ -1,0 +1,6 @@
+{
+  "file": "packages/naive/src/engine/kinds/README.md",
+  "anchor": "d8e33a17fa1111c8",
+  "owner": "V1",
+  "text": "- A generated kind has no `stored.intents`, so the door decodes a write by comparing the stored status with the written one; its events are not logged on the timeline, so nothing replays one."
+}

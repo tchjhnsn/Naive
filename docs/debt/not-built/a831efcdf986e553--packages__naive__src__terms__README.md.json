@@ -1,0 +1,6 @@
+{
+  "file": "packages/naive/src/terms/README.md",
+  "anchor": "a831efcdf986e553",
+  "owner": "F-roles",
+  "text": "The ontology has seven top categories, each mapped to a BFO class: information artifact, party, capacity, process, characteristic, material object and place. A product is a role (a capacity) that a thing bears, so one thing can be a product and a supply at once; what kind of thing bears it (software, a material object, a service) picks the framework that builds it. No noun sits under material object or place yet, and role records (who bears which role, in what context, for how long) are not built."
+}

@@ -1,0 +1,6 @@
+{
+  "file": "agents/README.md",
+  "anchor": "dbea07a9f389c08a",
+  "owner": "F-record-types",
+  "text": "- A record type for an instruction file. The instruction steward's artifact is the decision record that proposes a deletion; whether a stale instruction may be deleted, and by whom, is not decided."
+}

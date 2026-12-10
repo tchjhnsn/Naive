@@ -1,0 +1,6 @@
+{
+  "file": "AGENTS.md",
+  "anchor": "aa93551d614eb5fe",
+  "owner": "F-onboarding",
+  "text": "The slot engine, the `naive idea` commands and the seeding of a business's records on resolve are plan items 5 to 9 and are not built; the two fields the onboarding adds elsewhere are `revenue_description` on a product card and `skills` with `hours_per_week` on each person of `people/people.json`."
+}

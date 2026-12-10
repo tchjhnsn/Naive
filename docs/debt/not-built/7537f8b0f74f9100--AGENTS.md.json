@@ -1,0 +1,6 @@
+{
+  "file": "AGENTS.md",
+  "anchor": "7537f8b0f74f9100",
+  "owner": "F-obsidian",
+  "text": "Not built: the `Source:` lines a rendered document prints keep their own wording, which `artifact-lint.ts` and `citations.ts` read with their own readers, and the Obsidian read-back refuses a section whose path names a list rather than writing back to the wrong field."
+}

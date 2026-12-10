@@ -1,0 +1,6 @@
+{
+  "file": "packages/naive/src/engine/README.md",
+  "anchor": "b30f280be4c8d8a5",
+  "owner": "F-workflows",
+  "text": "| Operations | Judge steps in a run (EE-256) | [`step-judge.ts`](./step-judge.ts): the observed runner asks a judge step through the judge seam instead of the agent. For feed-decisions ([`feed-decisions.questions.json`](./feed-decisions.questions.json)) the state is the records the run wrote before the step, with private fields kept out, and the venture's open decision records; `feedCall` (pure) reads the decision Choice, the effect Choice and the companion Noul against the detector's line as match, none or unsure, and the step named `<id>-write` acts on it. No open decision or no finding is a rule that asks no judge, and a judge step records nothing to record citing its answer line. Any other site, inline questions, no judge, no consent or a failed judge falls back to the agent, saying why. Tested by `node packages/naive/src/engine/step-judge-test.ts`. Design: `docs/design/JEV_IN_NAIVE_2026-11-28.md`. | built for feed-decisions; a state for citation checks, case triage and inline questions is not built |"
+}

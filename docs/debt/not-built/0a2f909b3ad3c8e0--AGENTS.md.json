@@ -1,0 +1,6 @@
+{
+  "file": "AGENTS.md",
+  "anchor": "0a2f909b3ad3c8e0",
+  "owner": "V5",
+  "text": "Not built: a producer that reads a venture and emits its edges, so `graphOf` is given them, and the route kind is resolved from whatever edges it gets but its `requires` edges would point at a capability and a prerequisite, neither of which is a node kind yet; the router does not move a touched node's checkpoint forward inside the append's lock, so the cache is filled by the reads that use it and there are no periodic checkpoints; and effective state is not cached, so the second and third strata run on every read (`node packages/naive/src/platform/graph/propagate-test.ts`, `node packages/naive/src/platform/graph/checkpoints-test.ts`)."
+}

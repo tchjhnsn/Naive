@@ -1,0 +1,6 @@
+{
+  "file": "packages/naive/src/platform/graph/README.md",
+  "anchor": "2b17a7a11c97b4e7",
+  "owner": "V1",
+  "text": "- A `kindProblems` rule for a timer whose event has no row in the state that names it. A timer's due instant comes from the node's data, so which state names it is not in the table; the check only requires that every timer event has a row somewhere."
+}

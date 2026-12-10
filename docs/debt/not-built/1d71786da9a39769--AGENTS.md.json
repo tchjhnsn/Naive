@@ -1,0 +1,6 @@
+{
+  "file": "AGENTS.md",
+  "anchor": "1d71786da9a39769",
+  "owner": "V5",
+  "text": "Nothing feeds a route its edges at runtime yet, because propagation is not built (`node packages/naive/src/engine/kinds/route-test.ts`)."
+}

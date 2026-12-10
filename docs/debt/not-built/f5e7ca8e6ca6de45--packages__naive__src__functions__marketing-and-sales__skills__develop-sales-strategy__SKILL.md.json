@@ -1,0 +1,6 @@
+{
+  "file": "packages/naive/src/functions/marketing-and-sales/skills/develop-sales-strategy/SKILL.md",
+  "anchor": "f5e7ca8e6ca6de45",
+  "owner": "F-record-types",
+  "text": "A forecast, a sales budget, a partner or alliance, a trade program and a sales measure have no record types of their own: that is not built. The forecast and the budget go on the handoff as evidence and into the decision that settles them, the measures are handed to strategy to land on a goal record, and a partner is recorded on `customers/[id]` where it also buys from the venture."
+}

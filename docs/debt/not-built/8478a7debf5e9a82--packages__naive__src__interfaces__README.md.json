@@ -1,0 +1,6 @@
+{
+  "file": "packages/naive/src/interfaces/README.md",
+  "anchor": "8478a7debf5e9a82",
+  "owner": "F-routes",
+  "text": "Not built: the Codex config, a machine-level file (`~/.codex/config.toml`) and not a file in the business folder, so `naive sandbox codex` still only prints it; the Stop citation hook of the claude-code adapter (EE-260), which `.claude/settings.json` does not name yet; a subagent per library role (EE-229), since only the function agents are generated here; and reading a person's edit to a rules file back into anything, because a rules file is not a record and has no route. `rules-test.ts` tests the pure half and then the install, on a fresh business and on the coaching example."
+}

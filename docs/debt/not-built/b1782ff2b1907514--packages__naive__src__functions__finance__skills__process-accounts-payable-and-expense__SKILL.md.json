@@ -1,0 +1,6 @@
+{
+  "file": "packages/naive/src/functions/finance/skills/process-accounts-payable-and-expense/SKILL.md",
+  "anchor": "b1782ff2b1907514",
+  "owner": "F-record-types",
+  "text": "Not built: Naive has no record for a supplier bill, a payment, an expense claim, a receipt, a credit card or a card statement. Each bill and claim lives as a spend register entry plus its document on the handoff, and the supplier and order records the matching reads are `supply-chain/suppliers` and `supply-chain/purchase-orders`, which the supply chain function owns."
+}

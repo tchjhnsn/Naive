@@ -1,0 +1,6 @@
+{
+  "file": "packages/naive/src/engine/kinds/README.md",
+  "anchor": "bb189a023f6adb1e",
+  "owner": "V5",
+  "text": "- Nothing produces the route's edges. Propagation resolves the route from whatever edges it is given ([`graphStates`](../../platform/graph/propagate.ts)), but its `requires` edges would point at a capability and a prerequisite, and neither is a node kind yet, so nothing can emit them from a venture and the router still asks the locks and the gate directly. The document rung does have its edges: `rungEdges` hangs each rung on the records it binds and on the rung below, so its staleness and its ladder come from `EDGE_RULES`; its two guards are still answered from the rungs `rungStates` has already read, because a rung's own status is the first stratum and propagation the third."
+}

@@ -1,0 +1,6 @@
+{
+  "file": "packages/naive/src/functions/service-delivery/skills/manage-service-delivery-resources/SKILL.md",
+  "anchor": "c615a0c17e2fe2c9",
+  "owner": "F-record-types",
+  "text": "Naive has no record type for a demand forecast, a resource plan, a skills taxonomy owned by this function, or a training plan and its test results, so each lives on the handoff as evidence and in the decision it supports: not built. The venture's skills and gaps belong to `people/team` and its hiring to `people/team-plan`, which the human capital function writes, so send findings there as a handoff rather than writing them."
+}

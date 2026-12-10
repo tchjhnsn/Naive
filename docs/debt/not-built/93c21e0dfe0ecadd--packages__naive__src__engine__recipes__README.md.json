@@ -1,0 +1,6 @@
+{
+  "file": "packages/naive/src/engine/recipes/README.md",
+  "anchor": "93c21e0dfe0ecadd",
+  "owner": "F-research-engine",
+  "text": "- QuickJS compiled to wasm as a second realm behind the same interface."
+}

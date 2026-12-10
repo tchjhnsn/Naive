@@ -68,7 +68,7 @@ Use an id such as `cycle-<slug>`. The file is `operations/handoffs/<id>.json`. T
 
 Status stays `draft`. Role is `builder` unless step 3 named another role that owns the classes you carry. Set `products` to the product id from step 1. Set `attempts` to 0, `max_attempts` to at least 1, and `run_cap` to a per-run cap the schema accepts, such as `2h` or `$20`. The schema pattern is minutes, hours, or a dollar cap (`packages/naive/src/records/handoff.schema.json`). It does not accept weeks. The six-week appetite goes in the brief.
 
-`governed_by` has to name a decision `packages/naive/src/checks/check-ready.ts` can see. That checker reads `docs/decisions/decisions.json` and the venture's `knowledge/decisions.json`. It does not read `decisions/*.decision.json`. EE-017 in `docs/decisions/decisions.json` is in force, and it is the decision that made handoffs machine-checkable. Name EE-017, or name an in-force entry in the venture's own log. The bet in the next step is a separate record. Cite its id in the brief.
+`governed_by` has to name a decision `packages/naive/src/checks/check-ready.ts` can see. That checker reads `docs/decisions/<id>.json` and the venture's `knowledge/decisions.json`. It does not read `decisions/*.decision.json`. EE-017 in `docs/decisions/EE-017.json` is in force, and it is the decision that made handoffs machine-checkable. Name EE-017, or name an in-force entry in the venture's own log. The bet in the next step is a separate record. Cite its id in the brief.
 
 `done_criteria` needs one `conformance` and one `self-proof` (`packages/naive/src/checks/check-ready.ts`, `packages/naive/src/checks/check-execution.ts`). Use:
 

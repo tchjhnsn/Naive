@@ -1,0 +1,6 @@
+{
+  "file": "packages/naive/src/functions/human-capital/skills/reward-and-retain-employees/SKILL.md",
+  "anchor": "e4c8c44a9ef48041",
+  "owner": "F-record-types",
+  "text": "A compensation structure, a benefit enrolment, a benefits claim, a payroll run and a suggestion log: not built. Naive has no route for any of them, so each lives on the handoff as evidence and in the decision that commits the money."
+}

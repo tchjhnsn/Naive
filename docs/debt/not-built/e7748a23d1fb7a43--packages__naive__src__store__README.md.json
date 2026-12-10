@@ -1,0 +1,6 @@
+{
+  "file": "packages/naive/src/store/README.md",
+  "anchor": "e7748a23d1fb7a43",
+  "owner": "F-publish",
+  "text": "`readAsOf` answers null when the last line at or before `t` has no blob. That is every line written before the blob store existed: nothing backfills them, so a record's versions before then read null (a `baseline` or any new write stores the current version from then on). It is also every line whose caller stored no blob: a log route's append. A publish stores the bytes it deploys (`writeBlobEffect` in `packages/naive/src/engine/publish.ts`). Reading a log as of a time by its lines' own times is not built."
+}

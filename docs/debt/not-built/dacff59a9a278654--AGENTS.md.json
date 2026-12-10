@@ -1,0 +1,6 @@
+{
+  "file": "AGENTS.md",
+  "anchor": "dacff59a9a278654",
+  "owner": "F-obsidian",
+  "text": "`readNotesBack` and `readBack` are Effect programs run where their command begins, and the one promise they wait on is the router's `call`, whose rejection is an `IoError` on the route; `readerFor` returns the renderer's own synchronous `Read`, so its reads are still `node:fs` and a record that is not JSON reads as a hole, because an effectful `Read` would make the pure document renderer effectful (not built)."
+}

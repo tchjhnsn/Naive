@@ -1,0 +1,6 @@
+{
+  "file": "packages/naive/src/functions/assets/skills/manage-asset-end-of-life/SKILL.md",
+  "anchor": "f40f661504c7c214",
+  "owner": "F-record-types",
+  "text": "Not built: Naive has no record for a parts list, a take-back route, a hazardous material inventory, a safety data sheet, a disposal manifest, a government filing or a site monitoring obligation. Each of those goes on the handoff as evidence and into the decision it serves; the only disposal fields that persist are the ones the asset record's disposal block holds."
+}

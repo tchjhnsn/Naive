@@ -1,0 +1,6 @@
+{
+  "file": "packages/naive/src/core/README.md",
+  "anchor": "a45bbe24cb017ba7",
+  "owner": "F-workspace-packages",
+  "text": "- This folder is not an npm workspace package yet. It becomes one, with a scoped name, once the workspaces pull request lands and the scope is chosen (open in the rebuild plan)."
+}

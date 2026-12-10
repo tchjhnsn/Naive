@@ -1,0 +1,6 @@
+{
+  "file": "packages/naive/src/functions/customer-service/skills/evaluate-customer-service-operations-and-customer/SKILL.md",
+  "anchor": "fa6dce832b92d494",
+  "owner": "F-record-types",
+  "text": "A satisfaction survey record, a score record and a customer service metrics record are not built. The answers sit on the cases they came from and the period's counts go on the handoff as evidence, each count citing the cases behind it, which also keeps the count re-checkable later."
+}

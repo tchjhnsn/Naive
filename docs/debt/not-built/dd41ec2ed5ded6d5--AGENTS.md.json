@@ -1,0 +1,6 @@
+{
+  "file": "AGENTS.md",
+  "anchor": "dd41ec2ed5ded6d5",
+  "owner": "V1",
+  "text": "Not built: the kind has no timer, so a connection that stops answering is failing only once something reports it, and `stored.intents`, so the door decodes a write by comparing the stored status with the written one (`node packages/naive/src/engine/kinds/connection-test.ts`, `node packages/naive/src/interfaces/tests/connection-door-test.ts`)."
+}

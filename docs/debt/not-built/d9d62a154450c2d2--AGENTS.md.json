@@ -1,0 +1,6 @@
+{
+  "file": "AGENTS.md",
+  "anchor": "d9d62a154450c2d2",
+  "owner": "F-publish",
+  "text": "Not built: an adapter that runs a command or a vendor's API (the `effect/process` spawner is not installed), hosted mode, which refuses, a route that serves publishing, and a way out for an entry left deploying when marking it failed cannot write either (`node packages/naive/src/engine/publish-test.ts`, `node packages/naive/src/engine/kinds/publication-test.ts`)."
+}

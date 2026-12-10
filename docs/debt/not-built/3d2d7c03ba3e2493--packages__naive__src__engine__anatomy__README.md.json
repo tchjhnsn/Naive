@@ -1,0 +1,6 @@
+{
+  "file": "packages/naive/src/engine/anatomy/README.md",
+  "anchor": "3d2d7c03ba3e2493",
+  "owner": "F-anatomy",
+  "text": "- Business cells for goals, element owners, role overlays, decision rights, artifacts and element effects. The run prover is not called. A done run is built, and a run line that says verified is verified."
+}

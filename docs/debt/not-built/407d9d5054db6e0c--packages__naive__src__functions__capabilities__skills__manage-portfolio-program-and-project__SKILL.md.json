@@ -1,0 +1,6 @@
+{
+  "file": "packages/naive/src/functions/capabilities/skills/manage-portfolio-program-and-project/SKILL.md",
+  "anchor": "407d9d5054db6e0c",
+  "owner": "F-record-types",
+  "text": "A project record, a program record, a portfolio record and a schedule with dependencies are not built. The portfolio is derived by reading the handoffs against the goals, and a program is held as a process record naming its projects. A Gantt chart is not built and is not planned."
+}

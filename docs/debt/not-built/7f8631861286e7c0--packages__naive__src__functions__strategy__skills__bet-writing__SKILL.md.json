@@ -1,0 +1,6 @@
+{
+  "file": "packages/naive/src/functions/strategy/skills/bet-writing/SKILL.md",
+  "anchor": "7f8631861286e7c0",
+  "owner": "F-standards",
+  "text": "- A house prose style as rule files (a Vale style, say) is **not built**. It would add a binary dependency, and for a bet the two lints above catch what such a rule file would catch."
+}

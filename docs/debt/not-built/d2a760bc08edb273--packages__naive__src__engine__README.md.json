@@ -1,0 +1,6 @@
+{
+  "file": "packages/naive/src/engine/README.md",
+  "anchor": "d2a760bc08edb273",
+  "owner": "F-phases-gates",
+  "text": "`node packages/naive/src/engine/decision-queue-test.ts` tests the owning-function rule, the score, themes, a phase change that reorders the queue, and the index's old fields unchanged. Not built: a person's own reordering of the queue, and notes on queue items."
+}

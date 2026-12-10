@@ -1,0 +1,6 @@
+{
+  "file": "packages/naive/src/platform/graph/README.md",
+  "anchor": "bab51da773a0c80e",
+  "owner": "V5",
+  "text": "- Moving a checkpoint forward inside the append's lock. The router does not, so the cache is filled by the reads that use it; there are no periodic checkpoints every 500 lines, so an as-of read before the newest checkpoint replays from the first line."
+}

@@ -1,0 +1,6 @@
+{
+  "file": "packages/naive/src/engine/kinds/README.md",
+  "anchor": "2f21ba49c9f2ec4c",
+  "owner": "V1",
+  "text": "- A run that waits on a person with `--wait` records no run line until it is resumed, so the workflow run kind reads it as absent and never as waiting, and a run's events are admitted on every read rather than logged on the timeline (not built)."
+}

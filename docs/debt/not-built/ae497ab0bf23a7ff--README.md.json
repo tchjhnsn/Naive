@@ -1,0 +1,6 @@
+{
+  "file": "README.md",
+  "anchor": "ae497ab0bf23a7ff",
+  "owner": "V5",
+  "text": "`naive trace show` prints a session as a tree. Transaction time comes from the provenance log and the blob store; application time (`valid_from`, `valid_to`) exists only on Venture Anatomy cells, and generalizing it is not built."
+}

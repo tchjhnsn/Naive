@@ -1,12 +1,12 @@
 // The docs say what is built, so a line that says a thing is `not built` is debt, and every one of them is owned.
-// This check reads every living doc, finds each such line, and holds the set to the ledger docs/debt/not-built.json,
-// which names the workstream that builds each one. The ledger may only shrink: a line that is gone comes out, and a
-// line that is new goes in with its owner, in the change that writes it.
+// This check reads every living doc, finds each such line, and holds the set to the ledger docs/debt/not-built/,
+// one file per line, which names the workstream that builds it. The ledger may only shrink: a line that is gone
+// comes out, and a line that is new goes in with its owner, in the change that writes its file.
 //
 //   node packages/naive/src/checks/check-not-built.ts            check, exit 1 on a finding
 //   node packages/naive/src/checks/check-not-built.ts --report   the count per owner, then the files holding the most
 //   node packages/naive/src/checks/check-not-built.ts --json     the items, the ledger and the findings as JSON
-//   node packages/naive/src/checks/check-not-built.ts --fix      drop the entries whose line is gone, and nothing else
+//   node packages/naive/src/checks/check-not-built.ts --fix      delete the files whose line is gone, and nothing else
 //
 // The living docs are every README.md, AGENTS.md and SKILL.md in the repository, less the vendored reference
 // (repos/), the archive (docs/archive/) and the folders in SKIP_DIR. A folder whose name starts with a dot is left
@@ -37,8 +37,55 @@ import { CannotRun, type NaiveError } from "../core/effect/errors.ts";
 import { readJson, VentureFs } from "../core/effect/fs.ts";
 import { describe, runMain } from "../core/effect/run.ts";
 
-/** The ledger: every line of a living doc that says a thing is not built, with the workstream that builds it. */
-export const LEDGER = "docs/debt/not-built.json";
+/** The ledger: one file per line, under this directory. */
+export const LEDGER = "docs/debt/not-built";
+/** The combined file this ledger used to be. It is not written. check-ledger-shape.ts fails when it is back. */
+export const COMBINED_LEDGER = "docs/debt/not-built.json";
+/**
+ * The preamble the combined file carried. Kept so a composed view of these entries is that file's content.
+ * The items are the ledger. This sentence is not an item.
+ */
+export const SAYS = "Every line of a living doc that says a thing is not built, with the workstream that builds it, read by packages/naive/src/checks/check-not-built.ts. The docs state only what is decided and built, so each of these lines is debt. It may only shrink: the check fails on a line that is not here and on an entry whose line is gone, which --fix drops. An owner is a workstream of the debt program of 2026-12-08 and is listed in docs/debt/README.md, which also says how an entry leaves. Taken from main a7bc237 on 2026-12-08.";
+
+/** The file name of one entry. The anchor alone collides when two docs share a line, so the path is part of the id. */
+export const entryId = (e: { file: string; anchor: string }): string => `${e.anchor}--${e.file.replaceAll("/", "__")}`;
+
+/** One entry as its file: the four fields, in the order the combined file wrote them. */
+export function formatEntry(e: Entry): string {
+  return `{\n  "file": ${JSON.stringify(e.file)},\n  "anchor": ${JSON.stringify(e.anchor)},\n  "owner": ${JSON.stringify(e.owner)},\n  "text": ${JSON.stringify(e.text)}\n}\n`;
+}
+
+/**
+ * The bytes the combined file held for these entries, in this order. Pretty JSON, and a character outside ASCII
+ * written as `\\uXXXX`, which is how that file was written. Readers do not store this file. The migration proves
+ * a composed view against it.
+ */
+export function ledgerBytes(ledger: Ledger): string {
+  const text = JSON.stringify({ says: ledger.says ?? "", items: ledger.items }, null, 2);
+  return `${text.replace(/[^\u0000-\u007f]/g, (c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, "0")}`)}\n`;
+}
+
+const entryKey = (e: Entry): string => `${e.file}\n${e.anchor}`;
+
+/** What a branch changed in the ledger, against the ledger it started from. An item only the base lacks is written. An item only the branch lacks is removed. */
+export function ledgerDelta(base: readonly Entry[], branch: readonly Entry[]): { write: Entry[]; remove: Entry[] } {
+  const baseMap = new Map(base.map((e) => [entryKey(e), e]));
+  const branchMap = new Map(branch.map((e) => [entryKey(e), e]));
+  const write = [...branchMap].filter(([k, e]) => {
+    const prev = baseMap.get(k);
+    return prev === undefined || prev.owner !== e.owner || prev.text !== e.text;
+  }).map(([, e]) => e);
+  const remove = [...baseMap].filter(([k]) => !branchMap.has(k)).map(([, e]) => e);
+  return { write, remove };
+}
+
+/** True when the two lists hold the same entries, whatever their order. */
+export function sameEntries(a: readonly Entry[], b: readonly Entry[]): boolean {
+  const key = (e: Entry) => JSON.stringify([e.file, e.anchor, e.owner, e.text]);
+  const left = [...a].map(key).sort();
+  const right = [...b].map(key).sort();
+  return left.length === right.length && left.every((k, i) => k === right[i]);
+}
 /** The owners, one line each. Every owner the ledger names is a row of its table. */
 export const OWNERS = "docs/debt/README.md";
 
@@ -74,7 +121,7 @@ export const anchorOf = (text: string): string => createHash("sha256").update(te
 /** The line with its code spans taken out, so `not built` in backticks is the phrase named and not a claim. */
 export const withoutCode = (line: string): string => line.replace(/(`+)([^`]|[^`][\s\S]*?[^`])?\1/g, " ");
 
-const SAYS = /not built/i;
+const PHRASE = /not built/i;
 const FENCE = /^(```|~~~)/;
 const HEADING = /^#{1,6}\s+(.*)$/;
 const BULLET = /^([-*+]\s+|\d+\.\s+)/;
@@ -100,7 +147,7 @@ export function itemsIn(file: string, text: string): { items: Item[]; problems: 
     if (fence !== null) continue;
     const heading = HEADING.exec(line);
     if (heading !== null) { section = /^not built\b/i.test(heading[1].trim().replace(/[:.]+$/, "")); continue; }
-    const says = SAYS.test(withoutCode(line));
+    const says = PHRASE.test(withoutCode(line));
     if (says || (section && BULLET.test(line))) {
       items.push({ file, line: n + 1, kind: says ? "says" : "under-heading", anchor: anchorOf(line), text: line });
     }
@@ -202,12 +249,27 @@ export function report(items: readonly Item[], ledger: Ledger, worst = 10): stri
   return lines;
 }
 
+const isEntry = (v: unknown): v is Entry => {
+  if (v === null || typeof v !== "object") return false;
+  const e = v as Record<string, unknown>;
+  return typeof e.file === "string" && typeof e.anchor === "string" && typeof e.owner === "string" && typeof e.text === "string";
+};
+
+/** The ledger, composed from one file per line. The order is file then text, which is the order formatLedger writes. */
 export const readLedger = Effect.fnUntraced(function* (root: string): Effect.fn.Return<Ledger, CannotRun, "naive/VentureFs"> {
-  const read = yield* readJson(join(root, LEDGER)).pipe(Effect.mapError((e) => new CannotRun({ message: `${LEDGER}: ${describe(e)}`, cause: e })));
-  if (read === null || typeof read !== "object" || !("items" in read) || !Array.isArray(read.items)) {
-    return yield* new CannotRun({ message: `${LEDGER} has no items` });
+  const fs = yield* VentureFs;
+  const dir = join(root, LEDGER);
+  if (!(yield* fs.isDirectory(dir))) return yield* new CannotRun({ message: `${LEDGER} is not a directory of one file per line` });
+  const items: Entry[] = [];
+  const listed = yield* fs.list(dir).pipe(Effect.mapError((e) => new CannotRun({ message: `${LEDGER}: ${describe(e)}`, cause: e })));
+  for (const name of listed.filter((n) => n.endsWith(".json"))) {
+    const path = `${LEDGER}/${name}`;
+    const read = yield* readJson(join(root, path)).pipe(Effect.mapError((e) => new CannotRun({ message: `${path}: ${describe(e)}`, cause: e })));
+    if (!isEntry(read)) return yield* new CannotRun({ message: `${path} is not one ledger entry` });
+    items.push({ file: read.file, anchor: read.anchor, owner: read.owner, text: read.text });
   }
-  return read as Ledger;
+  items.sort((a, b) => (a.file === b.file ? a.text.localeCompare(b.text) : a.file.localeCompare(b.file)));
+  return { says: SAYS, items };
 });
 
 export const readOwners = Effect.fnUntraced(function* (root: string): Effect.fn.Return<string[], CannotRun, "naive/VentureFs"> {
@@ -232,9 +294,14 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     const r = yield* checkNotBuilt(root);
     if (args.includes("--fix")) {
       const next = shrunk(r.items, r.ledger);
+      const keep = new Set(next.items.map(entryKey));
       const fs = yield* VentureFs;
-      yield* fs.writeText(join(root, LEDGER), formatLedger(next));
-      const gone = r.ledger.items.length - next.items.length;
+      let gone = 0;
+      for (const entry of r.ledger.items) {
+        if (keep.has(entryKey(entry))) continue;
+        yield* fs.remove(join(root, LEDGER, `${entryId(entry)}.json`));
+        gone++;
+      }
       console.log(`dropped ${gone} entr${gone === 1 ? "y" : "ies"} whose line is gone; ${LEDGER} holds ${next.items.length}. The ledger never grows by itself: a new line is owned by hand.`);
       return;
     }

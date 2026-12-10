@@ -1,0 +1,6 @@
+{
+  "file": "AGENTS.md",
+  "anchor": "b8ef5aba10bf7ed3",
+  "owner": "V1",
+  "text": "Not built: an entry names a cluster or a kind and no action, so nothing holds an action to an approval class; `tools` is written out on `purchasing-agent` alone, because twelve of the 13 function agents have no `role.json` until K2 of the plugin setup build plan lands and the derivation is what gives the 13 their tools today; and the generated plugin listing (`node packages/naive/src/engine/role-tools-test.ts`)."
+}

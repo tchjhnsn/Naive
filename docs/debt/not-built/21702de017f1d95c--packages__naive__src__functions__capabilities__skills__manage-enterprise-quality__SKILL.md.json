@@ -1,0 +1,6 @@
+{
+  "file": "packages/naive/src/functions/capabilities/skills/manage-enterprise-quality/SKILL.md",
+  "anchor": "21702de017f1d95c",
+  "owner": "F-anatomy",
+  "text": "A quality plan record, a test result record and a non-conformance register of their own are not built: the plan lives on the process record as steps with control points, each test run is evidence on a handoff, and a non-conformance is a postmortem record."
+}

@@ -1,0 +1,6 @@
+{
+  "file": "AGENTS.md",
+  "anchor": "e494232542bd3d3f",
+  "owner": "V5",
+  "text": "One replay over every node, propagation over its edges and the checkpoint cache are built (`packages/naive/src/platform/graph/propagate.ts`, `checkpoints.ts`), and nothing yet reads a venture and emits the edges, so a read is given them; anything that detects a new entry and relates it is not built."
+}

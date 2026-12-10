@@ -1,0 +1,6 @@
+{
+  "file": "packages/naive/src/engine/README.md",
+  "anchor": "79236a41106cde2c",
+  "owner": "F-anatomy",
+  "text": "Worker nodes come only from a business. `naive graph --venture <dir>` reads `operations/workers/*.json`. An active worker whose `element` names an element in the graph has a `deployed-for` edge to it. The worker schema does not have `element` yet (not built). A worker with no element, or one that is not active, is a node with no such edge."
+}

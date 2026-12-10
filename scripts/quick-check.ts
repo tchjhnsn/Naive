@@ -80,7 +80,7 @@ const renderedFrom: [string, string[]][] = [
   ["docs/design/LAYERS_AND_KITS", ["packages/naive/src/records", "packages/naive/src/functions", "packages/naive/library", "packages/naive/src/checks/check-data-model.ts"]],
   ["docs/reference/ROUTES.md", ["packages/naive/src/records", "packages/naive/src/functions", "packages/naive/library", "packages/naive/src/router"]],
   // The generator reads every decision file in the folder and names none of them, so the --check rule below would not select it.
-  ["docs/decisions/decisions.json", ["docs/decisions"]],
+  ["docs/decisions/", ["docs/decisions"]],
 ];
 const needed = (step: Step) => {
   const sources = renderedFrom.find(([doc]) => step[0].includes(doc))?.[1];

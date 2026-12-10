@@ -1,0 +1,6 @@
+{
+  "file": "packages/naive/src/records/README.md",
+  "anchor": "459093ad2c41163c",
+  "owner": "L4",
+  "text": "`record-validator.ts` is the same validator for Effect code (EE-161, phase 6). `RecordValidator` is a `Context.Reference`, so an Effect that asks for it needs no layer: its default checks through `validateValue` (so `useValidator` applies), and `RecordValidatorOver(validator)` is a layer over another registry. `validate(schema, value)` fails with `SchemaInvalid` (the validator's lines) or `CannotRun` (the checker could not run, which a caller must not record as a reject). `decodeRecord<T>(schema, value)` gives the value back typed as `T`, its generated type in `types/records.d.ts`. `recordView<T>(schema)` is an Effect Schema for one record type, built with `Schema.declareConstructor`, whose check is this validator and whose issue message is its lines. Effect's own JSON Schema import is not used, because it rejects the cross-file `$ref`, `if`, `dependentRequired` and `contains` these schemas use. No caller is moved onto it yet (not built; the router's writes move in phase 8). `node packages/naive/src/records/record-validator-test.ts` decodes every JSON record in the example ventures through its view and `decodeRecord`, and checks a broken record, an unknown schema and another registry."
+}

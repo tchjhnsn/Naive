@@ -1,0 +1,6 @@
+{
+  "file": "packages/naive/src/engine/library/README.md",
+  "anchor": "4c741073da52a654",
+  "owner": "F-library",
+  "text": "- Reading a record pack (the dataset's T006 packs); only full-records folders are read today."
+}

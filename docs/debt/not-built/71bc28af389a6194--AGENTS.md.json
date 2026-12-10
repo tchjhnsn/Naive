@@ -1,0 +1,6 @@
+{
+  "file": "AGENTS.md",
+  "anchor": "71bc28af389a6194",
+  "owner": "F-phases-gates",
+  "text": "A `requires` on a handoff and a lock on an activity assignment are not built."
+}

@@ -1,0 +1,6 @@
+{
+  "file": "packages/naive/src/core/effect/README.md",
+  "anchor": "4ce802636f1b5b59",
+  "owner": "F-config",
+  "text": "| [`config.ts`](./config.ts) | `NaiveConfig`, the venture's `naive.config.json` as a service: `read(dir)` gives the file as written, `{}` when there is none, and fails with `ParseError` when it is not JSON. `NaiveConfigFile`, its default layer, reads through `VentureFs`; `NaiveConfigOf` gives fixed configs by folder for a test or a host; `configOf(dir)` reads through whichever is provided. The engine's `readConfig`, `rawConfig` and `configFor` (`../../engine/naive-config.ts`) read through it with their old shapes and messages. Overrides from `NAIVE_*` environment variables are not built. |"
+}

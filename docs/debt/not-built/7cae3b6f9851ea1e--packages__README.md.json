@@ -1,0 +1,6 @@
+{
+  "file": "packages/README.md",
+  "anchor": "7cae3b6f9851ea1e",
+  "owner": "F-workspace-packages",
+  "text": "- Neither folder is an npm workspace package. `packages/naive/` has no `package.json` of its own: publishing from it waits for a registry name."
+}

@@ -1,0 +1,6 @@
+{
+  "file": "packages/naive/src/interfaces/skills/research/SKILL.md",
+  "anchor": "d2d8b91409a2245f",
+  "owner": "F-research-engine",
+  "text": "- Every heard signal gets exactly one reception. Calling a signal noise means the record is the same without it. `node packages/naive/src/checks/check-recipes.ts` holds you to that across files (built): it renders the record again with each noise signal dropped and fails when the record changes. The training feedback of `naive recipes check` is not built (build plan item 5)."
+}

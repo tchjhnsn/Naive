@@ -1,0 +1,6 @@
+{
+  "file": "packages/naive/src/core/effect/README.md",
+  "anchor": "8a63343667ee9222",
+  "owner": "V3",
+  "text": "- Most callers that start a process still call `spawnSync`: 92 counts in `../../checks/effect-foundation.json`, because the service is asynchronous and a caller a `runSync` reaches cannot ask it until its own chain is an Effect. Each moves as its unit moves. Two sets wait on a decision rather than on work: the CLI dispatchers in `../../interfaces/cli/`, which run one of Naive's own scripts as `node <script>` and so are not starting a process outside the tenant that `NaiveProcessLive` refuses when hosted, and the OpenShell prover probes in `../../engine/agents/openshell-bridge.ts`, which a hosted run with an agent hook reaches today and the service would refuse."
+}

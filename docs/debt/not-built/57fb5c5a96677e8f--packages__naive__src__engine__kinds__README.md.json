@@ -1,0 +1,6 @@
+{
+  "file": "packages/naive/src/engine/kinds/README.md",
+  "anchor": "57fb5c5a96677e8f",
+  "owner": "V5",
+  "text": "- Every other kind of the venture graph (EE-300) is not built. Propagation over edges, one replay over every node and the checkpoint cache are built, in [`../../platform/graph/`](../../platform/graph/README.md)."
+}

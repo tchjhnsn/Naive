@@ -1,0 +1,6 @@
+{
+  "file": "AGENTS.md",
+  "anchor": "c1edc6f106db71a2",
+  "owner": "F-workflows",
+  "text": "A code step for a criterion `codeCheckIn` finds is not built, so its agent does that step."
+}

@@ -1,0 +1,6 @@
+{
+  "file": "README.md",
+  "anchor": "883c8683d02a5db2",
+  "owner": "V5",
+  "text": "- There is no single node interface, no single replay over every event source, and nothing that notices a new fact or document and relates it to what is already there. Unifying them is the venture graph design, in design now and not built."
+}

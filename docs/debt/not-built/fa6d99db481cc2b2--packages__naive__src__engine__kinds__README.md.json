@@ -1,0 +1,6 @@
+{
+  "file": "packages/naive/src/engine/kinds/README.md",
+  "anchor": "fa6d99db481cc2b2",
+  "owner": "V1",
+  "text": "- A transitions block has no guards: a row holds whatever the record says, and a rule that reads another record is still a hand-written kind. Adding a `when` key later is additive and breaks no block."
+}

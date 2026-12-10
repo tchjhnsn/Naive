@@ -1,0 +1,6 @@
+{
+  "file": "packages/naive/src/engine/README.md",
+  "anchor": "f7fd2a2c57a6b30b",
+  "owner": "F-anatomy",
+  "text": "Goal, party, accountable and orchestrates are not edges of this graph. The parts catalog no longer names them. A goal node is not built. Framework cells are queried from this graph by `frameworkCells` (see [the anatomy folder](./anatomy/README.md)). Business cells read a venture's records in [`anatomy/business.ts`](./anatomy/business.ts)."
+}

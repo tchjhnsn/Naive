@@ -5,7 +5,7 @@
 //   node packages/naive/src/checks/check-decisions.ts [path]
 //
 // With no path it reads the docs/decisions/ folder, where the schema's own log is one decision per file
-// (docs/decisions/<id>.json, generated into decisions.json by scripts/decisions.ts): it fails when two files share an
+// (docs/decisions/<id>.json, composed by readers and not stored as one file): it fails when two files share an
 // id, and when a file's id is not its name, since the name is what keeps the ids apart. A folder given as the path is
 // read the same way. With a file it reads that one log's decisions array, as a venture keeps its log in one file, and
 // fails on an id the array repeats.

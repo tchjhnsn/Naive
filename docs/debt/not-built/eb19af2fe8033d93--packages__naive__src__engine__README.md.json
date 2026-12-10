@@ -1,0 +1,6 @@
+{
+  "file": "packages/naive/src/engine/README.md",
+  "anchor": "eb19af2fe8033d93",
+  "owner": "V5",
+  "text": "[`element-graph.ts`](./element-graph.ts) reads the role library (`loadRoles` in [`roles/roles.ts`](../roles/roles.ts)) and the document catalog into the element graph. Each role is a node, and so is each document kind a role produces. A role's `pcf` links are `raci` edges to elements, naming the RACI part, and an element only a role names joins the graph with its ancestors. A `record_type` artifact is a `produces` edge to a record type, a `document_kind` artifact a `produces` edge to the document kind, resolved through `artifactKind` in [`artifact-kind.ts`](./artifact-kind.ts) so an unknown one is left out (check-roles reports it). A role's `reads` and a document kind's sources are `reads` edges to record types, and a document kind's sources are `binds` edges beside them, which is how a section binds the records it reads (EE-312); `kindRecordTypes` in [`document-sources.ts`](./document-sources.ts), the one document to record resolver, finds a kind's sources for both, so they cannot disagree. Nothing propagates along `binds` at runtime (not built), so the document rung ([`kinds/document.ts`](./kinds/README.md)) reads an artifact's `built_from` to tell which bound records moved."
+}

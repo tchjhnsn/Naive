@@ -1,0 +1,6 @@
+{
+  "file": "packages/naive/src/functions/marketing-and-sales/skills/develop-and-manage-sales-plans/SKILL.md",
+  "anchor": "578561c3364a86bd",
+  "owner": "F-record-types",
+  "text": "Contact details, addresses and phone numbers belong in the system of record the source map names, never on an opportunity, and `customers/[id]` has no field for them: that is not built."
+}

@@ -1,0 +1,6 @@
+{
+  "file": "packages/naive/src/functions/supply-chain/skills/produce-assemble-test-product/SKILL.md",
+  "anchor": "e2fe517305c3fcc9",
+  "owner": "F-record-types",
+  "text": "Naive has no record type for a production order, a lot, a run record, a test result, a maintenance request or an equipment calibration: not built. Until there is one, the run record, the test results and the lot history go on the handoff (`operations/handoff/*`) as the run's evidence, the quantities received and the lot a shipment fed go on the purchase order the materials arrived on, and the accept or reject verdict is recorded as a decision."
+}

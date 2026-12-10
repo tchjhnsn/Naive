@@ -1,0 +1,6 @@
+{
+  "file": "packages/naive/src/interfaces/README.md",
+  "anchor": "88f4135f5ae2ce87",
+  "owner": "F-sandbox-mcp",
+  "text": "- `naive sandbox <claude-code|codex> [--worker <id>] [--element <id>]` runs [`../engine/harness-sandbox.ts`](../engine/harness-sandbox.ts) and prints harness settings. It writes nothing. `--element <id>` keeps every place denied and names the routes that element's steps write, and the places they cover, as where its MCP writes reach (EE-302). Installing the settings is not built."
+}

@@ -1,0 +1,6 @@
+{
+  "file": "AGENTS.md",
+  "anchor": "52393671eedd5def",
+  "owner": "F-sandbox-mcp",
+  "text": "A GET SSE stream, sessions, resumability, the 2024-11-05 HTTP+SSE transport, and the `mcp` rule in `policyFor` are not built (`packages/naive/src/interfaces/mcp/http.ts`, `node packages/naive/src/interfaces/tests/mcp-http-test.ts`)."
+}

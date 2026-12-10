@@ -1,0 +1,6 @@
+{
+  "file": "packages/naive/src/functions/README.md",
+  "anchor": "4788ab25ab62b694",
+  "owner": "F-workflows",
+  "text": "| `skills/<process group name>/SKILL.md` | One skill per APQC level 2 process group (74 in all, EE-226), named by its frontmatter `process_group`: the method for each process in the group, the routes the work reads and writes and the records Naive does not have (marked not built), the standards it rests on, and what the person decides. Every step of the group's process workflows names it, and the layer manifests list it |"
+}

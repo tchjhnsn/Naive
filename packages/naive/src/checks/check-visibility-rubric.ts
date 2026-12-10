@@ -9,7 +9,7 @@
 //   - a criterion does not describe scores 0 and 4;
 //   - the criteria's default weights do not sum to 1;
 //   - a source is not a reference id in the operations layer's references.json, or a decision is not an EE id in
-//     docs/decisions/decisions.json;
+//     docs/decisions/;
 //   - the channels are wrong as channelProblems reads them: no default channel or more than one, a default channel
 //     that also names clauses, a channel that names none and is not the default, or a clause an earlier channel's
 //     verb-only clause already covers;
@@ -31,6 +31,7 @@ import { CannotRun } from "../core/effect/errors.ts";
 import { readJson } from "../core/effect/fs.ts";
 import { describe, runMain } from "../core/effect/run.ts";
 import { validateValue } from "../records/validate.ts";
+import { DECISION_DIR, decisionIds } from "../engine/decision-log.ts";
 import { candidatesFor, channelProblems, NOTE, scoreTools, type Ranking } from "../engine/visibility-rubric.ts";
 import type { VisibilityRubric } from "../records/types/records.d.ts";
 
@@ -38,7 +39,7 @@ import type { VisibilityRubric } from "../records/types/records.d.ts";
 const root = process.env.EE_ROOT?.replace(/\/?$/, "/") ?? new URL("../../../..", import.meta.url).pathname;
 export const RUBRIC = "packages/naive/src/functions/it/visibility-rubric.json";
 export const REFERENCES = "packages/naive/src/records/layers/operations/references/references.json";
-export const DECISIONS = "docs/decisions/decisions.json";
+export const DECISIONS = DECISION_DIR;
 
 export type Known = { references: Set<string>; decisions: Set<string> };
 export type ExampleRanking = { example: string; channel: string; chosen: string; top: string | null; blind_spots: string[]; ranking: Ranking };
@@ -122,7 +123,7 @@ const read = (file: string) => readJson(join(root, file)).pipe(Effect.mapError((
 /** Reads the rubric and what it cites, checks it and ranks its examples. */
 export const checkVisibilityRubric = Effect.gen(function* () {
   const raw = yield* read(RUBRIC);
-  const known = { references: ids(yield* read(REFERENCES), "references"), decisions: ids(yield* read(DECISIONS), "decisions") };
+  const known = { references: ids(yield* read(REFERENCES), "references"), decisions: yield* decisionIds(root) };
   const v = validateValue("visibility-rubric.schema.json", raw);
   if (v.status !== 0) {
     const errors = (v.stdout + v.stderr).trim().split("\n").filter((l: string) => l && !/checked against/.test(l));

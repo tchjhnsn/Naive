@@ -1,0 +1,6 @@
+{
+  "file": "AGENTS.md",
+  "anchor": "b1ab50230d0e542c",
+  "owner": "F-config",
+  "text": "`naive upgrade --layout hidden` does not rewrite a venture's own `.gitignore`, so a venture that already ignored `.naive/` keeps its records out of git after the move: not built."
+}

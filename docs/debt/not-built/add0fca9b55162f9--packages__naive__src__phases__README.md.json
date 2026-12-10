@@ -1,0 +1,6 @@
+{
+  "file": "packages/naive/src/phases/README.md",
+  "anchor": "add0fca9b55162f9",
+  "owner": "F-phases-gates",
+  "text": "- A capability's `unlocks` reaches only the routes the registry gives it ([`capabilities.ts`](../engine/capabilities.ts)): the capabilities with no route of their own lock nothing yet, and each says so in its note."
+}

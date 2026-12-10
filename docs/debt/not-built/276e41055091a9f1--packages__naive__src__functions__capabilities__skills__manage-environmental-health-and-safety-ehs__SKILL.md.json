@@ -1,0 +1,6 @@
+{
+  "file": "packages/naive/src/functions/capabilities/skills/manage-environmental-health-and-safety-ehs/SKILL.md",
+  "anchor": "276e41055091a9f1",
+  "owner": "F-record-types",
+  "text": "An incident record, a permit register, an EHS policy record and a training record are not built: an event is a postmortem record, a duty sits in `legal/obligations`, which the risk and compliance function writes, and the policy text is held on a process record until a person adopts and publishes it."
+}

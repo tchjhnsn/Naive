@@ -1,0 +1,6 @@
+{
+  "file": "packages/naive/src/engine/kinds/README.md",
+  "anchor": "642a20e51f26af66",
+  "owner": "V1",
+  "text": "- The `tooling` field on a role, which is what would say which clusters an agent requires and prefers; until it lands a worker reaches the connections its function owns, and a worker whose role is not a function agent reaches none."
+}

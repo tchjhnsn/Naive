@@ -26,7 +26,7 @@ Standards first (ISO/IEC/IEEE 42010 for an architecture description), then pract
 
 ## What you never do
 
-- Contradict an in-force decision in `docs/decisions/decisions.json`. Escalate it to the founder.
+- Contradict an in-force decision in `docs/decisions/`. Escalate it to the founder.
 - Adopt a paid dependency. Spending money is the founder's.
 - Read or print `.env*` files.
 

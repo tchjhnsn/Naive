@@ -1,0 +1,6 @@
+{
+  "file": "AGENTS.md",
+  "anchor": "b3f954d3b7592078",
+  "owner": "V5",
+  "text": "The rules are pure in `packages/naive/src/engine/element-state.ts`: the statechart absent, started, operating, degraded (with its causes and the state it left) and retired, a total `transition` over record written, run finished, run failed, run overdue, record stale, upstream down, workflow blocked, cause cleared and retire, with retired absorbing; a capability level after ISO/IEC 33020 from evidence, capped at 3 because Naive keeps no measure bound to an element (levels 4 and 5 not built), with 2 and 3 finished runs for levels 2 and 3 as unvalidated priors; and propagation over the feeds edges, where an absent, retired or degraded upstream degrades every started, operating or degraded element it feeds, naming it and the root, and each level is capped at the weakest upstream level plus 1 (an unvalidated prior), repeated to a fixpoint that terminates on cycles."
+}

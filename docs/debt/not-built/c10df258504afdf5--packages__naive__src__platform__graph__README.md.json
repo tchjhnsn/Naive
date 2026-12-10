@@ -1,0 +1,6 @@
+{
+  "file": "packages/naive/src/platform/graph/README.md",
+  "anchor": "c10df258504afdf5",
+  "owner": "V5",
+  "text": "- Caching effective state. Only own state is cached, so the second and third strata run on every read, and `stateOf` does not replay one node in a thousand from the first line to catch itself, which `checkState` does on demand instead."
+}

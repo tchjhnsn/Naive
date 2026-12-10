@@ -1,0 +1,6 @@
+{
+  "file": "AGENTS.md",
+  "anchor": "04130132e6cd8b73",
+  "owner": "V5",
+  "text": "Not built: nothing feeds the guards their edges at runtime, so `rungStates` answers them from the rungs it has already read; the door does not admit an artifact write through the kind, so it has no `stored.intents` and `check-documents.ts` still holds the ladder at rest; a `superseded` state is not built; and nothing reads `requires.status` at a write (`node packages/naive/src/engine/kinds/document-test.ts`)."
+}

@@ -1,0 +1,6 @@
+{
+  "file": "AGENTS.md",
+  "anchor": "8b8a8565e5f28c50",
+  "owner": "F-workflows",
+  "text": "Reading a business's own workflows is not built (`node packages/naive/src/engine/element-graph-test.ts`)."
+}

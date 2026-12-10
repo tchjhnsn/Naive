@@ -1,0 +1,6 @@
+{
+  "file": "README.md",
+  "anchor": "51a75b7b2020d0b7",
+  "owner": "V1",
+  "text": "3. **Around the elements are the objects that do the work**, each with a lifecycle of its own: the workflows that perform an element, the records they read and write, the documents built from records section by section, and the decisions, goals, bets, pre-registrations, target parts, gaps, workers and teams. Dimensions, members and facts are node kinds the model calls for and are not built."
+}

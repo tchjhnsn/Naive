@@ -1,0 +1,6 @@
+{
+  "file": "packages/naive/src/functions/finance/skills/perform-planning-and-management-accounting/SKILL.md",
+  "anchor": "f9f2662c896ab375",
+  "owner": "F-record-types",
+  "text": "Not built: Naive has no record for an accounting or budget policy, for a chart of accounts, for a cost-driver catalogue or for a general ledger. The budget rules, the cost-of-sales working, the driver list and the period comparison go on the handoff as evidence, and the figures that must survive go into `finance/budget/[id]` and `purpose/money/summary`."
+}

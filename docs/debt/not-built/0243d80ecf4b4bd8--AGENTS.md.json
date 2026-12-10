@@ -1,0 +1,6 @@
+{
+  "file": "AGENTS.md",
+  "anchor": "0243d80ecf4b4bd8",
+  "owner": "F-workflows",
+  "text": "Not built: a run that outlives the loop's own process and records itself after the recovery has written its failed line leaves two lines for one occurrence, and the later line is the one the occurrence reads."
+}

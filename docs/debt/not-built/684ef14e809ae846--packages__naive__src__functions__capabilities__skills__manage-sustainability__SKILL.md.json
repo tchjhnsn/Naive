@@ -1,0 +1,6 @@
+{
+  "file": "packages/naive/src/functions/capabilities/skills/manage-sustainability/SKILL.md",
+  "anchor": "684ef14e809ae846",
+  "owner": "F-record-types",
+  "text": "A sustainability report record, an emissions inventory and a questionnaire register are not built: the requirement list and the measure definitions sit on a process record, each statement is a draft on a handoff until the founder approves it, and a published statement becomes marketing's or investor relations' record, not this function's."
+}

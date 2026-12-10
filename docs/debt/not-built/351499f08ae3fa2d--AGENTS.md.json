@@ -1,0 +1,6 @@
+{
+  "file": "AGENTS.md",
+  "anchor": "351499f08ae3fa2d",
+  "owner": "F-concurrency",
+  "text": "Nothing here locks against a workflow a person runs by hand (not built)."
+}

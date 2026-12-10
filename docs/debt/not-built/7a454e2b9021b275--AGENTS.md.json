@@ -1,0 +1,6 @@
+{
+  "file": "AGENTS.md",
+  "anchor": "7a454e2b9021b275",
+  "owner": "F-publish",
+  "text": "Not built: a person's override of a capability lock; the lock reaching a covered workflow, which is held today by the routes its steps write, so `naive due` and `naive loop` do not read the registry; and a route lock on `naive publish`, which writes outside the router (`packages/naive/src/platform/direct-writes.json`), so `site-publish` locks no route; `naive publish` asks the registry itself instead (`PublishLock`, below) (`node packages/naive/src/interfaces/tests/capability-lock-test.ts`, `node packages/naive/src/checks/check-capabilities-test.ts`)."
+}

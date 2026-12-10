@@ -1,0 +1,6 @@
+{
+  "file": "packages/naive/src/functions/marketing-and-sales/README.md",
+  "anchor": "c4652e5715893b78",
+  "owner": "V1",
+  "text": "Not built: nothing logs the element's events, so its state is read back from the folder on each call, and the door does not admit a message record's write through the kind."
+}

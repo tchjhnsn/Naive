@@ -1,0 +1,6 @@
+{
+  "file": "AGENTS.md",
+  "anchor": "a4b1a649ae5b0fbc",
+  "owner": "V1",
+  "text": "Stage-Gate's kill and hold outcomes are not built, and replaying the phase from the timeline is not built (`node packages/naive/src/engine/kinds/phase-test.ts`, `node packages/naive/src/engine/lifecycle-test.ts`)."
+}

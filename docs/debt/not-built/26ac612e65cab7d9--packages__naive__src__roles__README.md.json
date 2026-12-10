@@ -1,0 +1,6 @@
+{
+  "file": "packages/naive/src/roles/README.md",
+  "anchor": "26ac612e65cab7d9",
+  "owner": "F-standards",
+  "text": "- `reads`, `artifacts`, `standards`, `research` and `level` are filled for the process group roles (EE-239 to EE-251), the architect and the products agent (EE-237), the change and release manager (EE-273), the site reliability engineer and the data steward (EE-275), and Naive's own roles under `agents/` (EE-238). Thirty library roles leave all three empty: the twelve function agents other than `products-agent`, the four leads, `builder`, `chief-of-staff`, `domain-lead`, `marketing-lead`, `people-lead`, `validation-lead`, `counsel` and the seven person roles. `check-roles.ts` checks each artifact that is there, the kinds only one role makes (`made_by` in `documents.json`) and each standard."
+}

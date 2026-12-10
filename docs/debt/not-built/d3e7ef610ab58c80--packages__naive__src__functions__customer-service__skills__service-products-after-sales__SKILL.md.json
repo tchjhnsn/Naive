@@ -1,0 +1,6 @@
+{
+  "file": "packages/naive/src/functions/customer-service/skills/service-products-after-sales/SKILL.md",
+  "anchor": "d3e7ef610ab58c80",
+  "owner": "F-record-types",
+  "text": "A warranty claim record, a product registration record, a service order record, a supplier recovery claim record and a parts or field service record are not built. Naive has no route for any of them, so the claim and the service order live on the case, the recovery claim lives on the handoff as evidence, and a repair done by someone outside the venture is recorded on the case in plain words."
+}

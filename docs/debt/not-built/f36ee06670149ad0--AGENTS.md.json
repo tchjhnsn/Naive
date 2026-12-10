@@ -1,0 +1,6 @@
+{
+  "file": "AGENTS.md",
+  "anchor": "f36ee06670149ad0",
+  "owner": "L4",
+  "text": "A release (`packages/naive/src/router/orchestration/releases.ts`) is the venture's frozen static shell and not a product version, so a release that names its version scope is not built (`node packages/naive/src/interfaces/tests/version-scope-test.ts`, `node packages/naive/src/checks/test.ts`)."
+}

@@ -1,0 +1,6 @@
+{
+  "file": "packages/naive/src/functions/human-capital/skills/recruit-source-and-select-employees/SKILL.md",
+  "anchor": "e4ef0fe985e2fbfc",
+  "owner": "F-record-types",
+  "text": "A requisition record and an applicant or candidate record: not built. Naive has no route for either, so a requisition lives in the decision that approves it and the applicant file lives on the handoff, which is also why the archive and removal dates must be written out rather than relied on."
+}

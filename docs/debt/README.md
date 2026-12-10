@@ -5,7 +5,7 @@ sentence (AGENTS.md, Docs). Every one of those sentences is debt, so every one o
 
 | File | Holds |
 |---|---|
-| [`not-built.json`](./not-built.json) | One entry per line of a living doc that says a thing is `not built`: the file, the anchor, the workstream that builds it, and the line as written |
+| [`not-built/`](./not-built) | One file per line of a living doc that says a thing is `not built`: the file, the anchor, the workstream that builds it, and the line as written. The file is named by the anchor and the path |
 
 The program behind it is the debt program of 2026-12-08, which clears every ledger Naive keeps: the Effect
 foundation (`packages/naive/src/checks/effect-foundation.json`), graph coverage
@@ -18,8 +18,8 @@ JavaScript, and this one.
 `node packages/naive/src/checks/check-not-built.ts` reads every living doc (every README.md, AGENTS.md and SKILL.md
 outside `repos/`, `docs/archive/` and the dotted folders), finds every such line, and fails on one that this ledger
 does not hold, on an entry whose line is gone, on an entry whose anchor is not the hash of its text, and on an owner
-no row below names. `--report` prints the count per owner, `--fix` drops the entries whose line is gone and adds
-nothing.
+no row below names. It reads the directory, one file per line. `--report` prints the count per owner, `--fix` deletes
+the files whose line is gone and adds nothing.
 
 The ledger only shrinks by itself. Three ways an entry leaves:
 
@@ -74,3 +74,29 @@ owns the work re-routes what is not its own, and the owner of an entry may chang
 Two workstreams of the program own no line here, because their debt is counted by another ledger: `V2`, the process
 service over `effect/process`, which clears the `spawn-sync` counts of `effect-foundation.json`, and `L6`, the files
 still written in JavaScript.
+
+## How a branch migrates
+
+A branch that still edits the old combined ledger converts those edits after it rebases. That file was
+`not-built.json` in this folder, or `decisions.json` in `docs/decisions/`. `--base` is the commit the branch started
+from, the merge base with main from before the split, because that commit still has the combined file. The script
+writes one file for each entry the branch added or changed, deletes the file for each entry the branch removed, and
+deletes the combined file. An entry main added after the branch forked is not in that base, so the script leaves its
+file alone. An entry main removed stays removed when its file is already gone and the branch did not change it.
+The base is written only when the item directory is empty, which is the first split.
+
+```
+node scripts/split-ledgers.ts --root <worktree> --base <merge-base>
+```
+
+On a rebase that stops because main deleted the combined file and the branch edited it, check out the branch's copy
+of the file, run the command, and add the item files.
+
+```mermaid
+flowchart LR
+  branch["branch copy of the combined file"] --> script["split-ledgers.ts"]
+  base["merge-base copy"] --> script
+  script --> items["one file per added or changed item"]
+  script --> gone["combined file deleted"]
+  items --> read["readers compose on read"]
+```

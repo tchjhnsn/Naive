@@ -1,0 +1,6 @@
+{
+  "file": "AGENTS.md",
+  "anchor": "f9cdf3f92272340e",
+  "owner": "F-record-types",
+  "text": "Launch readiness and a roadmap by date are not built (`node packages/naive/src/engine/feature-report-test.ts`)."
+}

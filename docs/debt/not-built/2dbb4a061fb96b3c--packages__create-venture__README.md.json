@@ -1,0 +1,6 @@
+{
+  "file": "packages/create-venture/README.md",
+  "anchor": "2dbb4a061fb96b3c",
+  "owner": "F-config",
+  "text": "Not built: `naive upgrade --layout hidden` does not rewrite a venture's own `.gitignore`, so a venture that already ignored `.naive/` keeps its records out of git after the move, and its `src/naive/` example programs and `.vscode/settings.json` stay where they were."
+}

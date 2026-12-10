@@ -1,0 +1,6 @@
+{
+  "file": "AGENTS.md",
+  "anchor": "5807c2a5f2aaa498",
+  "owner": "F-phases-gates",
+  "text": "- `node packages/naive/src/engine/gate-calibration.ts <venture dir> [--json] [--propose] [--valid-at <date>]` (route `system/phase-gate/calibrate`) derives the gate's thresholds from the venture's primary market (`markets/<id>.json`) and its industry (`industries/<id>.json`) by the rules in `packages/naive/src/phases/gate-calibration.json` (EE-157); unknown or lapsed cells become assumptions, `--propose` files one open decision with the proposed `phase_gates` (`count_levels`, `staleness_months`, items), and applying it is not built (`node packages/naive/src/engine/gate-calibration-test.ts`)."
+}

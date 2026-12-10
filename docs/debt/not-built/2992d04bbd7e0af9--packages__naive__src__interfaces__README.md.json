@@ -1,0 +1,6 @@
+{
+  "file": "packages/naive/src/interfaces/README.md",
+  "anchor": "2992d04bbd7e0af9",
+  "owner": "L4",
+  "text": "The hook reads the venture from `--venture`, else `NAIVE_VENTURE`, else the directory Claude Code runs in. `adapt` writes nothing for it, because `.claude/settings.json` is the founder's file. Cursor and Codex have no hook on the reply; a check when a reply is written as a record through the router is not built."
+}

@@ -1,0 +1,6 @@
+{
+  "file": "packages/naive/src/functions/service-delivery/skills/establish-service-delivery-governance-and/SKILL.md",
+  "anchor": "7236c60e3ff46972",
+  "owner": "F-record-types",
+  "text": "Naive has no record type for a delivery scorecard, a labour policy or a workplace plan, so each of those lives on the handoff as evidence and in the decision it supports: not built. The delivery procedure itself is a file in the venture that the offer's `runbook` field points at, not a record."
+}

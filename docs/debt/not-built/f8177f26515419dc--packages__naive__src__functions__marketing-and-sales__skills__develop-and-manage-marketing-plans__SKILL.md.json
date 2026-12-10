@@ -1,0 +1,6 @@
+{
+  "file": "packages/naive/src/functions/marketing-and-sales/skills/develop-and-manage-marketing-plans/SKILL.md",
+  "anchor": "f8177f26515419dc",
+  "owner": "F-record-types",
+  "text": "A marketing plan, a budget line, a promotion or campaign, a package and a go-to-market plan have no record types of their own: that is not built. A campaign's time box (`operations/time-box/[id]`) is written only by a person, and the marketing budget belongs to finance, so this function proposes both and writes neither."
+}

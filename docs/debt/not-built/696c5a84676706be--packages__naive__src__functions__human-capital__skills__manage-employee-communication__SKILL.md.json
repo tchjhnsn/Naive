@@ -1,0 +1,6 @@
+{
+  "file": "packages/naive/src/functions/human-capital/skills/manage-employee-communication/SKILL.md",
+  "anchor": "696c5a84676706be",
+  "owner": "F-record-types",
+  "text": "A communication plan, a sent-message log and a survey with its answers: not built. Naive has no route for any of them, so the plan and the log live on the handoff as evidence, the plan's adoption lives in a decision, and survey answers are kept only in grouped form so that no one person can be identified."
+}

@@ -1,0 +1,6 @@
+{
+  "file": "packages/naive/src/functions/capabilities/skills/manage-content/SKILL.md",
+  "anchor": "2b6cad608907a761",
+  "owner": "F-record-types",
+  "text": "A content item record of this function's own, a content inventory and an audit log are not built: public copy lives in marketing's `marketing/content/[id]` and `marketing/message/[id]`, which the marketing function writes, and this function's audits and drafts are evidence on handoffs."
+}

@@ -1,0 +1,6 @@
+{
+  "file": "packages/naive/src/interfaces/skills/research/SKILL.md",
+  "anchor": "856d57ec12081b05",
+  "owner": "F-research-engine",
+  "text": "7. Go back to step 3. Stop when the plan's dev budget is spent (counted from the log for this plan's sha), when the program says to stop, or when the person stops you. The unattended loop that stops itself at the budget is Mentura's (not built)."
+}

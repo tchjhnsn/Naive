@@ -1,0 +1,6 @@
+{
+  "file": "packages/naive/src/engine/recipes/README.md",
+  "anchor": "663e44cc294321da",
+  "owner": "F-research-engine",
+  "text": "The hardening path is QuickJS compiled to wasm behind the same interface (not built)."
+}

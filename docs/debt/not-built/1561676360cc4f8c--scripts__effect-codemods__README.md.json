@@ -1,0 +1,6 @@
+{
+  "file": "scripts/effect-codemods/README.md",
+  "anchor": "1561676360cc4f8c",
+  "owner": "V3",
+  "text": "- Nothing widens the error set of a function in another file: a tag a codemod adds is carried to that file's own"
+}

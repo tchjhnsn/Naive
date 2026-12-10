@@ -25,7 +25,7 @@ let n = 0;
 /** A copy of the repository's files with the rubric changed, run through the check. */
 function broken(change: (_r: VisibilityRubric) => void) {
   const root = join(tmp, `r-${++n}`);
-  for (const f of [RUBRIC, REFERENCES, DECISIONS]) { mkdirSync(dirname(join(root, f)), { recursive: true }); cpSync(join(repo, f), join(root, f)); }
+  for (const f of [RUBRIC, REFERENCES, DECISIONS]) { mkdirSync(dirname(join(root, f)), { recursive: true }); cpSync(join(repo, f), join(root, f), { recursive: true }); }
   const r = structuredClone(original); change(r);
   writeFileSync(join(root, RUBRIC), JSON.stringify(r, null, 2) + "\n");
   return run({ EE_ROOT: root });

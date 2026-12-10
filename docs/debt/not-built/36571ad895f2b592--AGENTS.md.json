@@ -1,0 +1,6 @@
+{
+  "file": "AGENTS.md",
+  "anchor": "36571ad895f2b592",
+  "owner": "F-judge",
+  "text": "The other sites the design names are not built (`node packages/naive/src/engine/cascade-test.ts`, `node packages/naive/src/functions/marketing-and-sales/marketing/copy-test.ts`)."
+}

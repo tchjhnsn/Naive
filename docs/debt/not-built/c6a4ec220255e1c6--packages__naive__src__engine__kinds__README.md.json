@@ -1,0 +1,6 @@
+{
+  "file": "packages/naive/src/engine/kinds/README.md",
+  "anchor": "c6a4ec220255e1c6",
+  "owner": "V1",
+  "text": "- The phase kind has no `stored.intents`, so a write of `venture.json` is not decoded into an advance or a recycle at the router; only `changePhase` asks the table. Replaying the phase from the timeline is not built. `changePhase` holds `.naive/phase.lock` from its read of `venture.json` to its write, so two changes started at once run one after the other and the second is refused by `fresh` (`PhaseLock.cfg` in `docs/design/models/phase/`)."
+}
