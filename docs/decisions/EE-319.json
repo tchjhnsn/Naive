@@ -1,0 +1,21 @@
+{
+  "id": "EE-319",
+  "date": "2026-12-10",
+  "decision": "Assembly uses zero tokens. A template places predefined record components into slots, the way a React component receives props. Assembly makes no model call.",
+  "why": "Torian, 2026-12-09/10, in words",
+  "status": "in-force",
+  "related": [
+    "EE-104",
+    "EE-320",
+    "EE-325",
+    "EE-329"
+  ],
+  "affects": [
+    {
+      "kind": "path",
+      "target": "docs/design/AUTO_ASSEMBLY_AND_ANTICIPATION_2026-12-10.md",
+      "root": "repo",
+      "expect": "exists"
+    }
+  ]
+}

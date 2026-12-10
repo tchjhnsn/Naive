@@ -1,0 +1,19 @@
+{
+  "id": "EE-331",
+  "date": "2026-12-10",
+  "decision": "The blast radius of auto assembly and anticipation is the record types and ontology terms, the change-event stream in open pull request 496, git as the history of approved documents, migrating the existing render commands onto templates and then deleting them, and the hidden-layout reads that still look for venture.json at the top, which are fixed first. Open pull requests 506, 494, 496, and 497 overlap this work.",
+  "why": "Recorded 2026-12-10 as a recommendation from the same conversation. Torian has not decided it.",
+  "status": "proposed",
+  "related": [
+    "EE-332",
+    "EE-317"
+  ],
+  "affects": [
+    {
+      "kind": "path",
+      "target": "docs/design/AUTO_ASSEMBLY_AND_ANTICIPATION_2026-12-10.md",
+      "root": "repo",
+      "expect": "exists"
+    }
+  ]
+}

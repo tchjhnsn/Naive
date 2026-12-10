@@ -1,0 +1,19 @@
+{
+  "id": "EE-318",
+  "date": "2026-12-10",
+  "decision": "Assembly can also run on a schedule. Scheduling follows the golden versus transactional records distinction. Golden records are the lasting facts EE-184 names as master data, one current record that is edited. Transactional records are one event or one piece of work at a time, and they accumulate. Reference data and derived data are not given a schedule by this decision.",
+  "why": "Torian, 2026-12-09/10, in words",
+  "status": "in-force",
+  "related": [
+    "EE-184",
+    "EE-324"
+  ],
+  "affects": [
+    {
+      "kind": "path",
+      "target": "docs/design/AUTO_ASSEMBLY_AND_ANTICIPATION_2026-12-10.md",
+      "root": "repo",
+      "expect": "exists"
+    }
+  ]
+}

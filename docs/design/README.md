@@ -6,7 +6,7 @@ Up: [Naive](../../README.md)
 
 Dated designs, handoffs, and the reports of checked models. A dated design records what was true when it was written. The living docs are the READMEs, `AGENTS.md`, and each `SKILL.md`.
 
-This index lists 135 files: 122 dated designs, 3 handoffs, and 10 model reports.
+This index lists 136 files: 123 dated designs, 3 handoffs, and 10 model reports.
 
 ```mermaid
 flowchart TD
@@ -25,6 +25,7 @@ flowchart TD
 
 ### December 2026
 
+- 2026-12-10 [Auto assembly and anticipation](./AUTO_ASSEMBLY_AND_ANTICIPATION_2026-12-10.md)
 - 2026-12-09 [One engine, many graphs](./MONOREPO_LAYOUT_2026-12-09.md)
 - 2026-12-08 [Clearing all of Naive's debt as one program](./DEBT_PROGRAM_2026-12-08.md)
 - 2026-12-08 [A publish that deploys, 2026-12-08](./PUBLISH_THAT_DEPLOYS_2026-12-08.md)

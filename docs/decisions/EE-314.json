@@ -1,0 +1,21 @@
+{
+  "id": "EE-314",
+  "date": "2026-12-10",
+  "decision": "Auto means the founder does not have to request a document. A founder who is new to the work does not know which documents they need. Anticipation names what will be needed and when. Auto assembly builds that document at that moment. The document feature is called auto assembly.",
+  "why": "Torian, 2026-12-09/10, in words",
+  "status": "in-force",
+  "related": [
+    "EE-104",
+    "EE-315",
+    "EE-316",
+    "EE-320"
+  ],
+  "affects": [
+    {
+      "kind": "path",
+      "target": "docs/design/AUTO_ASSEMBLY_AND_ANTICIPATION_2026-12-10.md",
+      "root": "repo",
+      "expect": "exists"
+    }
+  ]
+}

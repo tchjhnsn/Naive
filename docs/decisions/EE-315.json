@@ -1,0 +1,19 @@
+{
+  "id": "EE-315",
+  "date": "2026-12-10",
+  "decision": "Auto assembly may also build a document early, as a preview, so the founder can become familiar with it before it is needed. By default it tells the founder when a preview is made. Whether that notice is sent is a setting.",
+  "why": "Torian, 2026-12-09/10, in words",
+  "status": "in-force",
+  "related": [
+    "EE-314",
+    "EE-330"
+  ],
+  "affects": [
+    {
+      "kind": "path",
+      "target": "docs/design/AUTO_ASSEMBLY_AND_ANTICIPATION_2026-12-10.md",
+      "root": "repo",
+      "expect": "exists"
+    }
+  ]
+}

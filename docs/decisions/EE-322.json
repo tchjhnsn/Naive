@@ -1,0 +1,19 @@
+{
+  "id": "EE-322",
+  "date": "2026-12-10",
+  "decision": "A template is the audience. It says which sections appear, in what order, and at what length. The audiences are investor, customer, and partner. The workflow asks for the audience once, defaults to investor, and creates variants only for that audience. A variant can be written once and reused, or the template can hold the audience-specific phrasing so no rewording is needed. The shipped one-pager audience is investor and partner. Customer is in the audience catalog and not on that kind.",
+  "why": "Recorded 2026-12-10 as a recommendation from the same conversation. Torian has not decided it.",
+  "status": "proposed",
+  "related": [
+    "EE-303",
+    "EE-321"
+  ],
+  "affects": [
+    {
+      "kind": "path",
+      "target": "docs/design/AUTO_ASSEMBLY_AND_ANTICIPATION_2026-12-10.md",
+      "root": "repo",
+      "expect": "exists"
+    }
+  ]
+}

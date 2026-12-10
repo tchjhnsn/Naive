@@ -1,0 +1,22 @@
+{
+  "id": "EE-320",
+  "date": "2026-12-10",
+  "decision": "Anticipation is not a model call. It is derived deterministically from the stateful graph, so the same graph gives the same answer. The graph in force is the venture graph (EE-300). The claims package and the graph kernel in docs/design/MONOREPO_LAYOUT_2026-12-09.md are not built, and this decision does not require them. EE-056, still proposed, leans toward a forecasting agent later, and that proposal is not adopted here.",
+  "why": "Torian, 2026-12-09/10, in words",
+  "status": "in-force",
+  "related": [
+    "EE-056",
+    "EE-104",
+    "EE-300",
+    "EE-319",
+    "EE-327"
+  ],
+  "affects": [
+    {
+      "kind": "path",
+      "target": "docs/design/AUTO_ASSEMBLY_AND_ANTICIPATION_2026-12-10.md",
+      "root": "repo",
+      "expect": "exists"
+    }
+  ]
+}

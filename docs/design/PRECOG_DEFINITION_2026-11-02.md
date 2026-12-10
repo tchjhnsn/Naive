@@ -2,6 +2,8 @@
 
 Status: research note, Nov 2, 2026. Not a decision.
 
+Name pointer, 2026-12-10. Torian retired the word precog. The capability is anticipation (EE-104). The preserved source is Mentura `docs/design/preserved/framework/pr-158/`, pull request 158 in everything-ecosystem, stored and not applied. This note stays as the research that recommended keeping the word precog.
+
 # What "precog" should mean in the Naive ontology
 
 Written Nov 2, 2026, about 3:00 AM CST. Repo facts were read remotely from tchjhnsn/everything-ecosystem on `main`. Code search pointed at commit cb502f9b. Every claim has a numbered source.

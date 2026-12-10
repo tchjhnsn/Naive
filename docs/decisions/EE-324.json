@@ -1,0 +1,20 @@
+{
+  "id": "EE-324",
+  "date": "2026-12-10",
+  "decision": "Living documents come from golden records and are revised by version. The one-pager and the business plan are the examples. Periodic documents come from transactional records and are a new dated document on each run, never a revision. A monthly spend review and an investor update are the examples. Schedules apply only to periodic documents. A person must turn the schedule on, which is the existing rule that only a person turns a worker on.",
+  "why": "Recorded 2026-12-10 as a recommendation from the same conversation. Torian has not decided it.",
+  "status": "proposed",
+  "related": [
+    "EE-184",
+    "EE-235",
+    "EE-318"
+  ],
+  "affects": [
+    {
+      "kind": "path",
+      "target": "docs/design/AUTO_ASSEMBLY_AND_ANTICIPATION_2026-12-10.md",
+      "root": "repo",
+      "expect": "exists"
+    }
+  ]
+}

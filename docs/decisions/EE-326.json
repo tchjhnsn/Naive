@@ -1,0 +1,19 @@
+{
+  "id": "EE-326",
+  "date": "2026-12-10",
+  "decision": "Record schemas require typed edges at write time. The edges are driver-of, part-of, and bears-on-decision. A check flags a record with no edges, because a missing edge means a missed anticipation. This replaces the Jev-based detection described in the 2026-11-02 precog note. The driver-of relation in preserved pull request 158 is the earlier sketch of one of these edges, and it was not applied.",
+  "why": "Recorded 2026-12-10 as a recommendation from the same conversation. Torian has not decided it.",
+  "status": "proposed",
+  "related": [
+    "EE-104",
+    "EE-327"
+  ],
+  "affects": [
+    {
+      "kind": "path",
+      "target": "docs/design/AUTO_ASSEMBLY_AND_ANTICIPATION_2026-12-10.md",
+      "root": "repo",
+      "expect": "exists"
+    }
+  ]
+}

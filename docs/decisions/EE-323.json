@@ -1,0 +1,19 @@
+{
+  "id": "EE-323",
+  "date": "2026-12-10",
+  "decision": "The lifecycle is preview, then draft, then approved, then a new draft beside the approved version with a diff. A draft may be assembled again freely. Approved freezes the document and pins the exact record versions it was built from. Approving makes a git commit and a tag. EE-317 already freezes the approved bytes. Preview, the diff, and the git tag are the parts this proposal adds, and the document rung's stale state is not this lifecycle.",
+  "why": "Recorded 2026-12-10 as a recommendation from the same conversation. Torian has not decided it.",
+  "status": "proposed",
+  "related": [
+    "EE-317",
+    "EE-315"
+  ],
+  "affects": [
+    {
+      "kind": "path",
+      "target": "docs/design/AUTO_ASSEMBLY_AND_ANTICIPATION_2026-12-10.md",
+      "root": "repo",
+      "expect": "exists"
+    }
+  ]
+}
