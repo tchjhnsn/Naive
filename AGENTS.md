@@ -909,7 +909,7 @@ The agents acting in the graph, the teams they sit on and the work they hand eac
   It `measures` with the measures in the function's `function.json` and in its workflows, and `raises` the classes in the function's `decisions.json` and the classes its steps raise.
   It `follows` each practice and is `governed-by` each control its element-anatomy record names, a practice keyed by the file it names and a control carrying whether the control catalog says it is built.
   Worker nodes come only from a business: `--venture` reads `operations/workers/*.json`, and an active worker whose `element` names an element has a `deployed-for` edge.
-  The worker schema has no `element` field yet (not built).
+  The worker's `element` is fixed once it is proposed (`packages/naive/src/records/worker.schema.json`).
   `--element --json` adds `neighbours` for those seven kinds.
   The neighbours of 3.5.1.6 are committed at `packages/naive/src/engine/fixtures/graph-3.5.1.6-neighbours.json`.
   The Lean worker model is unchanged: a team and a memory add no status, event or write glob to the statechart.
