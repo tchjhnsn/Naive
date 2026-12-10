@@ -11,7 +11,7 @@ description: >
 
 # One engine, many graphs
 
-Date: 2026-12-09. Updated 10 December 2026 with the decisions of that day. Read against main `94397c88`. This is the target layout. No file in this change moves code.
+Date: 2026-12-09. Updated 10 December 2026 with the decisions of 9 December and the practices checked that day. Read against main `bbf20df5`. This is the target layout. No file in this change moves code.
 
 Torian decided on 9 December 2026 that this repository is the monorepo. That is the institutional layer of the Everything Ecosystem thesis. Google and Facebook, cited below, keep one repository, and that is the precedent he is following. He also finds a monorepo confusing when a product and a shared package look the same, so each folder has one purpose and a dependency list a check can read.
 
@@ -19,7 +19,7 @@ The direction he agreed is one engine and many graphs. This document does not re
 
 The near-term work is the graph-kernel extraction. `packages/claims` and `packages/identity` are not created until a product that needs them exists. No such product is scheduled.
 
-The dynamic knowledge layer is a separate design, [draft pull request #528](https://github.com/tchjhnsn/Naive/pull/528), file `docs/design/DYNAMIC_KNOWLEDGE_LAYER_2026-12-09.md` on `cursor/dynamic-knowledge-layer-2212` at `a23b2eb7`. That note was reviewed against main `086155e4`. Main has since gained the publication kind in `94397c88`. This document links that note and does not restate it.
+The dynamic knowledge layer is a separate design, [draft pull request #528](https://github.com/tchjhnsn/Naive/pull/528), file `docs/design/DYNAMIC_KNOWLEDGE_LAYER_2026-12-09.md` on `cursor/dynamic-knowledge-layer-2212` at `a23b2eb7`. That note was reviewed against main `086155e4`. Main has since gained the publication kind in `94397c88` and the signing-key kind in `bbf20df5`. This document links that note and does not restate it.
 
 ## What the code is on this commit
 
@@ -35,9 +35,9 @@ Three different things are already called a package.
 
 The engine that already exists is `packages/naive/src/platform/graph/`. `machine.ts` imports `node:crypto` and nothing else. It defines `step`, `replay`, `describe`, and a process-wide `register`. The registry holds kind tables, which are code. It does not hold a venture's log. `replay` folds `Occurrence` values and fires a `Timer` when the caller passes an `Instant`. It does not read a clock. `propagate.ts` imports only `machine.ts`. `conformance.ts` is the fixture table. `admit.ts`, `timeline.ts`, and `checkpoints.ts` stay beside them and do the venture's I/O. `timeline.ts` reads `packages/naive/src/platform/clock.ts`. `zoneOf` walks parent directories for `venture.json`, `naive-workspace.json`, and `workspace.json`. It does not open `.naive/business.json`. `clock.ts` also exports an `Instant` of its own, a `Date`, a number, or a string. The `Instant` in `machine.ts` is a branded string. The extract keeps both names. `checkpoints.ts` reads the log through `VentureFs`.
 
-Twenty-two kinds run on that machine. Sixteen are hand-written in `packages/naive/src/engine/kinds/index.ts`, including `publication` from `94397c88`. Six are generated from a schema `transitions` block. The root `README.md` still says there is no single node interface and no single replay, and it still counts twenty-one kinds. This design follows the code and `AGENTS.md`, not those two sentences.
+Twenty-three kinds run on that machine. Seventeen are hand-written in `packages/naive/src/engine/kinds/index.ts`, including `publication` from `94397c88` and the signing key from `bbf20df5`. Six are generated from a schema `transitions` block. The root `README.md` still says there is no single node interface and no single replay, and it still counts twenty-one kinds. This design follows the code and `AGENTS.md`, not those two sentences.
 
-The closed unions in `machine.ts` are venture words. `Actor` includes `worker` with a role and a token. `SystemId` names `projector`, `evidence`, `evaluator`, `release`, `sync`, `judge`, and `runner`. `CauseKind` names `run-failed`, `period-closed`, `unowned`, and the rest of that list. `EdgeKind` names `feeds`, `decides`, `accountable`, and the rest. `RefuseRule` includes `grants-reach`. `Edge.source` in `propagate.ts` names `workflow`, `catalog`, `phase`, and `link`. A domain-free engine cannot keep those lists inside the interpreter.
+The closed unions in `machine.ts` are venture words. `Actor` includes `worker` with a role and a token. `SystemId` names `clock`, `projector`, `evidence`, `evaluator`, `release`, `sync`, `judge`, and `runner`. `CauseKind` names `run-failed`, `period-closed`, `unowned`, and the rest of that list. `EdgeKind` names `feeds`, `decides`, `accountable`, and the rest. `RefuseRule` includes `grants-reach`. `Edge.source` in `propagate.ts` names `ref`, `workflow`, `catalog`, `phase`, and `link`. A domain-free engine cannot keep those lists inside the interpreter.
 
 Claims already have a home in the venture product, and only there. `statementForm`, `brierOf`, and `calibration` live in `packages/naive/src/engine/bets.ts`. `brierOf` returns null when the bet has no probability. `brier` in `packages/naive/src/engine/recipes/scoring.ts` is the squared error, and a missing probability passed into that function counts as 0, which is the recipe rule. There is no claim type a sentence can become outside a bet record.
 
