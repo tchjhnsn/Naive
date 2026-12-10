@@ -210,6 +210,20 @@ expect("a render after the decision moved still leaves the attempt",
   still.kept.includes(`Strategy/${DECISIONS}/First investor.md`) && readFileSync(attempt, "utf8").includes("I would wait.")
   && !readFileSync(attempt, "utf8").includes("Yes, a small angel"),
   readFileSync(attempt, "utf8").split("\n").slice(-3).join(" / "));
+const attemptPath = `Strategy/${DECISIONS}/First investor.md`;
+const keptMarker = JSON.parse(readFileSync(join(dir, MARKER), "utf8")) as { pages: Record<string, string>; basis?: Record<string, string> };
+const keptSha = createHash("sha256").update(readFileSync(attempt, "utf8")).digest("hex");
+const wouldRender = still.pages.find((p) => p.path === attemptPath)?.text ?? "";
+expect("the marker records the words left on a kept question, not the words the records would render",
+  keptMarker.pages[attemptPath] === keptSha && keptMarker.pages[attemptPath] !== createHash("sha256").update(wouldRender).digest("hex")
+  && keptMarker.basis?.[attemptPath] === createHash("sha256").update(attemptWas).digest("hex"),
+  JSON.stringify({ page: keptMarker.pages[attemptPath], basis: keptMarker.basis?.[attemptPath], file: keptSha }));
+writeFileSync(attempt, attemptWas);
+const restored = await runPromise(renderFolders(dir)) as Rendered;
+expect("a page restored to the last rendered words is replaced once the decision has moved",
+  restored.wrote.includes(attemptPath) && readFileSync(attempt, "utf8").includes("Yes, a small angel")
+  && !readFileSync(attempt, "utf8").includes("I would wait."),
+  readFileSync(attempt, "utf8").split("\n").slice(-4).join(" / "));
 const hoursPage = join(dir, `Human capital/${DECISIONS}/Assistant hours.md`);
 const hours = ventureFile(dir, "decisions/assistant-hours.decision.json");
 const hoursBody = JSON.parse(readFileSync(hours, "utf8")) as { options: string[] };
