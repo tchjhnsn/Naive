@@ -6,7 +6,7 @@ Up: [Naive](../../README.md)
 
 Dated designs, handoffs, and the reports of checked models. A dated design records what was true when it was written. The living docs are the READMEs, `AGENTS.md`, and each `SKILL.md`.
 
-This index lists 107 files: 99 dated designs, 3 handoffs, and 5 model reports.
+This index lists 115 files: 107 dated designs, 3 handoffs, and 5 model reports.
 
 ```mermaid
 flowchart TD
@@ -25,14 +25,19 @@ flowchart TD
 
 ### December 2026
 
+- 2026-12-09 [One engine, many graphs](./MONOREPO_LAYOUT_2026-12-09.md)
 - 2026-12-08 [Clearing all of Naive's debt as one program](./DEBT_PROGRAM_2026-12-08.md)
 - 2026-12-08 [A publish that deploys, 2026-12-08](./PUBLISH_THAT_DEPLOYS_2026-12-08.md)
 - 2026-12-08 [Signed identity for persons and workers](./SIGNED_IDENTITY_2026-12-08.md)
+- 2026-12-07 [A harness of our own, headless first](./HEADLESS_HARNESS_2026-12-07.md)
+- 2026-12-07 [How Naive uses Effect: the generator, gaps and uses](./HOW_NAIVE_USES_EFFECT_2026-12-07.md)
 - 2026-12-07 [Naive's judge on Effect's DecisionModel](./JUDGE_ON_DECISION_MODEL_2026-12-07.md)
 - 2026-12-07 [Workflows as Effect programs: the pilot on competitor review](./WORKFLOWS_AS_EFFECT_PROGRAMS_2026-12-07.md)
 - 2026-12-06 [The plugin as the front door, and the business folder a person sees](./PLUGIN_SETUP_AND_BUSINESS_FOLDER_2026-12-06.md)
 - 2026-12-06 [Build plan: agents, permissions and the business folder on the stateful graph](./PLUGIN_SETUP_BUILD_PLAN_2026-12-06.md)
+- 2026-12-06 [A stateful graph machine for every project](./STATEFUL_GRAPH_MACHINE_2026-12-06.md)
 - 2026-12-04 [Element anatomy](./ELEMENT_ANATOMY_2026-12-04.md)
+- 2026-12-04 [Element anatomy spec](./ELEMENT_ANATOMY_SPEC_2026-12-04.md)
 - 2026-12-03 [The reference library as an app: companies and key people, one index, queryable](./REFERENCE_LIBRARY_APP_2026-12-03.md)
 - 2026-12-03 [The venture graph](./VENTURE_GRAPH_2026-12-03.md)
 - 2026-12-03 [A venture in a box](./VENTURE_IN_A_BOX_2026-12-03.md)
@@ -54,6 +59,7 @@ flowchart TD
 - 2026-11-30 [The workspace as GitHub for a business's knowledge work](./WORKSPACE_KNOWLEDGE_REPOSITORIES_2026-11-30.md)
 - 2026-11-29 [Makers: target, baseline and gap](./MAKERS_TARGET_BASELINE_GAP_2026-11-29.md)
 - 2026-11-28 [Naive's architecture](./ARCHITECTURE_2026-11-28.md)
+- 2026-11-28 [Jev in Naive: build report](./JEV_BUILD_REPORT_2026-11-28.md)
 - 2026-11-28 [Jev in Naive: where a classifier replaces generation](./JEV_IN_NAIVE_2026-11-28.md)
 - 2026-11-28 [Roles as agents, linked to the PCF](./ROLES_AS_AGENTS_2026-11-28.md)
 - 2026-11-27 [Feature reports](./FEATURE_REPORTS_2026-11-27.md)
@@ -130,6 +136,11 @@ flowchart TD
 - 2026-10-27 [Layers, kits and the master schema](./LAYERS_AND_KITS_2026-10-27.md)
 - 2026-10-27 [Ventures](./VENTURES_2026-10-27.md)
 - 2026-10-10 [Everything Ecosystem: domain design](./EVERYTHING_ECOSYSTEM_DOMAIN_DESIGN_2026-10-10.md)
+
+### Undated
+
+- [Jev inventory for Naive](./jev-inventory.md)
+- [Jev by Typesafe: docs notes (read 2026-11-28)](./typesafe-docs-notes.md)
 
 ### Checked models
 
