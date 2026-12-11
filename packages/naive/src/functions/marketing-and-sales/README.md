@@ -11,8 +11,38 @@ The marketing and sales function (APQC 3.0, Market and Sell Products and Service
 ## Where things are
 
 Every workflow listed below has a TypeScript module beside its JSON, `workflows/<id>.ts`, which is the source the JSON is
-generated from (`node scripts/workflow-json.ts`, [`../../engine/workflow-module.ts`](../../engine/workflow-module.ts)). `node scripts/workflow-module.ts` wrote the ones
-that were JSON alone, and those carry no code body and no test yet, so each of their steps goes to its engine as before.
+generated from (`node scripts/workflow-json.ts`, [`../../engine/workflow-module.ts`](../../engine/workflow-module.ts)). A module holds a code step's body as
+an Effect program and a step to consider's `when` as an Effect test, so nothing judges either by reading prose.
+
+This function has 23 code steps and 50 steps to consider. Three code steps carry a body: the order history in
+[3-4-1](./workflows/3-4-1-develop-sales-forecast.json), which lists every opportunity with its value, stage, source
+and dates, says which months the records cover and names the gaps; what the records can count about a customer in
+[3-4-5](./workflows/3-4-5-establish-customer-management-measures.json); and the leads and replies since an open
+campaign opened in [campaign-daily-review](./workflows/campaign-daily-review.json). Five steps to consider carry a
+test: five records to group, more than one channel, a named customer, a business already selling, and a
+serviceable market that is not unknown.
+
+The other 20 code steps carry no body, for three reasons. Seven write a record, which a code body cannot do,
+because it settles its step as nothing to record and the router is out of a module's reach
+([`../../engine/workflow-module.ts`](../../engine/workflow-module.ts), `scripts/dependency-rules.json`): the five
+whose JSON declares `writes`, and `identify-market-segments` and `determine-target-segments`, whose sentences say
+to write on the market record while their JSON declares no `writes`, which is a drift worth settling. Six end in a
+recommendation or a proposal to a person, so a body that settled them would skip the recommendation. Seven count
+something no record holds: an opportunity names no product or offer, so revenue per product and the charge against
+a list price cannot be counted; the money records are accounts rather than payments received, so there is no
+revenue by period; the customer master record holds id, name, summary and party, so there is no date a
+relationship began; and there is no partner, order, loyalty program or packaging record at all.
+
+The 45 steps to consider with a prose `when` turn on something no record holds, most often a partner (12 of them),
+an intention such as being about to publish, or a word with no line behind it such as enough or material: the
+partner ones are the nine of [3-4-2](./workflows/3-4-2-develop-sales-partner-alliance-relationships.json) and the
+three of [3-5-5](./workflows/3-5-5-manage-sales-partners-and-alliances.json), and Naive has no partner record at
+all. Two more are rules the workflow cannot read, because the record is outside its declared `reads`: `competitive-pricing` would
+need the venture's own price, which is on the service offers, and the publish step of `site-documents` would need
+the artifact a person approved. The readers the bodies and tests share are in
+[workflow-records.ts](./workflow-records.ts), beside the workflows and not in them, because every `.ts` file in
+`workflows/` must be a workflow module (`node scripts/workflow-json.ts`); they are a copy of the service delivery
+readers, because a function module imports only `core` and `engine` and never another function.
 
 | Path | Holds |
 |---|---|
@@ -20,6 +50,8 @@ that were JSON alone, and those carry no code body and no test yet, so each of t
 | [record-types.json](./record-types.json) | The record types this function defines as data (F-record-types): `interaction` (`customers/interactions/[id]`), `campaign` (`marketing/campaigns/[id]`), `marketing-plan` (`marketing/plans/[id]`), `channel` (`marketing/channels/[id]`), `price-list` (`sales/price-lists/[id]`), `loyalty-program` (`customers/loyalty-programs/[id]`), `quote` (`sales/quotes/[id]`), `sales-order` (`sales/orders/[id]`), `segment` (`marketing/segments/[id]`), `market-study` (`marketing/market-studies/[id]`), `customer-journey` (`marketing/customer-journeys/[id]`). `node scripts/record-catalog.ts` generates each one's schema, transitions block, data-model entry, route and need-now priors; edit this file, never the generated ones. |
 | [agent.md](./agent.md) | The marketing and sales agent's instructions |
 | [decisions.json](./decisions.json) | The decision matrix |
+| [workflow-records.ts](./workflow-records.ts) | The readers the workflow modules share: the records in one logical folder, the business's phase, its opportunities, customers, interviews and support cases, and today in its own zone |
+| [workflows/marketing-and-sales-code-test.ts](./workflows/marketing-and-sales-code-test.ts) | Tests every body and test the modules carry, on a copy of the coaching example business held in memory, for a case that holds and a case that does not, and holds each shipped JSON to its module |
 | [workflows/intake.json](./workflows/intake.json) | Workflow: learn who the venture sells to and where each sale stands. It waits on a live ICP and a live product card (EE-217), so nothing is sold before there is something to sell and someone to sell it to. Its pipeline step names APQC activity 3.5.1.2 Identify/receive leads/opportunities (EE-168). Its steps for records need-now suggests only after Discovery, or never, are steps to consider that name the phase they start in (check-functions.ts). Its summarize step writes decisions, so the decision it raises is the evidence the run proof reads. |
 | [workflows/campaign-daily-review.json](./workflows/campaign-daily-review.json) | Workflow: review an open campaign each day. Its trigger is daily `during` a campaign (EE-186), so it is due only while a campaign that covers it is open (`operations/time-box/[id]`): it counts responses against the campaign's goal, writes an opportunity and drafts a reply for each new lead, and proposes one change to the growth lead when responses fall short |
 | [workflows/weekly-pipeline-review.json](./workflows/weekly-pipeline-review.json) | Workflow: review the sales pipeline each week. It waits on a live ICP (EE-217). Its stage check names APQC activity 3.5.1.6 Manage opportunity pipeline (EE-168). Its `competitive-pricing` step is one to consider (EE-181): compare the price with each competitor's published price, APQC activity 3.3.3.11 Conduct competitive pricing review, when the venture has a price and a competitor publishes one |

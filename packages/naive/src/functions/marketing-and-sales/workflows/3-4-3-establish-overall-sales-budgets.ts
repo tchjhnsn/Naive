@@ -1,11 +1,29 @@
 // marketing-and-sales/3-4-3-establish-overall-sales-budgets as a TypeScript module (docs/design/WORKFLOWS_AS_EFFECT_PROGRAMS_2026-12-07.md, shape A).
 // 3-4-3-establish-overall-sales-budgets.json beside it is generated from this module by scripts/workflow-json.ts and must not be edited by hand.
 //
-// scripts/workflow-module.ts wrote this module from that JSON. Every step keeps the engine the JSON declared, and
-// no step carries a code body or a test yet, so each one goes to its engine as it did before. A rule a step's
-// sentence states in prose belongs in a body or a test here, written one step at a time.
+// scripts/workflow-module.ts wrote this module from that JSON. calculate-product-market-share now carries the
+// test of its `when`, which is the status of one cell. A cell is known, estimated or unknown, and the `when`
+// names two of the three; the step's own sentence settles the third, because it says to call the share an
+// estimate when the market figure is estimated, so an estimated cell holds.
+//
+// calculate-product-revenue carries no code body: an opportunity names no product, so revenue per product cannot
+// be counted from the records, and the money records are accounts rather than payments received, so there is
+// nothing to reconcile them against.
 
-import { code, consider, generate, judge, workflow } from "../../../engine/workflow-module.ts";
+import { Effect } from "effect";
+import { recordsIn } from "../workflow-records.ts";
+import { code, consider, generate, judge, workflow, type StepContext } from "../../../engine/workflow-module.ts";
+import type { MarketAnatomy } from "../../../records/types/records.d.ts";
+
+/** The serviceable market cell of the business's primary market is anything but unknown. */
+export const serviceableMarketKnown = Effect.fn("serviceableMarketKnown")(function* (ctx: StepContext) {
+  const all = (yield* recordsIn<MarketAnatomy>(ctx.dir, "markets")).map((m) => m.record);
+  if (!all.length) return { holds: false, why: "the business holds no market record, so there is no serviceable market to set a share against" };
+  const market = all.find((m) => m.primary) ?? all[0];
+  const cell = market.cells?.serviceable_market_usd;
+  if (!cell || cell.status === "unknown") return { holds: false, why: `the serviceable market of market ${market.id} is ${cell ? "unknown" : "not on the record"}, so a share of it would be a share of nothing` };
+  return { holds: true, why: `the serviceable market of market ${market.id} is ${cell.status}${cell.value === undefined ? "" : ` at ${cell.value} USD a year`}, which the step's own words cover: it says to call the share an estimate when the figure is estimated` };
+});
 
 export default workflow({
   id: "3-4-3-establish-overall-sales-budgets",
@@ -18,7 +36,7 @@ export default workflow({
   requires: { meetings: ["marketing-and-sales/intake"] },
   reads: ["venture", "product", "sales/opportunities", "customers", "money", "finance/spend", "finance/budget", "markets", "service-delivery/offers", "people/team-plan", "foundation/goals", "decisions/*"],
   steps: [
-    consider(generate("calculate-product-market-share", { do: "Set each product's revenue against the serviceable market on the market record, state the share with both inputs and their dates, and say plainly that it is an estimate when the market figure is estimated.", skill: "develop-sales-strategy", activity: "3.4.3.1" }), { why: "Share is only meaningful once the market size rests on something better than a guess.", when: "The market record's serviceable market cell is known rather than unknown." }),
+    consider(generate("calculate-product-market-share", { do: "Set each product's revenue against the serviceable market on the market record, state the share with both inputs and their dates, and say plainly that it is an estimate when the market figure is estimated.", skill: "develop-sales-strategy", activity: "3.4.3.1" }), { why: "Share is only meaningful once the market size rests on something better than a guess.", when: "The market record's serviceable market cell is known rather than unknown." }, serviceableMarketKnown),
     code("calculate-product-revenue", { do: "Count revenue per product for the period from the closed opportunities and the money records, reconcile the two and report the difference rather than choosing one silently.", skill: "develop-sales-strategy", activity: "3.4.3.2" }),
     generate("determine-variable-costs", { do: "List what each sale costs the venture, the payment fees, the delivery, the hours someone must spend and any partner margin, and give the cost per sale with the record each input came from.", skill: "develop-sales-strategy", activity: "3.4.3.3" }),
     generate("determine-overhead-and-fixed-costs", { do: "List what selling costs the venture whatever it sells, the tools, the subscriptions and the committed spend, from the spend and budget records, and spread each over the period being budgeted.", skill: "develop-sales-strategy", activity: "3.4.3.4" }),

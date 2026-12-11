@@ -1,11 +1,24 @@
 // service-delivery/5-1-2-develop-service-delivery-strategies as a TypeScript module (docs/design/WORKFLOWS_AS_EFFECT_PROGRAMS_2026-12-07.md, shape A).
 // 5-1-2-develop-service-delivery-strategies.json beside it is generated from this module by scripts/workflow-json.ts and must not be edited by hand.
 //
-// scripts/workflow-module.ts wrote this module from that JSON. Every step keeps the engine the JSON declared, and
-// no step carries a code body or a test yet, so each one goes to its engine as it did before. A rule a step's
-// sentence states in prose belongs in a body or a test here, written one step at a time.
+// scripts/workflow-module.ts wrote this module from that JSON. `review-procedures` now carries the test that says
+// whether its `when` holds, which is counting the engagements that closed since this workflow last finished.
+//
+// Its other two steps to consider keep their prose `when`: whether the venture pays someone to deliver and what an
+// offer needs where it is delivered are not in any record, so a test would settle them on nothing.
 
-import { consider, generate, judge, person, workflow } from "../../../engine/workflow-module.ts";
+import { Effect } from "effect";
+import { consider, generate, judge, person, workflow, type StepContext } from "../../../engine/workflow-module.ts";
+import { engagements, lastFinished } from "../workflow-records.ts";
+
+/** Two or more engagements have closed since this workflow last finished, which is when the procedures were last reviewed. */
+export const twoEngagementsClosed = Effect.fn("twoEngagementsClosed")(function* (ctx: StepContext) {
+  const since = (yield* lastFinished(ctx))?.slice(0, 10) ?? null;
+  const closed = (yield* engagements(ctx.dir)).filter((e) => e.status === "closed" && (since === null || (e.end != null && e.end > since)));
+  const when = since ? `since this workflow last finished on ${since}` : "and this workflow has never finished, so every closed engagement counts";
+  if (closed.length < 2) return { holds: false, why: `${closed.length} engagement${closed.length === 1 ? " has" : "s have"} closed ${when}, and the procedures are replayed against two` };
+  return { holds: true, why: `${closed.length} engagements have closed ${when}: ${closed.map((e) => e.id).join(", ")}` };
+});
 
 export default workflow({
   id: "5-1-2-develop-service-delivery-strategies",
@@ -23,7 +36,7 @@ export default workflow({
     generate("resource-availability", { do: "Add up the hours every committed deliverable still needs from the engagements, compare them week by week with the hours the founder and the agents actually have for the next eight weeks, and put the week-by-week figure and its sources on the handoff.", skill: "establish-service-delivery-governance-and", activity: "5.1.2.3", writes: ["operations/handoff/[id]"] }),
     generate("network-and-supply-constraints", { do: "List, for each live offer, the tools, licences, accounts, client inputs and suppliers its delivery depends on with the notice each one needs, write them as that offer's prerequisites, and name on the handoff every part only one supplier provides.", skill: "establish-service-delivery-governance-and", activity: "5.1.2.4", writes: ["service-delivery/offers/[id]", "operations/handoff/[id]"] }),
     generate("delivery-process", { do: "Write each live offer's delivery procedure as ordered steps from signature to acceptance, with the check that ends each step and the days it usually takes, and set the offer's runbook and duration_days from it.", skill: "establish-service-delivery-governance-and", activity: "5.1.2.5", writes: ["service-delivery/offers/[id]"] }),
-    consider(generate("review-procedures", { do: "Replay each live offer's procedure against the last two closed engagements, mark every step that was skipped, added or ran long, and either correct the procedure or record on the handoff why the exception stands.", skill: "establish-service-delivery-governance-and", activity: "5.1.2.6", writes: ["service-delivery/offers/[id]", "operations/handoff/[id]"] }), { why: "A procedure nobody followed describes a hope, not the delivery.", when: "Two or more engagements have closed since the procedure was last reviewed." }),
+    consider(generate("review-procedures", { do: "Replay each live offer's procedure against the last two closed engagements, mark every step that was skipped, added or ran long, and either correct the procedure or record on the handoff why the exception stands.", skill: "establish-service-delivery-governance-and", activity: "5.1.2.6", writes: ["service-delivery/offers/[id]", "operations/handoff/[id]"] }), { why: "A procedure nobody followed describes a hope, not the delivery.", when: "Two or more engagements have closed since the procedure was last reviewed." }, twoEngagementsClosed),
     consider(generate("workplace-and-infrastructure", { do: "Say where each offer is delivered and what it needs there (the client site, the room, the equipment, the network, the licences on the machine that does the work), name what is missing, and bring any purchase or lease to the founder as a decision.", skill: "establish-service-delivery-governance-and", activity: "5.1.2.7", raises: ["spend-money"] }), { why: "Work done on a client site, or with equipment the venture does not have, cannot be promised a date until the place and the kit are settled.", when: "An offer is delivered on a client site, or needs equipment, space or a licence the venture does not already hold." }),
     judge("feed-decisions", { do: "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.", judge: { questions: "packages/naive/src/engine/feed-decisions.questions.json", detector: "feed-decisions" }, writes: ["decisions/*"] }),
     generate("feed-decisions-write", { do: "Write each proposed offer, price model, duration or procedure change as a decision for the founder with the evidence behind it, and say which one to settle first.", writes: ["decisions/*"], raises: ["strategy-or-constitution"] }),

@@ -11,8 +11,25 @@ The service delivery function (APQC 5.0, Deliver Services). Its governance side 
 ## Where things are
 
 Every workflow listed below has a TypeScript module beside its JSON, `workflows/<id>.ts`, which is the source the JSON is
-generated from (`node scripts/workflow-json.ts`, [`../../engine/workflow-module.ts`](../../engine/workflow-module.ts)). `node scripts/workflow-module.ts` wrote the ones
-that were JSON alone, and those carry no code body and no test yet, so each of their steps goes to its engine as before.
+generated from (`node scripts/workflow-json.ts`, [`../../engine/workflow-module.ts`](../../engine/workflow-module.ts)). A module holds a code step's body as
+an Effect program and a step to consider's `when` as an Effect test, so nothing judges either by reading prose.
+
+This function has 5 code steps and 18 steps to consider. Five steps to consider now carry a test, and the other 13 keep
+their prose `when`, because nothing in the business's records says whether they hold: most ask whether the founder
+already works a certain way, or whether a person has the time, and no record holds either. No code step carries a body
+yet. Four of the five write records (`measure-performance` in
+[5-1-1](./workflows/5-1-1-establish-service-delivery-governance.json), `forecast-accuracy` in
+[5-2-1](./workflows/5-2-1-manage-service-delivery-resource-demand.json), `check-against-the-promise` in
+[5-3-4](./workflows/5-3-4-assure-service-delivery-system-service.json) and `confirm-delivery-per-contract` in
+[5-4-3](./workflows/5-4-3-complete-service-delivery.json)), and a code body cannot write one: it settles its step as
+nothing to record, and the router is out of a module's reach
+([`../../engine/workflow-module.ts`](../../engine/workflow-module.ts), `scripts/dependency-rules.json`), so each of
+those four stays with its agent. The fifth, `check-margin-and-capacity` in
+[weekly-engagement-review](./workflows/weekly-engagement-review.json), ends in a recommendation to the founder and
+reads effort spent and founder time, which no record holds, and its 35 percent margin line is a number with no record
+and no venture prior behind it. The readers the tests share are in [workflow-records.ts](./workflow-records.ts), beside
+the workflows and not in them, because every `.ts` file in `workflows/` must be a workflow module
+(`node scripts/workflow-json.ts`).
 
 | Path | Holds |
 |---|---|
@@ -20,6 +37,8 @@ that were JSON alone, and those carry no code body and no test yet, so each of t
 | [record-types.json](./record-types.json) | The record types this function defines as data (F-record-types): `service-level` (`service-delivery/service-levels/[id]`). `node scripts/record-catalog.ts` generates each one's schema, transitions block, data-model entry, route and need-now priors; edit this file, never the generated ones. |
 | [agent.md](./agent.md) | The service delivery agent's instructions |
 | [decisions.json](./decisions.json) | The decision matrix |
+| [workflow-records.ts](./workflow-records.ts) | The readers the workflow modules share: the records in one logical folder, the business's phase, its engagements and offers, today in its own zone, and when this workflow last finished |
+| [workflows/service-delivery-code-test.ts](./workflows/service-delivery-code-test.ts) | Tests every test the modules carry, on a copy of the coaching example business held in memory, for a case that holds and a case that does not, and holds each shipped JSON to its module |
 | [workflows/intake.json](./workflows/intake.json) | Workflow: learn the venture's services and engagements. Its steps for records need-now suggests only after Discovery, or never, are steps to consider that name the phase they start in (check-functions.ts). Its summarize step writes decisions, so the decision it raises is the evidence the run proof reads. |
 | [workflows/weekly-engagement-review.json](./workflows/weekly-engagement-review.json) | Workflow: review every engagement each week |
 | [skills/engagement-delivery](./skills/engagement-delivery) | Skill: run a client engagement from statement of work to close: acceptance criteria, change requests, margin and capacity, close review and productizing |
