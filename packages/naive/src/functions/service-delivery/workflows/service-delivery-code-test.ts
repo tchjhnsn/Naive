@@ -13,6 +13,7 @@ import { fileURLToPath } from "node:url";
 import { Effect } from "effect";
 import { MemoryFs } from "../../../core/effect/fs.ts";
 import { definitionText, ruledStep, type StepContext, type WorkflowModule } from "../../../engine/workflow-module.ts";
+import { readSchema } from "../../../records/index.ts";
 import { PHASES } from "../workflow-records.ts";
 import intake, { deliverableDueSoon, engagementRunningOrSigned, sellsAService } from "./intake.ts";
 import strategies, { twoEngagementsClosed } from "./5-1-2-develop-service-delivery-strategies.ts";
@@ -56,7 +57,7 @@ for (const [name, mod] of [["intake", intake], ["5-1-2-develop-service-delivery-
 }
 
 // ---- The phase order the rules compare against is the one venture.schema.json declares.
-const schema = JSON.parse(readFileSync(new URL("../../../records/venture.schema.json", import.meta.url), "utf8")) as { properties: { phase: { enum: string[] } } };
+const schema = readSchema("venture") as { properties: { phase: { enum: string[] } } };
 expect("the phase order the rules read is venture.schema.json's own enum", JSON.stringify(PHASES) === JSON.stringify(schema.properties.phase.enum), [PHASES, schema.properties.phase.enum]);
 
 // ---- intake: three steps to consider, each "Beachhead or later, or something the records show".
