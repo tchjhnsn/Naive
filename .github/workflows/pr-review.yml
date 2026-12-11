@@ -29,9 +29,12 @@ concurrency:
 jobs:
   preview:
     # Dispatch from the PR's branch: the comment workflow posts only when the run's head is the PR's.
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, linux, x64]
     env:
       PREVIEW_URL: ${{ github.event.inputs.preview_url }}
+      # This job's own npm cache and browsers. The four runners share a home directory, and the job does not apt-get.
+      NPM_CONFIG_CACHE: ${{ runner.temp }}/npm
+      PLAYWRIGHT_BROWSERS_PATH: ${{ runner.temp }}/ms-playwright
     steps:
       - name: Find the PR
         id: pr
@@ -60,7 +63,7 @@ jobs:
           node-version: 22
       - name: Install Playwright (Chromium only)
         if: steps.pr.outputs.number
-        run: npm install --no-save playwright && npx playwright install --with-deps chromium
+        run: npm install --no-save playwright && npx playwright install chromium
       - name: Content
         if: steps.pr.outputs.number
         run: |

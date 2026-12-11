@@ -18,7 +18,7 @@ jobs:
   comment:
     # `preview` runs only when started by hand, never on pull_request, so an artifact from a pull_request run can only be forged.
     if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event != 'pull_request'
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, linux, x64]
     steps:
       - uses: actions/github-script@v7
         with:

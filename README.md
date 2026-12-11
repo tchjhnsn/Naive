@@ -48,6 +48,17 @@ node test.ts
 
 `npm install` runs `node scripts/build.ts`, which writes `dist/`, the compiled package (EE-159). An app installing Naive from npm or a git pin runs `dist/`; this repository's own tests and CLIs run the TypeScript source. `node test.ts` runs every test and check and reports each one. CI runs it once per pull request, when the pull request is marked ready for review, in eight shards side by side. Before a push, `node scripts/quick-check.ts` runs only the tests and checks a change touches.
 
+Every workflow job runs on self-hosted runners on Torian's box, with the labels self-hosted, linux and x64. The four runners are box-naive-1, box-naive-2, box-naive-3 and box-naive-4. They live at /workspace/gh-runners and start with start-all.sh. If the box is replaced, the runners must be re-registered. They share one machine, so a job keeps its temp files, npm cache, Python packages, Lean toolchain and Playwright browsers in that job's own temp directory, and the site job's Postgres takes a free host port.
+
+```mermaid
+flowchart LR
+  ready[Pull request marked ready] --> box[Torian's box]
+  box --> one[box-naive-1]
+  box --> two[box-naive-2]
+  box --> three[box-naive-3]
+  box --> four[box-naive-4]
+```
+
 `naive` is the one command a founder needs (EE-162). Run it inside a venture and it finds the `venture.json` in the current directory or a parent. Any command `naive` does not have itself runs as the same `mentura` command, which stays as an alias. `naive help` lists every command, and the header of [`packages/naive/src/interfaces/cli/naive.ts`](./packages/naive/src/interfaces/cli/naive.ts) documents each one with its flags. The sections below put each command under the object it serves.
 
 ## The business

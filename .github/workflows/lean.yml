@@ -16,13 +16,16 @@ concurrency:
 jobs:
   build:
     if: github.event_name != 'pull_request' || !github.event.pull_request.draft
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, linux, x64]
     steps:
       - uses: actions/checkout@v4
       - name: Install elan
         run: |
+          # This job's own toolchain. The four runners share a home directory.
+          echo "ELAN_HOME=$RUNNER_TEMP/elan" >> "$GITHUB_ENV"
+          export ELAN_HOME="$RUNNER_TEMP/elan"
           curl -sSfL https://raw.githubusercontent.com/leanprover/elan/227caca133724d5516bee25c2aeb3e609478f2d8/elan-init.sh | sh -s -- -y --default-toolchain none
-          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          echo "$ELAN_HOME/bin" >> "$GITHUB_PATH"
       - name: Build the proofs
         working-directory: packages/naive/lean
         run: |

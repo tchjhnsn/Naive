@@ -22,7 +22,7 @@ jobs:
       (startsWith(github.event.comment.body, 'PASS ') ||
        startsWith(github.event.comment.body, 'PASS+NOTES ') ||
        startsWith(github.event.comment.body, 'FAIL '))
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, linux, x64]
     steps:
       - name: Post the verifier status
         env:

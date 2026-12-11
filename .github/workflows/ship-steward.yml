@@ -61,7 +61,7 @@ jobs:
         && github.event.comment.author_association == 'OWNER'
         && (startsWith(github.event.comment.body, 'PASS')
           || startsWith(github.event.comment.body, '**PASS')))
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, linux, x64]
     timeout-minutes: 5
     permissions:
       contents: write
@@ -193,7 +193,7 @@ jobs:
 
   retarget:
     if: github.event_name == 'pull_request' && github.event.pull_request.merged
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, linux, x64]
     timeout-minutes: 5
     permissions:
       pull-requests: write
@@ -220,7 +220,7 @@ jobs:
 
   learn:
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, linux, x64]
     timeout-minutes: 30
     permissions:
       contents: write

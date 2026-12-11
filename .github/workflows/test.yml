@@ -22,9 +22,13 @@ permissions:
   pull-requests: write
   issues: write
 
+# Four runners share one machine, so a job keeps its npm cache in the runner's own temp directory.
+env:
+  NPM_CONFIG_CACHE: ${{ runner.temp }}/npm
+
 jobs:
   classify:
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, linux, x64]
     outputs:
       docs_only: ${{ steps.gate.outputs.docs_only }}
       site: ${{ steps.gate.outputs.site }}
@@ -49,13 +53,13 @@ jobs:
             echo "site=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          gh api --paginate "repos/${GITHUB_REPOSITORY}/pulls/${NUM}/files" --jq '.[].filename' > /tmp/files
+          gh api --paginate "repos/${GITHUB_REPOSITORY}/pulls/${NUM}/files" --jq '.[].filename' > "$RUNNER_TEMP/files"
           labels=$(gh api "repos/${GITHUB_REPOSITORY}/pulls/${NUM}" --jq '.labels[].name' | paste -sd ' ' -)
           actor=$(gh api --paginate "repos/${GITHUB_REPOSITORY}/issues/${NUM}/events" --jq '.[] | select(.event=="labeled" and .label.name=="docs-only") | .actor.login' | tail -1 || true)
           files=()
           while IFS= read -r line; do
             [ -n "$line" ] && files+=("$line")
-          done < /tmp/files
+          done < "$RUNNER_TEMP/files"
           report=$(node scripts/ci-paths.ts gate --labels "$labels" --actor "${actor:-}" -- "${files[@]}")
           docs_only=$(printf '%s\n' "$report" | awk -F= '/^docs_only=/{print $2}')
           label=$(printf '%s\n' "$report" | awk -F= '/^label=/{print $2}')
@@ -92,7 +96,7 @@ jobs:
   docs:
     needs: classify
     if: needs.classify.result == 'success' && needs.classify.outputs.docs_only == 'true' && (github.event_name != 'pull_request' || github.event.pull_request.draft == false)
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, linux, x64]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -120,10 +124,10 @@ jobs:
           fi
           files=()
           if [ -n "${NUM:-}" ]; then
-            gh api --paginate "repos/${GITHUB_REPOSITORY}/pulls/${NUM}/files" --jq '.[].filename' > /tmp/files
+            gh api --paginate "repos/${GITHUB_REPOSITORY}/pulls/${NUM}/files" --jq '.[].filename' > "$RUNNER_TEMP/files"
             while IFS= read -r line; do
               [ -n "$line" ] && files+=("$line")
-            done < /tmp/files
+            done < "$RUNNER_TEMP/files"
           fi
           node scripts/docs-suite.ts design -- "${files[@]}"
           if [ -f scripts/doc-inventory.ts ]; then
@@ -137,7 +141,7 @@ jobs:
     name: test shard ${{ matrix.shard }}
     needs: classify
     if: needs.classify.result == 'success' && needs.classify.outputs.docs_only != 'true' && (github.event_name != 'pull_request' || github.event.pull_request.draft == false)
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, linux, x64]
     # The suite in eight shards side by side (node test.ts --shard <i>/8). The `test` job below reports them as one check.
     strategy:
       fail-fast: false
@@ -154,7 +158,12 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: pip install jsonschema
+      # A venv in this job's temp dir, so eight shards do not share one site-packages.
+      - name: Install jsonschema for this job
+        run: |
+          python3 -m venv "$RUNNER_TEMP/py"
+          "$RUNNER_TEMP/py/bin/pip" install jsonschema
+          echo "$RUNNER_TEMP/py/bin" >> "$GITHUB_PATH"
       - run: npm ci
       - run: node test.ts --shard ${{ matrix.shard }}/8
 
@@ -163,7 +172,7 @@ jobs:
   test:
     if: always() && (github.event_name != 'pull_request' || github.event.pull_request.draft == false)
     needs: [classify, docs, shard]
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, linux, x64]
     steps:
       - name: Report the one test check
         run: |
@@ -183,7 +192,7 @@ jobs:
   site:
     needs: classify
     if: needs.classify.result == 'success' && needs.classify.outputs.site == 'true' && (github.event_name != 'pull_request' || github.event.pull_request.draft == false)
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, linux, x64]
     # A throwaway Postgres for the waitlist store test. Its password is not a secret.
     services:
       postgres:
@@ -192,11 +201,12 @@ jobs:
           POSTGRES_USER: mentura
           POSTGRES_PASSWORD: mentura-eval
           POSTGRES_DB: mentura_eval
-        ports: ["5432:5432"]
+        # A free host port. Four runners share one machine, so 5432 cannot be reserved.
+        ports: ["5432"]
         options: >-
           --health-cmd "pg_isready -U mentura" --health-interval 5s --health-timeout 5s --health-retries 10
     env:
-      MENTURA_EVAL_DATABASE_URL: postgres://mentura:mentura-eval@localhost:5432/mentura_eval
+      MENTURA_EVAL_DATABASE_URL: postgres://mentura:mentura-eval@localhost:${{ job.services.postgres.ports[5432] }}/mentura_eval
     defaults:
       run:
         working-directory: site
