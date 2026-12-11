@@ -107,9 +107,13 @@ mkdirSync(strategyOnly, { recursive: true });
 writeFileSync(join(strategyOnly, "venture.json"), JSON.stringify({ departments: ["strategy"] }));
 writeRole(join(strategyOnly, "governance/roles"), "strategy-desk", { id: "strategy-desk", name: "Strategy desk", kind: "agent", function: "strategy", description: "Keeps the strategy records.", grantable_classes: [], default_tier: "workhorse", lint_suites: [], verified_by: "strategy-lead", skill: "packages/naive/src/interfaces/skills/lead/SKILL.md", pcf: ["1.1", "1.2", "1.3", "1.4"].map((id) => ({ id, raci: "responsible" })) });
 const covered = complete(repo, strategyOnly);
-t("--complete passes for a venture that runs only strategy and has a role for each of its process groups", covered.status === 0 && /every PCF element of levels 1 to 2 under 1 function\(s\)/.test(covered.out), covered.out);
-const deeper = complete(repo, strategyOnly, ["--level", "3"]);
-t("--complete --level 3 also asks for each process", deeper.status === 1 && /GAP {3}PCF 1\.1\.1 Assess the external environment/.test(deeper.out), deeper.out);
+t("--complete passes for a venture that runs only strategy, with the library's processes and its own process groups covered", covered.status === 0 && /every PCF element of levels 1 to 3 under 1 function\(s\)/.test(covered.out), covered.out);
+const shallow = complete(repo, strategyOnly, ["--level", "2"]);
+t("--complete --level 2 stops at the process groups", shallow.status === 0 && /levels 1 to 2 under 1 function\(s\)/.test(shallow.out), shallow.out);
+const deeper = complete(withoutRole("business-intelligence-analyst"), strategyOnly, ["--level", "3"]);
+t("--complete --level 3 asks for each process", deeper.status === 1 && /GAP {3}PCF 1\.1\.1 Assess the external environment/.test(deeper.out), deeper.out);
+const library = complete(repo);
+t("the library holds a responsible or accountable role for every element of levels 1 to 3", library.status === 0 && /every PCF element of levels 1 to 3 under 13 function\(s\)/.test(library.out), library.out);
 const noSuggest = (() => { const root = withoutRole("business-intelligence-analyst"); emptyOnet(join(root, LIBRARY), root); return complete(root); })();
 t("--complete with an empty O*NET reference reports gaps without suggestions", noSuggest.status === 1 && /GAP {3}PCF 1\.1 Define the business concept and long-term vision \(strategy\): no role is responsible or accountable\n/.test(noSuggest.out), noSuggest.out);
 

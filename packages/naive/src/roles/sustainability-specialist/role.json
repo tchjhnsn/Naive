@@ -14,6 +14,14 @@
     {
       "id": "13.10",
       "raci": "accountable"
+    },
+    {
+      "id": "13.10.1",
+      "raci": "responsible"
+    },
+    {
+      "id": "13.10.2",
+      "raci": "responsible"
     }
   ],
   "onet": [

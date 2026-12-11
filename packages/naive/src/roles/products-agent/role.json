@@ -29,6 +29,18 @@
     {
       "id": "2.2",
       "raci": "responsible"
+    },
+    {
+      "id": "2.2.1",
+      "raci": "responsible"
+    },
+    {
+      "id": "2.2.2",
+      "raci": "responsible"
+    },
+    {
+      "id": "2.2.3",
+      "raci": "responsible"
     }
   ],
   "reads": [
