@@ -11,8 +11,20 @@ The products and services function (APQC 2.0, Develop and Manage Products and Se
 ## Where things are
 
 Every workflow listed below has a TypeScript module beside its JSON, `workflows/<id>.ts`, which is the source the JSON is
-generated from (`node scripts/workflow-json.ts`, [`../../engine/workflow-module.ts`](../../engine/workflow-module.ts)). `node scripts/workflow-module.ts` wrote the ones
-that were JSON alone, and those carry no code body and no test yet, so each of their steps goes to its engine as before.
+generated from (`node scripts/workflow-json.ts`, [`../../engine/workflow-module.ts`](../../engine/workflow-module.ts)).
+
+Of this function's 4 code steps, 1 carries a body, the week's touchpoints in
+[`workflows/weekly-product-review.ts`](./workflows/weekly-product-review.ts), which counts the interviews and the
+checkpoint feedback written since the review last finished and flags a week with none. The other 3 carry none,
+because each writes a handoff record, and a code body may not write one: a body reports what it read, and every
+write goes through the router under the gate. Of the 21 steps to consider, 3 carry a test, so the runner settles
+them by rule instead of by reading the sentence: whether a product or capability is live (2 steps) and whether the
+lineup holds more than one product or kit (1). The remaining 18 keep their prose `when`, because it needs judgment
+or names something no record holds, such as whether the product is physical or who designs part of it. The rules
+more than one workflow asks are in [`workflow-rules.ts`](./workflow-rules.ts), here rather than in `workflows/`, because every
+`.ts` file in `workflows/` must be a workflow module.
+[`workflows/products-code-test.ts`](./workflows/products-code-test.ts) runs every body and test on an in-memory
+business and then on the coaching example venture.
 
 | Path | Holds |
 |---|---|

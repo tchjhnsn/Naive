@@ -11,8 +11,23 @@ The finance and accounting function (APQC 9.0, Manage Financial Resources). Its 
 ## Where things are
 
 Every workflow listed below has a TypeScript module beside its JSON, `workflows/<id>.ts`, which is the source the JSON is
-generated from (`node scripts/workflow-json.ts`, [`../../engine/workflow-module.ts`](../../engine/workflow-module.ts)). `node scripts/workflow-module.ts` wrote the ones
-that were JSON alone, and those carry no code body and no test yet, so each of their steps goes to its engine as before.
+generated from (`node scripts/workflow-json.ts`, [`../../engine/workflow-module.ts`](../../engine/workflow-module.ts)).
+
+Of this function's 25 code steps, 1 carries a body, the tax-compliance monitor in
+[`workflows/9-9-2-process-taxes.ts`](./workflows/9-9-2-process-taxes.ts), which reads the legal obligation records and
+flags each one late, inside its preparation time, missed, or met with no evidence. The other 24 carry none, and each
+is a step this function still hands to its agent: 7 of them write a record, which a code body may not do, because a
+body reports what it read and every write goes through the router under the gate; the other 17 rest on a fact no
+record of a business holds, among them the stock on hand, the cost of the same thing last period, the sanctions
+lists, the mid-market rate, the tariff, a subsidiary's balances, what a person is paid, and the method a
+fixed-asset policy sets. Of the 132 steps to consider, 16 carry a test, so the runner settles them by rule instead
+of by reading the sentence: whether the business records more than one currency (4 steps), what the asset and
+lease registers hold (4), whether there is a board or anyone outside the venture to report to (2), and the phase
+and records the intake asks after (6). The remaining 116 keep their prose `when`, because it needs judgment or
+names something no record holds. The rules more than one workflow asks are in
+[`workflow-rules.ts`](./workflow-rules.ts), here rather than in `workflows/`, because every `.ts` file in `workflows/` must be a
+workflow module. [`workflows/finance-code-test.ts`](./workflows/finance-code-test.ts) runs every body and test on an
+in-memory business and then on the coaching example venture.
 
 | Path | Holds |
 |---|---|
