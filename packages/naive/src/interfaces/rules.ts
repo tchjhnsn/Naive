@@ -6,7 +6,9 @@
 // direct edit to the store (section 5.2, rule 2), which `naive sandbox claude-code` could only print before this.
 //
 //   naive render folders                                      installs them, then writes the pages
+//   naive sandbox claude-code --install [--worker <id> | --element <id>]   installs the harness settings alone
 //   node packages/naive/src/interfaces/rules.ts <venture dir> [--json]
+//   node packages/naive/src/interfaces/rules.ts <venture dir> --sandbox claude-code [--worker <id> | --element <id>] [--json]
 //
 // What it writes, by its reason:
 //   AGENTS.md                            Naive's rules for the whole business, and the person's own below them
@@ -43,7 +45,7 @@ import { IoError, NotFound, ParseError, Refused } from "../core/effect/errors.ts
 import { CODE_OVER_DOCS } from "../core/code-over-docs.ts";
 import { HIDDEN, layoutOf, ventureFile } from "../core/venture-paths.ts";
 import { nowIso } from "../platform/clock.ts";
-import { claudeCode, placesOf, protectedPlaces } from "../engine/harness-sandbox.ts";
+import { claudeCode, placesOf, protectedPlaces, sandboxFor } from "../engine/harness-sandbox.ts";
 import { findFunctionAgent } from "../engine/agents/function-spec.ts";
 import { DECISIONS, functionFolder } from "./folders.ts";
 
@@ -302,18 +304,21 @@ export const readRules = Effect.fnUntraced(function* (dir: string): Effect.fn.Re
   return rulesFor({ ...plan, places });
 });
 
+/** What one tracked write did, file by file. */
+export type Tracked = Pick<Installed, "wrote" | "current" | "kept" | "removed">;
+
 /**
- * Writes the rules files into the business folder. A file whose words have not changed is left alone; a file a person
- * wrote, or changed after an install wrote it, is kept and said so; a file this install wrote and no longer wants is
- * removed when nobody changed it, with the folder it emptied. Refused on any layout but hidden. Named, so one install
- * is one span in the business's trace (EE-121) with every read and write of it inside.
+ * Writes `files` into the business folder by the marker's rule: a file whose words have not changed is left alone; a
+ * file a person wrote, or changed after an install wrote it, is kept and said so; a file the marker names that `owns`
+ * covers and that is no longer wanted is removed when nobody changed it, with the folder it emptied. The marker keeps
+ * every entry `owns` does not cover as it was, so two installs that each own their own files share one marker.
  */
-export const installRules = Effect.fn("installRules")(function* (dir: string, { at = nowIso() }: { at?: string } = {}): Effect.fn.Return<Installed, Refused | IoError | NotFound | ParseError, "naive/VentureFs"> {
+export const writeTracked = Effect.fnUntraced(function* (dir: string, files: readonly RuleFile[], { at, owns }: { at: string; owns: (path: string) => boolean }): Effect.fn.Return<Tracked, IoError | ParseError, "naive/VentureFs"> {
   const fs = yield* VentureFs;
-  const files = yield* readRules(dir);
   const mine = yield* lastInstall(dir);
   const wrote: string[] = [], current: string[] = [], kept: { path: string; why: string }[] = [], removed: string[] = [];
-  const now: Record<string, string> = {};
+  const want = new Set(files.map((f) => f.path));
+  const now: Record<string, string> = Object.fromEntries(Object.entries(mine).filter(([path]) => !owns(path) && !want.has(path)));
   for (const f of files) {
     const path = join(dir, f.path);
     const held = yield* heldText(path);
@@ -330,9 +335,8 @@ export const installRules = Effect.fn("installRules")(function* (dir: string, { 
     wrote.push(f.path);
     now[f.path] = sha(f.text);
   }
-  const want = new Set(files.map((f) => f.path));
   for (const [path, was] of Object.entries(mine).sort()) {
-    if (want.has(path)) continue;
+    if (want.has(path) || !owns(path)) continue;
     const held = yield* heldText(join(dir, path));
     if (held === null) continue;
     if (sha(held) !== was) { kept.push({ path, why: "no longer needed, but a person changed it, so it is kept" }); now[path] = was; continue; }
@@ -348,7 +352,60 @@ export const installRules = Effect.fn("installRules")(function* (dir: string, { 
     }
   }
   yield* fs.writeText(marker(dir), `${JSON.stringify({ says: MARKER_SAYS, at, files: Object.fromEntries(Object.entries(now).sort()) }, null, 2)}\n`);
-  return { folder: dir, files, wrote, current, kept, removed } satisfies Installed;
+  return { wrote, current, kept, removed } satisfies Tracked;
+});
+
+/**
+ * Writes the rules files into the business folder through writeTracked, owning every file the marker names: a file
+ * this install wrote and no longer wants, such as a dropped function's AGENTS.md, is removed when nobody changed it.
+ * Refused on any layout but hidden. Named, so one install is one span in the business's trace (EE-121) with every
+ * read and write of it inside.
+ */
+export const installRules = Effect.fn("installRules")(function* (dir: string, { at = nowIso() }: { at?: string } = {}): Effect.fn.Return<Installed, Refused | IoError | NotFound | ParseError, "naive/VentureFs"> {
+  const files = yield* readRules(dir);
+  const done = yield* writeTracked(dir, files, { at, owns: () => true });
+  return { folder: dir, files, ...done } satisfies Installed;
+});
+
+/** The two files the harness settings are: Claude Code's project settings and the MCP file. */
+export const HARNESS_FILES = [".claude/settings.json", ".mcp.json"] as const;
+
+/**
+ * Installs the settings `naive sandbox claude-code` prints (engine/harness-sandbox.ts), so the harness itself refuses
+ * a direct write to a record, through writeTracked and the same marker, owning only its two files. On the hidden
+ * layout those two files are part of the rules install, which acts as the person, so a plain install is installRules
+ * and an install for a worker or an element is refused there: a worker runs in its own sandbox (naive workers sandbox
+ * sync), not in the folder a person opens. On every other layout it writes the two files, with `.claude/` and
+ * `.mcp.json` themselves among the denied places, so an agent cannot lift its own settings. Codex reads
+ * ~/.codex/config.toml, a machine-level file outside the business folder, so it is refused and only printed.
+ */
+export const installSandbox = Effect.fn("installSandbox")(function* (dir: string, { harness, worker, element, at = nowIso() }: { harness: string; worker?: string; element?: string; at?: string }): Effect.fn.Return<Installed, Refused | IoError | NotFound | ParseError, "naive/VentureFs"> {
+  if (harness !== "claude-code") return yield* Effect.fail(new Refused({
+    rule: "sandbox-install-harness",
+    message: harness === "codex"
+      ? "Codex reads its sandbox and MCP settings from ~/.codex/config.toml, a machine-level file outside the business folder, so naive installs nothing for it"
+      : `no harness ${harness} to install settings for`,
+    hint: harness === "codex" ? "Run naive sandbox codex without --install and copy what it prints into your Codex config." : "Install claude-code, or print codex with naive sandbox codex.",
+  }));
+  if (layoutOf(dir) === "hidden") {
+    if (worker || element) return yield* Effect.fail(new Refused({
+      rule: "sandbox-install-hidden",
+      message: "on the hidden layout the business folder's harness settings are the rules install's, which acts as the person who opens the folder, so they are not installed for one worker or one element",
+      hint: "Run naive sandbox claude-code --install with neither flag, or run the worker in its own sandbox with naive workers sandbox sync.",
+    }));
+    return yield* installRules(dir, { at });
+  }
+  const r = yield* Effect.sync(() => sandboxFor(dir, harness, { ...(worker ? { worker } : {}), ...(element ? { element } : {}) }));
+  if (!r.ok) return yield* Effect.fail(new Refused({ rule: "sandbox-install", message: r.error ?? "the settings could not be worked out", hint: "Fix what the message names and run it again." }));
+  const places = [...new Set([...r.places, ".claude/", ".mcp.json"])].sort();
+  const files: RuleFile[] = Object.entries(claudeCode(resolve(dir), places, r.actor)).map(([path, body]) => ({
+    path,
+    text: `${JSON.stringify(body, null, 2)}\n`,
+    why: path === ".mcp.json" ? "the naive MCP server, the one door a write goes through" : "the settings that make Claude Code itself refuse a direct edit to a record",
+  }));
+  const owned = new Set<string>(HARNESS_FILES);
+  const done = yield* writeTracked(dir, files, { at, owns: (path) => owned.has(path) });
+  return { folder: dir, files, ...done } satisfies Installed;
 });
 
 /** What one install did, as a person reads it: one line, then every file it did not write and why. */
@@ -360,13 +417,17 @@ export function rulesReport(r: Installed): string[] {
 
 if (import.meta.url === `file://${process.argv[1]}`) {
   const args = process.argv.slice(2);
-  const dir = args.find((a) => !a.startsWith("--"));
+  const flag = (n: string): string | undefined => { const i = args.indexOf(n); return i < 0 ? undefined : args[i + 1]; };
+  const valued = new Set(["--worker", "--element", "--sandbox"]);
+  const dir = args.find((a, i) => !a.startsWith("--") && !valued.has(args[i - 1] ?? ""));
   if (!dir) {
-    console.error("usage: node packages/naive/src/interfaces/rules.ts <venture dir> [--json]");
+    console.error("usage: node packages/naive/src/interfaces/rules.ts <venture dir> [--sandbox claude-code [--worker <id> | --element <id>]] [--json]");
     process.exit(2);
   }
+  const harness = flag("--sandbox");
+  const install = harness === undefined ? installRules(dir) : installSandbox(dir, { harness, worker: flag("--worker"), element: flag("--element") });
   // On this business's own runtime, so the work's spans go to its trace files (EE-121).
-  await runVenture(dir, Effect.map(installRules(dir), (r) => {
+  await runVenture(dir, Effect.map(install, (r) => {
     // The files themselves are on disk, so --json lists where each one went and leaves its words out.
     if (args.includes("--json")) console.log(JSON.stringify({ ...r, files: r.files.map((f) => ({ path: f.path, why: f.why })) }, null, 2));
     else for (const line of rulesReport(r)) console.log(line);

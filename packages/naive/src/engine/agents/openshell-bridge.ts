@@ -26,11 +26,15 @@
 // so writes never change. A sandbox whose OpenShell approves rules by itself is not started.
 // The prover's verdict is the decision's evidence, or "not checked" when openshell-prover is not installed.
 //
-// A created sandbox's policy names the connected connections the worker's function owns as its tools (EE-310).
-// The boundary the proposals path builds for the prover names no tool, because a rule is pending only for a host
-// the policy does not already allow.
+// A created sandbox's policy names the connected connections the worker's functions own as its tools (EE-310): its
+// own function for a function agent, its whole portfolio for a lead (toolFunctionsOf in reach.ts). With `mcp`, the
+// policy also names Naive's MCP server, a `naive api` on its own port, as the naive-mcp rule. The boundary the
+// proposals path builds for the prover is the same boundary create proves against, tools and naive-mcp included,
+// so a proposal is checked against the whole of what the role may reach.
+// A pending rule may be an MCP rule (openshell-proposals.ts): it carries its protocol, method and tool, and its
+// decision, its class and its candidate policy name the tool.
 //
-// Not built: MCP rules, a workspace sandbox, the mcp network rule.
+// Not built: a workspace sandbox, because a worker belongs to one business and no workspace-level worker exists.
 
 import { spawnSync } from "node:child_process";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
@@ -51,7 +55,7 @@ import { toolingOf } from "../permissions.ts";
 import { policyFor, policyYaml } from "../runtime-policy.ts";
 import type { Provider } from "../runtime-policy.ts";
 import type { ProfileConnection } from "../runtime-providers.ts";
-import { WORKERS, functionOfAgent, roleReach } from "./reach.ts";
+import { WORKERS, roleReach, toolFunctionsOf } from "./reach.ts";
 import { STATUSES, eventBetween, worker } from "../kinds/worker.ts";
 import type { Phase, WorkerStatus } from "../kinds/worker.ts";
 import { applyChoice, automaticApprovalOn, candidateYaml, connectionFrom, decisionIdFor, parsePending, proposalClass, proposalNote, proverEvidence, ruleFromNote } from "./openshell-proposals.ts";
@@ -90,6 +94,8 @@ export type CommandRunner = (args: readonly string[], input?: string) => Command
 export type SyncOptions = {
   readonly api: { readonly host: string; readonly port: number };
   readonly model?: { readonly host: string; readonly port: number };
+  /** Naive's MCP server over Streamable HTTP, a `naive api` on its own port: the naive-mcp rule. */
+  readonly mcp?: { readonly host: string; readonly port: number };
   readonly dryRun?: boolean;
   /** The openshell CLI. Tests pass a stand-in. The laptop default spawns `openshell`. */
   readonly run?: CommandRunner;
@@ -544,11 +550,11 @@ export const syncSandboxes = Effect.fn("syncSandboxes")(function* (dir: string, 
         errors.push({ worker: transition.worker, error: `${record.role} is not a role an agent is deployed as` });
         continue;
       }
-      const functionId = functionOfAgent(record.role);
+      const functions = toolFunctionsOf(record.role, dir);
       const mapped = policyFor({
         worker: { id: record.id, status: "active", role: record.role, writes: record.writes },
-        roleWrites, venture: venture.id, api: opts.api, ...(opts.model ? { model: opts.model } : {}),
-        connections: functionId ? yield* profileConnections(dir) : [], functionId,
+        roleWrites, venture: venture.id, api: opts.api, ...(opts.model ? { model: opts.model } : {}), ...(opts.mcp ? { mcp: opts.mcp } : {}),
+        connections: functions.length ? yield* profileConnections(dir) : [], functions,
         tooling: (yield* toolingOf(dir, record.role)).connections,
       });
       if (!mapped.ok) {
@@ -647,6 +653,8 @@ export const sandboxOf = Effect.fn("sandboxOf")(function* (dir: string, id: stri
 export type ProposalSyncOptions = {
   /** The API host the worker's boundary policy is built for. Without it the prover is not asked. */
   readonly api?: { readonly host: string; readonly port: number };
+  /** Naive's MCP server the boundary names, as sync creates it. */
+  readonly mcp?: { readonly host: string; readonly port: number };
   /** The openshell CLI. Tests pass a stand-in. The laptop default spawns `openshell`. */
   readonly run?: CommandRunner;
   /** The prover. Tests pass a stand-in. The default runs openshell-prover when it is on PATH. */
@@ -836,9 +844,12 @@ export const syncProposals = Effect.fn("syncProposals")(function* (dir: string, 
         const record = parseWorker(yield* readJson(file));
         const roleWrites = record ? roleReach(record.role, dir) : null;
         if (record && roleWrites) {
+          const functions = toolFunctionsOf(record.role, dir);
           const mapped = policyFor({
             worker: { id: record.id, status: "active", role: record.role, writes: record.writes },
-            roleWrites, venture: venture.id, api: opts.api,
+            roleWrites, venture: venture.id, api: opts.api, ...(opts.mcp ? { mcp: opts.mcp } : {}),
+            connections: functions.length ? yield* profileConnections(dir) : [], functions,
+            tooling: (yield* toolingOf(dir, record.role)).connections,
           });
           if (mapped.ok) boundary = policyYaml(mapped.boundary);
         }
@@ -848,8 +859,10 @@ export const syncProposals = Effect.fn("syncProposals")(function* (dir: string, 
       const id = decisionIdFor(sandbox.worker, rule.hash);
       if (decisionFile(dir, id)) { skipped.push(id); continue; }
       const evidence = yield* Effect.promise(() => verdictFor(rule, boundary, opts.prover));
-      const decisionClass = proposalClass({ host: rule.host, action: rule.action, path: rule.path }, connections);
-      const where = rule.path ? `${rule.action} ${rule.path}` : rule.action;
+      const decisionClass = proposalClass({ host: rule.host, action: rule.action, path: rule.path, ...(rule.tool ? { tool: rule.tool } : {}) }, connections);
+      const where = rule.protocol === "mcp"
+        ? `MCP ${rule.action}${rule.tool ? ` of the tool ${rule.tool}` : ""}`
+        : rule.path ? `${rule.action} ${rule.path}` : rule.action;
       const result = yield* Effect.sync(() => propose(dir, {
         id,
         question: `Allow ${sandbox.worker} to reach ${rule.host} (${where})?`,

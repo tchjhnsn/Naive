@@ -1,0 +1,6 @@
+{
+  "file": "AGENTS.md",
+  "anchor": "dd79c11fc10f124e",
+  "owner": "F-sandbox-mcp",
+  "text": "A workspace sandbox is not built, because a worker belongs to one business and no workspace-level worker exists (`node packages/naive/src/engine/agents/openshell-proposals-test.ts`)."
+}

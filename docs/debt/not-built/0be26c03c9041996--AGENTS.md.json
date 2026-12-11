@@ -1,6 +1,0 @@
-{
-  "file": "AGENTS.md",
-  "anchor": "0be26c03c9041996",
-  "owner": "F-sandbox-mcp",
-  "text": "`naive sandbox --element` keeps every record place denied, adds the places the element's routes cover, and prints those routes as where its MCP writes reach; installing the settings is still not built."
-}

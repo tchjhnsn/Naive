@@ -14,7 +14,7 @@ import { CODE_OVER_DOCS } from "../core/code-over-docs.ts";
 import { ventureFile } from "../core/venture-paths.ts";
 import { functionFolder } from "./folders.ts";
 import {
-  CURSOR_RULE, KEPT_ROOT, MARKER, SUBAGENTS, claudeMd, cursorRule, functionRules, installRules, rootRules,
+  CURSOR_RULE, KEPT_ROOT, MARKER, SUBAGENTS, claudeMd, cursorRule, functionRules, installRules, installSandbox, rootRules,
   rulesFor, rulesReport, subagent, type Installed,
 } from "./rules.ts";
 
@@ -156,6 +156,40 @@ expect("a business whose records are the folder a person opens is refused, and t
   && /naive upgrade --layout hidden/.test(String(refused.failure.hint)),
   refused._tag === "Failure" ? refused.failure.message : "it installed");
 expect("the rules a venture on another layout already had are left alone", readFileSync(join(flat, "AGENTS.md"), "utf8").includes("The map of this venture for agents"));
+
+// The harness settings alone, installed by naive sandbox claude-code --install (installSandbox): on a flat venture it
+// writes the two files through the same marker, denies them with the records, keeps a person's edit, and leaves the
+// marker's other entries alone; Codex and a worker on the hidden layout are refused with what to do.
+const sandboxed = await runPromise(installSandbox(flat, { harness: "claude-code" })) as Installed;
+const flatSettings = JSON.parse(readFileSync(join(flat, ".claude/settings.json"), "utf8")) as { permissions: { deny: string[] }; sandbox: { filesystem: { denyWrite: string[] } } };
+expect("the sandbox install writes Claude Code's settings and the MCP file on a venture of another layout",
+  sandboxed.wrote.join() === ".claude/settings.json,.mcp.json"
+  && flatSettings.permissions.deny.includes("Edit(/venture.json)") && flatSettings.permissions.deny.includes("Edit(/.claude/**)")
+  && flatSettings.permissions.deny.includes("Edit(/.mcp.json)")
+  && (JSON.parse(readFileSync(join(flat, ".mcp.json"), "utf8")) as { mcpServers: { naive: { command: string } } }).mcpServers.naive.command === "npx",
+  `${sandboxed.wrote.join(", ")} / ${flatSettings.permissions.deny.join(", ")}`);
+const flatMarker = (): Record<string, string> => (JSON.parse(readFileSync(join(flat, MARKER), "utf8")) as { files: Record<string, string> }).files;
+const again = await runPromise(installSandbox(flat, { harness: "claude-code" })) as Installed;
+expect("a second sandbox install writes nothing, and the marker names the two files",
+  again.wrote.length === 0 && again.current.length === 2 && Object.keys(flatMarker()).sort().join() === ".claude/settings.json,.mcp.json");
+writeFileSync(join(flat, ".mcp.json"), "{\"mcpServers\":{}}\n");
+const theirs = await runPromise(installSandbox(flat, { harness: "claude-code", element: "3.5.1.6" })) as Installed;
+expect("a settings file a person changed is kept, and an element install rewrites only the one still naive's",
+  theirs.kept.some((k) => k.path === ".mcp.json") && readFileSync(join(flat, ".mcp.json"), "utf8") === "{\"mcpServers\":{}}\n"
+  && (theirs.wrote.includes(".claude/settings.json") || theirs.current.includes(".claude/settings.json")),
+  `wrote ${theirs.wrote.join(", ")}, kept ${theirs.kept.map((k) => k.path).join(", ")}`);
+const codexRefused = await runPromise(Effect.result(installSandbox(flat, { harness: "codex" })));
+expect("Codex is refused, because its settings are a machine-level file outside the business folder",
+  codexRefused._tag === "Failure" && codexRefused.failure._tag === "Refused" && codexRefused.failure.rule === "sandbox-install-harness"
+  && /~\/\.codex\/config\.toml/.test(codexRefused.failure.message));
+const hiddenWorker = await runPromise(Effect.result(installSandbox(dir, { harness: "claude-code", worker: "w-1" })));
+const hiddenPlain = await runPromise(installSandbox(dir, { harness: "claude-code" })) as Installed;
+expect("on the hidden layout a worker's install is refused and a plain one is the rules install",
+  hiddenWorker._tag === "Failure" && hiddenWorker.failure._tag === "Refused" && hiddenWorker.failure.rule === "sandbox-install-hidden"
+  && hiddenPlain.files.some((f) => f.path === "AGENTS.md"));
+const viaCli = spawnSync(process.execPath, [join(repo, "packages/naive/src/interfaces/cli/naive.ts"), "sandbox", "claude-code", "--install", "--venture", flat], { encoding: "utf8", cwd: flat });
+expect("naive sandbox claude-code --install runs the install and says what it did",
+  viaCli.status === 0 && /naive rules: 2 files/.test(viaCli.stdout), (viaCli.stdout + viaCli.stderr).trim().split("\n").slice(-3).join(" / "));
 
 // The command a person runs, inside the business folder.
 const cli = spawnSync(process.execPath, [join(repo, "packages/naive/src/interfaces/cli/naive.ts"), "upgrade", dir, "--layout", "hidden"], { encoding: "utf8" });

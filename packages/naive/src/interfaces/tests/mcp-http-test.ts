@@ -11,6 +11,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { runSync } from "../../core/effect/run.ts";
 import { deploy, issueWorkerToken, move } from "../../engine/agents/workers.ts";
+import { WORKER_MCP_TOOLS } from "../../engine/runtime-policy.ts";
+import { TOOLS } from "../mcp/server.ts";
 
 const repo = new URL("../../../../../", import.meta.url).pathname;
 let failed = 0;
@@ -20,6 +22,12 @@ const env: NodeJS.ProcessEnv = { ...process.env, MENTURA_WORKSPACE: ws };
 for (const k of ["MENTURA_READS_AS_OF", "MENTURA_ACTOR_ID", "MENTURA_ACTOR", "MENTURA_MODEL", "MENTURA_HARNESS"]) { delete process.env[k]; delete env[k]; }
 process.env.MENTURA_WORKSPACE = ws;
 const PERSON = "Ana";
+
+// The naive-mcp network rule (engine/runtime-policy.ts) allows tools/call only on WORKER_MCP_TOOLS: each must be a
+// tool this server lists, so a renamed tool cannot leave the rule naming nothing.
+const listed = new Set(TOOLS.map((t) => t.name));
+expect("every tool the naive-mcp rule lets a worker call is a tool this server lists",
+  WORKER_MCP_TOOLS.every((name) => listed.has(name)), WORKER_MCP_TOOLS.filter((name) => !listed.has(name)));
 const ACCEPT = "application/json, text/event-stream";
 const children: ChildProcess[] = [];
 

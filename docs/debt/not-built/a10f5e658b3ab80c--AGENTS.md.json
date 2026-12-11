@@ -1,0 +1,6 @@
+{
+  "file": "AGENTS.md",
+  "anchor": "a10f5e658b3ab80c",
+  "owner": "F-sandbox-mcp",
+  "text": "A GET SSE stream, sessions, resumability and the 2024-11-05 HTTP+SSE transport are not built: the server sends no message of its own outside a call, so a GET stream would carry nothing, every request carries its worker token, so a session would add state and no check, and the old transport is deprecated (`packages/naive/src/interfaces/mcp/http.ts`, `node packages/naive/src/interfaces/tests/mcp-http-test.ts`)."
+}

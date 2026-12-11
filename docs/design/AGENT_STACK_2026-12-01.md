@@ -424,7 +424,7 @@ What each port is today, and what it lacks:
 | Layer | Port today | Adapter today | Not built |
 |---|---|---|---|
 | Model | the `judge` host hook and `NAIVE_AGENT_CMD` | a command on the laptop, a host function when hosted | one written contract for both; the model cascade stays frozen (section 5) |
-| Harness | the adapter files in `packages/naive/src/interfaces/adapters/` | Claude Code and Codex: skills, hooks, MCP settings | installing the settings (`naive sandbox` only prints them) |
+| Harness | the adapter files in `packages/naive/src/interfaces/adapters/` | Claude Code and Codex: skills, hooks, MCP settings | installing Codex's settings, a machine-level file (`naive sandbox claude-code --install` installs Claude Code's) |
 | Runtime | the `agent` host hook in `packages/naive/src/core/runtime.ts` | OpenShell through its CLI (`packages/naive/src/engine/agents/openshell-bridge.ts`) | none required: a sandbox is optional per worker |
 | Tools | connection records with endpoints, and `registerConnector` in `packages/naive/src/store/connectors/index.ts` | each tool's own HTTP or MCP endpoint | provider profiles joined into `policyFor` |
 

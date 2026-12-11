@@ -5,9 +5,9 @@
 // reach and provenance hold. Naive ships an interface to the harness's own sandbox and never a sandbox of its own.
 //
 //   naive sandbox <claude-code|codex> [--worker <id>] [--element <id>] [--json]
-//   naive sandbox openshell --worker <id> --api <host:port> [--boundary] [--json]
+//   naive sandbox openshell --worker <id> --api <host:port> [--mcp <host:port>] [--boundary] [--json]
 //   node packages/naive/src/engine/harness-sandbox.ts <venture dir> <claude-code|codex> [--worker <id>] [--element <id>] [--json]
-//   node packages/naive/src/engine/harness-sandbox.ts <venture dir> openshell --worker <id> --api <host:port> [--boundary] [--json]
+//   node packages/naive/src/engine/harness-sandbox.ts <venture dir> openshell --worker <id> --api <host:port> [--mcp <host:port>] [--boundary] [--json]
 //
 // The protected places are the business folder's top-level folders and files that hold a record or a log the data
 // model names (two levels down under src/ and k-base/, whose first level holds functions), with code folders (repo/,
@@ -28,9 +28,11 @@
 // does not read the workflows again. The printed settings are a plain function of those places. A missing element is an error that names the id.
 // --element and --worker together is refused: the worker path sets the actor and still protects every record place,
 // so it does not compose with a route limit. openshell is the tier 2 policy (runtime-policy.ts): it prints the
-// OpenShell sandbox policy for an active worker and writes nothing. Installing the harness files is not built.
-// The policy names the business's connected connections this worker's function owns as its tools (EE-310).
-// The bridge that creates a sandbox is agents/openshell-bridge.ts. Proposals and MCP rules are not built.
+// OpenShell sandbox policy for an active worker and writes nothing. `naive sandbox claude-code --install` writes the
+// Claude Code files through installSandbox in packages/naive/src/interfaces/rules.ts, by the rules installer's marker.
+// The policy names the business's connected connections this worker's functions own as its tools (EE-310), and with
+// --mcp Naive's own MCP server as the naive-mcp rule. The bridge that creates a sandbox, and files proposals, is
+// agents/openshell-bridge.ts.
 
 import { Effect } from "effect";
 import { existsSync, readFileSync } from "node:fs";
@@ -39,7 +41,7 @@ import { runSync } from "../core/effect/run.ts";
 import { isVentureDir, logicalFiles, physical, ventureFile } from "../core/venture-paths.ts";
 import { pathKind } from "../records/index.ts";
 import { routes } from "../records/routes/routes.ts";
-import { functionOfAgent, readWorker, roleReach, WORKERS } from "./agents/reach.ts";
+import { readWorker, roleReach, toolFunctionsOf, WORKERS } from "./agents/reach.ts";
 import { toolingOf } from "./permissions.ts";
 import { policyFor, policyYaml } from "./runtime-policy.ts";
 import type { Policy, Provider } from "./runtime-policy.ts";
@@ -193,25 +195,26 @@ export function sandboxFor(dir: string, harness: string, { worker, element }: { 
 
 const USAGE = [
   "usage: node packages/naive/src/engine/harness-sandbox.ts <venture dir> <claude-code|codex> [--worker <id>] [--element <id>] [--json]",
-  "       node packages/naive/src/engine/harness-sandbox.ts <venture dir> openshell --worker <id> --api <host:port> [--boundary] [--json]",
+  "       node packages/naive/src/engine/harness-sandbox.ts <venture dir> openshell --worker <id> --api <host:port> [--mcp <host:port>] [--boundary] [--json]",
 ].join("\n");
 
-/** host:port as the API flag gives it. The host is not checked here; policyFor refuses one that is not a hostname. */
-function parseApi(raw: string): { ok: true; error?: undefined; usage?: undefined; api: { host: string; port: number } } | { ok: false; error: string; usage: true } {
+/** host:port as the --api or --mcp flag gives it. The host is not checked here; policyFor refuses one that is not a hostname. */
+function parseApi(raw: string, flag = "--api"): { ok: true; error?: undefined; usage?: undefined; api: { host: string; port: number } } | { ok: false; error: string; usage: true } {
   const colon = raw.lastIndexOf(":");
   const host = colon < 0 ? "" : raw.slice(0, colon);
   const port = Number(colon < 0 ? "" : raw.slice(colon + 1));
-  if (!host || host.startsWith("-") || !Number.isInteger(port)) return { ok: false, usage: true, error: "--api takes host:port, such as api.naive.test:443" };
+  if (!host || host.startsWith("-") || !Number.isInteger(port)) return { ok: false, usage: true, error: `${flag} takes host:port, such as api.naive.test:443` };
   return { ok: true, api: { host, port } };
 }
 
 /** The OpenShell policy for one worker of this business. Reads the worker and its role's write reach, then
  *  policyFor over the connections and the tooling it is given, which the command line reads through
  *  profileConnections in agents/openshell-bridge.ts and toolingOf in permissions.ts. The tools in the policy are the
- *  connections the worker's function owns, that are connected, and that the role's permission record names (EE-311);
- *  a worker whose role is not a function agent reaches none, and a role the business has configured no tooling for
- *  (tooling null) is narrowed by nothing. Prints nothing. */
-export function openshellFor(dir: string, { worker, api, element, connections = [], tooling = null }: { worker?: string; api?: string; element?: string; connections?: readonly ProfileConnection[]; tooling?: readonly string[] | null }): { ok: true; error?: undefined; usage?: undefined; policy: Policy; boundary: Policy; providers: Provider[]; tools: ProviderProfile[]; policyYaml: string; boundaryYaml: string } | { ok: false; error: string; usage?: boolean } {
+ *  connections the worker's functions own (its own function for a function agent, its portfolio for a lead), that are
+ *  connected, and that the role's permission record names (EE-311); any other role reaches none, and a role the
+ *  business has configured no tooling for (tooling null) is narrowed by nothing. With `mcp`, the policy also names
+ *  Naive's MCP server at that host and port (the naive-mcp rule). Prints nothing. */
+export function openshellFor(dir: string, { worker, api, mcp, element, connections = [], tooling = null }: { worker?: string; api?: string; mcp?: string; element?: string; connections?: readonly ProfileConnection[]; tooling?: readonly string[] | null }): { ok: true; error?: undefined; usage?: undefined; policy: Policy; boundary: Policy; providers: Provider[]; tools: ProviderProfile[]; policyYaml: string; boundaryYaml: string } | { ok: false; error: string; usage?: boolean } {
   if (element) return { ok: false, error: "--element and openshell do not compose: the policy is the worker's writes, and --element limits harness places" };
   if (!worker || !api) return { ok: false, usage: true, error: USAGE };
   if (!isVentureDir(dir)) return { ok: false, error: `${dir} has no venture.json` };
@@ -227,14 +230,16 @@ export function openshellFor(dir: string, { worker, api, element, connections = 
   if (roleWrites === null) return { ok: false, error: `worker ${worker}'s role ${w.role} is not one an agent is deployed as` };
   const parsed = parseApi(api);
   if (!parsed.ok) return { ok: false, error: parsed.error, usage: true };
-  const functionId = functionOfAgent(w.role);
+  const mcpParsed = mcp === undefined ? null : parseApi(mcp, "--mcp");
+  if (mcpParsed && !mcpParsed.ok) return { ok: false, error: mcpParsed.error, usage: true };
   const mapped = policyFor({
     worker: { id: worker, status: w.status ?? "", role: w.role, writes: writes as string[] },
     roleWrites,
     venture: venture.id,
     api: parsed.api,
-    connections: functionId ? [...connections] : [],
-    functionId,
+    ...(mcpParsed?.ok ? { mcp: mcpParsed.api } : {}),
+    connections: [...connections],
+    functions: toolFunctionsOf(w.role, dir),
     tooling,
   });
   if (!mapped.ok) return { ok: false, error: mapped.error };
@@ -244,7 +249,7 @@ export function openshellFor(dir: string, { worker, api, element, connections = 
 if (import.meta.url === `file://${process.argv[1]}`) {
   const argv = process.argv.slice(2);
   const flag = (n: string): string | undefined => { const i = argv.indexOf(n); return i < 0 ? undefined : argv[i + 1]; };
-  const valued = new Set(["--worker", "--element", "--api"]);
+  const valued = new Set(["--worker", "--element", "--api", "--mcp"]);
   const [dir, harness] = argv.filter((a, i) => !a.startsWith("--") && !valued.has(argv[i - 1] ?? ""));
   if (!dir || !harness) { console.error(USAGE); process.exit(2); }
   const element = flag("--element");
@@ -253,7 +258,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     // The edge: the business's connections and the worker's role's tooling (EE-311), read in one run.
     const role = readWorker(dir, flag("--worker") ?? "")?.role;
     const read = runSync(Effect.all({ connections: profileConnections(dir), tooling: role ? toolingOf(dir, role) : Effect.succeed(null) }));
-    const out = openshellFor(dir, { worker: flag("--worker"), api: flag("--api"), element, connections: read.connections, tooling: read.tooling?.connections ?? null });
+    const out = openshellFor(dir, { worker: flag("--worker"), api: flag("--api"), mcp: flag("--mcp"), element, connections: read.connections, tooling: read.tooling?.connections ?? null });
     if (!out.ok) { console.error(out.error); process.exit(out.usage ? 2 : 1); }
     if (argv.includes("--json")) { console.log(JSON.stringify({ policy: out.policy, boundary: out.boundary, providers: out.providers, tools: out.tools }, null, 2)); process.exit(0); }
     console.log(argv.includes("--boundary") ? out.boundaryYaml : out.policyYaml);

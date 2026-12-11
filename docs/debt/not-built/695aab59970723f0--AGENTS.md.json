@@ -1,6 +1,0 @@
-{
-  "file": "AGENTS.md",
-  "anchor": "695aab59970723f0",
-  "owner": "F-sandbox-mcp",
-  "text": "Claude Code gets an Edit deny rule and a sandbox `denyWrite` per place holding a record or log, with no unsandboxed retry, and Codex a read-only sandbox, because it documents no rule that denies a folder inside a writable workspace; `--worker` runs the server as that active digital worker, and installing the files is not built (`node packages/naive/src/engine/harness-sandbox-test.ts`)."
-}
