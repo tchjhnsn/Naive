@@ -6,7 +6,7 @@
 // files it points at, and what filling it unlocks. Then it orders the boxes into a roadmap: first what the current
 // phase's gate asks for, in the gate's own order, then what the next gate asks for, then the rest in canvas order.
 //
-//   node packages/naive/src/engine/lean-canvas.ts <venture dir> [--box <id>] [--json]
+//   node packages/naive/src/engine/lean-canvas.ts <venture dir> [--box <id>] [--json | --markdown]
 //
 // What a box unlocks comes from Naive's data, never from a model:
 //   gate      the phase gate whose exit evidence names the box's record type (phase.json gate.evidence)
@@ -120,6 +120,61 @@ export function canvasBox(dir: string, id: string) {
   return box ? { venture: c.venture, phase: c.phase, kernel: c.kernel, place: c.roadmap.findIndex((r) => r.box === id) + 1, ...box } : null;
 }
 
+/** What `canvasMarkdown` reads of a resolved canvas. */
+type Drawn = { venture: string; phase: string; next: string | null; boxes: { id: string; label: string; ask: string; status: string; value?: unknown }[] };
+
+// The page Maurya draws (Running Lean, 2012): five columns, the second and fourth split in two, over a row of two
+// halves. Each cell names the boxes it holds, top to bottom.
+const LAYOUT: { columns: string[][]; foot: string[] } = {
+  columns: [["problem"], ["solution", "key-metrics"], ["unique-value-proposition"], ["unfair-advantage", "channels"], ["customer-segments"]],
+  foot: ["cost-structure", "revenue-streams"],
+};
+
+// A box's words as they fit in one table cell. A box that reads a field shows that field; a box that reads a whole
+// record (or a list of them) shows each one's name, the first of these fields it has, so the page stays one page.
+const NAMES = ["short", "statement", "title", "name", "label", "who", "id"];
+const MAX = 280;
+const summary = (v: unknown): string => {
+  if (v === null || v === undefined) return "";
+  if (typeof v === "string") return v;
+  if (typeof v === "number" || typeof v === "boolean") return String(v);
+  if (Array.isArray(v)) return v.map(summary).filter(Boolean).join("; ");
+  const o = v as Record<string, unknown>;
+  const named = NAMES.map((k) => o[k]).find((x): x is string => typeof x === "string" && x.length > 0);
+  if (named !== undefined) return named;
+  // A box over several files reads as a map from each file to its record.
+  return Object.values(o).map(summary).filter(Boolean).join("; ");
+};
+const cellOf = (b: Drawn["boxes"][number]): string => {
+  const whole = summary(b.value).replace(/\s*\n\s*/g, " ").trim();
+  const text = (whole.length > MAX ? `${whole.slice(0, MAX - 1).trimEnd()}…` : whole).replace(/\|/g, "\\|");
+  return `**${b.label}** (${b.status})<br>${text || `_${b.ask}_`}`;
+};
+
+/**
+ * Draws a resolved canvas as the one page the Lean Canvas is: a Markdown table in Maurya's layout, each cell a box
+ * with its status and its record's words, or its question while the box is empty. It is pure and reads only what
+ * `leanCanvas` resolved, so the page shows exactly what the boxes say and writes nothing.
+ */
+export function canvasMarkdown(c: Drawn): string {
+  const box = (id: string) => c.boxes.find((b) => b.id === id);
+  const cell = (ids: string[]) => ids.map(box).filter((b): b is Drawn["boxes"][number] => b !== undefined).map(cellOf).join("<br><br>");
+  const foot = LAYOUT.foot.map((id) => cell([id]));
+  return [
+    `# Lean Canvas: ${c.venture}`,
+    "",
+    `Phase ${c.phase}. ${c.next ? `Next box to fill: ${box(c.next)?.label ?? c.next}.` : "Every box is confirmed."}`,
+    "",
+    `| ${LAYOUT.columns.map(() => " ").join(" | ")} |`,
+    `| ${LAYOUT.columns.map(() => "---").join(" | ")} |`,
+    `| ${LAYOUT.columns.map(cell).join(" | ")} |`,
+    `| ${foot[0]} | | | ${foot[1]} | |`,
+    "",
+    "Each box reads a record its owning function writes; edit a box at that record's route.",
+    "",
+  ].join("\n");
+}
+
 /** What is wrong with the canvas definition itself. */
 export function problems(): string[] {
   const out = CANVAS.boxes.filter((b) => !MODEL.records.some((r) => r.id === b.record)).map((b) => `lean canvas: box ${b.id} names record type ${b.record}, which the data model lacks`);
@@ -131,7 +186,7 @@ export function problems(): string[] {
 if (import.meta.url === `file://${process.argv[1]}`) {
   const dir = process.argv[2];
   const flag = (n: string) => { const i = process.argv.indexOf(n); return i > 0 ? process.argv[i + 1] : undefined; };
-  if (!dir || !isVentureDir(dir)) { console.error("usage: node packages/naive/src/engine/lean-canvas.ts <venture dir> [--box <id>] [--json]"); process.exit(2); }
+  if (!dir || !isVentureDir(dir)) { console.error("usage: node packages/naive/src/engine/lean-canvas.ts <venture dir> [--box <id>] [--json | --markdown]"); process.exit(2); }
   const errs = problems();
   for (const e of errs) console.error(`FAIL  ${e}`);
   if (errs.length) process.exit(1);
@@ -143,7 +198,8 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     else console.log(`${box.label} (${box.owner}, ${box.status})\n  ${box.ask}\n  reads ${box.record}${box.attribute === "." ? "" : `.${box.attribute}`} at ${box.refs.join(", ")}\n${box.unlocks.map((u) => `  unlocks ${u.kind === "gate" ? `the ${u.phase} gate (${u.gate})` : u.kind === "workflow" ? `${u.function} workflow ${u.workflow}` : `${u.record} (${u.field})`}`).join("\n")}`);
   } else {
     const c = leanCanvas(dir);
-    if (process.argv.includes("--json")) console.log(JSON.stringify(c, null, 2));
+    if (process.argv.includes("--markdown")) process.stdout.write(canvasMarkdown(c));
+    else if (process.argv.includes("--json")) console.log(JSON.stringify(c, null, 2));
     else {
       console.log(`Lean Canvas for ${c.venture}, ${c.phase}. Gate: ${c.gate.name}. Next: ${c.next ?? "every box is confirmed"}.`);
       c.roadmap.forEach((r, i) => {

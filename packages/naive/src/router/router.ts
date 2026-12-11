@@ -406,7 +406,10 @@ async function callInAction({ venture, route, action, input, actor = "agent", ac
   // scorer, and Node strips no types under node_modules, where an app that installs Naive keeps it.
   if (r.recipe) return { ...(await (await import("./recipes.ts")).recipeAction({ dir, r, route, pattern: params.pattern, action, input, actor, actor_id, via, provenance, run })), ...deprecated };
 
-  if (action === "view") {
+  // A command route whose script draws its own page (view_args) answers a view with that page: it runs below as its
+  // run does, with the view's arguments in place of --json, so the needs and the cache are asked once. Any other
+  // route's view is the generic rendering of what its run or read answers.
+  if (action === "view" && !(r.kind === "command" && r.view_args)) {
     const inner = await callThrough({ venture, route, action: r.kind === "command" ? "run" : "read", input, actor, actor_id, workspace, via, provenance, reads_as_of }, run);
     return inner.ok ? { ok: true, result: render(route, inner), ...deprecated } : inner;
   }
@@ -424,8 +427,10 @@ async function callInAction({ venture, route, action, input, actor = "agent", ac
     if (script === null) return { ok: false, error: `${route} has no script` };
     // system/anatomy/[element] carries the hierarchy id in the route. The script reads it as --element. A command
     // route ending in [id] (foundation/goal-history/[id]) hands the id to the script as the next positional argument.
+    // A view of a route that names view_args runs those arguments in place of --json.
     const element = r.route.endsWith("/[element]") && params.id ? ["--element", String(params.id)] : r.route.endsWith("/[id]") && params.id ? [String(params.id)] : [];
-    const args = r.venture_arg === "id" ? [dir, ...(inp?.value ? [String(inp.value)] : []), ...element, "--json"] : r.value_flag ? [dir, r.value_flag, String(inp?.value), ...element, "--json"] : [dir, ...(r.args ?? []), ...(r.as_is && inp?.as_is ? ["--as-is"] : []), ...element, "--json"];
+    const tail = action === "view" && r.view_args ? r.view_args : ["--json"];
+    const args = r.venture_arg === "id" ? [dir, ...(inp?.value ? [String(inp.value)] : []), ...element, ...tail] : r.value_flag ? [dir, r.value_flag, String(inp?.value), ...element, ...tail] : [dir, ...(r.args ?? []), ...(r.as_is && inp?.as_is ? ["--as-is"] : []), ...element, ...tail];
     // Caching hook (C-3, H-3): a declared command's result comes from the record-level cache; the spawn is memoized per action (O-5).
     const p = await cachedCommand({ dir, route, script, args, input: inp, actor, actor_id }, () => memo(`cmd:${script} ${args.join(" ")}`, () => spawnSync("node", [join(repo, script), ...args], { encoding: "utf8" }), { dir }));
     const cache = p.cache ? { cache: p.cache } : {};

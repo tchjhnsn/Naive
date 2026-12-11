@@ -48,11 +48,11 @@ export type RecordRoute = RouteBase & {
   schema: string | null; form: NonNullable<DataModelRecord["form"]>; checks: string[]; template: string | null; decision_class: string | null;
   files: string[]; collection?: "list" | "item"; view_of?: string; writer?: Exclude<DataModelRecord["writer"], "any">;
   function?: DataModelRecord["function"]; recipe?: true;
-  script?: undefined; args?: undefined; value_flag?: undefined; internal?: undefined; as_is?: undefined; needs?: undefined; venture_arg?: undefined;
+  script?: undefined; args?: undefined; view_args?: undefined; value_flag?: undefined; internal?: undefined; as_is?: undefined; needs?: undefined; venture_arg?: undefined;
 };
 /** What a command route may add: the arguments its script takes, how input reaches it, or the router's own handler. */
 export type CommandExtra = {
-  args?: string[]; value_flag?: string; internal?: string; as_is?: boolean; needs?: string[]; venture_arg?: string; actions?: string[];
+  args?: string[]; view_args?: string[]; value_flag?: string; internal?: string; as_is?: boolean; needs?: string[]; venture_arg?: string; actions?: string[];
 };
 /** A route that runs a script, or one the router answers itself (`internal`). Record fields are absent. */
 export type CommandRoute = RouteBase & Omit<CommandExtra, "actions"> & {
@@ -237,7 +237,7 @@ function buildRoutes(): Route[] {
     cmd("purpose/ideas/graph", "packages/naive/src/functions/strategy/frameworks/idea-map/graph.ts", "The idea graph: which ideas build on which, each idea's signal, the lanes that move in order and the ones that can move on their own, and the ideas to develop next (EE-060)"),
     cmd("purpose/ideas", "packages/naive/src/functions/strategy/frameworks/idea-map/ideamap.ts", "The founder's idea dump mapped onto Naive's conventions: each idea verbatim with its departments, records and whether it exists, where the ideas cluster, what the dump never mentions, and what it says about whether a product exists (EE-059)"),
     // The Lean Canvas, the venture's shared kernel (EE-155): the whole canvas, and each box at its own route.
-    cmd("identity/lean-canvas", "packages/naive/src/engine/lean-canvas.ts", "The Lean Canvas as the venture's shared kernel (EE-155): nine boxes, each a reference to a record its owning function writes, with status, what filling it unlocks and the roadmap (the current gate's evidence first)"),
+    cmd("identity/lean-canvas", "packages/naive/src/engine/lean-canvas.ts", "The Lean Canvas as the venture's shared kernel (EE-155): nine boxes, each a reference to a record its owning function writes, with status, what filling it unlocks and the roadmap (the current gate's evidence first); its view draws the canvas on one page", { view_args: ["--markdown"] }),
     ...load<LeanCanvas>(join(repo, "packages/naive/src/functions/strategy/lean-canvas.json")).boxes.map((b) =>
       cmd(`identity/lean-canvas/${b.id}`, "packages/naive/src/engine/lean-canvas.ts", `One box of the Lean Canvas, ${b.label}: the ${b.record} record it references, its owner, status and what it unlocks (EE-155)`, { args: ["--box", b.id] })),
     // The Venture Anatomy Matrix (EE-157): the whole matrix, and each sub-matrix at its own route.
