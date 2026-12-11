@@ -1,0 +1,6 @@
+{
+  "file": "packages/naive/src/engine/recipes/README.md",
+  "anchor": "c21727e2383d31c2",
+  "owner": "F-research-engine",
+  "text": "- Uptake reads the provenance log alone, so the traces of the runs behind a decision are not built into it."
+}

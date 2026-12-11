@@ -1,0 +1,60 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "competitive-landscape.schema.json",
+  "title": "Competitive landscape",
+  "description": "What signals say about the competitive field as a whole, at <venture>/competition/landscape.json: one record for the venture, not one per competitor, rendered by the signal projector from the signals salient for it whatever company each is about (everything-ecosystem docs/design/SIGNAL_LIBRARY_2026-11-06.md). Only the projector writes it (writer projection in the data model); a person corrects what a signal says by emitting a superseding signal into the venture's local library. Each field is filled by a fold a signal type's projects names, so a type may add fields. Every entry names the signal it came from and whether that signal still stands. A recipe may render it (competition/landscape.recipe.ts), as it renders a collection's records.",
+  "type": "object",
+  "required": [
+    "first_seen",
+    "last_seen"
+  ],
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "first_seen": {
+      "type": "string",
+      "description": "The earliest valid time of a salient signal (fold min over time)"
+    },
+    "last_seen": {
+      "type": "string",
+      "description": "The latest valid time of a salient signal (fold max over time)"
+    },
+    "rounds": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/entry"
+      },
+      "description": "Funding rounds raised across the field, one per company and round (fold append)"
+    },
+    "launches": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/entry"
+      },
+      "description": "Product launches across the field, one per company and launch (fold append)"
+    }
+  },
+  "$defs": {
+    "entry": {
+      "type": "object",
+      "required": [
+        "signal",
+        "support"
+      ],
+      "properties": {
+        "signal": {
+          "$ref": "signal.schema.json#/$defs/address",
+          "description": "The signal the entry came from"
+        },
+        "support": {
+          "enum": [
+            "supported",
+            "withdrawn"
+          ],
+          "description": "withdrawn once a later signal retracts or supersedes it"
+        }
+      }
+    }
+  }
+}

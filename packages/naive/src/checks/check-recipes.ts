@@ -28,7 +28,8 @@
 // not depend on them. It renders again with the input the signal pull and the scorer give a recipe (recipeInput in
 // packages/naive/src/engine/recipes/outcomes.ts): every heard signal about the subject observed by the render, in
 // (time, id) order, withdrawn as known then, and the named facts, here read live. A reception file must then name
-// exactly the signals that input holds.
+// exactly the signals that input holds. A pattern with no [id] is one record whose subject is WHOLE, about every
+// signal whatever its subject, and its lint refuses the subjects of the signals its receptions name.
 //
 //   node packages/naive/src/checks/check-recipes.ts [<venture dir> ...] [--json]
 //
@@ -45,7 +46,7 @@ import { lineHash } from "../core/provenance.ts";
 import { hasBlob, readBlob } from "../core/blobs.ts";
 import { lintRecipe, recipeExports, runRecipes } from "../engine/recipes/sandbox.ts";
 import { loadSignals } from "../engine/recipes/eval-set.ts";
-import { recipeInput } from "../engine/recipes/outcomes.ts";
+import { WHOLE, isWhole, lintSubjects, recipeInput } from "../engine/recipes/outcomes.ts";
 import type { Known } from "../engine/recipes/outcomes.ts";
 import { planSha, windowProblems } from "../engine/generators/eval-plan.ts";
 import { fieldOf, findSignal, libraries, mergeTypes, resolveType, splitRange, typesIn } from "../engine/signals.ts";
@@ -75,7 +76,8 @@ const readJson = (f: string): unknown => JSON.parse(readFileSync(f, "utf8"));
 const firstLine = (s: string) => s.trim().split("\n").find((l) => !/checked against/.test(l)) ?? "";
 const schemaProblem = (schema: string, value: unknown): string | null => { const v = validateValue(schema, value); return v.status === 0 ? null : firstLine(v.stdout + v.stderr); };
 
-/** The record files a pattern makes: competitors/[id]/signals makes competitors/<id>/signals.json. */
+/** The record files a pattern makes: competitors/[id]/signals makes competitors/<id>/signals.json, and
+ *  competition/landscape makes competition/landscape.json. */
 const recordsOf = (all: readonly string[], pattern: string) => {
   const re = globRegExp(`${pattern.replaceAll("[id]", "*")}.json`);
   return all.filter((f) => re.test(f) && !f.endsWith(".reception.json") && !f.endsWith(".plan.json") && !f.includes("[id]"));
@@ -142,7 +144,8 @@ export async function checkRecipes(rootGiven: string): Promise<Report> {
       receptions.set(rf, rec);
     }
     const heardIds = [...new Set([...receptions.values()].flatMap((r) => r.receptions.map((x) => x.signal)))];
-    const subjects = subjectsOf(root, pattern);
+    if (isWhole(pattern) && index === null) index = (await loadSignals(root)).known;
+    const subjects = isWhole(pattern) ? lintSubjects([], [{ signals: (index ?? []).filter((k) => heardIds.includes(k.signal.id)).map((k) => k.signal) }]) : subjectsOf(root, pattern);
     const guard = { subjects, signals: heardIds };
 
     for (const p of lintRecipe(source, guard)) fail(file, `the sandbox's lint refuses it: ${p}`);
@@ -255,7 +258,7 @@ export async function checkRecipes(rootGiven: string): Promise<Report> {
         const value = existsSync(join(root, f)) ? readJson(join(root, f)) : null;
         facts[name] = (field && value !== null ? fieldOf(value, field) : value) ?? null;
       }
-      const subject = idOf(pattern, recordFile) ?? "";
+      const subject = idOf(pattern, recordFile) ?? WHOLE;
       if (index === null) { const ls = await loadSignals(root); index = ls.known; }
       const idx = index;
       const input = (known: readonly Known[]) => recipeInput(known, heard.signals ?? [], pattern, subject, asOf, facts);

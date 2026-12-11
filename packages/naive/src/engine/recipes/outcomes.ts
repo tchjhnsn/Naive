@@ -20,6 +20,11 @@
 //                                            bytes they name: what a plan freezes beside the signal index
 //   decisionOutcome(decided, id, t, window, horizon)   1 when a person decided the decision in (t, t + window], else 0
 //   forecastOutcomes(settles, known, decided, types, subject, t)   each forecast field's outcome at one row
+//
+// A pattern with no [id] (one record, not a collection) is a pattern like any other. Its one subject is WHOLE, and
+// WHOLE is about every signal whatever its subject, so its record folds every heard signal. No subject id can be
+// WHOLE (an id is lowercase words), it is never a path (fill leaves a pattern with no [id] as it is), and it is never
+// handed to the sandbox's lint (lintSubjects).
 import { canonicalJson } from "../../core/signal-id.ts";
 import { fill, render, resolveType, satisfies, splitRange, timeThenId, withdraw } from "../signals.ts";
 import type { Listener, Signal, SignalType } from "../../records/types/records.d.ts";
@@ -30,6 +35,15 @@ export type Author = "person" | "producer" | "other";
 /** A signal in the frozen index: its library (`local` for the venture's own raw/signals/) and who stands behind it. */
 export type Known = { readonly signal: Signal; readonly library: string; readonly by: Author };
 type Obj = Record<string, unknown>;
+
+/** The one subject of a pattern with no [id]: its record folds every heard signal, whatever the signal's subject. */
+export const WHOLE = "*";
+/** Whether a pattern names one record rather than a collection: it has no [id]. */
+export const isWhole = (pattern: string): boolean => !pattern.includes("[id]");
+/** Whether a signal is about a subject: its own subject, or any subject for WHOLE. */
+export const about = (signal: Pick<Signal, "subject">, subject: string): boolean => subject === WHOLE || signal.subject === subject;
+/** The decision a forecast resolved by a decision reads for a subject: <proposal>-<subject>, or <proposal> for WHOLE. */
+export const decisionId = (proposal: string, subject: string): string => (subject === WHOLE ? proposal : `${proposal}-${subject}`);
 
 /** A signal time in milliseconds: a date is midnight UTC. */
 export const timeMs = (t: string): number => Date.parse(t.length === 10 ? `${t}T00:00:00Z` : t);
@@ -90,7 +104,7 @@ export function plainListeners(types: readonly SignalType[], pattern: string): L
 
 /** The plain fold of these signals for one subject at the pattern, or null when nothing folds into it. */
 export function foldFor(signals: readonly Known[], types: readonly SignalType[], pattern: string, subject: string): Obj | null {
-  const r = render({ signals: signals.filter((k) => k.signal.subject === subject).map((k) => ({ signal: k.signal, library: k.library })), types, listeners: plainListeners(types, pattern) });
+  const r = render({ signals: signals.filter((k) => about(k.signal, subject)).map((k) => ({ signal: k.signal, library: k.library })), types, listeners: plainListeners(types, pattern) });
   if (r.status !== "rendered") return null;
   return r.records.find((x) => x.route === fill(pattern, subject))?.record ?? null;
 }
@@ -98,7 +112,7 @@ export function foldFor(signals: readonly Known[], types: readonly SignalType[],
 /** The settled record at point t: the plain fold of the settled claims with valid time at or before t, and every
  *  settled retraction or supersession observed by t + horizon. */
 export function settledRecord(known: readonly Known[], types: readonly SignalType[], pattern: string, subject: string, t: number, horizon: number): Obj | null {
-  const settled = settledSignals(known.filter((k) => k.signal.subject === subject), types, t, horizon)
+  const settled = settledSignals(known.filter((k) => about(k.signal, subject)), types, t, horizon)
     .filter((k) => k.signal.retracts || timeMs(k.signal.time) <= t);
   return foldFor(settled, types, pattern, subject);
 }
@@ -106,7 +120,7 @@ export function settledRecord(known: readonly Known[], types: readonly SignalTyp
 /** 1 when a settled signal of the resolving types about the subject has a valid time in (t, t + window]; else 0. It
  *  is settled as of t plus the longer of the window and the horizon. */
 export function forecastOutcome(known: readonly Known[], types: readonly SignalType[], ranges: readonly string[], subject: string, t: number, window: number, horizon: number): 0 | 1 {
-  const settled = settledSignals(known.filter((k) => k.signal.subject === subject && inRanges(k.signal, ranges)), types, t, Math.max(window, horizon));
+  const settled = settledSignals(known.filter((k) => about(k.signal, subject) && inRanges(k.signal, ranges)), types, t, Math.max(window, horizon));
   const withdrawn = withdraw(settled.map((k) => ({ signal: k.signal, library: k.library }))).withdrawn;
   return settled.some((k) => !k.signal.retracts && !withdrawn.has(k.signal.id) && timeMs(k.signal.time) > t && timeMs(k.signal.time) <= t + window) ? 1 : 0;
 }
@@ -123,13 +137,19 @@ export type RecipeInput = { route: string; id: string; asOf: number; signals: Si
 /** What a recipe is given at point t: every heard signal about the subject observed by t (a retraction only withdraws
  *  and is not passed), in (time, id) order, with withdrawn as known at t, and the named facts as of t. */
 export function recipeInput(known: readonly Pick<Known, "signal" | "library">[], ranges: readonly string[], pattern: string, subject: string, t: number, facts: Record<string, unknown> = {}): RecipeInput {
-  const seen = known.filter((k) => k.signal.subject === subject && timeMs(k.signal.observed) <= t);
+  const seen = known.filter((k) => about(k.signal, subject) && timeMs(k.signal.observed) <= t);
   const withdrawn = withdraw(seen.map((k) => ({ signal: k.signal, library: k.library }))).withdrawn;
   const signals = seen.filter((k) => !k.signal.retracts && inRanges(k.signal, ranges)).map((k) => k.signal).sort(timeThenId).map((s) => ({
     id: s.id, type: s.type, producer: s.producer, subject: s.subject, time: timeMs(s.time), observed: timeMs(s.observed), rating: s.rating, props: s.props as Obj, withdrawn: withdrawn.has(s.id),
   }));
   return { route: pattern, id: subject, asOf: t, signals, facts };
 }
+
+/** The subject ids the sandbox's lint refuses as literals for these inputs: the subjects given, less WHOLE, and the
+ *  subjects of the signals each input holds (for a collection those are its own subject; for WHOLE, every subject
+ *  the record folds). */
+export const lintSubjects = (subjects: readonly string[], inputs: readonly { readonly signals: readonly { readonly subject: string }[] }[]): string[] =>
+  [...new Set([...subjects.filter((s) => s !== WHOLE), ...inputs.flatMap((i) => i.signals.map((s) => s.subject))])].sort();
 
 /** A time a person decided a decision: the decision's own decided_at (the provenance line's time when it has none)
  *  and when the line that wrote it was logged, which is when the venture knew. */
@@ -170,14 +190,14 @@ export function decisionOutcome(decided: readonly Decided[], id: string, t: numb
 }
 
 /** Each forecast field's outcome for one subject at point t: by the settled signals of its resolving types, or by a
- *  person deciding the decision <proposal>-<subject>. A forecast neither can resolve is null and left out. */
+ *  person deciding the decision <proposal>-<subject> (<proposal> for WHOLE). A forecast neither can resolve is null and left out. */
 export function forecastOutcomes(settles: Settles, known: readonly Known[], decided: readonly Decided[], types: readonly SignalType[], subject: string, t: number): Outcomes {
   const h = durationMs(settles.horizon);
   const out: Record<string, 0 | 1 | null> = {};
   for (const [f, spec] of Object.entries(settles.forecasts ?? {})) {
     const by = spec.resolved_by, w = durationMs(spec.window);
     out[f] = by.signals?.length ? forecastOutcome(known, types, by.signals, subject, t, w, h)
-      : by.decision === "decided-or-dismissed" && by.proposal ? decisionOutcome(decided, `${by.proposal}-${subject}`, t, w, h)
+      : by.decision === "decided-or-dismissed" && by.proposal ? decisionOutcome(decided, decisionId(by.proposal, subject), t, w, h)
       : null;
   }
   return out;

@@ -20,7 +20,7 @@ import { idsIn, libraries, mergeTypes, resolveType, splitRange, typesIn } from "
 import { plainListeners } from "./outcomes.ts";
 import { lintRecipe, recipeExports } from "./sandbox.ts";
 import type { SandboxOptions } from "./sandbox.ts";
-import { patternType } from "./render.ts";
+import { collectionOf, patternType } from "./render.ts";
 import type { SignalType, SignalTypeProjection } from "../../records/types/records.d.ts";
 
 const majorMinor = (v: string) => v.split(".").slice(0, 2).join(".");
@@ -202,13 +202,13 @@ export type InitResult = { ok: true; file: string; hears: string[]; sha256: stri
 /**
  * A person writes the starter recipe for a pattern: <pattern>.recipe.ts, created once and logged in provenance as
  * theirs. It refuses an agent (the router route that holds an agent's recipe write as a draft is build plan item 6),
- * a pattern that is not a projected record type with [id], and a pattern that already has a recipe.
+ * a pattern that is not a projected record type (a collection with [id], or one record with none), and a pattern that
+ * already has a recipe.
  */
 export async function initRecipe(dir: string, pattern: string, o: { by?: string } = {}): Promise<InitResult> {
   if (!o.by) return { ok: false, errors: ["a starter recipe is written by a person: name them with --by <person>"] };
   const agent = actingAgent(o.by);
   if (agent) return { ok: false, errors: [`an agent (${agent}) is acting: an agent's recipe write goes through the recipe route as a draft, not through init`] };
-  if (!pattern.includes("[id]")) return { ok: false, errors: [`${pattern} has no [id]: a recipe for a pattern with one record is not built`] };
   const rt = patternType(pattern);
   if (!rt) return { ok: false, errors: [`${pattern} is not a projected record type in the data model`] };
   const rel = `${pattern}.recipe.ts`;
@@ -216,8 +216,8 @@ export async function initRecipe(dir: string, pattern: string, o: { by?: string 
   const libs = await libraries(dir);
   const sets = await Promise.all(libs.map((l) => typesIn(l)));
   const types = mergeTypes(sets.map((s) => s.types)).types;
-  const collection = pattern.split("/[id]")[0];
-  const s = starterRecipe(types, pattern, { subjects: await idsIn(dir, collection) });
+  const collection = collectionOf(pattern);
+  const s = starterRecipe(types, pattern, { subjects: collection === null ? [] : await idsIn(dir, collection) });
   if (!s.ok) return { ok: false, errors: s.errors };
   const ex = await recipeExports(s.source);
   if (!ex.ok) return { ok: false, errors: [ex.reason] };

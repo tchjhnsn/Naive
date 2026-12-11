@@ -4563,6 +4563,58 @@
       "note": "A person's master record for one competitor (Porter 1980). The signal projector may create it once from a signal's organization part and never writes it again"
     },
     {
+      "id": "competitive-landscape",
+      "layer": "purpose",
+      "function": "strategy",
+      "level": "venture",
+      "data": "derived",
+      "schema": "packages/naive/src/records/competitive-landscape.schema.json",
+      "generator": "packages/naive/src/engine/generators/competitive-landscape.ts",
+      "kind": "record",
+      "writer": "projection",
+      "paths": [
+        "instance/**/competition/landscape.json"
+      ],
+      "refs": [
+        {
+          "field": "rounds.signal",
+          "to": "signal",
+          "checked_by": null
+        },
+        {
+          "field": "launches.signal",
+          "to": "signal",
+          "checked_by": null
+        }
+      ],
+      "note": "What signals say about the competitive field as a whole: one record for the venture, rendered by the signal projector from the signals salient for it whatever company each is about. Only the projector writes it; a person corrects it by emitting a superseding signal. A recipe renders it as one record, its one subject the whole pattern",
+      "settles": {
+        "horizon": "90d",
+        "cadence": "7d",
+        "loss": {
+          "rounds": {
+            "fn": "set-jaccard"
+          },
+          "launches": {
+            "fn": "set-jaccard"
+          },
+          "first_seen": {
+            "fn": "exact",
+            "weight": 0.5
+          },
+          "last_seen": {
+            "fn": "exact",
+            "weight": 0.5
+          }
+        },
+        "min_counts": {
+          "training": 8,
+          "dev": 3,
+          "holdout": 3
+        }
+      }
+    },
+    {
       "id": "competitor-signals",
       "layer": "purpose",
       "function": "strategy",

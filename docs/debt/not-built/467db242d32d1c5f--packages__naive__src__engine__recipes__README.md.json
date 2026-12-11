@@ -1,6 +1,0 @@
-{
-  "file": "packages/naive/src/engine/recipes/README.md",
-  "anchor": "467db242d32d1c5f",
-  "owner": "F-research-engine",
-  "text": "- Rendering a pattern without `[id]` through a recipe is not built. Uptake reads the provenance log alone, so the traces of the runs behind a decision are not built into it."
-}
