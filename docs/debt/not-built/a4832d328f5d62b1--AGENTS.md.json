@@ -1,6 +1,0 @@
-{
-  "file": "AGENTS.md",
-  "anchor": "a4832d328f5d62b1",
-  "owner": "F-workflows",
-  "text": "A router route is not built either: the router runs a command route's script with the venture folder, the input value and `--json` alone and tells it nothing about who is asking, so a route would answer every caller as whoever the router's own process says is acting, and the record cache keys on the actor only where a route's declaration says vary actor (`node packages/naive/src/engine/memory-search-test.ts`)."
-}

@@ -6,14 +6,14 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { runSync } from "../core/effect/run.ts";
-import { format, matchOf, memoriesOf, rank, searchMemory, termsOf, visible, wanted, type Asker, type MemoryItem, type SearchReport } from "./memory-search.ts";
+import { runSync } from "../../core/effect/run.ts";
+import { format, matchOf, memoriesOf, rank, searchMemory, termsOf, visible, wanted, type Asker, type MemoryItem, type SearchReport } from "../../engine/memory-search.ts";
 
 let failed = 0;
 const expect = (name: string, ok: boolean, detail: unknown = "") => { console.log(`${ok ? "pass" : "FAIL"}  ${name}${ok ? "" : `  ${JSON.stringify(detail).slice(0, 700)}`}`); if (!ok) failed++; };
 
-const script = fileURLToPath(new URL("./memory-search.ts", import.meta.url));
-const naive = fileURLToPath(new URL("../interfaces/cli/naive.ts", import.meta.url));
+const script = fileURLToPath(new URL("../../engine/memory-search.ts", import.meta.url));
+const naive = fileURLToPath(new URL("../cli/naive.ts", import.meta.url));
 const person: Asker = { kind: "person", id: null };
 const agent = (id: string | null): Asker => ({ kind: "agent", id });
 
@@ -124,7 +124,7 @@ try {
   // The MCP tool, where every caller is an agent and the role it names decides what it is given.
   process.env.MENTURA_WORKSPACE = tmp;
   for (const key of ["MENTURA_ACTOR", "MENTURA_ACTOR_ID", "MENTURA_MODEL"]) Reflect.deleteProperty(process.env, key);
-  const { handle } = await import("../interfaces/mcp/server.ts");
+  const { handle } = await import("../mcp/server.ts");
   const tool = async (args: Record<string, unknown>): Promise<SearchReport | string> => {
     const answer = await handle({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "mentura_memory_search", arguments: args } });
     const result = answer?.result as { content: { text: string }[]; isError: boolean } | undefined;

@@ -17,8 +17,8 @@
 // matches, then how many words matched, then the newer entry, then its citation. Each hit cites the record path and
 // the entry inside it (operations/workers/x/memory.json#entries[2]) and names the route that reads that record.
 //
-// Who is asking decides what it sees, by the rule the brief already follows (packages/naive/src/engine/agents/reach.ts,
-// packages/naive/src/engine/agents/brief.ts): a person sees every memory the business holds, and an agent sees only the
+// Who is asking decides what it sees, by the rule the brief already follows (packages/naive/src/engine/agents/brief.ts):
+// a person sees every memory the business holds, and an agent sees only the
 // memory that is its own, its worker memory and the takeaways addressed to it, and no other worker's. The acting role
 // is the one the process declares (MENTURA_ACTOR and MENTURA_ACTOR_ID, read by `actingAgent` in core/provenance.ts),
 // which is how an agent already acts; these are environment variables anyone can unset, so this catches an honest or
@@ -39,7 +39,10 @@ import { actingAgent } from "../core/provenance.ts";
 import { runMain } from "../core/effect/run.ts";
 import { ventureFile } from "../core/venture-paths.ts";
 import { words } from "../store/connectors/contract.ts";
-import { MEMORY, WORKERS } from "./agents/reach.ts";
+
+// The same routes reach.ts names. This module is layer B and cannot import the agents unit.
+const WORKERS = "operations/workers";
+const MEMORY = "operations/worker-memory";
 
 /** Where a memory sits: a digital worker's own file, or a closed meeting's takeaways. */
 export type MemoryKind = "worker" | "meeting";
