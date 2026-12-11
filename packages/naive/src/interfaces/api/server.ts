@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // The HTTP API over the router (EE-030). Local by default: it binds to 127.0.0.1, so it is for one builder's machine,
-// not the internet. Every caller is treated as an agent, so gated records are written as drafts for a person to accept.
-// A digital worker proves who it is with a worker token (packages/naive/src/platform/worker-tokens.ts) sent as
+// not the internet. A request with no signature is an agent, so gated records are written as drafts for a person to
+// accept. A signature for a person, in x-naive-signature, is a person act. A digital worker proves who it is with a
+// worker token (packages/naive/src/platform/worker-tokens.ts) sent as
 // `Authorization: Bearer <token>`: the API acts as the worker the token was issued to, a token that no longer answers
 // is a 401, and an x-mentura-actor naming anyone else is a 401. With no token the caller's x-mentura-actor is taken
 // as it stands, unless the API was started with --require-token, which makes every venture endpoint ask for one. It is the record store's (layer A), so it
@@ -30,6 +31,7 @@
 //   GET  /ventures/<venture>/<route>/layout         the layout an agent gets before acting
 //   PUT  /ventures/<venture>/<route>                write a record (JSON body); provenance from the
 //        headers x-mentura-derived-from (comma-separated), x-mentura-decision, x-mentura-model;
+//        x-naive-signature is a signed act (base64 of its canonical JSON) and a person holder is a person act;
 //        the role acting from x-mentura-actor (checked against the team plan's routes); a confidence
 //        score computed before the write from x-mentura-confidence; If-Match names the version the
 //        caller read (a read's source.version), and a decision record that changed since is refused
@@ -44,6 +46,7 @@
 
 import { createServer, type IncomingHttpHeaders, type ServerResponse } from "node:http";
 import { runPromise } from "../../core/effect/run.ts";
+import { parseSigned } from "../../core/signing.ts";
 import { parseBearer, tokenWorker } from "../../platform/worker-tokens.ts";
 import { call, groups, resolve, routes, ventureDir, ventures } from "../../router/router.ts";
 import { readDataModel, readSchema } from "../../records/index.ts";
@@ -196,6 +199,28 @@ export function decodeSignature(header: string): unknown {
   try { return JSON.parse(Buffer.from(header, "base64").toString("utf8")) as unknown; } catch { return header; }
 }
 
+/**
+ * Who a signed header acts as. The router still judges the signature. A header that does not parse stays an agent
+ * act, so a bad header is never a person act. A worker token does not sign a person act.
+ */
+type SignatureChoice =
+  | { readonly ok: true; readonly kind: "person"; readonly id: string; readonly signature: unknown }
+  | { readonly ok: true; readonly kind: "agent"; readonly id: string | undefined; readonly signature: unknown }
+  | { readonly ok: false; readonly error: string };
+
+function actorFromSignature(decoded: unknown, actor: string | undefined, token: string | undefined, named: string | undefined): SignatureChoice {
+  const parsed = parseSigned(decoded);
+  if (!parsed.ok) return { ok: true, kind: "agent", id: actor, signature: decoded };
+  const holder = parsed.signed.act.holder;
+  if (holder.kind === "person") {
+    if (token) return { ok: false, error: `the token acts as ${actor ?? "its worker"}, and a worker token does not sign a person act` };
+    if (named !== undefined && named !== holder.id) return { ok: false, error: `x-mentura-actor names ${named} and the signed act names ${holder.id}` };
+    return { ok: true, kind: "person", id: holder.id, signature: decoded };
+  }
+  if (actor === undefined || actor !== holder.id) return { ok: false, error: `the signed act names worker ${holder.id} and this request acts as ${actor ?? "nobody"}` };
+  return { ok: true, kind: "agent", id: actor, signature: decoded };
+}
+
 /** Answers one request: [status code, JSON body]. */
 export async function route(method: string | undefined, url: string | undefined, body?: unknown, headers: IncomingHttpHeaders = {}, opts: ApiOptions = {}): Promise<[number, unknown]> {
   const parsed = new URL(url ?? "", "http://x");
@@ -246,13 +271,17 @@ export async function route(method: string | undefined, url: string | undefined,
   // Compare on write: If-Match names the version of the record the caller read (a read's source.version, quoted or
   // not); a PUT of a decision record that moved since is refused and writes nothing.
   const ifMatch = h("if-match")?.replace(/^W\//, "").replace(/^"(.*)"$/, "$1");
-  // Identity hook (packages/naive/src/router/identity.ts): x-naive-signature is a signed act as base64 JSON, which the
-  // router judges before the action runs; one that does not decode is passed on as it is and refused there.
-  const sig = h("x-naive-signature");
-  const r = await call({ venture, route: rt, action, input: body, actor: "agent", actor_id: actor, via: "api", ...(ifMatch ? { base: ifMatch } : {}), ...(sig ? { signature: decodeSignature(sig) } : {}),
+  // Identity hook (packages/naive/src/router/identity.ts): x-naive-signature is a signed act as base64 JSON. A person
+  // holder is a person act. A header that does not parse is passed on as it is, and the router refuses it.
+  const sigHeader = h("x-naive-signature");
+  const choice = sigHeader === undefined ? undefined : actorFromSignature(decodeSignature(sigHeader), actor, who.token, h("x-mentura-actor"));
+  if (choice?.ok === false) return [401, { ok: false, error: choice.error }];
+  const callActor = choice?.ok === true && choice.kind === "person" ? "person" : "agent";
+  const callId = choice?.ok === true ? choice.id : actor;
+  const r = await call({ venture, route: rt, action, input: body, actor: callActor, actor_id: callId, via: "api", ...(ifMatch ? { base: ifMatch } : {}), ...(choice?.ok === true ? { signature: choice.signature } : {}),
     // Gate group hook (X-4): x-mentura-confidence carries a score computed before the write, for the gate's confidence rules.
     provenance: { derived_from: h("x-mentura-derived-from")?.split(",").map((x) => x.trim()).filter(Boolean), decision: h("x-mentura-decision"), confidence: h("x-mentura-confidence"),
-      agent: Object.fromEntries(Object.entries({ model: h("x-mentura-model"), harness: h("user-agent"), token: who.token }).filter(([, v]) => v)) } });
+      agent: Object.fromEntries(Object.entries({ ...(callActor === "person" ? { id: callId } : {}), model: h("x-mentura-model"), harness: h("user-agent"), token: who.token }).filter(([, v]) => v)) } });
   return [status(r), r];
 }
 

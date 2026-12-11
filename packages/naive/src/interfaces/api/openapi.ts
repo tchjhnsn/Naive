@@ -114,6 +114,7 @@ const provenanceHeaders: Json[] = [
   ["x-mentura-decision", "The decision this write carries out."],
   ["x-mentura-model", "The model that produced the write."],
   ["x-mentura-confidence", "A confidence score computed before the write, for the gate's confidence rules."],
+  ["x-naive-signature", "base64 of the canonical JSON of a signed act (`signApiCall`). A person act is the holder named in that act."],
 ].map(([name, description]) => ({ name, in: "header", required: false, description, schema: { type: "string" } }));
 
 const rowParams: Json[] = [
@@ -330,7 +331,7 @@ export function openapiDocument(): Obj {
     info: {
       title: "Naive HTTP API",
       version: pkg.version ?? "0.0.0",
-      description: "The router over HTTP. Local only: it binds to 127.0.0.1, and every caller is treated as an agent, so gated records are written as drafts for a person to accept. A digital worker sends its worker token as a bearer token and the API acts as that worker; without one, x-mentura-actor is taken as it stands unless the API was started with --require-token. Generated from the route table and record schemas by `naive openapi`.",
+      description: "The router over HTTP. Local only: it binds to 127.0.0.1, and a request with no signature is an agent, so gated records are written as drafts for a person to accept. A signature for a person is a person act. A digital worker sends its worker token as a bearer token and the API acts as that worker; without one, x-mentura-actor is taken as it stands unless the API was started with --require-token. Generated from the route table and record schemas by `naive openapi`.",
     },
     servers: [{ url: "http://127.0.0.1:4330" }],
     paths,
