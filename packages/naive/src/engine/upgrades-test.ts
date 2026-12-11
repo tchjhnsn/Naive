@@ -11,7 +11,8 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { entries } from "../core/provenance.ts";
-import { CODE_OVER_DOCS } from "../core/code-over-docs.ts";
+import { CODE_OVER_DOCS, withCodeOverDocs } from "../core/code-over-docs.ts";
+import { apply as addCodeOverDocs } from "./migrations/code-over-docs.ts";
 import { cmp, registry, snapshot, updateFramework } from "./upgrades.ts";
 import type { upgrade } from "./upgrades.ts";
 import { rewriteRoute } from "./migrations/kit-to-package.ts";
@@ -42,6 +43,9 @@ writeFileSync(join(a, "operations/team-plan.json"), JSON.stringify(team, null, 2
 mkdirSync(join(a, "knowledge"), { recursive: true });
 writeFileSync(join(a, "knowledge/where-used.json"), JSON.stringify({ facts: [{ id: "price", parent: { route: "purpose/product/alpha-app", pointer: "/price" }, children: [{ source: "venture", path: "public/pricing.md", match: { kind: "text", template: "${value}/month" }, status: "live", deliver: "manual" }] }] }, null, 2));
 writeFileSync(join(a, "naive.config.json"), JSON.stringify({ kits: ["validation", "agent-upgrade", "made-up"], gate: { fail_closed: [] } }, null, 2));
+const agentsBefore = readFileSync(join(a, "AGENTS.md"), "utf8").replace(`- ${CODE_OVER_DOCS}\n`, "");
+writeFileSync(join(a, "AGENTS.md"), agentsBefore);
+expect("the fixture AGENTS.md starts without the code-over-docs sentence", !agentsBefore.includes(CODE_OVER_DOCS));
 const before = snapshot(a);
 const dry = naive(["upgrade", a, "--check"]);
 expect("upgrade --check says what it would do and changes nothing", dry.status === 0 && new RegExp(`would upgrade alpha from Naive 0\\.1\\.0 to ${reg.framework.replace(/\./g, "\\.")}`).test(dry.stdout) && JSON.stringify(snapshot(a)) === JSON.stringify(before), dry.stdout + dry.stderr);
@@ -61,7 +65,8 @@ expect("kit-to-package rewrites team-plan access to package routes", plan2.roles
 expect("a route glob that spans several packages is escalated, not rewritten", plan2.roles[0].routes.read[0] === "purpose/**" && /purpose\/\*\* spans routes/.test(up.stdout));
 expect("kit-to-package rewrites the where-used parent route", json(join(a, "knowledge/where-used.json")).facts[0].parent.route === "product/alpha-app");
 const rel: Awaited<ReturnType<typeof upgrade>>["release"] = json(join(a, `.release/upgrade-${reg.framework}.json`));
-expect("the release record lists each migration, the packages pinned and the guides", rel.from === "0.1.0" && rel.migrations.map((m) => m.id).join() === "package-layout,kit-to-package,effect-pin,icp-profiles,telos-to-goals,strategy-elements,stakeholder-audiences,connection-states" && rel.guides.length === 3 && rel.packages.length > 5, rel.migrations.map((m) => m.id).join());
+expect("the release record lists each migration, the packages pinned and the guides", rel.from === "0.1.0" && rel.migrations.map((m) => m.id).join() === "package-layout,kit-to-package,effect-pin,code-over-docs,icp-profiles,telos-to-goals,strategy-elements,stakeholder-audiences,connection-states" && rel.guides.length === 4 && rel.packages.length > 5, rel.migrations.map((m) => m.id).join() + " guides " + rel.guides.length);
+expect("code-over-docs adds the sentence to an AGENTS.md that lacked it", readFileSync(join(a, "AGENTS.md"), "utf8").includes(`- ${CODE_OVER_DOCS}`));
 const log = entries(a);
 expect("each move, rewrite and pin is a provenance line, and the chain holds", log.some((e) => e.activity === "move" && e.entity === "people/team-plan.json") && log.some((e) => e.activity === "write" && e.entity === "people/team-plan.json" && e.agent?.id === "naive-upgrade") && log.some((e) => e.entity === "naive.config.json") && run("packages/naive/src/platform/check-provenance.ts", [a]).status === 0);
 const read = mentura(["purpose/validation/problem", "read", "--venture", "alpha"]);
@@ -75,6 +80,16 @@ expect("stakeholder audiences: the four old values become catalog ids", mapped.m
 const kept = mapAudience(["investor", "board"]);
 expect("stakeholder audiences: an array of catalog ids is left as it is", "audience" in kept && kept.audience.join() === "investor,board");
 expect("stakeholder audiences: an unknown value is escalated", "escalate" in mapAudience("shareholders") && "escalate" in mapAudience(["investors"]));
+const oldAgents = "# Venture\n\n## How to work here\n\n- List the routes.\n";
+const added = withCodeOverDocs(oldAgents);
+expect("withCodeOverDocs inserts the bullet under How to work here", added === `# Venture\n\n## How to work here\n\n- ${CODE_OVER_DOCS}\n- List the routes.\n`);
+expect("withCodeOverDocs leaves a file that already has the sentence", added !== null && withCodeOverDocs(added) === null);
+const bare = withCodeOverDocs("# Venture\n");
+expect("withCodeOverDocs appends the section when the heading is missing", bare === `# Venture\n\n## How to work here\n\n- ${CODE_OVER_DOCS}\n`);
+const notes: string[] = [];
+const writes: string[] = [];
+addCodeOverDocs("unused", { read: () => null, write: (p) => writes.push(p), note: (m) => notes.push(m) });
+expect("code-over-docs leaves a venture with no AGENTS.md", writes.length === 0 && notes.join() === "no AGENTS.md; left as it is");
 
 // U-1 in git: files move with git mv, so history follows them.
 const g = make("gamma");

@@ -40,7 +40,6 @@
     "packages/naive/template": "B",
 
     "packages/naive/src/core": "A",
-    "packages/naive/src/core/code-over-docs.ts": "C",
     "packages/naive/src/core/judge-decision.ts": "B",
     "packages/naive/src/core/judge-protocol.ts": "B",
     "packages/naive/src/core/judge-questions.ts": "B",

@@ -1,5 +1,5 @@
 {
-  "framework": "0.4.0",
+  "framework": "0.5.0",
   "note": "Naive's versions, the migrations that move a venture from one to the next, and each package's version and channel (EE-076, the Next.js translation's chapter 18). naive upgrade reads this file from the installed copy, so a venture always upgrades to the framework it runs on. A version's guide is bundled here, in docs/upgrades/, so agents read the guide for the version installed (I-29).",
   "channels": {
     "stable": "Packages Naive models and computes fit for. The default.",
@@ -39,6 +39,15 @@
       "migrations": [
         "effect-pin"
       ]
+    },
+    {
+      "version": "0.5.0",
+      "date": "2026-12-09",
+      "summary": "An AGENTS.md that lacks the code-over-docs sentence gains it (EE-225), so a venture created before that rule is not left without it.",
+      "guide": "docs/upgrades/0.5.0.md",
+      "migrations": [
+        "code-over-docs"
+      ]
     }
   ],
   "migrations": [
@@ -61,6 +70,12 @@
       "module": "packages/naive/src/engine/migrations/effect-pin.ts",
       "package": null,
       "decision": "EE-161"
+    },
+    {
+      "id": "code-over-docs",
+      "module": "packages/naive/src/engine/migrations/code-over-docs.ts",
+      "package": null,
+      "decision": "EE-225"
     },
     {
       "id": "icp-profiles",

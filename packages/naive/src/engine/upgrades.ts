@@ -58,7 +58,8 @@ export const STAGE = ".naive/upgrade";
 export const STAGED = `${STAGE}/venture`;
 export const DRAFT = `${STAGE}/draft.json`;
 export const CONFIRM = "upgrade";
-const load = (p: string) => JSON.parse(readFileSync(p, "utf8"));
+const readText = (p: string) => readFileSync(p, "utf8");
+const load = (p: string) => JSON.parse(readText(p));
 const now = () => clockNow().toISOString().replace(/\.\d+Z$/, "Z");
 const sha = (buf: Buffer) => createHash("sha256").update(buf).digest("hex");
 
@@ -158,6 +159,10 @@ export function context(dir: string, { dry, git, cfg, at, onConfig }: { dry: boo
         else renameSync(ventureFile(dir, a), ventureFile(dir, b));
       }
       moved.push([a, b]);
+    },
+    read(rel: string): string | null {
+      try { return readText(ventureFile(dir, rel)); }
+      catch (e) { if ((e as NodeJS.ErrnoException).code === "ENOENT") return null; throw e; }
     },
     write(rel: string, text: string, { activity = "write", note, derived_from, log = true }: { activity?: string, note?: string, derived_from?: string[], log?: boolean } = {}) {
       if (!dry) { mkdirSync(dirname(ventureFile(dir, rel)), { recursive: true }); writeFileSync(ventureFile(dir, rel), text); }

@@ -1,6 +1,0 @@
-{
-  "file": "packages/naive/src/core/README.md",
-  "anchor": "87071c029fcb393a",
-  "owner": "F-templates",
-  "text": "| [`code-over-docs.ts`](./code-over-docs.ts) | `CODE_OVER_DOCS`, the rule every instruction file Naive writes carries (EE-225): when the documentation and the existing code disagree, follow the code and name each mismatch. The sentence is word for word from Xu and Wu (2026, arXiv 2610.30571), who found agents otherwise follow a stale AGENTS.md or CLAUDE.md over the code. `init-venture.ts` and `naive dev` put it in a venture's AGENTS.md, `workspace.ts` in the workspace's, and the Claude Code and Cursor adapters in their entry files. A venture created before it gets it only when someone adds the line (no migration, not built). |"
-}
