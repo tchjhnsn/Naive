@@ -36,8 +36,8 @@
 // An edit to a section bound to the venture record is written through the view that owns the field
 // (packages/naive/src/engine/venture-views.ts): the mission, the competence and the tagline through
 // foundation/core, the industry through foundation/industry. A field no view owns is refused by name and the page
-// is left as it is. Not built: keeping a person's attempted answer to a question anywhere but their editor and
-// git, since the next render over a record that changed writes the question back over the page.
+// is left as it is. A question a person edited is left on the page by the next render, including when the
+// decision record has moved, so the attempt is still there when they come back to it.
 //
 // The reading half (planPageEdits) is an Effect over VentureFs and writes nothing; readPagesBack is one Effect too,
 // which writes the records through the router. Both run only where a command begins: this module's own command line

@@ -191,6 +191,49 @@ expect("a page the renderer no longer renders is removed", dropped.removed.inclu
 expect("the folder it emptied is removed with it, and every other folder stays",
   !existsSync(join(dir, "Supply chain")) && existsSync(join(dir, "Finance")) && existsSync(join(dir, "Strategy")));
 
+// A person's attempt at a question stays on the page. The next render does not write the decision back over it,
+// and neither does a render after the decision record itself has moved. A question they did not edit still updates.
+const attempt = join(dir, `Strategy/${DECISIONS}/First investor.md`);
+const attemptWas = readFileSync(attempt, "utf8");
+writeFileSync(attempt, `${attemptWas}\nI would wait.\n`);
+const keptDraft = await runPromise(renderFolders(dir)) as Rendered;
+expect("a render leaves a person's attempt on the question page",
+  keptDraft.kept.includes(`Strategy/${DECISIONS}/First investor.md`) && !keptDraft.wrote.includes(`Strategy/${DECISIONS}/First investor.md`)
+  && readFileSync(attempt, "utf8").includes("I would wait."),
+  keptDraft.kept.join(", "));
+const investor = ventureFile(dir, "decisions/first-investor.decision.json");
+const investorBody = JSON.parse(readFileSync(investor, "utf8")) as { options: string[] };
+investorBody.options = [...investorBody.options, "Yes, a small angel"];
+writeFileSync(investor, `${JSON.stringify(investorBody, null, 2)}\n`);
+const still = await runPromise(renderFolders(dir)) as Rendered;
+expect("a render after the decision moved still leaves the attempt",
+  still.kept.includes(`Strategy/${DECISIONS}/First investor.md`) && readFileSync(attempt, "utf8").includes("I would wait.")
+  && !readFileSync(attempt, "utf8").includes("Yes, a small angel"),
+  readFileSync(attempt, "utf8").split("\n").slice(-3).join(" / "));
+const attemptPath = `Strategy/${DECISIONS}/First investor.md`;
+const keptMarker = JSON.parse(readFileSync(join(dir, MARKER), "utf8")) as { pages: Record<string, string>; basis?: Record<string, string> };
+const keptSha = createHash("sha256").update(readFileSync(attempt, "utf8")).digest("hex");
+const wouldRender = still.pages.find((p) => p.path === attemptPath)?.text ?? "";
+expect("the marker records the words left on a kept question, not the words the records would render",
+  keptMarker.pages[attemptPath] === keptSha && keptMarker.pages[attemptPath] !== createHash("sha256").update(wouldRender).digest("hex")
+  && keptMarker.basis?.[attemptPath] === createHash("sha256").update(attemptWas).digest("hex"),
+  JSON.stringify({ page: keptMarker.pages[attemptPath], basis: keptMarker.basis?.[attemptPath], file: keptSha }));
+writeFileSync(attempt, attemptWas);
+const restored = await runPromise(renderFolders(dir)) as Rendered;
+expect("a page restored to the last rendered words is replaced once the decision has moved",
+  restored.wrote.includes(attemptPath) && readFileSync(attempt, "utf8").includes("Yes, a small angel")
+  && !readFileSync(attempt, "utf8").includes("I would wait."),
+  readFileSync(attempt, "utf8").split("\n").slice(-4).join(" / "));
+const hoursPage = join(dir, `Human capital/${DECISIONS}/Assistant hours.md`);
+const hours = ventureFile(dir, "decisions/assistant-hours.decision.json");
+const hoursBody = JSON.parse(readFileSync(hours, "utf8")) as { options: string[] };
+hoursBody.options = [...hoursBody.options, "Thirty"];
+writeFileSync(hours, `${JSON.stringify(hoursBody, null, 2)}\n`);
+const updated = await runPromise(renderFolders(dir)) as Rendered;
+expect("a question nobody edited is rewritten when its decision changes",
+  updated.wrote.includes(`Human capital/${DECISIONS}/Assistant hours.md`) && readFileSync(hoursPage, "utf8").includes("Thirty"),
+  updated.wrote.join(", "));
+
 // The command, inside the business folder a person opens: it finds the business by its hidden venture record.
 const cli = spawnSync(process.execPath, [join(repo, "packages/naive/src/interfaces/cli/naive.ts"), "render", "folders", "--json"], { cwd: dir, encoding: "utf8" });
 const said = JSON.parse(cli.stdout || "{}") as { pages?: { path: string }[]; wrote?: string[] };

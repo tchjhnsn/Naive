@@ -92,7 +92,7 @@ export type Waiting = { function: string; title: string; why: string };
 /** What one render did. */
 export type Rendered = {
   folder: string; pages: Page[]; waiting: Waiting[];
-  wrote: string[]; unchanged: string[]; removed: string[]; refused: { path: string; why: string }[];
+  wrote: string[]; unchanged: string[]; kept: string[]; removed: string[]; refused: { path: string; why: string }[];
   /** What the rules install did first (packages/naive/src/interfaces/rules.ts), under its own marker. */
   rules: Installed;
 };
@@ -272,6 +272,13 @@ export const lastPages = Effect.fnUntraced(function* (dir: string): Effect.fn.Re
   return new Map(Object.entries(pages).filter((e): e is [string, string] => typeof e[1] === "string"));
 });
 
+/** The sha of the words the renderer last wrote on a question it then left as a person wrote it. */
+const lastBasis = Effect.fnUntraced(function* (dir: string): Effect.fn.Return<Map<string, string>, IoError, "naive/VentureFs"> {
+  const body = yield* markerBody(dir);
+  const basis = isObj(body) && isObj(body.basis) ? body.basis : {};
+  return new Map(Object.entries(basis).filter((e): e is [string, string] => typeof e[1] === "string"));
+});
+
 /** Reads the business and works out every page of its folder. */
 export const readFolders = Effect.fnUntraced(function* (dir: string, { at = nowIso() }: { at?: string } = {}) {
   const fs = yield* VentureFs;
@@ -342,17 +349,24 @@ const readSection = Effect.fnUntraced(function* (dir: string, from: string): Eff
 });
 
 /** The marker: the files this run owns, and, once they are written, the sha256 of the words left on each. */
-const writeMarker = Effect.fnUntraced(function* (dir: string, wrote: readonly string[], at: string, pages: ReadonlyMap<string, string> = new Map()) {
+const writeMarker = Effect.fnUntraced(function* (dir: string, wrote: readonly string[], at: string, pages: ReadonlyMap<string, string> = new Map(), basis: ReadonlyMap<string, string> = new Map()) {
   const fs = yield* VentureFs;
   const paths = [...wrote].sort();
   const left = Object.fromEntries(paths.filter((p) => pages.has(p)).map((p) => [p, pages.get(p) as string]));
-  yield* fs.writeText(marker(dir), `${JSON.stringify({ says: MARKER_SAYS, at, wrote: paths, pages: left }, null, 2)}\n`);
+  const held = Object.fromEntries(paths.filter((p) => basis.has(p)).map((p) => [p, basis.get(p) as string]));
+  const body: Record<string, unknown> = { says: MARKER_SAYS, at, wrote: paths, pages: left };
+  if (Object.keys(held).length) body.basis = held;
+  yield* fs.writeText(marker(dir), `${JSON.stringify(body, null, 2)}\n`);
 });
 
 /**
  * Writes the business folder: the pages of every function it runs, its open questions under them, and the marker.
  * A rerun writes only a page whose words changed, removes a page it wrote and no longer renders, and refuses a path
- * a person's own file holds. Refused on any layout but hidden, because on the others a record folder and a function
+ * a person's own file holds. A question page a person has edited is left as they wrote it, including when the
+ * decision record has moved, so the attempt is still on the page the next time they open the folder. The marker
+ * records the sha of the words left on each page. A kept question also records the sha of the words the renderer
+ * last wrote there, so a page put back to those words is written again when the decision has moved. Refused on
+ * any layout but hidden, because on the others a record folder and a function
  * folder can be the same folder on a file system that ignores case.
  */
 export const renderFolders = Effect.fn("renderFolders")(function* (dir: string, { at = nowIso() }: { at?: string } = {}) {
@@ -369,6 +383,10 @@ export const renderFolders = Effect.fn("renderFolders")(function* (dir: string, 
   const rules = yield* installRules(dir, { at });
   const { pages, waiting } = yield* readFolders(dir, { at });
   const ours = new Set(yield* lastRun(dir));
+  // Read before the marker is claimed below. That claim lists the paths and writes no sha yet, so a read after it
+  // would see no page as edited.
+  const left = yield* lastPages(dir);
+  const basis = yield* lastBasis(dir);
 
   const refused: { path: string; why: string }[] = [];
   const planned: Page[] = [];
@@ -385,12 +403,35 @@ export const renderFolders = Effect.fn("renderFolders")(function* (dir: string, 
 
   const wrote: string[] = [];
   const unchanged: string[] = [];
+  const kept: string[] = [];
+  const onDisk = new Map<string, string>();
+  const nextBasis = new Map<string, string>();
   for (const page of planned) {
     const file = join(dir, page.path);
     const now = yield* Effect.catchTag(fs.readText(file), "NotFound", () => Effect.succeed(null));
-    if (now === page.text) { unchanged.push(page.path); continue; }
+    if (now === page.text) {
+      unchanged.push(page.path);
+      onDisk.set(page.path, pageSha(page.text));
+      continue;
+    }
+    // A question stays when it still holds an attempt. The marker's sha is the words on the page. `basis` is the
+    // sha of the words the renderer last wrote, so putting the page back to those words is not a new attempt.
+    const was = left.get(page.path);
+    const base = basis.get(page.path);
+    if (page.kind === "decision" && now !== null && was !== undefined) {
+      const nowSha = pageSha(now);
+      const draft = nowSha === was && base !== undefined;
+      const edited = nowSha !== was && nowSha !== base;
+      if (draft || edited) {
+        kept.push(page.path);
+        onDisk.set(page.path, nowSha);
+        nextBasis.set(page.path, base ?? was);
+        continue;
+      }
+    }
     yield* fs.writeText(file, page.text);
     wrote.push(page.path);
+    onDisk.set(page.path, pageSha(page.text));
   }
 
   const keep = new Set(planned.map((p) => p.path));
@@ -408,8 +449,8 @@ export const renderFolders = Effect.fn("renderFolders")(function* (dir: string, 
       folder = folder.includes("/") ? folder.replace(/\/[^/]*$/, "") : "";
     }
   }
-  yield* writeMarker(dir, [...keep], at, new Map(planned.map((p) => [p.path, pageSha(p.text)])));
-  return { folder: dir, pages, waiting, wrote, unchanged, removed, refused, rules } satisfies Rendered;
+  yield* writeMarker(dir, [...keep], at, onDisk, nextBasis);
+  return { folder: dir, pages, waiting, wrote, unchanged, kept, removed, refused, rules } satisfies Rendered;
 });
 
 /** What one render did, as a person reads it: one line per function folder, then what is still waiting. */
@@ -417,7 +458,8 @@ export function report(r: Rendered): string[] {
   const out: string[] = [];
   const folders = [...new Set(r.pages.map((p) => functionFolder(p.function)))].sort();
   const questions = r.pages.filter((p) => p.kind === "decision").length;
-  out.push(`naive render folders: ${r.pages.length - questions} ${r.pages.length - questions === 1 ? "page" : "pages"} and ${questions} ${questions === 1 ? "question" : "questions"} in ${folders.length} ${folders.length === 1 ? "folder" : "folders"} (wrote ${r.wrote.length}, left ${r.unchanged.length} unchanged${r.removed.length ? `, removed ${r.removed.length}` : ""}).`);
+  const drafts = r.kept.length ? `, kept ${r.kept.length} drafted ${r.kept.length === 1 ? "question" : "questions"}` : "";
+  out.push(`naive render folders: ${r.pages.length - questions} ${r.pages.length - questions === 1 ? "page" : "pages"} and ${questions} ${questions === 1 ? "question" : "questions"} in ${folders.length} ${folders.length === 1 ? "folder" : "folders"} (wrote ${r.wrote.length}, left ${r.unchanged.length} unchanged${drafts}${r.removed.length ? `, removed ${r.removed.length}` : ""}).`);
   for (const folder of folders) {
     const mine = r.pages.filter((p) => functionFolder(p.function) === folder);
     const docs = mine.filter((p) => p.kind === "document").map((p) => p.title);
