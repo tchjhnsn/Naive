@@ -2,7 +2,8 @@
 // The rule map: every rule Naive enforces about itself, listed once and marked by how far it has been checked. It
 // extends `naive authority` (engine/authority.ts, one row per event of a kind) and reads the venture graph coverage
 // list (checks/graph-coverage.json, EE-305), so the three agree. It reads the code, never a hand-written list, so the
-// map cannot call a rule proved when it is not.
+// map cannot call a rule proved when it is not. Files are read through VentureFs, so this module holds no synchronous
+// file call of its own.
 //
 // Six sources, each read the same way on every run:
 //   1. The node kinds on the one machine (engine/kinds/index.ts): each event only some actor may fire, each absorbing
@@ -28,9 +29,12 @@
 //
 // --md prints docs/reference/RULE_MAP.md; --check fails when that page differs from a fresh run.
 
-import { readFileSync, readdirSync, existsSync, statSync } from "node:fs";
 import { join, relative, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
+import { Effect } from "effect";
+import type { IoError, NotFound, ParseError } from "../core/effect/errors.ts";
+import { readJson, VentureFs } from "../core/effect/fs.ts";
+import { runMain } from "../core/effect/run.ts";
 import { KINDS } from "../engine/kinds/index.ts";
 import { describe } from "../platform/graph/machine.ts";
 
@@ -53,20 +57,72 @@ const MODELS = join(ROOT, "docs/design/models");
 const COVERAGE = join(SRC, "checks/graph-coverage.json");
 const rel = (p: string): string => relative(ROOT, p);
 
-function walk(dir: string, keep: (p: string) => boolean): string[] {
-  const out: string[] = [];
-  for (const name of readdirSync(dir).sort()) {
-    const p = join(dir, name);
-    if (statSync(p).isDirectory()) { if (name !== "node_modules" && name !== "fixtures") out.push(...walk(p, keep)); }
-    else if (keep(p)) out.push(p);
-  }
-  return out;
+export interface TextFile { readonly path: string; readonly text: string }
+export interface ModelDir { readonly model: string; readonly about: string; readonly cfgs: readonly TextFile[] }
+export interface CheckFile { readonly path: string; readonly text: string; readonly ownTest: boolean }
+/** The repository texts the six sources read, loaded once so the rules themselves stay pure. */
+export interface Corpus {
+  readonly sources: readonly TextFile[];
+  readonly tests: readonly TextFile[];
+  readonly lean: readonly TextFile[];
+  readonly models: readonly ModelDir[];
+  readonly checks: readonly CheckFile[];
+  readonly coverage: Readonly<Record<string, string>> | null;
 }
 
 const isTest = (p: string): boolean => /-test\.(ts|mjs)$|\/tests?\//.test(p) || /\/test\.ts$/.test(p);
-const sources = walk(SRC, (p) => /\.(ts|mjs)$/.test(p) && !p.endsWith(".d.ts"));
-const tests = sources.filter(isTest).map((p) => ({ p, text: readFileSync(p, "utf8") }));
-const testsNaming = (needle: string): string[] => tests.filter((t) => t.text.includes(needle)).map((t) => rel(t.p));
+const testsNaming = (tests: readonly TextFile[], needle: string): string[] => tests.filter((t) => t.text.includes(needle)).map((t) => t.path);
+
+/** Every TypeScript and mjs file under `dir`, depth first, skipping node_modules and fixtures. */
+const sourceFiles = Effect.fnUntraced(function* (dir: string): Effect.fn.Return<string[], IoError, "naive/VentureFs"> {
+  const fs = yield* VentureFs;
+  const out: string[] = [];
+  for (const e of yield* fs.listEntries(dir)) {
+    const p = join(dir, e.name);
+    if (e.isDirectory) {
+      if (e.name !== "node_modules" && e.name !== "fixtures") out.push(...yield* sourceFiles(p));
+    } else if (/\.(ts|mjs)$/.test(p) && !p.endsWith(".d.ts")) out.push(p);
+  }
+  return out;
+});
+
+const readNamed = Effect.fnUntraced(function* (dir: string, name: string): Effect.fn.Return<TextFile, IoError | NotFound, "naive/VentureFs"> {
+  const fs = yield* VentureFs;
+  return { path: rel(join(dir, name)), text: yield* fs.readText(join(dir, name)) };
+});
+
+/** One read of the repository texts the map is built from. */
+export const loadCorpus = Effect.fnUntraced(function* (): Effect.fn.Return<Corpus, IoError | NotFound | ParseError, "naive/VentureFs"> {
+  const fs = yield* VentureFs;
+  const files: TextFile[] = [];
+  for (const p of yield* sourceFiles(SRC)) files.push({ path: rel(p), text: yield* fs.readText(p) });
+  const lean: TextFile[] = [];
+  for (const name of (yield* fs.list(LEAN)).filter((n) => n.endsWith(".lean"))) lean.push(yield* readNamed(LEAN, name));
+  const models: ModelDir[] = [];
+  if (yield* fs.exists(MODELS)) {
+    for (const e of yield* fs.listEntries(MODELS)) {
+      if (!e.isDirectory) continue;
+      const dir = join(MODELS, e.name);
+      const names = yield* fs.list(dir);
+      const tla = names.filter((n) => n.endsWith(".tla"));
+      const head = tla.length ? (yield* fs.readText(join(dir, tla[0]!))).split("\n").find((l) => l.startsWith("\\*")) ?? "" : "";
+      const cfgs: TextFile[] = [];
+      for (const name of names.filter((n) => n.endsWith(".cfg"))) cfgs.push(yield* readNamed(dir, name));
+      models.push({ model: e.name, about: head.replace(/^\\\*\s*/, "").trim(), cfgs });
+    }
+  }
+  const checks: CheckFile[] = [];
+  for (const dir of [join(SRC, "checks"), join(SRC, "platform")]) {
+    for (const name of (yield* fs.list(dir)).filter((n) => /^check-.*\.ts$/.test(n) && !n.endsWith("-test.ts"))) {
+      const base = name.replace(/\.ts$/, "");
+      checks.push({ path: rel(join(dir, name)), text: yield* fs.readText(join(dir, name)), ownTest: yield* fs.exists(join(dir, `${base}-test.ts`)) });
+    }
+  }
+  const coverage = (yield* fs.exists(COVERAGE))
+    ? ((yield* readJson(COVERAGE)) as { exceptions?: Record<string, string> }).exceptions ?? {}
+    : null;
+  return { sources: files.filter((f) => !isTest(f.path)), tests: files.filter((f) => isTest(f.path)), lean, models, checks, coverage };
+});
 
 const principal = (by: unknown): string => {
   const b = by as { who?: string; field?: string; id?: string } | string;
@@ -78,7 +134,7 @@ const principal = (by: unknown): string => {
 };
 
 /** Source 1: the node kinds. */
-export function kindRules(): Rule[] {
+export function kindRules(corpus: Corpus): Rule[] {
   const out: Rule[] = [];
   for (const k of KINDS) {
     const d = describe(k as Parameters<typeof describe>[0]);
@@ -103,12 +159,12 @@ export function kindRules(): Rule[] {
       }
       for (const f of rules.frozen ?? []) {
         if (seen.has(`f:${f}`)) continue; seen.add(`f:${f}`);
-        const t = testsNaming(`"${String(f)}"`).filter((p) => p.includes(k.id));
+        const t = testsNaming(corpus.tests, `"${String(f)}"`).filter((p) => p.includes(k.id));
         out.push({ source: "kind", id: `${k.id}.${f}.frozen`, rule: `A ${k.id}'s ${f} never changes once set.`, colour: t.length ? "tested" : "enforced", where, evidence: t.length ? t.join(", ") : "no test names the field" });
       }
       for (const f of rules.person_only?.fields ?? []) {
         if (seen.has(`p:${f}`)) continue; seen.add(`p:${f}`);
-        const t = testsNaming(`"${String(f)}"`).filter((p) => p.includes(k.id));
+        const t = testsNaming(corpus.tests, `"${String(f)}"`).filter((p) => p.includes(k.id));
         out.push({ source: "kind", id: `${k.id}.${f}.person-only`, rule: `Only a person moves a ${k.id}'s ${f}.`, colour: t.length ? "tested" : "enforced", where, evidence: t.length ? t.join(", ") : "no test names the field" });
       }
     }
@@ -117,14 +173,13 @@ export function kindRules(): Rule[] {
 }
 
 /** Source 2: Lean theorems outside the graph machine and its generated files. */
-export function leanRules(): Rule[] {
+export function leanRules(corpus: Corpus): Rule[] {
   const cased: Record<string, string> = { "Elements.lean": "Generated/ElementCases.lean", "Subphases.lean": "Generated/SubphaseCases.lean" };
   const out: Rule[] = [];
-  for (const name of readdirSync(LEAN).filter((n) => n.endsWith(".lean")).sort()) {
-    const text = readFileSync(join(LEAN, name), "utf8");
-    for (const m of text.matchAll(/^(?:@\[[^\]]*\]\s*)?theorem\s+([A-Za-z0-9_.']+)/gm)) {
-      // The docstring is the comment that ends right before the theorem, with only white space between.
-      const before = text.slice(0, m.index).trimEnd();
+  for (const file of corpus.lean) {
+    const name = file.path.slice(file.path.lastIndexOf("/") + 1);
+    for (const m of file.text.matchAll(/^(?:@\[[^\]]*\]\s*)?theorem\s+([A-Za-z0-9_.']+)/gm)) {
+      const before = file.text.slice(0, m.index).trimEnd();
       let doc = "";
       if (before.endsWith("-/")) {
         const open = before.lastIndexOf("/--");
@@ -132,7 +187,7 @@ export function leanRules(): Rule[] {
       }
       out.push({
         source: "lean", id: `${name.replace(/\.lean$/, "")}.${m[1]}`, rule: doc || `(no docstring) ${m[1]}`, colour: "proved",
-        where: `packages/naive/lean/Naive/${name}`,
+        where: file.path,
         evidence: cased[name] ? `proved on a model; ${cased[name]} checks the code against it` : "proved on a model; linked to the code by name only",
       });
     }
@@ -141,24 +196,21 @@ export function leanRules(): Rule[] {
 }
 
 /** Source 3: refusal rules the code names. */
-export function refusalRules(): Rule[] {
+export function refusalRules(corpus: Corpus): Rule[] {
   const found = new Map<string, Set<string>>();
   const said = new Map<string, string>();
-  for (const p of sources) {
-    if (isTest(p)) continue;
-    const text = readFileSync(p, "utf8");
-    for (const m of text.matchAll(/rule:\s*["']([a-z0-9-]+)["']/g)) {
-      const s = found.get(m[1]!) ?? new Set<string>(); s.add(rel(p)); found.set(m[1]!, s);
-      // The sentence the refusal gives, when the same object literal carries one beside the rule.
+  for (const file of corpus.sources) {
+    for (const m of file.text.matchAll(/rule:\s*["']([a-z0-9-]+)["']/g)) {
+      const s = found.get(m[1]!) ?? new Set<string>(); s.add(file.path); found.set(m[1]!, s);
       if (said.has(m[1]!)) continue;
-      const near = text.slice(Math.max(0, m.index - 300), m.index + 400);
+      const near = file.text.slice(Math.max(0, m.index - 300), m.index + 400);
       const w = near.match(/\b(?:why|message|reason|hint)\s*:\s*(?:"([^"]{12,})"|'([^']{12,})'|`([^`]{12,})`)/);
       const t = (w?.[1] ?? w?.[2] ?? w?.[3] ?? "").replace(/\$\{[^}]*\}/g, "...").replace(/\s+/g, " ").trim();
       if (t) said.set(m[1]!, t);
     }
   }
   return [...found.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([id, files]) => {
-    const t = testsNaming(`"${id}"`).concat(testsNaming(`'${id}'`));
+    const t = testsNaming(corpus.tests, `"${id}"`).concat(testsNaming(corpus.tests, `'${id}'`));
     return {
       source: "refusal" as const, id, rule: said.get(id) ?? `Refused with rule ${id} (no sentence beside it in the code).`, colour: (t.length ? "tested" : "enforced") as Colour,
       where: [...files].join(", "), evidence: t.length ? `${new Set(t).size} test file(s), e.g. ${t[0]}` : "no test names the rule id",
@@ -167,46 +219,33 @@ export function refusalRules(): Rule[] {
 }
 
 /** Source 4: the checkers. */
-export function checkRules(): Rule[] {
-  const dirs = [join(SRC, "checks"), join(SRC, "platform")];
-  const out: Rule[] = [];
-  for (const dir of dirs) {
-    for (const name of readdirSync(dir).filter((n) => /^check-.*\.ts$/.test(n) && !n.endsWith("-test.ts")).sort()) {
-      const lines = readFileSync(join(dir, name), "utf8").split("\n").filter((l) => l.startsWith("//") && !l.startsWith("//!") && !l.startsWith("// @"));
-      const first = (lines[0] ?? "").replace(/^\/\/\s*/, "").trim();
-      const base = name.replace(/\.ts$/, "");
-      const own = existsSync(join(dir, `${base}-test.ts`));
-      const t = own ? [rel(join(dir, `${base}-test.ts`))] : testsNaming(base);
-      out.push({ source: "check", id: base, rule: first || base, colour: t.length ? "tested" : "checked", where: rel(join(dir, name)), evidence: t.length ? `checked at rest; tested by ${t[0]}` : "checked at rest; no test runs it" });
-    }
-  }
-  return out;
+export function checkRules(corpus: Corpus): Rule[] {
+  return corpus.checks.map((file) => {
+    const lines = file.text.split("\n").filter((l) => l.startsWith("//") && !l.startsWith("//!") && !l.startsWith("// @"));
+    const first = (lines[0] ?? "").replace(/^\/\/\s*/, "").trim();
+    const base = file.path.slice(file.path.lastIndexOf("/") + 1).replace(/\.ts$/, "");
+    const own = file.ownTest ? [file.path.replace(/\.ts$/, "-test.ts")] : testsNaming(corpus.tests, base);
+    return { source: "check" as const, id: base, rule: first || base, colour: (own.length ? "tested" : "checked") as Colour, where: file.path, evidence: own.length ? `checked at rest; tested by ${own[0]}` : "checked at rest; no test runs it" };
+  });
 }
 
 /** Source 3: the TLA+ models and the invariants their configurations check. */
-export function tlaRules(): Rule[] {
-  if (!existsSync(MODELS)) return [];
+export function tlaRules(corpus: Corpus): Rule[] {
   const out: Rule[] = [];
-  for (const model of readdirSync(MODELS).sort()) {
-    const dir = join(MODELS, model);
-    if (!statSync(dir).isDirectory()) continue;
-    const tla = readdirSync(dir).filter((n) => n.endsWith(".tla")).sort();
-    const cfgs = readdirSync(dir).filter((n) => n.endsWith(".cfg")).sort();
-    const head = tla.length ? readFileSync(join(dir, tla[0]!), "utf8").split("\n").find((l) => l.startsWith("\\*")) ?? "" : "";
-    const about = head.replace(/^\\\*\s*/, "").trim();
+  for (const model of corpus.models) {
     const checks = new Map<string, string[]>();
-    for (const c of cfgs) {
-      for (const m of readFileSync(join(dir, c), "utf8").matchAll(/^\s*(?:INVARIANTS?|PROPERTY|PROPERTIES)\s+(.+)$/gm)) {
+    for (const cfg of model.cfgs) {
+      for (const m of cfg.text.matchAll(/^\s*(?:INVARIANTS?|PROPERTY|PROPERTIES)\s+(.+)$/gm)) {
         for (const name of m[1]!.trim().split(/\s+/)) {
           if (name === "TypeOK") continue;
-          const s = checks.get(name) ?? []; s.push(c); checks.set(name, s);
+          const s = checks.get(name) ?? []; s.push(cfg.path.slice(cfg.path.lastIndexOf("/") + 1)); checks.set(name, s);
         }
       }
     }
     for (const [name, cs] of [...checks.entries()].sort(([a], [b]) => a.localeCompare(b))) {
       out.push({
-        source: "tla", id: `${model}.${name}`, rule: `${about ? `${about} ` : ""}Invariant ${name}.`, colour: "model-checked",
-        where: `docs/design/models/${model}/`, evidence: `TLC checks it in ${cs.join(", ")}; a model of the code, not the code`,
+        source: "tla", id: `${model.model}.${name}`, rule: `${model.about ? `${model.about} ` : ""}Invariant ${name}.`, colour: "model-checked",
+        where: `docs/design/models/${model.model}/`, evidence: `TLC checks it in ${cs.join(", ")}; a model of the code, not the code`,
       });
     }
   }
@@ -214,17 +253,16 @@ export function tlaRules(): Rule[] {
 }
 
 /** Source 6: what the coverage list says has a state and is not a node kind yet. */
-export function coverageRules(): Rule[] {
-  if (!existsSync(COVERAGE)) return [];
-  const list = JSON.parse(readFileSync(COVERAGE, "utf8")) as { exceptions?: Record<string, string> };
-  return Object.entries(list.exceptions ?? {}).filter(([, why]) => why.startsWith("not-built")).sort(([a], [b]) => a.localeCompare(b)).map(([key, why]) => ({
+export function coverageRules(corpus: Corpus): Rule[] {
+  if (!corpus.coverage) return [];
+  return Object.entries(corpus.coverage).filter(([, why]) => why.startsWith("not-built")).sort(([a], [b]) => a.localeCompare(b)).map(([key, why]) => ({
     source: "coverage" as const, id: key, rule: why.replace(/^not-built:\s*/, ""), colour: "not-on-machine" as Colour,
     where: "packages/naive/src/checks/graph-coverage.json", evidence: "its lifecycle is not a node kind on the machine, so no Lean proof covers it",
   }));
 }
 
-export function ruleMap(): Rule[] {
-  return [...kindRules(), ...leanRules(), ...tlaRules(), ...refusalRules(), ...checkRules(), ...coverageRules()];
+export function ruleMap(corpus: Corpus): Rule[] {
+  return [...kindRules(corpus), ...leanRules(corpus), ...tlaRules(corpus), ...refusalRules(corpus), ...checkRules(corpus), ...coverageRules(corpus)];
 }
 
 const cell = (s: string): string => s.replace(/\|/g, "\\|").replace(/\n/g, " ");
@@ -252,8 +290,6 @@ export function markdown(rules: readonly Rule[]): string {
     "- **checked**: a checker reads records at rest, and no test runs it.",
     "- **not-on-machine**: it has a state, and its lifecycle is not yet a node kind, so no proof covers it.",
     "",
-    "A rule stated only in prose is not on this map, because nothing in the code names it.",
-    "",
     `| Source | Rules | ${COLOURS.join(" | ")} |`,
     `| --- | --- | ${COLOURS.map(() => "---").join(" | ")} |`,
     ...ORDER.map((s) => `| ${TITLES[s]} | ${count(s)} | ${COLOURS.map((c) => count(s, c)).join(" | ")} |`),
@@ -267,15 +303,28 @@ export function markdown(rules: readonly Rule[]): string {
   return lines.join("\n");
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const args = process.argv.slice(2);
-  const rules = ruleMap();
+/** Prints the map, or fails the check when the committed page is not this run. 1 means the page is stale. */
+export const report = Effect.fnUntraced(function* (args: readonly string[]): Effect.fn.Return<0 | 1, IoError | NotFound | ParseError, "naive/VentureFs"> {
+  const fs = yield* VentureFs;
+  const rules = ruleMap(yield* loadCorpus());
   const page = markdown(rules);
-  if (args.includes("--json")) process.stdout.write(JSON.stringify(rules, null, 2) + "\n");
-  else if (args.includes("--check")) {
-    const have = existsSync(OUT) ? readFileSync(OUT, "utf8") : "";
-    if (have !== page) { console.error(`${PAGE} is stale. Regenerate it with naive authority --map --md > ${PAGE}`); process.exit(1); }
-    console.log(`pass  ${PAGE} matches the code (${rules.length} rules)`);
-  } else if (args.includes("--md")) process.stdout.write(page);
-  else for (const c of COLOURS) console.log(`${c.padEnd(15)} ${rules.filter((r) => r.colour === c).length}`);
+  const write = (text: string) => Effect.sync(() => { process.stdout.write(text); });
+  if (args.includes("--json")) { yield* write(JSON.stringify(rules, null, 2) + "\n"); return 0; }
+  if (args.includes("--check")) {
+    const have = (yield* fs.exists(OUT)) ? yield* fs.readText(OUT) : "";
+    if (have !== page) {
+      yield* Effect.sync(() => { process.stderr.write(`${PAGE} is stale. Regenerate it with naive authority --map --md > ${PAGE}\n`); });
+      return 1;
+    }
+    yield* write(`pass  ${PAGE} matches the code (${rules.length} rules)\n`);
+    return 0;
+  }
+  if (args.includes("--md")) { yield* write(page); return 0; }
+  for (const c of COLOURS) yield* write(`${c.padEnd(15)} ${rules.filter((r) => r.colour === c).length}\n`);
+  return 0;
+});
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  const status = await runMain(report(process.argv.slice(2)));
+  if (status === 1) process.exitCode = 1;
 }
