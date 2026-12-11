@@ -11,7 +11,8 @@
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { openRun } from "../core/effect/durable.ts";
+import { openRunEffect } from "../core/effect/durable.ts";
+import { runSync } from "../core/effect/run.ts";
 import type { WorkflowRun } from "./due.ts";
 import { childRunId, verifyStep, type ProofFacts, type Step, type StepResult } from "./run-proof.ts";
 import { callProblems, callsOf, type Calling } from "./workflow-calls.ts";
@@ -45,14 +46,15 @@ expect("a calling step that writes records of its own is refused, because the ch
 const ws = mkdtempSync(join(tmpdir(), "workflow-child-"));
 expect("a child's id is its parent run and its step", childRunId("9f1e", "review-them") === "9f1e/review-them");
 const held = `child:${childRunId("9f1e", "review-them")}`;
-const first = openRun(ws, "workflows", held, childRunId("9f1e", "review-them"));
+const openChild = (derived?: string) => runSync(openRunEffect(ws, "workflows", held, derived));
+const first = openChild(childRunId("9f1e", "review-them"));
 expect("the derived id is the one the open run takes", first === "9f1e/review-them");
-expect("a second attempt finds the same child", openRun(ws, "workflows", held, childRunId("9f1e", "review-them")) === first);
+expect("a second attempt finds the same child", openChild(childRunId("9f1e", "review-them")) === first);
 rmSync(join(ws, ".naive", "durable-runs"), { recursive: true, force: true });
 expect("an attempt after a crash that lost the open run still finds the same child, which is what keeps one child to a step",
-  openRun(ws, "workflows", held, childRunId("9f1e", "review-them")) === first);
+  openChild(childRunId("9f1e", "review-them")) === first);
 rmSync(join(ws, ".naive", "durable-runs"), { recursive: true, force: true });
-expect("a minted id would be a second child, which is the bug RunPlusNoKey finds", openRun(ws, "workflows", held) !== first);
+expect("a minted id would be a second child, which is the bug RunPlusNoKey finds", openChild() !== first);
 
 // ---- What run proof makes of a calling step's result.
 const facts: ProofFacts = { byHash: new Map(), blob: () => false, brokenAt: null };

@@ -9,7 +9,7 @@
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { closeRun, openRun } from "../core/effect/durable.ts";
+import { closeRunEffect, openRunEffect } from "../core/effect/durable.ts";
 import { runPromise } from "../core/effect/run.ts";
 import type { WorkflowRun } from "./due.ts";
 import { carriedSteps, sessionOf, type RunCheck, type Step, type StepVerdict } from "./run-proof.ts";
@@ -91,10 +91,10 @@ await refusal("a step the workflow does not have is refused, with the steps it h
 const unknown = await runPromise(rerunWorkflow(dir, "nosuchrun", { from: "feed-decisions", by: "ada" })).then(() => null, (e: { rule?: string }) => e);
 expect("a run the log does not have is refused", unknown?.rule === "known-run", unknown);
 // A run of this workflow still open is picked up, never rerun: two runs under one key are one run to the engine.
-const open = openRun(dir, "workflows", subjectKey(FLOW, undefined));
+const open = await runPromise(openRunEffect(dir, "workflows", subjectKey(FLOW, undefined)));
 await refusal("a rerun while a run of that workflow is still open is refused, naming the run to pick up first",
   { from: "review-with-stakeholders", by: "ada" }, "run-still-open", new RegExp(`run ${open} of ${FLOW} is still open.*naive workflow resume ${open}`, "s"));
-closeRun(dir, "workflows", subjectKey(FLOW, undefined));
+await runPromise(closeRunEffect(dir, "workflows", subjectKey(FLOW, undefined)));
 
 // ---- The rerun itself.
 const again = await runPromise(rerunWorkflow(dir, was, { from: "review-with-stakeholders", by: "ada", log: quiet }));
