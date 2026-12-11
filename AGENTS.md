@@ -930,6 +930,15 @@ The agents acting in the graph, the teams they sit on and the work they hand eac
   `--element --json` adds `neighbours` for those seven kinds.
   The neighbours of 3.5.1.6 are committed at `packages/naive/src/engine/fixtures/graph-3.5.1.6-neighbours.json`.
   The Lean worker model is unchanged: a team and a memory add no status, event or write glob to the statechart.
+- Memory search across runs (`packages/naive/src/engine/memory-search.ts`, build item 10 of `docs/design/WORKFLOWS_AS_EFFECT_PROGRAMS_2026-12-07.md`): `naive memory search "<query>" [--worker <id>] [--meeting <id>] [--json]` searches the memory a business already holds, every digital worker's own dated entries (EE-277) and every closed meeting's takeaways (EE-263), so a run picks up what an earlier run learned.
+  Only a closed meeting is read, because that is what agents read as shared memory.
+  The matching is plain terms: the query is cut into words by `words` in `packages/naive/src/store/connectors/contract.ts`, a term matches a word of the entry that is it or starts with it, and an entry matching at least one term is a hit, ranked by how many distinct terms it matches, then how many words matched, then the newer entry, then its citation.
+  Each hit cites the record path and the entry inside it (`operations/workers/<id>/memory.json#entries[2]`) and names the route that reads the record.
+  Who is asking decides what it is given, by the rule the brief follows: a person sees every memory the business holds, and an agent sees only its own, its worker memory and the takeaways addressed to it, and never another worker's; a record marked private or sensitive is never returned to an agent, and an agent that declares no role is given nothing.
+  The acting role is the one the process declares (`MENTURA_ACTOR_ID`, read by `actingAgent`), which is how an agent already acts and is not signed identity.
+  The MCP tool is `mentura_memory_search`, where the worker token or the role the caller names decides the same way.
+  Vector search is not built.
+  A router route is not built either: the router runs a command route's script with the venture folder, the input value and `--json` alone and tells it nothing about who is asking, so a route would answer every caller as whoever the router's own process says is acting, and the record cache keys on the actor only where a route's declaration says vary actor (`node packages/naive/src/interfaces/tests/memory-search-test.ts`).
 - `naive staffing [status|draft|apply] [--json]` (`packages/naive/src/engine/staffing.ts`, EE-236, `docs/design/ROLES_AS_AGENTS_2026-11-28.md` step 8) asks SAD's gate questions for 0A, 0B, 0C, 1A and 1B of the venture's own records and then staffs it.
   The gates are data in `packages/naive/src/phases/spec-gates.json` (record type `spec-gates`, `packages/naive/src/records/spec-gates.schema.json`): each gate is named by its question, each answer by the record type and field it is read from, and a question no record type answers is a hole, reported and never blocking.
   The research synthesis question reads `validation/research-syntheses/[id]` and the data model question reads `it/data-models/[id]`.
@@ -1316,7 +1325,7 @@ Every surface is a view of the one graph, served by the router.
   It writes under `--out`, outside the venture, and a rerun replaces only the paths its marker lists.
   Naive builds no index, no retrieval service and no vector search.
   A record with no provenance line is left out.
-  Freshness on the document is not built (`node packages/naive/src/engine/retrieval-export-test.ts`).
+  Every document carries the record's freshness, fresh, stale or expired, read at the time of the run from the whole pass of `packages/naive/src/engine/freshness.ts`, so an index can rank a stale answer below a fresh one and say which it gave; a record the pass does not report is called stale, because nothing says it is fresh (`node packages/naive/src/engine/retrieval-export-test.ts`).
 
 ## Starting, upgrading and moving a business
 

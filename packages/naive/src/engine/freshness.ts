@@ -57,8 +57,10 @@ type Agent = ReturnType<typeof agentFromEnv>;
 type Target = NonNullable<FreshnessLog["target"]>;
 type RecordFile = { path: string; record: string; route: string; package: string | null; layer: string | undefined };
 type Reason = { kind: string; since: string; note: string; dependency?: string | null; pivot?: boolean };
+/** What a record's freshness comes to: fresh, stale (redo it or check it) or expired (V-1 to V-8). */
+export type FreshnessState = "fresh" | "stale" | "expired";
 type Item = RecordFile & { checked_at: number; basis: string; changed_at: number; depends_on: string[]; profile: string; reasons: Reason[]; hole: boolean;
-  revalidate_at: string | null; expire_at: string | null; reuse_for: number | null; state: "fresh" | "stale" | "expired"; precise: boolean; fix: string | null };
+  revalidate_at: string | null; expire_at: string | null; reuse_for: number | null; state: FreshnessState; precise: boolean; fix: string | null };
 type Outcome<R> = { ok: boolean; error?: string; suggest?: string[]; or?: string; blocked?: string[]; result?: R };
 /** A line of the freshness log as an event to append: its schema's fields less who wrote it. */
 type Event = Omit<FreshnessLog, "by">;

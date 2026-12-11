@@ -1,6 +1,0 @@
-{
-  "file": "packages/naive/src/engine/README.md",
-  "anchor": "86792a1a0cbc6e0e",
-  "owner": "F-workflows",
-  "text": "Naive builds no index, no retrieval service and no vector search. A record with no provenance line is left out. Freshness on the document is not built."
-}

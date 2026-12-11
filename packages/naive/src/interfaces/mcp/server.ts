@@ -78,6 +78,11 @@ export const TOOLS = [
     task: { type: "string", description: "The task in plain words, for the judge to label when functions is not given" },
     measure: { type: "string", description: "The telos measure the task serves, when there is one" },
     classes: { type: "array", items: { type: "string" }, description: "The decision classes the task needs, such as spend-money" }, venture } } },
+  // Memory search (packages/naive/src/engine/memory-search.ts): the memory the business holds, narrowed to the caller.
+  { name: "mentura_memory_search", description: "Search the memory the business holds across runs: every digital worker's own dated entries (operations/workers/<id>/memory.json, EE-277) and every closed meeting's takeaways (EE-263). The matching is plain terms, lower-cased, a term matching a word that is it or starts with it, ranked by how many distinct terms matched; there is no vector search. Each hit cites the record path and the entry inside it, so you can check it. You are given only the memory that is yours: your own worker memory and the takeaways addressed to your role, never another worker's, which is the rule your brief follows. Call it before a run to pick up what an earlier run learned.", inputSchema: { type: "object", properties: {
+    venture, q: { type: "string", description: "The words to find, such as pricing objections" },
+    worker: { type: "string", description: "Only this worker's memory, by its id" }, meeting: { type: "string", description: "Only this closed meeting's takeaways, by its id" },
+    agent_id: { type: "string", description: "The role you act as; with none the server reads MENTURA_ACTOR_ID, and an agent in no role is given nothing" } }, required: ["venture", "q"] } },
   // The reference library (packages/naive/src/interfaces/api/library.ts): observed companies from public filings, read-only, from NAIVE_LIBRARY_DIR.
   { name: "mentura_run_events", description: "One workflow run's events, in the order the venture's one timeline holds them: each line a step wrote under its session as a wrote event, then, once the run line lands, the workflow-run kind's own events (start, step-done, await-person, step-fail, finish, abandon) with the state each left. It is cursor-based, because MCP over HTTP has no Server-Sent Events here: pass the last cursor you saw as after and call again for the rest. The answer carries the run's state, whether it ended (done, so nothing more is coming) and the last cursor. It writes nothing. The HTTP API serves the same events as a live stream at GET /ventures/<venture>/runs/<run>/events.", inputSchema: { type: "object", properties: { venture, run: { type: "string", description: "A run id, as naive runs lists it" }, after: { type: "number", description: "Send only the events past this cursor. 0, the default, sends every event of the run" } }, required: ["venture", "run"] } },
   { name: "mentura_library_search", description: "Search the reference library of observed companies built from public filings: companies, people in public roles, statements quoted from filings, XBRL measure names and the text of annual reports, prospectuses and press releases. Each hit names its company and the document or record it came from; open a document with mentura_library_facts.", inputSchema: { type: "object", properties: {
@@ -99,7 +104,7 @@ type Args = {
   confidence?: number, model?: string, id?: string, answer?: string, function?: string, system?: string, address?: string, frame?: string,
   text?: string, lookup?: unknown, render?: string[], value?: number | string, as_is?: boolean, role?: string, functions?: unknown,
   measure?: string, classes?: string[], q?: string, kind?: string, company?: string, limit?: number, document?: string, concept?: string, person?: string,
-  run?: string, after?: number,
+  run?: string, after?: number, worker?: string, meeting?: string,
 };
 /** A JSON-RPC 2.0 message from the client: only the fields this server reads. */
 export type Message = {
@@ -211,6 +216,18 @@ export async function handle(msg: Message, notify: (m: unknown) => void = () => 
           const { readRunEvents } = await import("../../engine/run-events.ts");
           const { runPromise } = await import("../../core/effect/run.ts");
           r = { ok: true, result: await runPromise(readRunEvents(dir, String(a.run), Number(a.after ?? 0))) };
+          break;
+        }
+        // Memory search (packages/naive/src/engine/memory-search.ts, build item 10). Every caller here is an agent, so
+        // the reach rule applies: the role it acts as is the worker token's, else the one it names, else the
+        // environment's, and an agent in no role is given nothing.
+        case "mentura_memory_search": {
+          const dir = ventureDir(a.venture);
+          if (!dir) { r = { ok: false, error: `no venture ${a.venture}` }; break; }
+          const { askerFromEnv, searchMemory } = await import("../../engine/memory-search.ts");
+          const { runPromise } = await import("../../core/effect/run.ts");
+          const asker = { kind: "agent" as const, id: actorOf(a.agent_id) ?? askerFromEnv().id };
+          r = { ok: true, result: await runPromise(searchMemory(dir, a.q ?? "", { asker, worker: a.worker ?? null, meeting: a.meeting ?? null })) };
           break;
         }
         case "mentura_library_search": case "mentura_library_facts": case "mentura_library_person": {
