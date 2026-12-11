@@ -35,11 +35,14 @@
 //        caller read (a read's source.version), and a decision record that changed since is refused
 //   POST /ventures/<venture>/<route>/check          run its checks
 //   POST /ventures/<venture>/<route>/run            run a command route (optional JSON body {value})
+//   GET  /ventures/<venture>/runs/<run>/events      a workflow run's events as Server-Sent Events, when a harness
+//        registered the handler (packages/naive/src/interfaces/run-events-sse.ts): ?after=<cursor> or Last-Event-ID
+//        resumes, ?follow=1 keeps reading until the run ends. It writes nothing
 //   POST /mcp, GET /mcp                             MCP Streamable HTTP (2025-06-18), when a harness registered a handler
 //
 // <venture> is an id or, for a nested venture, its folder path (studio/print).
 
-import { createServer, type IncomingHttpHeaders } from "node:http";
+import { createServer, type IncomingHttpHeaders, type ServerResponse } from "node:http";
 import { runPromise } from "../../core/effect/run.ts";
 import { parseBearer, tokenWorker } from "../../platform/worker-tokens.ts";
 import { call, groups, resolve, routes, ventureDir, ventures } from "../../router/router.ts";
@@ -150,6 +153,28 @@ export function registerMcp(handler: McpHttpHandler): void {
 }
 
 /**
+ * A handler a harness registers for a path this API answers by writing to the response itself, which is how
+ * Server-Sent Events are served: the frames go out as they are read, so there is no body to return. It answers true
+ * when the path was its own and it has ended the response, and false when it was not, which leaves the request to
+ * the JSON path below. This file does not import the handler's module, so the type is structural.
+ */
+export type StreamHandler = (_input: {
+  method: string | undefined;
+  url: string | undefined;
+  path: string;
+  headers: IncomingHttpHeaders;
+  opts: ApiOptions;
+  res: ServerResponse;
+}) => Promise<boolean>;
+
+const streamHandlers: StreamHandler[] = [];
+
+/** Registers a handler that writes its own response. The CLI does this before `listen`, as it registers `/mcp`. */
+export function registerStream(handler: StreamHandler): void {
+  streamHandlers.push(handler);
+}
+
+/**
  * Who a request to a venture acts as. A bearer token names its worker, and the token's worker wins over any header;
  * a header that names someone else is refused rather than ignored, so a caller learns its claim was wrong. With no
  * token the header stands, unless tokens are required.
@@ -244,6 +269,10 @@ export function listen(port = 4330, opts: ApiOptions = {}) {
         res.writeHead(out.status, out.headers);
         res.end(out.body ?? "");
         return;
+      }
+      // Before JSON.parse too: a stream handler writes its own frames, so there is no body to read or to return.
+      for (const handler of streamHandlers) {
+        if (await handler({ method: req.method, url: req.url, path, headers: req.headers, opts, res })) return;
       }
       let body: unknown;
       try { body = raw ? JSON.parse(raw) : undefined; } catch { res.writeHead(400, { "content-type": "application/json" }); res.end(JSON.stringify({ ok: false, error: "body is not JSON" })); return; }

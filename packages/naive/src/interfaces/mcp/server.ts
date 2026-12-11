@@ -79,6 +79,7 @@ export const TOOLS = [
     measure: { type: "string", description: "The telos measure the task serves, when there is one" },
     classes: { type: "array", items: { type: "string" }, description: "The decision classes the task needs, such as spend-money" }, venture } } },
   // The reference library (packages/naive/src/interfaces/api/library.ts): observed companies from public filings, read-only, from NAIVE_LIBRARY_DIR.
+  { name: "mentura_run_events", description: "One workflow run's events, in the order the venture's one timeline holds them: each line a step wrote under its session as a wrote event, then, once the run line lands, the workflow-run kind's own events (start, step-done, await-person, step-fail, finish, abandon) with the state each left. It is cursor-based, because MCP over HTTP has no Server-Sent Events here: pass the last cursor you saw as after and call again for the rest. The answer carries the run's state, whether it ended (done, so nothing more is coming) and the last cursor. It writes nothing. The HTTP API serves the same events as a live stream at GET /ventures/<venture>/runs/<run>/events.", inputSchema: { type: "object", properties: { venture, run: { type: "string", description: "A run id, as naive runs lists it" }, after: { type: "number", description: "Send only the events past this cursor. 0, the default, sends every event of the run" } }, required: ["venture", "run"] } },
   { name: "mentura_library_search", description: "Search the reference library of observed companies built from public filings: companies, people in public roles, statements quoted from filings, XBRL measure names and the text of annual reports, prospectuses and press releases. Each hit names its company and the document or record it came from; open a document with mentura_library_facts.", inputSchema: { type: "object", properties: {
     q: { type: "string", description: "The words to find" }, kind: { enum: ["company", "person", "fact", "measure", "document"], description: "Only hits of this kind" },
     company: { type: "string", description: "Only this company's hits, by its library id such as nvidia" }, limit: { type: "number", description: "At most this many hits, 30 by default" } }, required: ["q"] } },
@@ -98,6 +99,7 @@ type Args = {
   confidence?: number, model?: string, id?: string, answer?: string, function?: string, system?: string, address?: string, frame?: string,
   text?: string, lookup?: unknown, render?: string[], value?: number | string, as_is?: boolean, role?: string, functions?: unknown,
   measure?: string, classes?: string[], q?: string, kind?: string, company?: string, limit?: number, document?: string, concept?: string, person?: string,
+  run?: string, after?: number,
 };
 /** A JSON-RPC 2.0 message from the client: only the fields this server reads. */
 export type Message = {
@@ -201,6 +203,14 @@ export async function handle(msg: Message, notify: (m: unknown) => void = () => 
           const { JudgeWithheld } = await import("../../engine/caching.ts");
           try { r = { ok: true, result: await runPromise(routeTextEffect(a.task, dir, { measure: a.measure ?? null })) }; }
           catch (e) { r = { ok: false, error: e instanceof JudgeWithheld ? `the task was not labelled: ${e.message}. Give functions (and classes) yourself, as without a judge` : (e as Error).message }; }
+          break;
+        }
+        case "mentura_run_events": {
+          const dir = ventureDir(a.venture);
+          if (!dir) { r = { ok: false, error: `no venture ${a.venture}` }; break; }
+          const { readRunEvents } = await import("../../engine/run-events.ts");
+          const { runPromise } = await import("../../core/effect/run.ts");
+          r = { ok: true, result: await runPromise(readRunEvents(dir, String(a.run), Number(a.after ?? 0))) };
           break;
         }
         case "mentura_library_search": case "mentura_library_facts": case "mentura_library_person": {

@@ -1,0 +1,6 @@
+{
+  "file": "packages/naive/src/interfaces/README.md",
+  "anchor": "1ff42f284a98dfd6",
+  "owner": "F-workflows",
+  "text": "| [`run-events-sse.ts`](./run-events-sse.ts) | One workflow run's events over HTTP as Server-Sent Events (EE-227): `GET /ventures/<venture>/runs/<run>/events`, a view over the run event stream ([`../engine/run-events.ts`](../engine/README.md)) that writes nothing. `?after=<cursor>` or `Last-Event-ID` resumes, `?follow=1` keeps reading until the run ends and `?for=<ms>` caps how long. Each frame's id is the event's cursor and its name is the event's own, and a last `naive` frame carries the run's state, whether it ended and the last cursor. It asks `acting` before the first frame, so `naive api --require-token` refuses a request with no bearer token. It is layer C, so [`cli/api.ts`](./cli/api.ts) registers it with the API's `registerStream`, as it registers `/mcp`: the API is part of the record store and may not import the engine. MCP clients read the same events with the cursor-based tool `mentura_run_events`, because MCP over HTTP has no Server-Sent Events here. There is no heartbeat (not built). |"
+}

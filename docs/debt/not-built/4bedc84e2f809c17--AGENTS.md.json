@@ -1,0 +1,6 @@
+{
+  "file": "AGENTS.md",
+  "anchor": "4bedc84e2f809c17",
+  "owner": "F-workflows",
+  "text": "Not built: a judge answer line carries no run, so a judge's answer reaches a watcher only through the step result that cites it, which arrives with the run line; there is no heartbeat while nothing happens; and a run's children are their own streams (`node packages/naive/src/engine/run-events-test.ts`, `node packages/naive/src/interfaces/tests/run-events-api-test.ts`)."
+}

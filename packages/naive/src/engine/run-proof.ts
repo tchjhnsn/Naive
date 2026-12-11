@@ -65,7 +65,7 @@ import { readRuns, routeMatches, workflowsOf, type DueWorkflow, type WorkflowRun
 import { chainText, checkRunChain } from "../platform/run-chain.ts";
 import type { FunctionWorkflow } from "../records/types/records.d.ts";
 import type { Instant } from "../platform/graph/machine.ts";
-import { runStateOf, type RunState } from "./kinds/workflow-run.ts";
+import { runStateOf, type RunSeen, type RunState } from "./kinds/workflow-run.ts";
 
 export type Step = FunctionWorkflow["steps"][number];
 export type StepStatus = "done" | "not-needed" | "nothing-to-record" | "skipped";
@@ -196,12 +196,24 @@ export function verifyStep(step: Step, result: StepResult | undefined, run: { ru
   return problems.length ? out("unproven", problems, evidence) : out("proven", [], evidence);
 }
 
+/**
+ * What a run line and the verdicts on its steps say the run did, in the shape the workflow-run kind folds into
+ * events (engine/kinds/workflow-run.ts). Pure. A run that claims done and shows no checked step claimed nothing the
+ * machine can read, so it is read as failed. `naive runs show` and the run event stream read the run through this.
+ */
+export function runSeen(run: WorkflowRun, steps: readonly StepCheck[]): RunSeen & { at: Instant } {
+  const person = new Set((run.results ?? []).filter((r) => r.engine?.by === "person").map((r) => r.step));
+  return {
+    outcome: run.outcome === "done" && steps.length === 0 ? "failed" : run.outcome,
+    steps: steps.map((s) => ({ step: s.step, verdict: s.verdict, person: s.verdict === "skipped" && person.has(s.step) })),
+    at: run.at as Instant,
+  };
+}
+
 /** The verdict on one run against its workflow. Pure. */
 export function verifyRun(run: WorkflowRun, workflow: DueWorkflow | undefined, facts: ProofFacts): RunCheck {
   const check = verifyRunChecks(run, workflow, facts);
-  const person = new Set((run.results ?? []).filter((r) => r.engine?.by === "person").map((r) => r.step));
-  const outcome = run.outcome === "done" && (!workflow || !run.results) ? "failed" : run.outcome;
-  const st = runStateOf({ outcome, steps: check.steps.map((s) => ({ step: s.step, verdict: s.verdict, person: s.verdict === "skipped" && person.has(s.step) })), at: run.at as Instant });
+  const st = runStateOf(runSeen(run, check.steps));
   return { ...check, state: { s: st.s, waiting: st.data.waiting, failed: st.data.failed } };
 }
 
