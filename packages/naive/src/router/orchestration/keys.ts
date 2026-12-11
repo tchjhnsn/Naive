@@ -10,6 +10,7 @@
 //   node packages/naive/src/router/orchestration/keys.ts <venture dir> bootstrap <key> --by <root person>
 //   node packages/naive/src/router/orchestration/keys.ts <venture dir> activate <key> --by <person>
 //   node packages/naive/src/router/orchestration/keys.ts <venture dir> revoke <key> --by <person> --why <text>
+//   node packages/naive/src/router/orchestration/keys.ts <venture dir> sweep --by <person>
 //
 // new proposes a key: anyone may, because a public key alone grants nothing. bootstrap activates the business's first
 // person key, the root's own, signed with that key. activate and revoke are a person's acts signed with an active key
@@ -70,6 +71,33 @@ const keyOf = Effect.fnUntraced(function* (dir: string, id: string): Effect.fn.R
 
 export type KeyRow = { id: string; holder: string; status: string; label: string | null; held_here: boolean };
 
+export type SweepRow = { id: string; expired: boolean; why: string };
+
+/** Expires every key whose expires time has passed, except the last active person key, which stays so the unsigned door never opens. */
+export const sweep = Effect.fnUntraced(function* (dir: string, by: string): Effect.fn.Return<SweepRow[], NaiveError, VentureServices> {
+  if (!by) return yield* refuse("keys-by", "naive keys sweep names the person who runs it: --by <person>");
+  const facts = yield* readIdentity(dir);
+  const now = Date.parse(nowIso());
+  const due = facts.keys.filter((k) => (k.status === "active" || k.status === "proposed") && k.expires !== undefined && Date.parse(k.expires) <= now)
+    .slice().sort((a, b) => (a.expires! < b.expires! ? -1 : a.expires! > b.expires! ? 1 : 0));
+  if (!due.length) return [];
+  const signer = yield* signerFor(dir, by);
+  if ((yield* readIdentity(dir)).keys.some((k) => k.status === "active" && k.holder.kind === "person") && !signer) {
+    return yield* refuse("identity-unsigned", `${by} holds no active key on this laptop to sign the sweep with`, "naive keys list shows which keys this laptop holds");
+  }
+  const people = new Set(facts.keys.filter((k) => k.status === "active" && k.holder.kind === "person").map((k) => k.id));
+  const rows: SweepRow[] = [];
+  for (const k of due) {
+    const last = k.status === "active" && k.holder.kind === "person" && people.size === 1 && people.has(k.id);
+    if (last) { rows.push({ id: k.id, expired: false, why: "it is the last active person key, so expiring it would let person acts go unsigned again" }); continue; }
+    const next: SigningKey = { ...k, status: "expired" };
+    yield* writeKey(dir, next, by, signer ? yield* signKeyWrite(dir, next, by, signer) : null, `naive keys sweep: the clock expired ${k.id} at ${k.expires}`);
+    people.delete(k.id);
+    rows.push({ id: k.id, expired: true, why: `expired at ${k.expires}` });
+  }
+  return rows;
+});
+
 export const list = Effect.fnUntraced(function* (dir: string): Effect.fn.Return<KeyRow[], NaiveError, VentureServices> {
   const facts = yield* readIdentity(dir);
   const held = new Set(yield* heldKeys());
@@ -77,11 +105,11 @@ export const list = Effect.fnUntraced(function* (dir: string): Effect.fn.Return<
 });
 
 /** Makes a key pair, proposes its public key for the holder, and files the private key in this laptop's store. */
-export const create = Effect.fnUntraced(function* (dir: string, o: { by: string; worker?: string; label?: string }): Effect.fn.Return<{ id: string; holder: Holder; stored: string }, NaiveError, VentureServices> {
+export const create = Effect.fnUntraced(function* (dir: string, o: { by: string; worker?: string; label?: string; expires?: string }): Effect.fn.Return<{ id: string; holder: Holder; stored: string }, NaiveError, VentureServices> {
   if (!o.by) return yield* refuse("keys-by", "naive keys new names the person who proposes it: --by <person>");
   const holder: Holder = o.worker ? { kind: "worker", id: o.worker } : { kind: "person", id: o.by };
   const pair = newKeyPair();
-  const drafted = draftSigningKey({ holder, public_key: pair.publicKey, proposed_at: nowIso(), ...(o.label ? { label: o.label } : {}) });
+  const drafted = draftSigningKey({ holder, public_key: pair.publicKey, proposed_at: nowIso(), ...(o.label ? { label: o.label } : {}), ...(o.expires ? { expires: o.expires } : {}) });
   if (!drafted.ok || !drafted.draft) return yield* refuse("keys-schema", (drafted.errors ?? []).join("; ") || "the key record does not match its schema");
   yield* writeKey(dir, drafted.draft, o.by, null, `naive keys new: ${o.by} proposed ${drafted.draft.id} for ${holder.kind} ${holder.id}`);
   const saved = yield* saveKey({ holder, publicKey: pair.publicKey, privateKeyPem: pair.privateKeyPem });
@@ -132,14 +160,19 @@ export const main = Effect.fnUntraced(function* (dir: string, args: readonly str
     return rows.length ? rows.map((r) => `${r.id}  ${r.status.padEnd(8)}  ${r.holder}${r.label ? `  (${r.label})` : ""}${r.held_here ? "  held here" : ""}`).join("\n") : "no signing keys yet: naive keys new --by <person>";
   }
   if (cmd === "new") {
-    const worker = flag(args, "--worker"), label = flag(args, "--label");
-    const made = yield* create(dir, { by, ...(worker ? { worker } : {}), ...(label ? { label } : {}) });
+    const worker = flag(args, "--worker"), label = flag(args, "--label"), expires = flag(args, "--expires");
+    const made = yield* create(dir, { by, ...(worker ? { worker } : {}), ...(label ? { label } : {}), ...(expires ? { expires } : {}) });
     return `proposed ${made.id} for ${made.holder.kind} ${made.holder.id}; the private key is in ${made.stored}\nnext: naive keys ${made.holder.kind === "person" ? "bootstrap (the first person key, by the root) or activate" : "activate"} ${made.id} --by <person>`;
   }
   if (cmd === "bootstrap") { const r = yield* bootstrap(dir, id, by); return `activated ${r.id} at ${r.activated}: from now on every person act in this business is signed`; }
   if (cmd === "activate") { const r = yield* activate(dir, id, by); return `activated ${r.id}, signed with ${r.signed_by}`; }
   if (cmd === "revoke") { const r = yield* revoke(dir, id, by, flag(args, "--why") ?? ""); return `revoked ${r.id}${r.signed_by ? `, signed with ${r.signed_by}` : ""}`; }
-  return yield* refuse("keys-usage", `naive keys ${cmd} is not a command`, "naive keys list | new | bootstrap | activate | revoke");
+  if (cmd === "sweep") {
+    const rows = yield* sweep(dir, by);
+    if (args.includes("--json")) return JSON.stringify(rows, null, 2);
+    return rows.length ? rows.map((r) => `${r.expired ? "expired" : "kept"}  ${r.id}: ${r.why}`).join("\n") : "no signing key has reached its expires time";
+  }
+  return yield* refuse("keys-usage", `naive keys ${cmd} is not a command`, "naive keys list | new | bootstrap | activate | revoke | sweep");
 });
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {

@@ -12157,8 +12157,13 @@ export type SigningKey = {
   public_key: string;
   /** Where the private key lives, in its holder's words (this laptop, a phone), so a person knows which key to revoke */
   label?: string;
-  /** proposed: written, signs nothing yet. active: its signatures count. revoked: for good; a new key replaces it */
-  status: "proposed" | "active" | "revoked";
+  /** proposed: written, signs nothing yet. active: its signatures count. expired: the clock passed expires, and it was not the last active person key. revoked: for good; a new key replaces it */
+  status: "proposed" | "active" | "revoked" | "expired";
+  /**
+   * When the clock may expire this key (naive keys sweep). Absent means it does not expire. The last active person key does not expire, so person acts never go unsigned again
+   * @format date-time
+   */
+  expires?: string;
   /**
    * @format date-time
    */

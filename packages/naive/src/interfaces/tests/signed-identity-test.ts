@@ -116,6 +116,13 @@ try {
   expect("a revoked key stays revoked, for a person too", reopen.ok === false && keyRecord(dk).status === "revoked", reopen);
   const lastKey = keys("revoke", tk, "--by", "torian", "--why", "testing");
   expect("the last active person key is never revoked", lastKey.status !== 0 && /last active person key/.test(lastKey.stderr) && keyRecord(tk).status === "active", lastKey.stdout + lastKey.stderr);
+  const madeExp = keys("new", "--by", "torian", "--expires", "2020-01-01T00:00:00.000Z");
+  const ek = keyIdIn(madeExp.stdout);
+  expect("a key may be proposed with an expires time", madeExp.status === 0 && keyRecord(ek).expires === "2020-01-01T00:00:00.000Z", madeExp.stdout + madeExp.stderr);
+  const actExp = keys("activate", ek, "--by", "torian");
+  expect("torian activates the expiring key", actExp.status === 0 && keyRecord(ek).status === "active", actExp.stderr);
+  const swept = keys("sweep", "--by", "torian");
+  expect("sweep expires a key whose time has passed and keeps the last person key", swept.status === 0 && keyRecord(ek).status === "expired" && keyRecord(tk).status === "active" && swept.stdout.includes(ek), swept.stdout + swept.stderr);
 
   const list = keys("list");
   expect("naive keys list names each key, its status and whether this laptop holds it", list.status === 0 && list.stdout.includes(`${tk}  active`) && list.stdout.includes("held here"), list.stdout);
@@ -132,7 +139,7 @@ try {
   writeFileSync(log, `${text.join("\n")}\n`);
   const forgedCheck = spawnSync(process.execPath, [join(src, "platform", "check-signatures.ts"), dir], { encoding: "utf8" });
   expect("check-signatures fails on a line whose signed act was edited", forgedCheck.status === 1 && /not torian's|held by person torian|signature is not/.test(forgedCheck.stderr), forgedCheck.stdout + forgedCheck.stderr);
-  expect("the key store holds both private keys and nothing else", readdirSync(join(home, "keys")).sort().join(",") === [dk, tk].sort().map((k) => `${k}.json`).join(","), readdirSync(join(home, "keys")));
+  expect("the key store holds the private keys and nothing else", readdirSync(join(home, "keys")).sort().join(",") === [dk, ek, tk].sort().map((k) => `${k}.json`).join(","), readdirSync(join(home, "keys")));
 } finally {
   rmSync(ws, { recursive: true, force: true });
   rmSync(home, { recursive: true, force: true });

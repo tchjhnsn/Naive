@@ -34,7 +34,7 @@ export const IDENTITY_LOCK = ".naive/identity.lock";
 export const SIGNED_ACTS = ".naive/signed-acts.jsonl";
 /** How far a signed act's time may be from the business clock, either way. */
 export const WINDOW_MS = 5 * 60 * 1000;
-export const KEY_STATUSES = ["proposed", "active", "revoked"] as const;
+export const KEY_STATUSES = ["proposed", "active", "revoked", "expired"] as const;
 export type KeyStatus = typeof KEY_STATUSES[number];
 
 export type IdentityFacts = {
@@ -116,6 +116,11 @@ export function keptSignatureErrors(line: SignedLine, keys: readonly SigningKey[
   const at = atMs(act.at);
   if (!own && !(atMs(key.activated?.at) <= at)) errors.push(`signed with ${key.id} at ${act.at}, before it was activated${key.activated ? ` (${key.activated.at})` : ""}`);
   if (!own && key.revoked && at >= atMs(key.revoked.at)) errors.push(`signed with ${key.id} at ${act.at}, after it was revoked (${key.revoked.at})`);
+  if (!own && key.expires && at >= atMs(key.expires)) {
+    const another = keys.some((k) => k.id !== key.id && k.status === "active" && k.holder.kind === "person" && atMs(k.activated?.at) <= at);
+    const stillSole = key.status === "active" && key.holder.kind === "person" && !another;
+    if (!stillSole) errors.push(`signed with ${key.id} at ${act.at}, at or after it expired (${key.expires})`);
+  }
   return errors;
 }
 
@@ -178,6 +183,10 @@ export function judgeSigned(facts: IdentityFacts, raw: unknown, call: Call, nowM
   if (!verifyAct(p.signed, key.public_key)) return no("identity-bad-signature", `the signature is not ${key.id}'s`);
   const own = bootstrapKey(facts, call.route, call.action) === key.id;
   if (key.status === "revoked") return no("identity-revoked-key", `${key.id} was revoked${key.revoked ? ` on ${key.revoked.at} by ${key.revoked.person}` : ""}, so its signatures no longer count`);
+  if (key.status === "expired") return no("identity-expired", `${key.id} expired${key.expires ? ` at ${key.expires}` : ""}, so its signatures no longer count: make a new key (naive keys new)`);
+  const expiresAt = key.expires ? Date.parse(key.expires) : NaN;
+  const sole = activePersonKeys(facts).length === 1 && activePersonKeys(facts)[0]?.id === key.id;
+  if (Number.isFinite(expiresAt) && Date.parse(act.at) >= expiresAt && !sole) return no("identity-expired", `${key.id} expired at ${key.expires}, so its signatures no longer count: make a new key (naive keys new)`);
   if (key.status !== "active" && !own) return no("identity-inactive-key", `${key.id} is ${key.status}: a person activates it first (naive keys activate ${key.id} --by <person>)`);
   const at = Date.parse(act.at);
   if (!Number.isFinite(at) || Math.abs(at - nowMs) > WINDOW_MS) return no("identity-stale", `the act was signed at ${act.at}, more than five minutes from now: sign it again`);
