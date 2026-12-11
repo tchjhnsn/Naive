@@ -29,7 +29,7 @@ expect("the chart is a mermaid state diagram that starts where the kind starts",
 expect("every move of the kind's table is an arrow, and a move to the same state is a loop",
   moves.every((m) => chart.includes(`    ${m}`)) && chart.includes("    running --> running: step-done") && chart.includes("    waiting --> waiting: step-done"), moves);
 expect("a guarded move names its guards, so the chart says what holds it",
-  chart.includes("    absent --> running: start [prerequisites-met]") && chart.includes("    running --> finished: finish [every-step-settled]"));
+  chart.includes("    absent --> running: start [prerequisites-met]") && chart.includes("    running --> finished: finish [every-step-settled, children-finished]"));
 expect("each absorbing state ends the chart, and no other does",
   ["finished", "failed", "abandoned"].every((s) => chart.includes(`    ${s} --> [*]`)) && !chart.includes("    running --> [*]") && !chart.includes("    waiting --> [*]"));
 expect("the run's state is marked", chart.includes("    class waiting now") && chart.includes("    note right of waiting : the run is here"));

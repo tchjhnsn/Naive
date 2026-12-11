@@ -35,6 +35,11 @@
 //     cite records is followed by a judge step whose words are about the citations; no inline judge question has
 //     criteria that need arithmetic or a date, which code does; and questions given as a path name a question file
 //     (<site>.questions.json) in the repository, whose contents packages/naive/src/checks/check-judges.ts checks (EE-253);
+//   - a parallel step group (`group`) holds two or more steps, its steps sit together in the list, and none of them
+//     is a person's, because a person's step waits for that person (packages/naive/src/engine/workflow-group.ts);
+//   - a step that calls another workflow (`calls`) names one that exists and takes no subject, never itself and
+//     never one that calls back round to it, and is a code step that writes nothing of its own
+//     (packages/naive/src/engine/workflow-calls.ts);
 //   - every skill of the module is named by a step or by agent.md, so the agent is never handed a skill with no cue
 //     for when to load it (EE-215);
 //   - agent.md has frontmatter naming role <id>-agent, its function and the lead whose portfolio holds it; the six
@@ -73,6 +78,8 @@ import { validateValue } from "../records/validate.ts";
 import { kindOf, type Kind } from "../engine/activity-kinds.ts";
 import { arithmeticIn, citesRecords } from "../engine/step-engine.ts";
 import { insideRepo, listProblem, type Subject } from "../engine/workflow-subject.ts";
+import { groupProblems, type Step as GroupStep } from "../engine/workflow-group.ts";
+import { callProblems } from "../engine/workflow-calls.ts";
 import { now as clockNow } from "../platform/clock.ts";
 
 const args = process.argv.slice(2);
@@ -312,6 +319,9 @@ export const checkFunctions = Effect.gen(function* () {
         seenSteps.add(id);
       }
       for (const e of engineErrors(steps)) fail(fn, file, e);
+      // Parallel step groups (packages/naive/src/engine/workflow-group.ts): the runner, the run kind's join and this
+      // check read a group through the one reader, so none of the three can read it differently.
+      for (const p of groupProblems(steps as unknown as readonly GroupStep[])) fail(fn, file, p);
       for (const s of Array.isArray(w.steps) ? w.steps.filter(isObject) : []) {
         if (s.skill && !skills.includes(String(s.skill))) fail(fn, file, `step ${String(s.id)} loads skill ${String(s.skill)}, which skills/ does not have`);
         if (typeof s.skill === "string") named.add(s.skill);
@@ -394,6 +404,10 @@ export const checkFunctions = Effect.gen(function* () {
     recordRoute: (ref) => resolve(ref).r?.kind === "record",
     hasWorkflow: (id) => everyFlow.has(id),
   })) fail(p.workflow.split("/")[0], `packages/naive/src/functions/${p.workflow.split("/")[0]}/workflows/${p.workflow.split("/")[1]}.json`, p.error);
+  // Child runs (the `calls` step): the call names a workflow that exists and takes no subject, never itself and
+  // never one that calls back round to it, and the calling step is a code step that writes nothing of its own
+  // (packages/naive/src/engine/workflow-calls.ts, read by the runner's callChild).
+  for (const p of callProblems(everyFlow)) fail(p.workflow.split("/")[0], `packages/naive/src/functions/${p.workflow.split("/")[0]}/workflows/${p.workflow.split("/")[1]}.json`, p.error);
   // The maker start's loosening (EE-274) names only entries its own functions' workflows ship.
   for (const p of startOffProblems(makerStart(), everyFlow)) fail(p.workflow.split("/")[0], "packages/naive/src/engine/scaffold/defaults.json", p.error);
 

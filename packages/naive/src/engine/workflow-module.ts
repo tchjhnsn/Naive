@@ -5,6 +5,9 @@
 // and a step to consider may carry a test in code that says whether its `when` holds, so nothing judges a `when` by
 // reading prose. The JSON beside the module is generated from it (scripts/workflow-json.ts, with a stale check).
 //
+// `group` puts two or more steps side by side: they carry one group id, the runner runs them at once, and the step
+// after them waits for every one of them (packages/naive/src/engine/workflow-group.ts).
+//
 // `ruledStep` is what the observed runner (workflow-run.ts) asks before it hands a step to the agent: a test that
 // does not hold settles the step as not needed, a code body settles it as nothing to record or fails it, each by
 // rule, and a step with neither goes to its engine as before.
@@ -26,7 +29,7 @@ export type CodeBody = (ctx: StepContext) => Effect.Effect<CodeResult, NaiveErro
 export type Test = (ctx: StepContext) => Effect.Effect<{ readonly holds: boolean; readonly why: string }, NaiveError, "naive/VentureFs">;
 /** One step as a builder makes it: its definition and, when it has them, its body and its test. */
 export type BuiltStep = { readonly definition: StepDefinition; readonly body?: CodeBody; readonly test?: Test };
-type Fields = Omit<StepDefinition, "id" | "engine" | "consider">;
+type Fields = Omit<StepDefinition, "id" | "engine" | "consider" | "group" | "calls">;
 
 /**
  * A deterministic step: the body decides it, no agent runs it. The body is optional, because a step's engine says
@@ -41,6 +44,25 @@ export const judge = (id: string, fields: Fields): BuiltStep => ({ definition: m
 /** A person's step: no agent runs it, so the run leaves it to a person. */
 export const person = (id: string, fields: Fields): BuiltStep => ({ definition: made(id, "person", fields) });
 
+/**
+ * A step that runs another workflow as a child run (`calls`, `<function>/<workflow>`). The child's id is derived
+ * from the parent run and this step, the parent waits on the child's end state, and the step itself writes nothing:
+ * the work and its evidence are the child's own run (packages/naive/src/engine/workflow-run.ts, `callChild`).
+ */
+export const calls = (id: string, fields: Fields, workflow: string): BuiltStep =>
+  ({ definition: { ...made(id, "code", fields), calls: workflow } });
+
+/**
+ * A parallel step group: the steps run side by side, and the step after them starts only when every one of them has
+ * settled (packages/naive/src/engine/workflow-group.ts, and the `group-joined` guard on the workflow run kind). The
+ * group's steps keep the order they are written in, which is the order their results are reported in.
+ */
+export const group = (id: string, steps: readonly BuiltStep[]): readonly BuiltStep[] =>
+  steps.map((s) => {
+    const { consider, ...head } = s.definition;
+    return { ...s, definition: { ...head, group: id, ...(consider ? { consider } : {}) } };
+  });
+
 /** A step to consider, not required (EE-181). With a test, the runner settles it as not needed when the test does not hold. */
 export const consider = (step: BuiltStep, c: { why: string; when?: string }, test?: Test): BuiltStep =>
   ({ ...step, definition: { ...step.definition, consider: { why: c.why, ...(c.when ? { when: c.when } : {}) } }, ...(test ? { test } : {}) });
@@ -52,8 +74,9 @@ export type WorkflowModule = {
   readonly tests: ReadonlyMap<string, Test>;
 };
 
-export const workflow = (def: Omit<FunctionWorkflow, "steps"> & { steps: readonly BuiltStep[] }): WorkflowModule => {
-  const { steps, ...rest } = def;
+export const workflow = (def: Omit<FunctionWorkflow, "steps"> & { steps: readonly (BuiltStep | readonly BuiltStep[])[] }): WorkflowModule => {
+  const { steps: given, ...rest } = def;
+  const steps = given.flatMap((s) => (Array.isArray(s) ? [...s] : [s as BuiltStep]));
   return {
     definition: inOrder({ ...rest, steps: steps.map((s) => s.definition) }, WORKFLOW_FIELDS) as unknown as FunctionWorkflow,
     bodies: new Map(steps.flatMap((s) => (s.body ? [[s.definition.id, s.body] as const] : []))),

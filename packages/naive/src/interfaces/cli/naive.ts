@@ -730,11 +730,16 @@ else if (cmd === "build" || cmd === "start") {
   // is run about one subject (--for). With --wait a person's step suspends the run on a durable wait point until
   // they answer its decision, and resume picks that run up from the step they answered (exit 4 while it waits, and 5
   // when another process is running the workflow for that subject).
-  // --for, --as, --by, --wait, --print and --json pass through.
+  // rerun is a person's: a new run of that workflow carrying the steps before --from that the old run proved.
+  // --for, --as, --by, --from, --wait, --print and --json pass through.
   const args = rest.filter((a, i) => a !== "--venture" && rest[i - 1] !== "--venture");
   const [what, ...more] = args;
-  const usage = "usage: naive workflow run <function>/<workflow> [--wait] [--for <subject>] [--as <role>] [--print] [--json] [--venture <dir>] | naive workflow resume [<run>] [--by <person>]";
+  const usage = "usage: naive workflow run <function>/<workflow> [--wait] [--for <subject>] [--as <role>] [--print] [--json] [--venture <dir>] | naive workflow resume [<run>] [--by <person>] | naive workflow rerun <run> --from <step> --by <person>";
   if (what === "resume") process.exit(run("packages/naive/src/engine/workflow-run.ts", [here(), "resume", ...more]));
+  if (what === "rerun") {
+    if (!more.length) { console.error(usage); process.exit(2); }
+    process.exit(run("packages/naive/src/engine/workflow-run.ts", [here(), "rerun", ...more]));
+  }
   if (what !== "run" || !more.length) { console.error(usage); process.exit(2); }
   process.exit(run("packages/naive/src/engine/workflow-run.ts", [here(), ...more]));
 } else if (cmd === "position") {
