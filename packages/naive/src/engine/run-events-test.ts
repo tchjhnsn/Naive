@@ -51,23 +51,23 @@ const check = verifyRun(runLine, flow, facts(wrote));
 const all = runEventsOf("r1", [...wrote, ...noise], { line: runLine, check });
 const kind = all.filter((e) => e.journal === "runs");
 expect("the run line adds the kind's own events after the writes, in step order, each with the state it left",
-  all.length === 6 && kind.map((e) => e.event).join() === "start,step-done,step-done,finish"
-  && kind.map((e) => e.state).join() === "running,running,running,finished", kind);
+  all.length === 8 && kind.map((e) => e.event).join() === "start,step-start,step-done,step-start,step-done,finish"
+  && kind.map((e) => e.state).join() === "running,running,running,running,running,finished", kind);
 expect("the writes keep the cursors they had, so a watcher that resumed misses nothing",
   all.slice(0, 2).every((e, i) => e.cursor === open[i].cursor && e.line === open[i].line), all.slice(0, 2));
 expect("every event of the run line carries its time, its sequence number and the line it was read from",
   kind.every((e) => e.at === runLine.at && e.seq === 9 && e.line === "runhash"), kind[0]);
 expect("the page says where the run stands, that it ended, and the last cursor",
-  pageOf("r1", all, { line: runLine, check }).state === "finished" && pageOf("r1", all, { line: runLine, check }).done && pageOf("r1", all, { line: runLine, check }).cursor === 6);
+  pageOf("r1", all, { line: runLine, check }).state === "finished" && pageOf("r1", all, { line: runLine, check }).done && pageOf("r1", all, { line: runLine, check }).cursor === 8);
 expect("a page past a cursor holds only the events after it, and still says how many there are in all",
-  pageOf("r1", all, { line: runLine, check }, 2).events.map((e) => e.cursor).join() === "3,4,5,6" && pageOf("r1", all, { line: runLine, check }, 2).cursor === 6);
+  pageOf("r1", all, { line: runLine, check }, 2).events.map((e) => e.cursor).join() === "3,4,5,6,7,8" && pageOf("r1", all, { line: runLine, check }, 2).cursor === 8);
 expect("a run nothing has recorded is absent and not done", pageOf("r1", open, null).state === "absent" && !pageOf("r1", open, null).done);
 
 const failedRun = { ...runLine, results: [{ step: "a", status: "skipped", why: "could not do it" }] } as WorkflowRun;
 const failedCheck = verifyRun(failedRun, flow, facts(wrote));
 const failedEvents = runEventsOf("r1", wrote, { line: failedRun, check: failedCheck }).filter((e) => e.journal === "runs");
 expect("a step that did not settle fails the run at that step, and the events stop there",
-  failedEvents.map((e) => e.event).join() === "start,step-fail" && failedEvents[1].state === "failed" && failedEvents[1].step === "a" && failedEvents[1].why === "skipped", failedEvents);
+  failedEvents.map((e) => e.event).join() === "start,step-start,step-fail" && failedEvents[2].state === "failed" && failedEvents[2].step === "a" && failedEvents[2].why === "skipped", failedEvents);
 const givenUp = { ...runLine, outcome: "skipped" } as WorkflowRun;
 const givenUpEvents = runEventsOf("r1", [], { line: givenUp, check: verifyRun(givenUp, flow, facts([])) }).filter((e) => e.journal === "runs");
 expect("an occurrence a person skipped is abandoned, with the reason on the event",
@@ -110,7 +110,8 @@ try {
     writes.length === 2 && writes.every((e) => e.step === "read-what-exists" && e.by === "strategy-agent" && /^foundation\/pre-registration/.test(e.route ?? "")), writes);
   const events = seen.filter((e) => e.journal === "runs");
   expect("the kind's events follow, starting the run and settling the first step",
-    events[0]?.event === "start" && events[0]?.state === "running" && events[1]?.event === "step-done" && events[1]?.step === "read-what-exists", events.slice(0, 2));
+    events[0]?.event === "start" && events[0]?.state === "running" && events[1]?.event === "step-start" && events[1]?.step === "read-what-exists"
+    && events.some((e) => e.event === "step-done" && e.step === "read-what-exists"), events.slice(0, 3));
   expect("each person's step the runner skipped for a person leaves the run waiting on it",
     events.filter((e) => e.event === "await-person").map((e) => e.step).join() === "pre-register-the-first-test,ask-telos,ask-problem-and-customer,ask-limits,ask-goals-and-kill-criteria",
     events.filter((e) => e.event === "await-person"));

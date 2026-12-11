@@ -41,7 +41,6 @@
       "writes": [
         "purpose/competitor/[id]"
       ],
-      "engine": "generate",
       "group": "who-else-serves-them"
     },
     {
@@ -53,7 +52,6 @@
       "writes": [
         "purpose/competitor/[id]"
       ],
-      "engine": "generate",
       "group": "who-else-serves-them"
     },
     {
