@@ -141,9 +141,18 @@ export const watchOnce = Effect.fn("watchOnce")(function* (dir: string, { list =
   return { checked, unattributed: out };
 });
 
-/** Scans now and then every `every`, until stopped. A scan that fails is reported and the watch goes on. */
-export const watch = (dir: string, every: Duration.Input, report: (r: WatchReport | string) => void): Effect.Effect<void, never, "naive/VentureFs"> =>
-  watchOnce(dir).pipe(
+/**
+ * Scans now and then every `every`, until stopped. A scan that fails is reported and the watch goes on.
+ *
+ * `before` runs ahead of each scan, on every tick: a surface that turns a person's own edits into recorded writes
+ * (the business folder's read-back, in `packages/naive/src/interfaces/watch-folders.ts`) registers it here, so an
+ * edit made while the watch runs is a write in that person's name before the scan could count it as a change nobody
+ * explains. The engine names no surface, which is why the step is handed in rather than imported. A step that fails
+ * is reported as a scan's failure is, and the scan still runs.
+ */
+export const watch = <R = never>(dir: string, every: Duration.Input, report: (r: WatchReport | string) => void, before?: Effect.Effect<unknown, NaiveError, R>): Effect.Effect<void, never, "naive/VentureFs" | R> =>
+  (before ? before.pipe(Effect.catch((e: NaiveError) => Effect.sync(() => report(e.message)))) : Effect.void).pipe(
+    Effect.andThen(watchOnce(dir)),
     Effect.match({ onFailure: (e) => report(e.message), onSuccess: report }),
     Effect.repeat(Schedule.spaced(every)),
     Effect.asVoid,

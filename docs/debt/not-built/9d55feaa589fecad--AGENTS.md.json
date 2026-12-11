@@ -1,6 +1,0 @@
-{
-  "file": "AGENTS.md",
-  "anchor": "9d55feaa589fecad",
-  "owner": "F-routes",
-  "text": "Not built: a read-back on every tick of `naive watch --every` (`node packages/naive/src/interfaces/folders-read-test.ts`)."
-}
