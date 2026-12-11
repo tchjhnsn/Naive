@@ -17,20 +17,13 @@ import { fileURLToPath } from "node:url";
 import { Effect } from "effect";
 import type { IoError, ParseError } from "../core/effect/errors.ts";
 import { NodeFs } from "../core/effect/fs.ts";
-import { KEYS, readIdentity } from "../core/identity.ts";
+import { identitySince, keptSignatureErrors, readIdentity } from "../core/identity.ts";
 import { entriesEffect, type Entry } from "../core/provenance.ts";
-import { keyIdOf, parseSigned, verifyAct } from "../core/signing.ts";
 import type { SigningKey } from "../records/types/records.d.ts";
 
 export type SignatureReport = { errors: string[]; warnings: string[]; signed: number; unsigned_after: number; since: string | null };
 
-const t = (iso: string | undefined): number => (iso ? Date.parse(iso) : NaN);
-
-/** The moment person acts had to be signed: the earliest activation of a person key, or null when none ever was. */
-export function identitySince(keys: readonly SigningKey[]): string | null {
-  const at = keys.filter((k) => k.holder.kind === "person" && k.activated?.at).map((k) => k.activated!.at).sort();
-  return at[0] ?? null;
-}
+export { identitySince };
 
 /** Every problem with the signatures the log keeps. Pure, over the log's lines and the business's keys. */
 export function signatureProblems(lines: readonly Entry[], keys: readonly SigningKey[], business: string): SignatureReport {
@@ -48,21 +41,7 @@ export function signatureProblems(lines: readonly Entry[], keys: readonly Signin
       continue;
     }
     signed++;
-    const p = parseSigned(raw);
-    if (p.ok === false) { errors.push(`${where}: its signature does not parse: ${p.why}`); continue; }
-    const { act } = p.signed;
-    const key = keys.find((k) => k.id === p.signed.key);
-    if (!key) { errors.push(`${where}: signed with ${p.signed.key}, which is no signing key of the business (${KEYS})`); continue; }
-    if (keyIdOf(key.public_key) !== key.id) { errors.push(`${where}: ${key.id} does not hold the key its id names`); continue; }
-    if (act.business !== business) errors.push(`${where}: the act was signed for business ${act.business}, not ${business}`);
-    if (key.holder.kind !== act.holder.kind || key.holder.id !== act.holder.id) errors.push(`${where}: ${key.id} is held by ${key.holder.kind} ${key.holder.id}, not ${act.holder.id}`);
-    if (line.agent?.id !== act.holder.id) errors.push(`${where}: the line names ${line.agent?.id ?? "nobody"}, but the act was signed for ${act.holder.id}`);
-    if (line.route && act.route !== line.route) errors.push(`${where}: the act was signed for ${act.route}, but the line is on ${line.route}`);
-    if (!verifyAct(p.signed, key.public_key)) { errors.push(`${where}: the signature is not ${key.id}'s`); continue; }
-    const own = act.route === `${KEYS}/${key.id}`;
-    const at = t(act.at);
-    if (!own && !(t(key.activated?.at) <= at)) errors.push(`${where}: signed with ${key.id} at ${act.at}, before it was activated${key.activated ? ` (${key.activated.at})` : ""}`);
-    if (!own && key.revoked && at >= t(key.revoked.at)) errors.push(`${where}: signed with ${key.id} at ${act.at}, after it was revoked (${key.revoked.at})`);
+    for (const problem of keptSignatureErrors(line, keys, business)) errors.push(`${where}: ${problem}`);
   }
   return { errors, warnings, signed, unsigned_after: unsignedAfter, since };
 }

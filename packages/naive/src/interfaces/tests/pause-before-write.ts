@@ -12,12 +12,14 @@ const gate = process.env.RACE_GATE;
 const at = process.env.RACE_AT;
 if (dir && gate) {
   const fs: typeof import("node:fs") = createRequire(import.meta.url)("node:fs");
-  const { writeFileSync, openSync, existsSync } = fs;
+  const { writeFileSync, openSync, existsSync, renameSync } = fs;
   let paused = false;
   const pause = (p: unknown): void => {
     if (paused || typeof p !== "string" || !p.startsWith(`${dir}/`) || (at && !p.endsWith(at))) return;
     paused = true;
-    writeFileSync(`${gate}.ready`, p);
+    // Rename into place so a reader never sees the signal file before its path is in it.
+    writeFileSync(`${gate}.ready.tmp`, p);
+    renameSync(`${gate}.ready.tmp`, `${gate}.ready`);
     const nap = new Int32Array(new SharedArrayBuffer(4));
     while (!existsSync(`${gate}.go`)) Atomics.wait(nap, 0, 0, 5);
   };

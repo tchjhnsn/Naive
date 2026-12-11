@@ -12,7 +12,8 @@
 //                      step may write (its `writes`, else its function's write reach), with its bytes in the blob
 //                      store. A done step with no evidence, or with one line that fails, is unproven. On a step whose
 //                      engine is person a person's own line counts too (ownStep), because that step is theirs to do,
-//                      so a person who writes their records under its session proves it (EE-227).
+//                      so a person who writes their records under its session proves it (EE-227). Once a person key
+//                      is active, that line counts only when the signature it carries verifies (personLineCounts).
 //   not-needed         only for a step with `consider` (EE-181): the run judged it not right for this business now,
 //                      and says why. Reported as considered.
 //   nothing-to-record  only for a step whose declared writes are all decisions/*: no decision was needed, and the run
@@ -53,6 +54,7 @@ import { CannotRun, Refused } from "../core/effect/errors.ts";
 import type { NaiveError } from "../core/effect/errors.ts";
 import { runMain, runSync } from "../core/effect/run.ts";
 import { VentureFs } from "../core/effect/fs.ts";
+import { personLineCounts, readIdentity, type IdentityStamp } from "../core/identity.ts";
 import { entriesEffect, lineHash, type Entry } from "../core/provenance.ts";
 import { ventureFile } from "../core/venture-paths.ts";
 import { noulCall, type NoulAnswer, type ScoreAnswer } from "../core/judge-protocol.ts";
@@ -122,6 +124,11 @@ export type ProofFacts = {
   byHash: ReadonlyMap<string, Entry>; blob: (_sha256: string) => boolean; brokenAt: string | null;
   /** The hash of every line of the judge answer log (answerLineHash), which a judge step's result cites. */
   answers?: ReadonlySet<string>;
+  /**
+   * The business's signing keys. Once a person key is active, a person's line counts only when its signature
+   * verifies. Absent when the caller has not read them, and then a person's line counts as it did before.
+   */
+  identity?: IdentityStamp;
 };
 
 /** The session a run's step writes under. */
@@ -192,6 +199,8 @@ export function verifyStep(step: Step, result: StepResult | undefined, run: { ru
     else if (!fits(line.route, routes)) problems.push(`${where} went to ${line.route}, which the step may not write (${routes.join(", ")})`);
     if (!line.sha256 || !facts.blob(line.sha256)) problems.push(`${where} names bytes the blob store does not hold`);
     if (facts.brokenAt !== null && Date.parse(line.at) >= Date.parse(facts.brokenAt)) problems.push(`${where} sits after a break in the provenance chain at ${facts.brokenAt}`);
+    const signature = personLineCounts(line, facts.identity);
+    if (signature) problems.push(`${where}: ${signature}`);
   }
   return problems.length ? out("unproven", problems, evidence) : out("proven", [], evidence);
 }
@@ -262,7 +271,8 @@ export const proofFacts = Effect.fn("proofFacts")(function* (dir: string): Effec
   const fs = yield* VentureFs, log = ventureFile(dir, ANSWER_LOG);
   const text = (yield* fs.exists(log)) ? yield* fs.readText(log).pipe(Effect.orElseSucceed(() => "")) : "";
   const answers = new Set(text.split("\n").filter(Boolean).map(answerLineHash));
-  return { byHash: new Map(lines.filter((l) => l.hash).map((l) => [l.hash as string, l])), blob: (s) => held.has(s), brokenAt: chainBreak(lines), answers };
+  const ident = yield* readIdentity(dir);
+  return { byHash: new Map(lines.filter((l) => l.hash).map((l) => [l.hash as string, l])), blob: (s) => held.has(s), brokenAt: chainBreak(lines), answers, identity: { keys: ident.keys, business: ident.business } };
 });
 
 /** Every run in the venture's log, checked, oldest first; with `workflow`, that workflow's only. */

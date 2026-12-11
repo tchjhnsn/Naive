@@ -10,7 +10,9 @@ import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, w
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { runSync } from "../core/effect/run.ts";
+import { actOf, keyIdOf, newKeyPair, signAct } from "../core/signing.ts";
 import { entriesEffect, type Entry } from "../core/provenance.ts";
+import type { SigningKey } from "../records/types/records.d.ts";
 import type { DueWorkflow, WorkflowRun } from "./due.ts";
 import { chainBreak, sessionOf, verifyRun, verifyRuns, verifyStep, type ProofFacts, type Step } from "./run-proof.ts";
 import { skippedFor } from "./skipped.ts";
@@ -49,6 +51,31 @@ for (const [name, over, why, blobs] of lies) {
   expect(`${name} does not prove the step`, v.verdict === "unproven" && v.problems.some((p) => why.test(p)), v);
 }
 expect("evidence that is no line of the log does not prove the step", /no line of this venture's provenance log/.test(verifyStep(step(), done(["zz"]), run, facts([line({})])).problems.join()));
+
+const pair = newKeyPair();
+const keyId = keyIdOf(pair.publicKey);
+const personRun = { ...run, by: "person" };
+const personLine = (over: Partial<Entry> = {}): Entry => line({ agent: { kind: "person", via: "cli", id: "maya", session: "run:r1/s" }, ...over });
+const personKey = (activatedAt: string): SigningKey => ({ id: keyId, holder: { kind: "person", id: "maya" }, alg: "ed25519", public_key: pair.publicKey, status: "active", proposed_at: activatedAt, activated: { by: "bootstrap", person: "maya", at: activatedAt } });
+const stamped = (lines: Entry[], activatedAt: string | null): ProofFacts => ({ ...facts(lines), identity: { business: "v", keys: activatedAt ? [personKey(activatedAt)] : [] } });
+const signedPerson = (): Entry => {
+  const act = actOf({ business: "v", route: "foundation/problem", action: "write", holder: { kind: "person", id: "maya" }, at: "2026-11-27T10:00:30.000Z", nonce: "0123456789abcdef" });
+  return personLine({ signature: signAct(act, pair.privateKeyPem, pair.publicKey) as NonNullable<Entry["signature"]> });
+};
+expect("a person's line still proves a step when the business has activated no person key", verifyStep(step(), done(["h1"]), personRun, stamped([personLine()], null)).verdict === "proven");
+expect("once a person key is active, a person's unsigned line does not prove the step", (() => {
+  const v = verifyStep(step(), done(["h1"]), personRun, stamped([personLine()], "2026-11-01T00:00:00.000Z"));
+  return v.verdict === "unproven" && v.problems.some((p) => /carries no signature/.test(p));
+})());
+expect("a person's line whose signature verifies proves the step", verifyStep(step(), done(["h1"]), personRun, stamped([signedPerson()], "2026-11-01T00:00:00.000Z")).verdict === "proven");
+expect("a person's line written before the key was activated still proves the step", verifyStep(step(), done(["h1"]), personRun, stamped([personLine()], "2026-12-01T00:00:00.000Z")).verdict === "proven");
+expect("an agent's line still proves a step after a person key is active", verifyStep(step(), done(["h1"]), run, stamped([line({})], "2026-11-01T00:00:00.000Z")).verdict === "proven");
+expect("a person's line whose signature does not verify does not prove the step", (() => {
+  const forged = signedPerson();
+  forged.signature = { ...forged.signature!, sig: "not-a-signature" };
+  const v = verifyStep(step(), done(["h1"]), personRun, stamped([forged], "2026-11-01T00:00:00.000Z"));
+  return v.verdict === "unproven" && v.problems.some((p) => /signature is not/.test(p));
+})());
 expect("a worker of the runner's function, migrated from a specialist (strategy-specialist-pricing) or new (strategy-worker-pricing), stands for it",
   ["strategy-specialist-pricing", "strategy-worker-pricing"].every((id) => verifyStep(step(), done(["h1"]), run, facts([line({ agent: { kind: "agent", via: "cli", id, session: "run:r1/s" } })])).verdict === "proven"));
 expect("a held draft is evidence of work, marked held", verifyStep(step(), done(["h1"]), run, facts([line({ activity: "draft" })])).evidence[0].held);
