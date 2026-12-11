@@ -156,4 +156,25 @@ stateDiagram-v2
   expired --> [*]
 ```
 
-Not built: keys in the operating system's keychain (the file store is the laptop default), signing a write that skips the router (those writes are the L4 ledger, and `check-signatures.ts` reports each unsigned person line they leave), and a client library for signing over the HTTP API, which today takes a signed act in the `x-naive-signature` header that a caller builds itself with `core/signing.ts`. The sweep is what fires the timer. One node's replay does not, because whether the last person key may expire depends on the other keys.
+The sweep is what fires the timer. One node's replay does not, because whether the last person key may expire depends on the other keys.
+
+## 8. A client signs one act
+
+A client of `naive api` signs one router act with `signApiCall` in `packages/naive/src/interfaces/api/client.ts` and sends it as the `x-naive-signature` header.
+The API sets the actor from the act's holder.
+A signature for a person is a person act.
+The router judges the signature.
+
+```mermaid
+sequenceDiagram
+  participant C as Client
+  participant API as naive api
+  participant R as Router
+  C->>C: signApiCall
+  C->>API: x-naive-signature
+  API->>API: set the actor from the act's holder
+  API->>R: the call, with that actor
+  R->>R: judge the signature
+```
+
+Not built: keys in the operating system's keychain (the file store is the laptop default), and signing a write that skips the router (those writes are the L4 ledger, and `check-signatures.ts` reports each unsigned person line they leave).
