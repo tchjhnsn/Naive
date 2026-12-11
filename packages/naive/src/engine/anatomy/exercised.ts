@@ -16,7 +16,7 @@ import { Effect } from "effect";
 import { join } from "node:path";
 import { VentureFs, readJson } from "../../core/effect/fs.ts";
 import type { NaiveError } from "../../core/effect/errors.ts";
-import { globRegExp } from "../../records/index.ts";
+import { globRegExp, recordsIn } from "../../records/index.ts";
 import { validateValue } from "../../records/validate.ts";
 
 /** Node keys, `<kind>:<id>`, that code exercises. */
@@ -67,7 +67,7 @@ const modelOf = (v: unknown): ModelRecord[] => {
 /** The shipped repository's evidence: every JSON file under the examples, and every workflow test beside its module. */
 export const loadExercised = Effect.fn("loadExercised")(function* (root: string = repoRoot): Effect.fn.Return<Exercised, NaiveError, "naive/VentureFs"> {
   const fs = yield* VentureFs;
-  const model = modelOf(yield* readJson(join(root, "packages/naive/src/records/data-model.json")));
+  const model = modelOf(recordsIn(root).readDataModel());
   const examples: ExampleFile[] = [];
   for (const rel of yield* fs.listTree(join(root, EXAMPLES))) {
     if (!rel.endsWith(".json") || rel.split("/").some((part) => part.startsWith("."))) continue;
