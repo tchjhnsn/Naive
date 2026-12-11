@@ -68,7 +68,13 @@ function stopped(v: string, call: string, at?: string, gateName?: string) {
   const done = new Promise<{ code: number | null; result: DoorOut | null; err: string }>((ok) => child.on("close", (code) => { exited = true; let result: DoorOut | null = null; try { result = JSON.parse(out); } catch {} ok({ code, result, err }); }));
   const ready = async (): Promise<string | null> => {
     const end = Date.now() + 30000;
-    while (!existsSync(`${gate}.ready`) && !exited && Date.now() < end) await sleep(10);
+    while (!exited && Date.now() < end) {
+      if (existsSync(`${gate}.ready`)) {
+        const text = readFileSync(`${gate}.ready`, "utf8");
+        if (text) return text;
+      }
+      await sleep(10);
+    }
     return existsSync(`${gate}.ready`) ? readFileSync(`${gate}.ready`, "utf8") : null;
   };
   return { ready, done, go: () => writeFileSync(`${gate}.go`, ""), kill: () => child.kill("SIGKILL") };
