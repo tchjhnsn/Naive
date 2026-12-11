@@ -309,6 +309,7 @@ function sparse(edit: (_ontology: { nouns: Record<string, unknown>[] }) => void)
     cpSync(join(root, rel), join(dir, rel));
   }
   mkdirSync(join(dir, "packages/naive/src/terms"), { recursive: true });
+  cpSync(join(root, "packages/naive/src/terms/standards"), join(dir, "packages/naive/src/terms/standards"), { recursive: true });
   const ontology = JSON.parse(readFileSync(join(root, "packages/naive/src/terms/ontology.json"), "utf8")) as { nouns: Record<string, unknown>[] };
   edit(ontology);
   writeFileSync(join(dir, "packages/naive/src/terms/ontology.json"), JSON.stringify(ontology));

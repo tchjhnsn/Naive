@@ -1,0 +1,21 @@
+{
+  "id": "st-gallen-business-model-navigator",
+  "name": "St. Gallen Business Model Navigator",
+  "issuer": "University of St. Gallen (Gassmann, Frankenberger and Csik)",
+  "version": "2014",
+  "url": "https://schreibers.ch/detail/ISBN-9781292065816/Gassmann-Oliver/The-Business-Model-Navigator",
+  "status": "adopted",
+  "checked": null,
+  "copyright": "restricted",
+  "uses": "The 55 business model patterns, which are the blocks of the first pattern catalog and the values of a product's business model.",
+  "used_by": {
+    "nouns": [
+      "business model"
+    ],
+    "record_types": [
+      "pattern-catalog"
+    ]
+  },
+  "gaps": [],
+  "note": "Added on 2026-12-08 when nouns' standards became catalog ids, from the citation in ontology.json and the url of reference gassmann-2014-business-model-navigator. Nobody has yet read the standard at its url and confirmed this record against it. The url is the book's listing, the reference's own url. The pattern catalog stores names and Naive's own summaries, never the book's text."
+}

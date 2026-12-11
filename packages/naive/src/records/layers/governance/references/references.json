@@ -25,6 +25,7 @@
     },
     {
       "id": "iso-iec-22123-1-2023-cloud-computing-vocabulary",
+      "standard": "iso-iec-22123-1",
       "title": "ISO/IEC 22123-1:2023 Information technology, Cloud computing, Part 1: Vocabulary",
       "authors": [
         "ISO/IEC JTC 1/SC 38"

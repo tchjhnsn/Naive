@@ -3,6 +3,7 @@
   "references": [
     {
       "id": "grade-handbook",
+      "standard": "grade",
       "title": "GRADE Handbook",
       "authors": [
         "GRADE Working Group"

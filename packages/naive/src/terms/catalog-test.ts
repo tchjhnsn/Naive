@@ -14,23 +14,30 @@
 // noun's term must be admitted in packages/naive/src/terms/admitted.json. A missing term is never coined: it is printed as an
 // open item for its owning scope, the scope that defines it, else the scope its name@function suffix names, else
 // the scope that uses it.
+//
+// An import with no @ names a standard in packages/naive/src/terms/standards/ (EE-150). A scope imports exactly the
+// standards its own live nouns rest on (a noun's standard id, and every standard that lists the noun under used_by),
+// and the catalog's own imports are exactly the standards the shared nouns rest on, plus bfo while the top categories
+// map to BFO classes. Only an adopted or mapped standard is imported.
 
 import { spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import type { OntologyCatalog, OntologyMetamodel } from "../records/types/records.d.ts";
+import type { OntologyCatalog, OntologyMetamodel, Standard } from "../records/types/records.d.ts";
 import { run } from "./engine.ts";
 import type { Arrangement } from "./levels.ts";
 import { layer } from "./terms.ts";
 
 type Admitted = { terms: { id: string }[] };
-type Inputs = { catalog: OntologyCatalog; ontology: OntologyMetamodel; admitted: Admitted; functions: string[] };
+type Catalogued = Pick<Standard, "id" | "status"> & { used_by: { nouns: string[] } };
+type Inputs = { catalog: OntologyCatalog; ontology: OntologyMetamodel; admitted: Admitted; functions: string[]; standards: Catalogued[] };
 
 const CATALOG = "packages/naive/src/terms/ontology-catalog.json";
 const ONTOLOGY = "packages/naive/src/terms/ontology.json";
 const ADMITTED = "packages/naive/src/terms/admitted.json";
 const DEPARTMENTS = "packages/naive/src/functions/departments.json";
+const STANDARDS = "packages/naive/src/terms/standards";
 
 const suffixOf = (name: string): string | undefined => /^.+@([^@]+)$/.exec(name)?.[1];
 
@@ -53,7 +60,7 @@ function cyclesOf(edges: number[][]): number[][] {
   return found;
 }
 
-export function checkCatalog({ catalog, ontology, admitted, functions }: Inputs): string[] {
+export function checkCatalog({ catalog, ontology, admitted, functions, standards }: Inputs): string[] {
   const problems: string[] = [];
   const scopes = catalog.scopes.map((s) => s.scope);
   const index = new Map<string, number>();
@@ -70,7 +77,7 @@ export function checkCatalog({ catalog, ontology, admitted, functions }: Inputs)
   });
   for (const fn of functions) if (!scopeOf.has(fn)) problems.push(`function ${fn} has no scope in the catalog`);
 
-  const edges = catalog.scopes.map((s) => s.imports.flatMap((target) => {
+  const edges = catalog.scopes.map((s) => s.imports.filter((target) => target.includes("@")).flatMap((target) => {
     const at = index.get(target);
     if (at === undefined) problems.push(`${s.scope}: imports ${target}, which is not in the catalog`);
     return at === undefined ? [] : [at];
@@ -107,6 +114,35 @@ export function checkCatalog({ catalog, ontology, admitted, functions }: Inputs)
     }
     if (n.term && !terms.has(n.term)) open(n.term, "term", used, `not admitted in ${ADMITTED}`);
   }
+  problems.push(...standardImports({ catalog, ontology, standards }, scopeOf));
+  return problems;
+}
+
+/** The standards each scope, and the catalog as a whole, imports against the standards its nouns rest on. */
+function standardImports({ catalog, ontology, standards }: Pick<Inputs, "catalog" | "ontology" | "standards">, scopeOf: Map<string, string>): string[] {
+  const problems: string[] = [];
+  const byId = new Map(standards.map((s) => [s.id, s]));
+  const restsOn = (n: OntologyMetamodel["nouns"][number]): string[] =>
+    [...new Set([...(byId.has(n.standard) ? [n.standard] : []), ...standards.filter((s) => s.used_by.nouns.includes(n.noun)).map((s) => s.id)])];
+  const CATALOG_ITSELF = "the catalog";
+  const needed = new Map<string, Set<string>>([[CATALOG_ITSELF, new Set(ontology.top_categories.some((t) => t.bfo) ? ["bfo"] : [])]]);
+  for (const s of catalog.scopes) needed.set(s.scope, new Set());
+  for (const n of ontology.nouns) {
+    if (n.status === "retired") continue;
+    const at = n.function ? scopeOf.get(n.function) : CATALOG_ITSELF;
+    if (at) for (const id of restsOn(n)) needed.get(at)?.add(id);
+  }
+  const imported: [string, string[]][] = [[CATALOG_ITSELF, catalog.imports], ...catalog.scopes.map((s): [string, string[]] => [s.scope, s.imports.filter((i) => !i.includes("@"))])];
+  for (const [who, ids] of imported) {
+    const wants = needed.get(who) ?? new Set<string>();
+    for (const id of ids) {
+      const s = byId.get(id);
+      if (!s) problems.push(`${who}: imports standard ${id}, which is not in ${STANDARDS}`);
+      else if (s.status !== "adopted" && s.status !== "mapped") problems.push(`${who}: imports standard ${id}, which is ${s.status}; only an adopted or mapped standard is imported`);
+      else if (!wants.has(id)) problems.push(`${who}: imports standard ${id}, which none of its live nouns rest on`);
+    }
+    for (const id of [...wants].sort()) if (!ids.includes(id)) problems.push(`${who}: its nouns rest on standard ${id}, which it does not import`);
+  }
   return problems;
 }
 
@@ -119,7 +155,7 @@ const optional = (c: Check): Check => ({ ok: (v) => v === undefined || c.ok(v), 
 /** For each input file, the lists the check reads and the fields each entry must carry. */
 const SHAPES: Record<string, Record<string, Record<string, Check>>> = {
   [CATALOG]: { scopes: { scope: text, owner: text, version: text, status: text, imports: texts } },
-  [ONTOLOGY]: { top_categories: { name: text }, nouns: { noun: text, status: text, function: nullable(text), broader: optional(texts), capabilities: optional(texts), term: optional(text) } },
+  [ONTOLOGY]: { top_categories: { name: text }, nouns: { noun: text, standard: text, status: text, function: nullable(text), broader: optional(texts), capabilities: optional(texts), term: optional(text) } },
   [ADMITTED]: { terms: { id: text } },
   [DEPARTMENTS]: { departments: { id: text } },
 };
@@ -135,6 +171,7 @@ function read<T>(root: string, path: string): T {
     throw new Error(`${path}: ${e instanceof Error ? e.message : String(e)}`);
   }
   if (!isObject(doc)) throw new Error(`${path}: not a JSON object`);
+  if (path === CATALOG && !texts.ok(doc.imports)) throw new Error(`${path}: imports must be ${texts.is}`);
   for (const [key, fields] of Object.entries(SHAPES[path])) {
     const entries = doc[key];
     if (!Array.isArray(entries)) throw new Error(`${path}: ${key} must be a list`);
@@ -152,7 +189,30 @@ function load(root: string): Inputs {
     ontology: read<OntologyMetamodel>(root, ONTOLOGY),
     admitted: read<Admitted>(root, ADMITTED),
     functions: read<{ departments: { id: string }[] }>(root, DEPARTMENTS).departments.map((d) => d.id),
+    standards: readStandards(root),
   };
+}
+
+/** Every standard in the catalog of standards, with the fields the check reads. */
+function readStandards(root: string): Catalogued[] {
+  let files: string[];
+  try {
+    files = readdirSync(join(root, STANDARDS)).filter((f) => f.endsWith(".json")).sort();
+  } catch (e) {
+    throw new Error(`${STANDARDS}: ${e instanceof Error ? e.message : String(e)}`);
+  }
+  return files.map((f) => {
+    const where = `${STANDARDS}/${f}`;
+    let doc: unknown;
+    try {
+      doc = JSON.parse(readFileSync(join(root, where), "utf8"));
+    } catch (e) {
+      throw new Error(`${where}: ${e instanceof Error ? e.message : String(e)}`);
+    }
+    const nouns = isObject(doc) && isObject(doc.used_by) ? doc.used_by.nouns : undefined;
+    if (!isObject(doc) || typeof doc.id !== "string" || typeof doc.status !== "string" || !texts.ok(nouns)) throw new Error(`${where}: needs an id, a status and used_by.nouns`);
+    return { id: doc.id, status: doc.status as Standard["status"], used_by: { nouns: nouns as string[] } };
+  });
 }
 
 /** The lines to print for one tree. Every input is parsed in load, so checkCatalog gets only checked data. */
@@ -165,7 +225,7 @@ function report(root: string): { ok: boolean; lines: string[] } {
   }
   const problems = checkCatalog(inputs);
   const owned = inputs.ontology.nouns.filter((n) => n.function && n.status !== "retired").length;
-  const summary = `${problems.length ? "FAIL" : "pass"}  ${inputs.catalog.scopes.length} scopes: imports acyclic, every term defined or imported (${owned} nouns owned by a scope)`;
+  const summary = `${problems.length ? "FAIL" : "pass"}  ${inputs.catalog.scopes.length} scopes: imports acyclic, every term defined or imported (${owned} nouns owned by a scope), every standard the nouns rest on imported`;
   return { ok: problems.length === 0, lines: [...problems.map((p) => `FAIL  ${p}`), summary] };
 }
 
@@ -179,16 +239,18 @@ const repo = join(dirname(self), "../../../..");
 function fixtureCases(): void {
   const scope = (fn: string, imports: string[] = []): OntologyCatalog["scopes"][number] => ({ scope: `naive@${fn}`, owner: fn, version: "0.1.0", status: "proposed", imports });
   const noun = (name: string, fn: string | null, more: Partial<OntologyMetamodel["nouns"][number]> = {}): OntologyMetamodel["nouns"][number] =>
-    ({ noun: name, level: "venture", meaning: "x", standard: "x", status: "proposed", function: fn, handoff_type: false, broader: ["party"], ...more });
-  const inputs = (scopes: OntologyCatalog["scopes"], nouns: OntologyMetamodel["nouns"]): Inputs => ({
-    catalog: { note: "x", scopes },
+    ({ noun: name, level: "venture", meaning: "x", standard: "established", usage: "x", status: "proposed", function: fn, handoff_type: false, broader: ["party"], ...more });
+  const bfo: Catalogued = { id: "bfo", status: "adopted", used_by: { nouns: [] } };
+  const inputs = (scopes: OntologyCatalog["scopes"], nouns: OntologyMetamodel["nouns"], standards: Catalogued[] = [bfo], imports = ["bfo"]): Inputs => ({
+    catalog: { note: "x", imports, scopes },
     ontology: { version: "0.0.0", note: "x", check: ["x"], top_categories: [{ name: "party", meaning: "x", bfo: { class: "x", iri: "x" } }], nouns },
     admitted: { terms: [{ id: "founder" }] },
     functions: ["a", "b", "c"],
+    standards,
   });
   const shared = noun("relationship", null);
   const nouns = [shared, noun("ledger@b", "b"), noun("invoice", "a", { broader: ["ledger@b"] })];
-  const problems = (scopes: OntologyCatalog["scopes"], ns = nouns): string[] => checkCatalog(inputs(scopes, ns));
+  const problems = (scopes: OntologyCatalog["scopes"], ns = nouns, standards = [bfo], imports = ["bfo"]): string[] => checkCatalog(inputs(scopes, ns, standards, imports));
 
   const acyclic = problems([scope("a", ["naive@b"]), scope("b", ["naive@c"]), scope("c")]);
   expect("acyclic imports, and a term used through an import, pass", acyclic.length === 0, acyclic.join("; "));
@@ -219,8 +281,24 @@ function fixtureCases(): void {
   expect("an unknown import, a wrong owner, a suffix that is no function and a function with no scope are named",
     ["naive@a: imports naive@z, which is not in the catalog", "naive@b: owner a is not its function b", "naive@q: q is not a function id", "function b has no scope in the catalog", "function c has no scope in the catalog"].every((p) => structure.includes(p)) && structure.length === 5, structure.join("; "));
 
+  const pcf: Catalogued = { id: "pcf", status: "adopted", used_by: { nouns: [] } };
+  const held: Catalogued = { id: "held", status: "considered", used_by: { nouns: [] } };
+  const stds = [bfo, pcf, held];
+  const onPcf = [...nouns, noun("ledger@a", "a", { standard: "pcf" })];
+  const imported = problems([scope("a", ["naive@b", "pcf"]), scope("b"), scope("c")], onPcf, stds);
+  expect("a scope that imports the standard its noun rests on passes", imported.length === 0, imported.join("; "));
+  const unimportedStd = problems(all, onPcf, stds);
+  expect("a standard a scope's noun rests on and the scope does not import is named", unimportedStd.length === 1 && unimportedStd[0] === "naive@a: its nouns rest on standard pcf, which it does not import", unimportedStd.join("; "));
+  const listed = problems(all, nouns, [bfo, { ...pcf, used_by: { nouns: ["relationship"] } }]);
+  expect("a standard that lists a shared noun under used_by is the catalog's own import", listed.length === 1 && listed[0] === "the catalog: its nouns rest on standard pcf, which it does not import", listed.join("; "));
+  const stray = problems([scope("a", ["naive@b", "pcf", "nowhere", "held"]), scope("b"), scope("c")], nouns, stds);
+  expect("an import of a standard no noun rests on, of one the catalog lacks and of one only considered is named",
+    stray.length === 3 && stray.includes("naive@a: imports standard pcf, which none of its live nouns rest on") && stray.includes(`naive@a: imports standard nowhere, which is not in ${STANDARDS}`) && stray.includes("naive@a: imports standard held, which is considered; only an adopted or mapped standard is imported"), stray.join("; "));
+  const noBfo = problems(all, nouns, [bfo], []);
+  expect("the catalog imports bfo while the top categories map to BFO", noBfo.length === 1 && noBfo[0] === "the catalog: its nouns rest on standard bfo, which it does not import", noBfo.join("; "));
+
   const base = inputs(all, nouns);
-  const files: Record<string, unknown> = { [CATALOG]: base.catalog, [ONTOLOGY]: base.ontology, [ADMITTED]: base.admitted, [DEPARTMENTS]: { departments: base.functions.map((id) => ({ id })) } };
+  const files: Record<string, unknown> = { [CATALOG]: base.catalog, [ONTOLOGY]: base.ontology, [ADMITTED]: base.admitted, [DEPARTMENTS]: { departments: base.functions.map((id) => ({ id })) }, [`${STANDARDS}/bfo.json`]: { ...bfo, used_by: { nouns: [], record_types: [] } } };
   const root = mkdtempSync(join(tmpdir(), "catalog-"));
   try {
     const put = (path: string, text: string): void => { mkdirSync(dirname(join(root, path)), { recursive: true }); writeFileSync(join(root, path), text); };
@@ -259,12 +337,17 @@ function fixtureCases(): void {
     expect("an input file missing any list the check reads prints FAIL", !shapeless, shapeless);
     const noImports: Partial<OntologyCatalog["scopes"][number]> = scope("a", ["naive@b"]);
     delete noImports.imports;
-    const unimported = cannot(CATALOG, JSON.stringify({ note: "x", scopes: [noImports, scope("b"), scope("c")] }), "scopes[0].imports must be a list of strings");
+    const unimported = cannot(CATALOG, JSON.stringify({ note: "x", imports: ["bfo"], scopes: [noImports, scope("b"), scope("c")] }), "scopes[0].imports must be a list of strings");
     expect("a scope with no imports prints FAIL", !unimported, unimported);
-    const mistyped = cannot(CATALOG, JSON.stringify({ note: "x", scopes: [scope("a", ["naive@b"]), { ...scope("b"), owner: 2 }, scope("c")] }), "scopes[1].owner must be a string");
+    const mistyped = cannot(CATALOG, JSON.stringify({ note: "x", imports: ["bfo"], scopes: [scope("a", ["naive@b"]), { ...scope("b"), owner: 2 }, scope("c")] }), "scopes[1].owner must be a string");
     expect("a scope field of the wrong type prints FAIL", !mistyped, mistyped);
 
-    files[CATALOG] = { note: "x", scopes: [scope("a", ["naive@b"]), scope("b", ["naive@a"]), scope("c")] };
+    const noCatalogImports = cannot(CATALOG, JSON.stringify({ note: "x", scopes: [scope("a", ["naive@b"]), scope("b"), scope("c")] }), "imports must be a list of strings");
+    expect("a catalog with no imports of its own prints FAIL", !noCatalogImports, noCatalogImports);
+    const noStandards = cannot(`${STANDARDS}/bfo.json`, "{");
+    expect("a standard that is not JSON prints FAIL naming it", !noStandards, noStandards);
+
+    files[CATALOG] = { note: "x", imports: ["bfo"], scopes: [scope("a", ["naive@b"]), scope("b", ["naive@a"]), scope("c")] };
     tree();
     const looped = spawnSync(process.execPath, [self, "--root", root], { encoding: "utf8" });
     expect("a scratch import cycle in a copy exits 1 and prints the cycle", looped.status === 1 && looped.stdout.includes("import cycle: naive@a -> naive@b -> naive@a"), `${looped.status} ${looped.stdout}${looped.stderr}`);

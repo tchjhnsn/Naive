@@ -8251,12 +8251,14 @@ export type Onet = {
   }[];
 };
 
-/** The catalog of ontologies (N-050): one file, packages/naive/src/terms/ontology-catalog.json, lists every name@function scope with its own version, owner, status and imports. Seeded with one scope per function (gate G5, Torian 2026-11-05). That each scope's suffix is a function id and its owner, that imports are acyclic and that every term a scope uses is defined in it or in a scope it imports is checked by node packages/naive/src/terms/catalog-test.ts, not here. mappings names the SKOS and OWL term for each class and field, or none. */
+/** The catalog of ontologies (N-050): one file, packages/naive/src/terms/ontology-catalog.json, lists every name@function scope with its own version, owner, status and imports, and the standards the whole catalog imports. Seeded with one scope per function (gate G5, Torian 2026-11-05). That each scope's suffix is a function id and its owner, that imports are acyclic, that every term a scope uses is defined in it or in a scope it imports, and that the standards imported are exactly the adopted or mapped standards the nouns rest on is checked by node packages/naive/src/terms/catalog-test.ts, not here. mappings names the SKOS and OWL term for each class and field, or none. */
 export type OntologyCatalog = OntologyCatalogCatalog;
 
 /** The catalog document, packages/naive/src/terms/ontology-catalog.json. */
 export type OntologyCatalogCatalog = {
   note: string;
+  /** The standards (ids in packages/naive/src/terms/standards/, EE-150) the shared nouns (function null) and the top categories rest on, which every scope sees. */
+  imports: string[];
   scopes: OntologyCatalogScope[];
 };
 
@@ -8267,7 +8269,7 @@ export type OntologyCatalogScope = {
   owner: string;
   version: string;
   status: "proposed" | "in-force" | "retired";
-  /** The scopes whose terms this scope may use. */
+  /** The scopes whose terms this scope may use (name@function), and the standards its own live nouns rest on (ids in packages/naive/src/terms/standards/, EE-150). */
   imports: string[];
 };
 
@@ -8301,8 +8303,10 @@ export type OntologyMetamodelNoun = {
   noun: string;
   level: string;
   meaning: string;
-  /** The established usage the noun follows, ours when coined, or none. */
+  /** The standard the noun follows: the id of a standard in packages/naive/src/terms/standards/ (EE-150), or ours when the noun is coined, established when it follows an established usage that no standard in the catalog sets (common, industry or scholarly usage, named in usage), or none. That an id is a standard in the catalog, and that the standard lists a live noun under used_by.nouns, is checked by node packages/naive/src/checks/check-nouns.ts, not here. */
   standard: string;
+  /** The established usage in words: which part of the standard the noun takes, or the practice and books it follows. Required when standard is established. */
+  usage?: string;
   status: "new" | "kept" | "proposed" | "retired";
   /** The owning department id, or null when the word is shared. */
   function: string | null;
@@ -11083,6 +11087,8 @@ export type Reference = {
      * @format date
      */
     checked?: string;
+    /** The standard in packages/naive/src/terms/standards/ this source is, or is the text of (EE-150), when the catalog holds it. That the id is in the catalog is checked by node packages/naive/src/checks/check-nouns.ts */
+    standard?: string;
     informs: string[];
     stance: {
       is: "adopted" | "adapted" | "alternative" | "rejected";

@@ -29,35 +29,35 @@ structure Placement where
 def «everythingEcosystem» : Concept Placement := ⟨[
   ("level system", fun f => Decidable.decide (f.level = Level.«system»))]⟩
 
-/-- [D] the system (kept). How files refer to the whole. Proposed genus (EE-024): a venture development framework; operating system and operating model are set aside. Standard: EOS (Wickman) for 'operating system'. Fields: broader ["venture development framework"]; handoff_type false. -/
+/-- [D] the system (kept). How files refer to the whole. Proposed genus (EE-024): a venture development framework; operating system and operating model are set aside. Standard: established. Fields: broader ["venture development framework"]; handoff_type false; usage "EOS (Wickman) for 'operating system'". -/
 def «theSystem» : Concept Placement := ⟨[
   ("level system", fun f => Decidable.decide (f.level = Level.«system»))]⟩
 
-/-- [D] venture development framework (new). Proposed genus of the Everything Ecosystem (EE-024): an opinionated framework for developing ventures, in the same genus as web development frameworks. Like them it gives conventions over configuration (one default per choice, with references), a fixed structure the builder fills in (the venture folder, layers and records), generators (init-venture), checks that run like tests, a data model, and packages (packages/naive/library/packages/<name>/package.json, EE-071). The builder's venture calls on it, and its checks call back on the venture's records. Standard: software framework (Johnson and Foote 1988; Rails' convention over configuration) applied to venture development (venture building, venture studios). Fields: broader ["information artifact"]; handoff_type false. -/
+/-- [D] venture development framework (new). Proposed genus of the Everything Ecosystem (EE-024): an opinionated framework for developing ventures, in the same genus as web development frameworks. Like them it gives conventions over configuration (one default per choice, with references), a fixed structure the builder fills in (the venture folder, layers and records), generators (init-venture), checks that run like tests, a data model, and packages (packages/naive/library/packages/<name>/package.json, EE-071). The builder's venture calls on it, and its checks call back on the venture's records. Standard: established. Fields: broader ["information artifact"]; handoff_type false; usage "software framework (Johnson and Foote 1988; Rails' convention over configuration) applied to venture development (venture building, venture studios)". -/
 def «ventureDevelopmentFramework» : Concept Placement := ⟨[
   ("level system", fun f => Decidable.decide (f.level = Level.«system»))]⟩
 
-/-- [D] central data management structure (new). What a venture's scaffolding is (EE-085): one structure for everything the venture knows, under one set of conventions, with pointers to the systems of record that keep the rest. It suits solo founders and small founding teams, for whom one central structure replaces separate SaaS silos and gives agents the whole picture. Standard: master data management, centralized style (DAMA-DMBOK). Fields: broader ["information artifact"]; handoff_type false. -/
+/-- [D] central data management structure (new). What a venture's scaffolding is (EE-085): one structure for everything the venture knows, under one set of conventions, with pointers to the systems of record that keep the rest. It suits solo founders and small founding teams, for whom one central structure replaces separate SaaS silos and gives agents the whole picture. Standard: dama-dmbok. Fields: broader ["information artifact"]; handoff_type false; usage "master data management, centralized style (DAMA-DMBOK)". -/
 def «centralDataManagementStructure» : Concept Placement := ⟨[
   ("level venture", fun f => Decidable.decide (f.level = Level.«venture»))]⟩
 
-/-- [D] method (kept). What to do: Product Anatomy, handoffs; MAD, the method for building software, is a separate product (EE-038). Standard: common usage. Fields: broader ["information artifact"]; handoff_type false. -/
+/-- [D] method (kept). What to do: Product Anatomy, handoffs; MAD, the method for building software, is a separate product (EE-038). Standard: established. Fields: broader ["information artifact"]; handoff_type false; usage "common usage". -/
 def «method» : Concept Placement := ⟨[
   ("level system", fun f => Decidable.decide (f.level = Level.«system»))]⟩
 
-/-- [D] schema (kept). What to record: venture.json, products, decisions, references. Standard: JSON Schema. Fields: broader ["information artifact"]; handoff_type false. -/
+/-- [D] schema (kept). What to record: venture.json, products, decisions, references. Standard: json-schema. Fields: broader ["information artifact"]; handoff_type false. -/
 def «schema» : Concept Placement := ⟨[
   ("level system", fun f => Decidable.decide (f.level = Level.«system»))]⟩
 
-/-- [D] tooling (kept). What helps do it: scripts, skills, agent rules. Standard: common usage. Fields: broader ["information artifact"]; handoff_type false. -/
+/-- [D] tooling (kept). What helps do it: scripts, skills, agent rules. Standard: established. Fields: broader ["information artifact"]; handoff_type false; usage "common usage". -/
 def «tooling» : Concept Placement := ⟨[
   ("level system", fun f => Decidable.decide (f.level = Level.«system»))]⟩
 
-/-- [D] workspace (kept). One builder's instance of the system, declared by workspace.json. Standard: common software usage. Fields: broader ["information artifact"]; handoff_type false. -/
+/-- [D] workspace (kept). One builder's instance of the system, declared by workspace.json. Standard: established. Fields: broader ["information artifact"]; handoff_type false; usage "common software usage". -/
 def «workspace» : Concept Placement := ⟨[
   ("level system", fun f => Decidable.decide (f.level = Level.«system»))]⟩
 
-/-- [D] scope level (new). How far a setting, a rule or a record reaches, one of three: global, the workspace, which is the tenant; project, a venture, which is a resource in a resource hierarchy and may hold ventures; local, a working copy or a session. Settings flow down a level, and a lower level may tighten a rule but never loosen it (packages/naive/src/core/scope.ts). Standard: ISO/IEC 22123-1 (tenant); the cloud resource hierarchy (its project level); common software usage for a configuration scope (global, local). Fields: broader ["characteristic"]; handoff_type false; references ["iso-iec-22123-1-2023-cloud-computing-vocabulary","google-cloud-resource-hierarchy"]. -/
+/-- [D] scope level (new). How far a setting, a rule or a record reaches, one of three: global, the workspace, which is the tenant; project, a venture, which is a resource in a resource hierarchy and may hold ventures; local, a working copy or a session. Settings flow down a level, and a lower level may tighten a rule but never loosen it (packages/naive/src/core/scope.ts). Standard: iso-iec-22123-1. Fields: broader ["characteristic"]; handoff_type false; references ["iso-iec-22123-1-2023-cloud-computing-vocabulary","google-cloud-resource-hierarchy"]; usage "ISO/IEC 22123-1 (tenant); the cloud resource hierarchy (its project level); common software usage for a configuration scope (global, local)". -/
 def «scopeLevel» : Concept Placement := ⟨[
   ("level system", fun f => Decidable.decide (f.level = Level.«system»))]⟩
 
@@ -65,51 +65,51 @@ def «scopeLevel» : Concept Placement := ⟨[
 def «layer» : Concept Placement := ⟨[
   ("level system", fun f => Decidable.decide (f.level = Level.«system»))]⟩
 
-/-- [D] venture (new). The unit: anything a builder undertakes, from a hobby to a company. Ventures can hold ventures. Standard: common business usage. Fields: broader ["party"]; handoff_type false. -/
+/-- [D] venture (new). The unit: anything a builder undertakes, from a hobby to a company. Ventures can hold ventures. Standard: established. Fields: broader ["party"]; handoff_type false; usage "common business usage". -/
 def «venture» : Concept Placement := ⟨[
   ("level venture", fun f => Decidable.decide (f.level = Level.«venture»))]⟩
 
-/-- [D] phase (new). How far a venture has come: discovery, validation, beachhead, scale, platform. Standard: Blank; Moore. Fields: broader ["characteristic"]; handoff_type false; references ["blank-2005-four-steps","moore-1991-crossing-the-chasm","moore-1995-inside-the-tornado"]. -/
+/-- [D] phase (new). How far a venture has come: discovery, validation, beachhead, scale, platform. Standard: established. Fields: broader ["characteristic"]; handoff_type false; references ["blank-2005-four-steps","moore-1991-crossing-the-chasm","moore-1995-inside-the-tornado"]; usage "Blank; Moore". -/
 def «phase» : Concept Placement := ⟨[
   ("level venture", fun f => Decidable.decide (f.level = Level.«venture»))]⟩
 
-/-- [D] gate (new). The test for leaving a phase: problem-solution fit, product-market fit (retention), repeatability, market leadership. Standard: Andreessen; Zook and Allen. Fields: broader ["information artifact"]; handoff_type false; references ["andreessen-2007-only-thing-that-matters","zook-allen-2012-repeatability"]. -/
+/-- [D] gate (new). The test for leaving a phase: problem-solution fit, product-market fit (retention), repeatability, market leadership. Standard: established. Fields: broader ["information artifact"]; handoff_type false; references ["andreessen-2007-only-thing-that-matters","zook-allen-2012-repeatability"]; usage "Andreessen; Zook and Allen". -/
 def «gate» : Concept Placement := ⟨[
   ("level venture", fun f => Decidable.decide (f.level = Level.«venture»))]⟩
 
-/-- [D] ambition (new). Why the venture exists and how far it means to go: hobby, survival, lifestyle, managed growth, aggressive growth. Standard: IRS (hobby); venture-type literature. Fields: broader ["characteristic"]; handoff_type false; references ["irs-treas-reg-1-183-2","elgar-what-do-entrepreneurs-create"]. -/
+/-- [D] ambition (new). Why the venture exists and how far it means to go: hobby, survival, lifestyle, managed growth, aggressive growth. Standard: established. Fields: broader ["characteristic"]; handoff_type false; references ["irs-treas-reg-1-183-2","elgar-what-do-entrepreneurs-create"]; usage "IRS (hobby); venture-type literature". -/
 def «ambition» : Concept Placement := ⟨[
   ("level venture", fun f => Decidable.decide (f.level = Level.«venture»))]⟩
 
-/-- [D] legal form (kept). none, sole-prop, partnership, llc, s-corp, c-corp, benefit-corp, nonprofit. Standard: US entity types. Fields: broader ["characteristic"]; handoff_type false. -/
+/-- [D] legal form (kept). none, sole-prop, partnership, llc, s-corp, c-corp, benefit-corp, nonprofit. Standard: established. Fields: broader ["characteristic"]; handoff_type false; usage "US entity types". -/
 def «legalForm» : Concept Placement := ⟨[
   ("level venture", fun f => Decidable.decide (f.level = Level.«venture»))]⟩
 
-/-- [D] funding (new). bootstrapped, grant, angel, venture capital, debt, mixed. Standard: common usage. Fields: broader ["characteristic"]; handoff_type false. -/
+/-- [D] funding (new). bootstrapped, grant, angel, venture capital, debt, mixed. Standard: established. Fields: broader ["characteristic"]; handoff_type false; usage "common usage". -/
 def «funding» : Concept Placement := ⟨[
   ("level venture", fun f => Decidable.decide (f.level = Level.«venture»))]⟩
 
-/-- [D] industry (new). What the venture produces, by its current flagship. Standard: NAICS. Fields: broader ["characteristic"]; handoff_type false; references ["naics-2022","gics-msci"]. -/
+/-- [D] industry (new). What the venture produces, by its current flagship. Standard: naics. Fields: broader ["characteristic"]; handoff_type false; references ["naics-2022","gics-msci"]. -/
 def «industry» : Concept Placement := ⟨[
   ("level venture", fun f => Decidable.decide (f.level = Level.«venture»))]⟩
 
-/-- [D] core product (kept). The promise, who it is made to, what it must not deliver, and the competence behind it. Standard: Kotler; Prahalad and Hamel. Fields: broader ["information artifact"]; handoff_type false; references ["kotler-core-product","prahalad-hamel-1990-core-competence"]. -/
+/-- [D] core product (kept). The promise, who it is made to, what it must not deliver, and the competence behind it. Standard: established. Fields: broader ["information artifact"]; handoff_type false; references ["kotler-core-product","prahalad-hamel-1990-core-competence"]; usage "Kotler; Prahalad and Hamel". -/
 def «coreProduct» : Concept Placement := ⟨[
   ("level venture", fun f => Decidable.decide (f.level = Level.«venture»))]⟩
 
-/-- [D] client (retired). Was the record for a party a venture serves; not universal, since many ventures have customers, users, members or an audience instead. Now a value of an account's relationship (served under a professional relationship). Standard: common usage. Fields: broader ["information artifact"]; handoff_type false; replaced_by "account (relationship: client)"; retired_pattern "clients/|client\\.json|client\\.schema". -/
+/-- [D] client (retired). Was the record for a party a venture serves; not universal, since many ventures have customers, users, members or an audience instead. Now a value of an account's relationship (served under a professional relationship). Standard: established. Fields: broader ["information artifact"]; handoff_type false; replaced_by "account (relationship: client)"; retired_pattern "clients/|client\\.json|client\\.schema"; usage "common usage". -/
 def «client» : Concept Placement := ⟨[
   ("level venture", fun f => Decidable.decide (f.level = Level.«venture»))]⟩
 
-/-- [D] account (new). A named party a venture keeps a record for, at accounts/<id>/account.json, with a relationship: client, customer, user, member, partner or other. Optional; who a product serves in general is its market. Standard: CRM usage (Salesforce, HubSpot: account). Fields: broader ["party"]; handoff_type false. -/
+/-- [D] account (new). A named party a venture keeps a record for, at accounts/<id>/account.json, with a relationship: client, customer, user, member, partner or other. Optional; who a product serves in general is its market. Standard: established. Fields: broader ["party"]; handoff_type false; usage "CRM usage (Salesforce, HubSpot: account)". -/
 def «account» : Concept Placement := ⟨[
   ("level venture", fun f => Decidable.decide (f.level = Level.«venture»))]⟩
 
-/-- [D] relationship (new). How a party or market stands to the venture: customer (buys), client (served under a professional relationship), user (uses, may not pay), member (belongs), audience (reads, watches or listens; markets only), partner. Standard: common business usage; client as a customer of professional services. Fields: broader ["capacity"]; handoff_type false. -/
+/-- [D] relationship (new). How a party or market stands to the venture: customer (buys), client (served under a professional relationship), user (uses, may not pay), member (belongs), audience (reads, watches or listens; markets only), partner. Standard: established. Fields: broader ["capacity"]; handoff_type false; usage "common business usage; client as a customer of professional services". -/
 def «relationship» : Concept Placement := ⟨[
   ("level venture", fun f => Decidable.decide (f.level = Level.«venture»))]⟩
 
-/-- [D] link (kept). What crosses from one venture into another, one way, with a border. Standard: Clark's work/family border theory. Fields: broader ["information artifact"]; handoff_type false. -/
+/-- [D] link (kept). What crosses from one venture into another, one way, with a border. Standard: established. Fields: broader ["information artifact"]; handoff_type false; usage "Clark's work/family border theory". -/
 def «link» : Concept Placement := ⟨[
   ("level venture", fun f => Decidable.decide (f.level = Level.«venture»))]⟩
 
@@ -117,7 +117,7 @@ def «link» : Concept Placement := ⟨[
 def «ventureProfile» : Concept Placement := ⟨[
   ("level venture", fun f => Decidable.decide (f.level = Level.«venture»))]⟩
 
-/-- [D] function (new). A business function with one accountable owner. One person may own several. A solo founder owns them all. Decision rights and the team plan point at function owners (EE-071). department is the alias for one release. Standard: business function (common usage). Fields: broader ["capacity"]; handoff_type false. -/
+/-- [D] function (new). A business function with one accountable owner. One person may own several. A solo founder owns them all. Decision rights and the team plan point at function owners (EE-071). department is the alias for one release. Standard: established. Fields: broader ["capacity"]; handoff_type false; usage "business function (common usage)". -/
 def «function» : Concept Placement := ⟨[
   ("level venture", fun f => Decidable.decide (f.level = Level.«venture»))]⟩
 
@@ -129,40 +129,40 @@ def «pillar» : Concept Placement := ⟨[
 def «ventureTemplate» : Concept Placement := ⟨[
   ("level venture", fun f => Decidable.decide (f.level = Level.«venture»))]⟩
 
-/-- [D] product (kept). A role: something a venture offers, borne by a thing whose kind picks the framework that builds it (software, a material object such as a rocket, or a service). The same thing can bear other roles at once. Its record is a product card in products/. Standard: BFO role (ISO/IEC 21838-2); common usage. Fields: broader ["capacity"]; handoff_type false. -/
+/-- [D] product (kept). A role: something a venture offers, borne by a thing whose kind picks the framework that builds it (software, a material object such as a rocket, or a service). The same thing can bear other roles at once. Its record is a product card in products/. Standard: bfo. Fields: broader ["capacity"]; handoff_type false; usage "BFO role (ISO/IEC 21838-2); common usage". -/
 def «product» : Concept Placement := ⟨[
   ("level purpose", fun f => Decidable.decide (f.level = Level.«purpose»))]⟩
 
-/-- [D] version scope (proposed). The cut of a product's vision that one version ships, as a record at product/versions/<id>.json: the version, the part of the vision it reaches, the capabilities and requirements it includes, and the ones it excludes with why and the version each is planned for. Release planning and the product vision stay apart: the vision names no version, and only a person commits a scope (EE-264). Standard: release scope (release planning; ISO/IEC/IEEE 24765:2017 release), versioned by Semantic Versioning 2.0.0. Fields: broader ["information artifact"]; handoff_type false. -/
+/-- [D] version scope (proposed). The cut of a product's vision that one version ships, as a record at product/versions/<id>.json: the version, the part of the vision it reaches, the capabilities and requirements it includes, and the ones it excludes with why and the version each is planned for. Release planning and the product vision stay apart: the vision names no version, and only a person commits a scope (EE-264). Standard: semver. Fields: broader ["information artifact"]; handoff_type false; usage "release scope (release planning; ISO/IEC/IEEE 24765:2017 release), versioned by Semantic Versioning 2.0.0". -/
 def «versionScope» : Concept Placement := ⟨[
   ("level purpose", fun f => Decidable.decide (f.level = Level.«purpose»)),
   ("function products", fun f => Decidable.decide (f.department = Option.some Department.«products»))]⟩
 
-/-- [D] market (new). Who a product serves: customer type, segment, geography, vertical or horizontal. Standard: Abell (customer groups). Fields: broader ["party"]; handoff_type false; references ["abell-1980-defining-the-business"]. -/
+/-- [D] market (new). Who a product serves: customer type, segment, geography, vertical or horizontal. Standard: established. Fields: broader ["party"]; handoff_type false; references ["abell-1980-defining-the-business"]; usage "Abell (customer groups)". -/
 def «market» : Concept Placement := ⟨[
   ("level purpose", fun f => Decidable.decide (f.level = Level.«purpose»))]⟩
 
-/-- [D] job (new). The need a product meets. Standard: Abell (customer functions); jobs to be done. Fields: broader ["capacity"]; handoff_type false; references ["abell-1980-defining-the-business"]. -/
+/-- [D] job (new). The need a product meets. Standard: established. Fields: broader ["capacity"]; handoff_type false; references ["abell-1980-defining-the-business"]; usage "Abell (customer functions); jobs to be done". -/
 def «job» : Concept Placement := ⟨[
   ("level purpose", fun f => Decidable.decide (f.level = Level.«purpose»))]⟩
 
-/-- [D] technology (new). How a product meets the need. Standard: Abell (alternative technologies). Fields: broader ["information artifact"]; handoff_type false; references ["abell-1980-defining-the-business"]. -/
+/-- [D] technology (new). How a product meets the need. Standard: established. Fields: broader ["information artifact"]; handoff_type false; references ["abell-1980-defining-the-business"]; usage "Abell (alternative technologies)". -/
 def «technology» : Concept Placement := ⟨[
   ("level purpose", fun f => Decidable.decide (f.level = Level.«purpose»))]⟩
 
-/-- [D] offering (new). product, service, platform, content, marketplace. Standard: common usage. Fields: broader ["characteristic"]; handoff_type false. -/
+/-- [D] offering (new). product, service, platform, content, marketplace. Standard: established. Fields: broader ["characteristic"]; handoff_type false; usage "common usage". -/
 def «offering» : Concept Placement := ⟨[
   ("level purpose", fun f => Decidable.decide (f.level = Level.«purpose»))]⟩
 
-/-- [D] business model (new). How a product earns, by St. Gallen pattern names. Standard: St. Gallen Business Model Navigator. Fields: broader ["information artifact"]; handoff_type false; references ["gassmann-2014-business-model-navigator"]. -/
+/-- [D] business model (new). How a product earns, by St. Gallen pattern names. Standard: st-gallen-business-model-navigator. Fields: broader ["information artifact"]; handoff_type false; references ["gassmann-2014-business-model-navigator"]. -/
 def «businessModel» : Concept Placement := ⟨[
   ("level purpose", fun f => Decidable.decide (f.level = Level.«purpose»))]⟩
 
-/-- [D] portfolio role (new). A product's place in each phase: flagship, substrate, revenue engine, wedge, option, end product. Standard: portfolio strategy. Fields: broader ["capacity"]; handoff_type false. -/
+/-- [D] portfolio role (new). A product's place in each phase: flagship, substrate, revenue engine, wedge, option, end product. Standard: established. Fields: broader ["capacity"]; handoff_type false; usage "portfolio strategy". -/
 def «portfolioRole» : Concept Placement := ⟨[
   ("level purpose", fun f => Decidable.decide (f.level = Level.«purpose»))]⟩
 
-/-- [D] wedge (kept). A portfolio role: the narrow product or segment used to enter a market. Standard: Dixon (2010). Fields: broader ["portfolio role"]; handoff_type false; references ["dixon-2010-thin-edge-of-the-wedge"]. -/
+/-- [D] wedge (kept). A portfolio role: the narrow product or segment used to enter a market. Standard: established. Fields: broader ["portfolio role"]; handoff_type false; references ["dixon-2010-thin-edge-of-the-wedge"]; usage "Dixon (2010)". -/
 def «wedge» : Concept Placement := ⟨[
   ("level purpose", fun f => Decidable.decide (f.level = Level.«purpose»))]⟩
 
@@ -174,63 +174,63 @@ def «productAnatomy» : Concept Placement := ⟨[
 def «successionMatrix» : Concept Placement := ⟨[
   ("level purpose", fun f => Decidable.decide (f.level = Level.«purpose»))]⟩
 
-/-- [D] decision (kept). A logged choice with an id (EE- or a venture's own prefix). Standard: ADR practice. Fields: broader ["information artifact"]; handoff_type false. -/
+/-- [D] decision (kept). A logged choice with an id (EE- or a venture's own prefix). Standard: established. Fields: broader ["information artifact"]; handoff_type false; usage "ADR practice". -/
 def «decision» : Concept Placement := ⟨[
   ("level knowledge", fun f => Decidable.decide (f.level = Level.«knowledge»))]⟩
 
-/-- [D] reference (new). A source behind a default, recorded per layer with a stance. Standard: citation practice. Fields: broader ["information artifact"]; handoff_type false. -/
+/-- [D] reference (new). A source behind a default, recorded per layer with a stance. Standard: established. Fields: broader ["information artifact"]; handoff_type false; usage "citation practice". -/
 def «reference» : Concept Placement := ⟨[
   ("level knowledge", fun f => Decidable.decide (f.level = Level.«knowledge»))]⟩
 
-/-- [D] tier (new). One of MAD's four levels: governance, delivery, software engineering, automation; MAD is a separate product, and Mentura records name a tier only where a venture uses MAD (EE-038). Standard: architecture tiers. Fields: broader ["information artifact"]; handoff_type false. -/
+/-- [D] tier (new). One of MAD's four levels: governance, delivery, software engineering, automation; MAD is a separate product, and Mentura records name a tier only where a venture uses MAD (EE-038). Standard: established. Fields: broader ["information artifact"]; handoff_type false; usage "architecture tiers". -/
 def «tier» : Concept Placement := ⟨[
   ("level operations", fun f => Decidable.decide (f.level = Level.«operations»))]⟩
 
-/-- [D] handoff (kept). One unit of delegated work: a JSON record (role, decision classes, done-criteria, status, attempts) at <venture>/operations/handoffs/<id>.json with a Markdown brief beside it. Standard: common operations usage. Fields: broader ["information artifact"]; handoff_type false. -/
+/-- [D] handoff (kept). One unit of delegated work: a JSON record (role, decision classes, done-criteria, status, attempts) at <venture>/operations/handoffs/<id>.json with a Markdown brief beside it. Standard: established. Fields: broader ["information artifact"]; handoff_type false; usage "common operations usage". -/
 def «handoff» : Concept Placement := ⟨[
   ("level operations", fun f => Decidable.decide (f.level = Level.«operations»))]⟩
 
-/-- [D] handoff claim (proposed). The one exclusive taking of a ready handoff by a run in the role it names, through the router's claim action on operations/handoff/<id>: it sets claimed_by to the run id and status to in-progress in one write, a second claim is refused, and afterwards only the claimant writes progress and evidence and only the requester (requested_by) writes the verification and acceptance. Standard: claim (work-item claiming in task queues and issue trackers; compare-and-swap ownership). Fields: broader ["process"]; handoff_type false. -/
+/-- [D] handoff claim (proposed). The one exclusive taking of a ready handoff by a run in the role it names, through the router's claim action on operations/handoff/<id>: it sets claimed_by to the run id and status to in-progress in one write, a second claim is refused, and afterwards only the claimant writes progress and evidence and only the requester (requested_by) writes the verification and acceptance. Standard: established. Fields: broader ["process"]; handoff_type false; usage "claim (work-item claiming in task queues and issue trackers; compare-and-swap ownership)". -/
 def «handoffClaim» : Concept Placement := ⟨[
   ("level operations", fun f => Decidable.decide (f.level = Level.«operations»))]⟩
 
-/-- [D] done-criterion (new). One check that says a handoff is finished: conformance (a command, no model, no reviewer), self-proof (the change exercised for real, with output) or review (fit to intent, by a named role). Standard: definition of done (Scrum). Fields: broader ["information artifact"]; handoff_type false. -/
+/-- [D] done-criterion (new). One check that says a handoff is finished: conformance (a command, no model, no reviewer), self-proof (the change exercised for real, with output) or review (fit to intent, by a named role). Standard: scrum-guide. Fields: broader ["information artifact"]; handoff_type false; usage "definition of done (Scrum)". -/
 def «doneCriterion» : Concept Placement := ⟨[
   ("level operations", fun f => Decidable.decide (f.level = Level.«operations»))]⟩
 
-/-- [D] eval (kept). A test of whether something worked; evals are grouped in eval suites (eval-suite.schema.json). Standard: AI evals. Fields: broader ["information artifact"]; handoff_type false. -/
+/-- [D] eval (kept). A test of whether something worked; evals are grouped in eval suites (eval-suite.schema.json). Standard: established. Fields: broader ["information artifact"]; handoff_type false; usage "AI evals". -/
 def «eval» : Concept Placement := ⟨[
   ("level evidence", fun f => Decidable.decide (f.level = Level.«evidence»))]⟩
 
-/-- [D] evidence (new). The recorded result of one run of a check or eval: subject and version, each criterion's outcome and its output, at <venture>/evidence/results/<id>.json. Append-only. Standard: common audit usage. Fields: broader ["information artifact"]; handoff_type false. -/
+/-- [D] evidence (new). The recorded result of one run of a check or eval: subject and version, each criterion's outcome and its output, at <venture>/evidence/results/<id>.json. Append-only. Standard: established. Fields: broader ["information artifact"]; handoff_type false; usage "common audit usage". -/
 def «evidence» : Concept Placement := ⟨[
   ("level evidence", fun f => Decidable.decide (f.level = Level.«evidence»))]⟩
 
-/-- [D] role (kept). A person's or agent's job; never a product's place in the portfolio. Standard: decision rights (RACI, RAPID). Fields: broader ["capacity"]; handoff_type false. -/
+/-- [D] role (kept). A person's or agent's job; never a product's place in the portfolio. Standard: established. Fields: broader ["capacity"]; handoff_type false; usage "decision rights (RACI, RAPID)". -/
 def «role» : Concept Placement := ⟨[
   ("level governance", fun f => Decidable.decide (f.level = Level.«governance»))]⟩
 
-/-- [D] team plan (new). Who the venture needs, agent or person, by phase, with the authority each holds and where a human stays in the loop; recruiting briefs for open person roles (operations/team-plan.json, EE-029). Standard: workforce planning (common HR usage). Fields: broader ["information artifact"]; handoff_type false. -/
+/-- [D] team plan (new). Who the venture needs, agent or person, by phase, with the authority each holds and where a human stays in the loop; recruiting briefs for open person roles (operations/team-plan.json, EE-029). Standard: established. Fields: broader ["information artifact"]; handoff_type false; usage "workforce planning (common HR usage)". -/
 def «teamPlan» : Concept Placement := ⟨[
   ("level governance", fun f => Decidable.decide (f.level = Level.«governance»))]⟩
 
-/-- [D] team (new). A long-lived group of people and digital workers with one topology (stream-aligned, platform, enabling or complicated-subsystem), a mission, the part of the venture it owns (its bounded context) and seats for roles; it works with other teams by collaboration, x-as-a-service or facilitating (operations/teams/<id>.json, EE-276). Never the team plan, which says which roles the venture needs and when. Standard: Team Topologies (Skelton and Pais): four team types and three interaction modes; bounded context (Evans, Domain-Driven Design). Fields: broader ["party"]; handoff_type false; references ["skelton-pais-team-topologies","evans-2003-domain-driven-design"]. -/
+/-- [D] team (new). A long-lived group of people and digital workers with one topology (stream-aligned, platform, enabling or complicated-subsystem), a mission, the part of the venture it owns (its bounded context) and seats for roles; it works with other teams by collaboration, x-as-a-service or facilitating (operations/teams/<id>.json, EE-276). Never the team plan, which says which roles the venture needs and when. Standard: team-topologies. Fields: broader ["party"]; handoff_type false; references ["skelton-pais-team-topologies","evans-2003-domain-driven-design"]; usage "Team Topologies (Skelton and Pais): four team types and three interaction modes; bounded context (Evans, Domain-Driven Design)". -/
 def «team» : Concept Placement := ⟨[
   ("level operations", fun f => Decidable.decide (f.level = Level.«operations»))]⟩
 
-/-- [D] lead (proposed). A role over a portfolio of functions, bound to one or more telos measures, that plans and verifies the venture's cross-function work. It reads every record and writes only its lead plan, decisions and handoffs; work on a function's records goes to that function's agent through a handoff the lead requested and verifies, so the builder is never the verifier. It holds no one-way door and no never-redelegated class. A lead is not a function: the template ships four (growth-lead, product-lead, finance-lead, strategy-lead; lead agents design, 2026-11-08). Standard: portfolio management (PMI, The Standard for Portfolio Management); accountable role in RACI. Fields: broader ["role"]; handoff_type false. -/
+/-- [D] lead (proposed). A role over a portfolio of functions, bound to one or more telos measures, that plans and verifies the venture's cross-function work. It reads every record and writes only its lead plan, decisions and handoffs; work on a function's records goes to that function's agent through a handoff the lead requested and verifies, so the builder is never the verifier. It holds no one-way door and no never-redelegated class. A lead is not a function: the template ships four (growth-lead, product-lead, finance-lead, strategy-lead; lead agents design, 2026-11-08). Standard: established. Fields: broader ["role"]; handoff_type false; usage "portfolio management (PMI, The Standard for Portfolio Management); accountable role in RACI". -/
 def «lead» : Concept Placement := ⟨[
   ("level governance", fun f => Decidable.decide (f.level = Level.«governance»))]⟩
 
-/-- [D] portfolio (proposed). The functions, ids in departments.json, whose cross-function work one lead plans and verifies. The leads' portfolios cover every function exactly once (check-delegation.ts). Never a venture's set of products, whose places are portfolio roles. Standard: portfolio (PMI, The Standard for Portfolio Management): components managed together to meet strategic objectives. Fields: broader ["relationship"]; handoff_type false. -/
+/-- [D] portfolio (proposed). The functions, ids in departments.json, whose cross-function work one lead plans and verifies. The leads' portfolios cover every function exactly once (check-delegation.ts). Never a venture's set of products, whose places are portfolio roles. Standard: established. Fields: broader ["relationship"]; handoff_type false; usage "portfolio (PMI, The Standard for Portfolio Management): components managed together to meet strategic objectives". -/
 def «portfolio» : Concept Placement := ⟨[
   ("level governance", fun f => Decidable.decide (f.level = Level.«governance»))]⟩
 
-/-- [D] lead plan (proposed). One lead's plan at operations/leads/<lead>.json (route operations/lead/[id]): its portfolio, the telos measures it is accountable for, its bets in priority order, each citing measure ids and handoff ids, and its review cadence. A lead with no plan binding a measure is refused by check-team.ts. Standard: portfolio roadmap (PMI); objectives and key results (Doerr 2018) in spirit, with telos measures as the objectives. Fields: broader ["information artifact"]; handoff_type false. -/
+/-- [D] lead plan (proposed). One lead's plan at operations/leads/<lead>.json (route operations/lead/[id]): its portfolio, the telos measures it is accountable for, its bets in priority order, each citing measure ids and handoff ids, and its review cadence. A lead with no plan binding a measure is refused by check-team.ts. Standard: established. Fields: broader ["information artifact"]; handoff_type false; usage "portfolio roadmap (PMI); objectives and key results (Doerr 2018) in spirit, with telos measures as the objectives". -/
 def «leadPlan» : Concept Placement := ⟨[
   ("level operations", fun f => Decidable.decide (f.level = Level.«operations»))]⟩
 
-/-- [D] human loop (new). The person who decides, reviews or does the part of a task that agents cannot, may not, or are not known to do; named for every such agent task. Standard: human-in-the-loop (common AI usage). Fields: broader ["role"]; handoff_type false. -/
+/-- [D] human loop (new). The person who decides, reviews or does the part of a task that agents cannot, may not, or are not known to do; named for every such agent task. Standard: established. Fields: broader ["role"]; handoff_type false; usage "human-in-the-loop (common AI usage)". -/
 def «humanLoop» : Concept Placement := ⟨[
   ("level governance", fun f => Decidable.decide (f.level = Level.«governance»))]⟩
 
@@ -238,52 +238,52 @@ def «humanLoop» : Concept Placement := ⟨[
 def «capabilityRegister» : Concept Placement := ⟨[
   ("level evidence", fun f => Decidable.decide (f.level = Level.«evidence»))]⟩
 
-/-- [D] decision right (kept). Who may decide what, at one of four levels: decide, decide-inform, recommend-approve, escalate. A venture may tighten the template, never loosen it without a named decision. Standard: decision rights (RAPID, DACI). Fields: broader ["capacity"]; handoff_type false. -/
+/-- [D] decision right (kept). Who may decide what, at one of four levels: decide, decide-inform, recommend-approve, escalate. A venture may tighten the template, never loosen it without a named decision. Standard: established. Fields: broader ["capacity"]; handoff_type false; usage "decision rights (RAPID, DACI)". -/
 def «decisionRight» : Concept Placement := ⟨[
   ("level governance", fun f => Decidable.decide (f.level = Level.«governance»))]⟩
 
-/-- [D] console (kept). A custom workbench built for the system: a viewer over a venture's records. Standard: common software usage. Fields: broader ["custom workbench"]; handoff_type false. -/
+/-- [D] console (kept). A custom workbench built for the system: a viewer over a venture's records. Standard: established. Fields: broader ["custom workbench"]; handoff_type false; usage "common software usage". -/
 def «console» : Concept Placement := ⟨[
   ("level interface", fun f => Decidable.decide (f.level = Level.«interface»))]⟩
 
-/-- [D] workbench (new). A tool through which a person, with agents, works across all or most other layers at once in one session (reaches at least four of the six). A tool that serves one or two layers is an integration of those layers, however good its screen is. Renamed from "harness" (EE-096), which was renamed from "interface" (EE-093). Standard: workbench (Eclipse Platform Workbench; Fowler, language workbench), narrowed. Fields: broader ["information artifact"]; handoff_type false. -/
+/-- [D] workbench (new). A tool through which a person, with agents, works across all or most other layers at once in one session (reaches at least four of the six). A tool that serves one or two layers is an integration of those layers, however good its screen is. Renamed from "harness" (EE-096), which was renamed from "interface" (EE-093). Standard: established. Fields: broader ["information artifact"]; handoff_type false; usage "workbench (Eclipse Platform Workbench; Fowler, language workbench), narrowed". -/
 def «workbench» : Concept Placement := ⟨[
   ("level interface", fun f => Decidable.decide (f.level = Level.«interface»))]⟩
 
-/-- [D] harness (new). The software around a model that runs it: it gives the model its context and tools and carries out what the model asks (the Agent SDK, Claude Managed Agents, Claude Code). AI harness and agent harness are kinds of harness. A harness needs no person (the Agent SDK); one a person works through across most layers is also a workbench (EE-096). Standard: harness (industry usage; Anthropic S-1, 2026); workspace rule G-039. Fields: broader ["information artifact"]; handoff_type false. -/
+/-- [D] harness (new). The software around a model that runs it: it gives the model its context and tools and carries out what the model asks (the Agent SDK, Claude Managed Agents, Claude Code). AI harness and agent harness are kinds of harness. A harness needs no person (the Agent SDK); one a person works through across most layers is also a workbench (EE-096). Standard: established. Fields: broader ["information artifact"]; handoff_type false; usage "harness (industry usage; Anthropic S-1, 2026); workspace rule G-039". -/
 def «harness» : Concept Placement := ⟨[
   ("level interface", fun f => Decidable.decide (f.level = Level.«interface»))]⟩
 
-/-- [D] agent harness (new). An AI harness in which the model directs its own steps and tool use in a loop toward a goal, acting on files, tools and systems between the person's turns, under permissions (Claude Code, Cursor, Codex, Hermes Agent). Every agent harness is an AI harness; a chatbot is not an agent harness. One a person uses across at least four layers is also a workbench. Standard: agent harness (industry usage). Fields: broader ["AI harness"]; handoff_type false; references ["anthropic-2024-building-effective-agents"]. -/
+/-- [D] agent harness (new). An AI harness in which the model directs its own steps and tool use in a loop toward a goal, acting on files, tools and systems between the person's turns, under permissions (Claude Code, Cursor, Codex, Hermes Agent). Every agent harness is an AI harness; a chatbot is not an agent harness. One a person uses across at least four layers is also a workbench. Standard: established. Fields: broader ["AI harness"]; handoff_type false; references ["anthropic-2024-building-effective-agents"]; usage "agent harness (industry usage)". -/
 def «agentHarness» : Concept Placement := ⟨[
   ("level interface", fun f => Decidable.decide (f.level = Level.«interface»))]⟩
 
-/-- [D] AI harness (new). A product that is the software around a model: the person's work happens in exchanges with it, so without the model nothing is left. A chatbot is one. The model answers; the person acts. Standard: harness (industry usage). Fields: broader ["harness"]; handoff_type false; references ["anthropic-2024-building-effective-agents"]. -/
+/-- [D] AI harness (new). A product that is the software around a model: the person's work happens in exchanges with it, so without the model nothing is left. A chatbot is one. The model answers; the person acts. Standard: established. Fields: broader ["harness"]; handoff_type false; references ["anthropic-2024-building-effective-agents"]; usage "harness (industry usage)". -/
 def «aiHarness» : Concept Placement := ⟨[
   ("level interface", fun f => Decidable.decide (f.level = Level.«interface»))]⟩
 
-/-- [D] AI feature (new). A model used inside a product that does its job without it (summaries, search, drafting). Test: remove the model and the product still works. Most apps that implement AI are here, not harnesses. Standard: common product usage. Fields: broader ["information artifact"]; handoff_type false; references ["anthropic-2024-building-effective-agents"]. -/
+/-- [D] AI feature (new). A model used inside a product that does its job without it (summaries, search, drafting). Test: remove the model and the product still works. Most apps that implement AI are here, not harnesses. Standard: established. Fields: broader ["information artifact"]; handoff_type false; references ["anthropic-2024-building-effective-agents"]; usage "common product usage". -/
 def «aiFeature» : Concept Placement := ⟨[
   ("level interface", fun f => Decidable.decide (f.level = Level.«interface»))]⟩
 
-/-- [D] custom workbench (new). A workbench built for the system or a venture rather than bought, such as the operator console. Was "custom interface" (EE-093), then "custom harness" (EE-096). Standard: common software usage. Fields: broader ["workbench"]; handoff_type false. -/
+/-- [D] custom workbench (new). A workbench built for the system or a venture rather than bought, such as the operator console. Was "custom interface" (EE-093), then "custom harness" (EE-096). Standard: established. Fields: broader ["workbench"]; handoff_type false; usage "common software usage". -/
 def «customWorkbench» : Concept Placement := ⟨[
   ("level interface", fun f => Decidable.decide (f.level = Level.«interface»))]⟩
 
-/-- [D] integration (kept). A tool or service one layer uses, listed in <layer>/tooling/integrations.json (Obsidian for knowledge, Linear for operations, GitHub checks for evidence). A workbench reaches integrations; it is not one. Standard: systems integration. Fields: broader ["information artifact"]; handoff_type false. -/
+/-- [D] integration (kept). A tool or service one layer uses, listed in <layer>/tooling/integrations.json (Obsidian for knowledge, Linear for operations, GitHub checks for evidence). A workbench reaches integrations; it is not one. Standard: established. Fields: broader ["information artifact"]; handoff_type false; usage "systems integration". -/
 def «integration» : Concept Placement := ⟨[
   ("level system", fun f => Decidable.decide (f.level = Level.«system»))]⟩
 
-/-- [D] capability cluster (proposed). One group of capabilities that GitHub plus Naive cannot provide for a venture, served by one outside tool however many functions depend on it (one tool per cluster, not one per function). Naive's catalog, packages/naive/src/functions/it/capability-clusters.json, lists six from the whole-venture monorepo thesis, each with the functions that depend on it and the gap kinds that justify an outside tool (regulated authority, a network or money rail, a runtime, a UI preference); it names no vendor. Standard: business capability (business architecture, TOGAF capability-based planning). Fields: broader ["information artifact"]; handoff_type false. -/
+/-- [D] capability cluster (proposed). One group of capabilities that GitHub plus Naive cannot provide for a venture, served by one outside tool however many functions depend on it (one tool per cluster, not one per function). Naive's catalog, packages/naive/src/functions/it/capability-clusters.json, lists six from the whole-venture monorepo thesis, each with the functions that depend on it and the gap kinds that justify an outside tool (regulated authority, a network or money rail, a runtime, a UI preference); it names no vendor. Standard: togaf. Fields: broader ["information artifact"]; handoff_type false; usage "business capability (business architecture, TOGAF capability-based planning)". -/
 def «capabilityCluster» : Concept Placement := ⟨[
   ("level system", fun f => Decidable.decide (f.level = Level.«system»))]⟩
 
-/-- [D] connection (proposed). One outside system a venture connects, as a record at it/connections/<id>.json that the it function owns, under the thesis's eight-point connection contract: the records and fields it is authoritative for (as source map rules), sync direction, scoped reads and writes, signed events, a stable external id with provenance and last-synced time, the approval class of every send (public-commitment), payment (spend-money) and signature (legal-or-terms), idempotency and reconciliation, and the exit plan; plus what goes stale, blocks or degrades when it fails. It says what is allowed and authoritative; an app's connectors act. Standard: integration contract (enterprise application integration; data contract). Fields: broader ["information artifact"]; handoff_type false. -/
+/-- [D] connection (proposed). One outside system a venture connects, as a record at it/connections/<id>.json that the it function owns, under the thesis's eight-point connection contract: the records and fields it is authoritative for (as source map rules), sync direction, scoped reads and writes, signed events, a stable external id with provenance and last-synced time, the approval class of every send (public-commitment), payment (spend-money) and signature (legal-or-terms), idempotency and reconciliation, and the exit plan; plus what goes stale, blocks or degrades when it fails. It says what is allowed and authoritative; an app's connectors act. Standard: established. Fields: broader ["information artifact"]; handoff_type false; usage "integration contract (enterprise application integration; data contract)". -/
 def «connection» : Concept Placement := ⟨[
   ("level operations", fun f => Decidable.decide (f.level = Level.«operations»)),
   ("function it", fun f => Decidable.decide (f.department = Option.some Department.«it»))]⟩
 
-/-- [D] kit (kept). Mentura's word (EE-071): an enhanced package that adds automations, agent workflows, richer skills and connectors, at platform/kits/<name>/kit.json. A kit names the one package it extends and never replaces it, so the package works without the kit. The framework does not use kit for its own manifests (was the layer bundle at <layer>/kit.json). Standard: product bundling (Adams and Yellen 1976), kept for the platform. Fields: broader ["information artifact"]; handoff_type false. -/
+/-- [D] kit (kept). Mentura's word (EE-071): an enhanced package that adds automations, agent workflows, richer skills and connectors, at platform/kits/<name>/kit.json. A kit names the one package it extends and never replaces it, so the package works without the kit. The framework does not use kit for its own manifests (was the layer bundle at <layer>/kit.json). Standard: established. Fields: broader ["information artifact"]; handoff_type false; usage "product bundling (Adams and Yellen 1976), kept for the platform". -/
 def «kit» : Concept Placement := ⟨[
   ("level venture", fun f => Decidable.decide (f.level = Level.«venture»))]⟩
 
@@ -323,107 +323,107 @@ def «companyTemplate» : Concept Placement := ⟨[
 def «orientation» : Concept Placement := ⟨[
   ("level venture", fun f => Decidable.decide (f.level = Level.«venture»))]⟩
 
-/-- [D] data model (new). The list of every record type in the ecosystem, the layer that owns it, its schema, where its records live and what it references (packages/naive/src/records/data-model.json). It is the master map; no single schema contains everything. Standard: data model (ANSI/SPARC; entity-relationship modelling, Chen 1976). Fields: broader ["information artifact"]; handoff_type false. -/
+/-- [D] data model (new). The list of every record type in the ecosystem, the layer that owns it, its schema, where its records live and what it references (packages/naive/src/records/data-model.json). It is the master map; no single schema contains everything. Standard: established. Fields: broader ["information artifact"]; handoff_type false; usage "data model (ANSI/SPARC; entity-relationship modelling, Chen 1976)". -/
 def «dataModel» : Concept Placement := ⟨[
   ("level system", fun f => Decidable.decide (f.level = Level.«system»))]⟩
 
-/-- [D] record type (new). One kind of record in the data model, such as venture, product, handoff or evidence, owned by exactly one layer or by the system. Standard: record type (database usage). Fields: broader ["information artifact"]; handoff_type false. -/
+/-- [D] record type (new). One kind of record in the data model, such as venture, product, handoff or evidence, owned by exactly one layer or by the system. Standard: established. Fields: broader ["information artifact"]; handoff_type false; usage "record type (database usage)". -/
 def «recordType» : Concept Placement := ⟨[
   ("level system", fun f => Decidable.decide (f.level = Level.«system»))]⟩
 
-/-- [D] layer manifest (new). The file (<layer>/layer.json, system layer at packages/naive/src/records/layer.json) that lists what one layer of the framework repository holds: its skills, the record types it still owns, those it reads and writes, and its checks. Layer relationships are derived from manifests (EE-018, EE-071). Standard: package manifest (common software usage). Fields: broader ["information artifact"]; handoff_type false. -/
+/-- [D] layer manifest (new). The file (<layer>/layer.json, system layer at packages/naive/src/records/layer.json) that lists what one layer of the framework repository holds: its skills, the record types it still owns, those it reads and writes, and its checks. Layer relationships are derived from manifests (EE-018, EE-071). Standard: established. Fields: broader ["information artifact"]; handoff_type false; usage "package manifest (common software usage)". -/
 def «layerManifest» : Concept Placement := ⟨[
   ("level system", fun f => Decidable.decide (f.level = Level.«system»))]⟩
 
-/-- [D] vault (new). The folder of documents (Markdown notes and JSON records) that holds a workspace's venture folders, their records and decisions. Every workspace has one; a venture outside software may need nothing else. Standard: Obsidian's name for a folder of notes; generically a knowledge base. Fields: broader ["information artifact"]; handoff_type false. -/
+/-- [D] vault (new). The folder of documents (Markdown notes and JSON records) that holds a workspace's venture folders, their records and decisions. Every workspace has one; a venture outside software may need nothing else. Standard: established. Fields: broader ["information artifact"]; handoff_type false; usage "Obsidian's name for a folder of notes; generically a knowledge base". -/
 def «vault» : Concept Placement := ⟨[
   ("level system", fun f => Decidable.decide (f.level = Level.«system»))]⟩
 
-/-- [D] repository (repo) (new). A version-controlled store, normally Git, holding code and the documents that ship with it (docs-as-code). A venture that builds software needs at least one; repo is the short form. Standard: version control (Git: repository). Fields: broader ["information artifact"]; handoff_type false. -/
+/-- [D] repository (repo) (new). A version-controlled store, normally Git, holding code and the documents that ship with it (docs-as-code). A venture that builds software needs at least one; repo is the short form. Standard: established. Fields: broader ["information artifact"]; handoff_type false; usage "version control (Git: repository)". -/
 def «repositoryRepo» : Concept Placement := ⟨[
   ("level system", fun f => Decidable.decide (f.level = Level.«system»))]⟩
 
-/-- [D] cap table (new). The record of who owns the venture and on what terms: share classes, holders, grants with vesting, the option pool, SAFEs and notes (governance/ownership.json). Standard: capitalization table (common startup and finance usage). Fields: broader ["information artifact"]; handoff_type false. -/
+/-- [D] cap table (new). The record of who owns the venture and on what terms: share classes, holders, grants with vesting, the option pool, SAFEs and notes (governance/ownership.json). Standard: established. Fields: broader ["information artifact"]; handoff_type false; usage "capitalization table (common startup and finance usage)". -/
 def «capTable» : Concept Placement := ⟨[
   ("level governance", fun f => Decidable.decide (f.level = Level.«governance»))]⟩
 
-/-- [D] share class (new). A kind of share (or LLC unit) with its own votes, price and rights: common, preferred, super-voting, non-voting. Standard: corporate law (classes of stock). Fields: broader ["information artifact"]; handoff_type false. -/
+/-- [D] share class (new). A kind of share (or LLC unit) with its own votes, price and rights: common, preferred, super-voting, non-voting. Standard: established. Fields: broader ["information artifact"]; handoff_type false; usage "corporate law (classes of stock)". -/
 def «shareClass» : Concept Placement := ⟨[
   ("level governance", fun f => Decidable.decide (f.level = Level.«governance»))]⟩
 
-/-- [D] vesting (new). Earning granted shares over time, commonly four years with a one-year cliff, so that someone who leaves early keeps only what they earned. Standard: common startup usage. Fields: broader ["process"]; handoff_type false. -/
+/-- [D] vesting (new). Earning granted shares over time, commonly four years with a one-year cliff, so that someone who leaves early keeps only what they earned. Standard: established. Fields: broader ["process"]; handoff_type false; usage "common startup usage". -/
 def «vesting» : Concept Placement := ⟨[
   ("level governance", fun f => Decidable.decide (f.level = Level.«governance»))]⟩
 
-/-- [D] founder agreement (new). What founders agreed with each other: roles, commitment, IP assignment, departure and deadlock terms; required once two or more founders share ownership. Standard: common startup usage. Fields: broader ["information artifact"]; handoff_type false. -/
+/-- [D] founder agreement (new). What founders agreed with each other: roles, commitment, IP assignment, departure and deadlock terms; required once two or more founders share ownership. Standard: established. Fields: broader ["information artifact"]; handoff_type false; usage "common startup usage". -/
 def «founderAgreement» : Concept Placement := ⟨[
   ("level governance", fun f => Decidable.decide (f.level = Level.«governance»))]⟩
 
-/-- [D] board (new). A formal board of directors (or managers, or trustees), which holds legal authority, or an advisory board, which advises and decides nothing (governance/board.json). Standard: corporate law; Feld and Ramsinghani, Startup Boards. Fields: broader ["party"]; handoff_type false. -/
+/-- [D] board (new). A formal board of directors (or managers, or trustees), which holds legal authority, or an advisory board, which advises and decides nothing (governance/board.json). Standard: established. Fields: broader ["party"]; handoff_type false; usage "corporate law; Feld and Ramsinghani, Startup Boards". -/
 def «board» : Concept Placement := ⟨[
   ("level governance", fun f => Decidable.decide (f.level = Level.«governance»))]⟩
 
-/-- [D] reserved matter (new). A decision only the formal board may make, such as issuing shares or selling the company. Standard: corporate governance usage. Fields: broader ["decision"]; handoff_type false. -/
+/-- [D] reserved matter (new). A decision only the formal board may make, such as issuing shares or selling the company. Standard: established. Fields: broader ["decision"]; handoff_type false; usage "corporate governance usage". -/
 def «reservedMatter» : Concept Placement := ⟨[
   ("level governance", fun f => Decidable.decide (f.level = Level.«governance»))]⟩
 
-/-- [D] investor right (new). A right an investor gets with a class or instrument: board seat, information, pro-rata, protective provisions, anti-dilution, drag-along, tag-along, right of first refusal and others. Standard: NVCA model legal documents. Fields: broader ["capacity"]; handoff_type false. -/
+/-- [D] investor right (new). A right an investor gets with a class or instrument: board seat, information, pro-rata, protective provisions, anti-dilution, drag-along, tag-along, right of first refusal and others. Standard: nvca-model-documents. Fields: broader ["capacity"]; handoff_type false; usage "NVCA model legal documents". -/
 def «investorRight» : Concept Placement := ⟨[
   ("level governance", fun f => Decidable.decide (f.level = Level.«governance»))]⟩
 
-/-- [D] liquidation waterfall (retired). The order and amounts in which sale proceeds reach each owner. Retired here because waterfall is a delivery methodology in MAD's delivery tier. Standard: venture finance usage. Fields: broader ["information artifact"]; handoff_type false; replaced_by "preference stack"; retired_pattern "liquidation waterfall|waterfall\\.mjs". -/
+/-- [D] liquidation waterfall (retired). The order and amounts in which sale proceeds reach each owner. Retired here because waterfall is a delivery methodology in MAD's delivery tier. Standard: established. Fields: broader ["information artifact"]; handoff_type false; replaced_by "preference stack"; retired_pattern "liquidation waterfall|waterfall\\.mjs"; usage "venture finance usage". -/
 def «liquidationWaterfall» : Concept Placement := ⟨[
   ("level governance", fun f => Decidable.decide (f.level = Level.«governance»))]⟩
 
-/-- [D] exit (new). How owners realize value or the venture ends: acquisition, IPO, secondary sale, merger, management buyout, wind-down, or hold (governance/exit.json). Standard: venture finance usage. Fields: broader ["process"]; handoff_type false. -/
+/-- [D] exit (new). How owners realize value or the venture ends: acquisition, IPO, secondary sale, merger, management buyout, wind-down, or hold (governance/exit.json). Standard: established. Fields: broader ["process"]; handoff_type false; usage "venture finance usage". -/
 def «exit» : Concept Placement := ⟨[
   ("level governance", fun f => Decidable.decide (f.level = Level.«governance»))]⟩
 
-/-- [D] preference stack (new). The order and amounts in which a sale's proceeds reach each owner, preferences first by seniority, then common; computed from the cap table by packages/naive/src/engine/payouts.ts, never typed. Standard: venture finance usage (pref stack; Feld and Mendelson, Venture Deals). Fields: broader ["information artifact"]; handoff_type false. -/
+/-- [D] preference stack (new). The order and amounts in which a sale's proceeds reach each owner, preferences first by seniority, then common; computed from the cap table by packages/naive/src/engine/payouts.ts, never typed. Standard: established. Fields: broader ["information artifact"]; handoff_type false; usage "venture finance usage (pref stack; Feld and Mendelson, Venture Deals)". -/
 def «preferenceStack» : Concept Placement := ⟨[
   ("level governance", fun f => Decidable.decide (f.level = Level.«governance»))]⟩
 
-/-- [D] publication policy (new). Where a venture publishes and who may publish what there: its channels, the guidelines each follows, the checks and preview every publication passes, and who drafts and approves by role or team (governance/publication-policy.json, EE-025). Standard: content governance; communications or disclosure policy (corporate usage). Fields: broader ["information artifact"]; handoff_type false. -/
+/-- [D] publication policy (new). Where a venture publishes and who may publish what there: its channels, the guidelines each follows, the checks and preview every publication passes, and who drafts and approves by role or team (governance/publication-policy.json, EE-025). Standard: established. Fields: broader ["information artifact"]; handoff_type false; usage "content governance; communications or disclosure policy (corporate usage)". -/
 def «publicationPolicy» : Concept Placement := ⟨[
   ("level governance", fun f => Decidable.decide (f.level = Level.«governance»))]⟩
 
-/-- [D] channel (new). A place the venture publishes to (website, docs site, social account, newsletter, app store, press, investor update, regulatory filing); its destination decides which guidelines apply. Standard: marketing channel (Kotler, Marketing Management). Fields: broader ["information artifact"]; handoff_type false. -/
+/-- [D] channel (new). A place the venture publishes to (website, docs site, social account, newsletter, app store, press, investor update, regulatory filing); its destination decides which guidelines apply. Standard: established. Fields: broader ["information artifact"]; handoff_type false; usage "marketing channel (Kotler, Marketing Management)". -/
 def «channel» : Concept Placement := ⟨[
   ("level governance", fun f => Decidable.decide (f.level = Level.«governance»))]⟩
 
-/-- [D] publication (new). One act of making something public on a channel; always a handoff under the public-commitment decision class, previewed, checked and approved by a person. Standard: common usage. Fields: broader ["process"]; handoff_type false. -/
+/-- [D] publication (new). One act of making something public on a channel; always a handoff under the public-commitment decision class, previewed, checked and approved by a person. Standard: established. Fields: broader ["process"]; handoff_type false; usage "common usage". -/
 def «publication» : Concept Placement := ⟨[
   ("level governance", fun f => Decidable.decide (f.level = Level.«governance»))]⟩
 
-/-- [D] brand guidelines (new). The rules for using the venture's visual and verbal identity, kept by the brand pillar. Standard: brand guidelines or brand book (common marketing usage). Fields: broader ["information artifact"]; handoff_type false. -/
+/-- [D] brand guidelines (new). The rules for using the venture's visual and verbal identity, kept by the brand pillar. Standard: established. Fields: broader ["information artifact"]; handoff_type false; usage "brand guidelines or brand book (common marketing usage)". -/
 def «brandGuidelines» : Concept Placement := ⟨[
   ("level governance", fun f => Decidable.decide (f.level = Level.«governance»))]⟩
 
-/-- [D] editorial guidelines (new). What content covers and how it is written, separate from brand voice; a style guide is one part. Standard: editorial guidelines and style guide (publishing usage). Fields: broader ["information artifact"]; handoff_type false. -/
+/-- [D] editorial guidelines (new). What content covers and how it is written, separate from brand voice; a style guide is one part. Standard: established. Fields: broader ["information artifact"]; handoff_type false; usage "editorial guidelines and style guide (publishing usage)". -/
 def «editorialGuidelines» : Concept Placement := ⟨[
   ("level governance", fun f => Decidable.decide (f.level = Level.«governance»))]⟩
 
-/-- [D] telos (new). The end a venture exists to reach (purpose/telos.json): statement, end state, measures, the owners' intended outcome, and exit criteria for each phase. Start with the end: other layers derive from it. Standard: Aristotle (final cause); Covey, begin with the end in mind. Fields: broader ["information artifact"]; handoff_type false. -/
+/-- [D] telos (new). The end a venture exists to reach (purpose/telos.json): statement, end state, measures, the owners' intended outcome, and exit criteria for each phase. Start with the end: other layers derive from it. Standard: established. Fields: broader ["information artifact"]; handoff_type false; usage "Aristotle (final cause); Covey, begin with the end in mind". -/
 def «telos» : Concept Placement := ⟨[
   ("level purpose", fun f => Decidable.decide (f.level = Level.«purpose»))]⟩
 
-/-- [D] exit criterion (new). What must be true for a venture to leave a phase, written in its telos and tied to a telos measure; it refines that phase's generic gate. Also what must be true for a time box to close, written on the campaign or sprint and judged from the venture's records or by a person (EE-264). Not an owner's exit (governance). Standard: Stage-Gate exit criteria (Cooper); success criteria of a project charter (PMBOK Guide). Fields: broader ["gate"]; handoff_type false. -/
+/-- [D] exit criterion (new). What must be true for a venture to leave a phase, written in its telos and tied to a telos measure; it refines that phase's generic gate. Also what must be true for a time box to close, written on the campaign or sprint and judged from the venture's records or by a person (EE-264). Not an owner's exit (governance). Standard: stage-gate. Fields: broader ["gate"]; handoff_type false; usage "Stage-Gate exit criteria (Cooper); success criteria of a project charter (PMBOK Guide)". -/
 def «exitCriterion» : Concept Placement := ⟨[
   ("level purpose", fun f => Decidable.decide (f.level = Level.«purpose»))]⟩
 
-/-- [D] template (new). A fill-in starting point for one record or document: the fields, what to write in each and what a strong one looks like. A kit holds templates; a template holds no rules and checks nothing. Standard: common usage (document template). Fields: broader ["information artifact"]; handoff_type false. -/
+/-- [D] template (new). A fill-in starting point for one record or document: the fields, what to write in each and what a strong one looks like. A kit holds templates; a template holds no rules and checks nothing. Standard: established. Fields: broader ["information artifact"]; handoff_type false; usage "common usage (document template)". -/
 def «template» : Concept Placement := ⟨[
   ("level system", fun f => Decidable.decide (f.level = Level.«system»))]⟩
 
-/-- [D] validation score (new). The probability that a venture is validated: a weighted average of sub-scores (problem, solution, product-market fit, pricing, go-to-market, team, operations readiness), each a Jev probability times its evidence weight, with floors; replaces a declared phase gate (EE-026). Standard: ours, after Blank's customer validation. Fields: broader ["information artifact"]; handoff_type false; references ["blank-2005-four-steps"]. -/
+/-- [D] validation score (new). The probability that a venture is validated: a weighted average of sub-scores (problem, solution, product-market fit, pricing, go-to-market, team, operations readiness), each a Jev probability times its evidence weight, with floors; replaces a declared phase gate (EE-026). Standard: ours. Fields: broader ["information artifact"]; handoff_type false; references ["blank-2005-four-steps"]; usage "ours, after Blank's customer validation". -/
 def «validationScore» : Concept Placement := ⟨[
   ("level purpose", fun f => Decidable.decide (f.level = Level.«purpose»))]⟩
 
-/-- [D] evidence grade (new). How much a validation record's cited evidence can be trusted: high, moderate, low or very low, from the kind of signal, the audience, the sample, the specificity and the age; a claim with no evidence is very low. Standard: GRADE certainty of evidence. Fields: broader ["information artifact"]; handoff_type false; references ["grade-handbook","fitzpatrick-2013-mom-test"]. -/
+/-- [D] evidence grade (new). How much a validation record's cited evidence can be trusted: high, moderate, low or very low, from the kind of signal, the audience, the sample, the specificity and the age; a claim with no evidence is very low. Standard: grade. Fields: broader ["information artifact"]; handoff_type false; references ["grade-handbook","fitzpatrick-2013-mom-test"]; usage "GRADE certainty of evidence". -/
 def «evidenceGrade» : Concept Placement := ⟨[
   ("level purpose", fun f => Decidable.decide (f.level = Level.«purpose»))]⟩
 
-/-- [D] need-now score (new). The probability that a venture needs a record type in its current phase and the next, from priors raised or lowered by facts about the venture; records below 0.5 are held back unless the builder asks, so builders don't overbuild (EE-028). Standard: ours; just-in-time (lean manufacturing) and YAGNI (extreme programming) in spirit. Fields: broader ["information artifact"]; handoff_type false. -/
+/-- [D] need-now score (new). The probability that a venture needs a record type in its current phase and the next, from priors raised or lowered by facts about the venture; records below 0.5 are held back unless the builder asks, so builders don't overbuild (EE-028). Standard: ours. Fields: broader ["information artifact"]; handoff_type false; usage "ours; just-in-time (lean manufacturing) and YAGNI (extreme programming) in spirit". -/
 def «needNowScore» : Concept Placement := ⟨[
   ("level purpose", fun f => Decidable.decide (f.level = Level.«purpose»))]⟩
 
@@ -431,43 +431,43 @@ def «needNowScore» : Concept Placement := ⟨[
 def «derivedAnswer» : Concept Placement := ⟨[
   ("level operations", fun f => Decidable.decide (f.level = Level.«operations»))]⟩
 
-/-- [D] route (new). The address of one record type or command in a venture, such as purpose/validation/problem: a layer, then a kit when the record sits in a nested kit, then the record. Generated from the data model and kits; the CLI, the MCP server and the HTTP API share one route table (EE-030). Standard: routing in web frameworks (Next.js App Router, Rails routes). Fields: broader ["information artifact"]; handoff_type false. -/
+/-- [D] route (new). The address of one record type or command in a venture, such as purpose/validation/problem: a layer, then a kit when the record sits in a nested kit, then the record. Generated from the data model and kits; the CLI, the MCP server and the HTTP API share one route table (EE-030). Standard: nextjs-app-router. Fields: broader ["information artifact"]; handoff_type false; usage "routing in web frameworks (Next.js App Router, Rails routes)". -/
 def «route» : Concept Placement := ⟨[
   ("level interface", fun f => Decidable.decide (f.level = Level.«interface»))]⟩
 
-/-- [D] draft (new). A gated record an agent wrote, held in <venture>/_drafts/ until a person accepts it; the decision class of the record says it is a person's to make (EE-030). Standard: common usage (draft for approval). Fields: broader ["information artifact"]; handoff_type false. -/
+/-- [D] draft (new). A gated record an agent wrote, held in <venture>/_drafts/ until a person accepts it; the decision class of the record says it is a person's to make (EE-030). Standard: established. Fields: broader ["information artifact"]; handoff_type false; usage "common usage (draft for approval)". -/
 def «draft» : Concept Placement := ⟨[
   ("level interface", fun f => Decidable.decide (f.level = Level.«interface»))]⟩
 
-/-- [D] provenance (new). Who or what produced a record, by which activity, from what, and under which decision: explicit in the provenance log for writes through the router, implicit in git history for everything else (EE-031). Standard: W3C PROV (PROV-DM: entity, activity, agent). Fields: broader ["information artifact"]; handoff_type false. -/
+/-- [D] provenance (new). Who or what produced a record, by which activity, from what, and under which decision: explicit in the provenance log for writes through the router, implicit in git history for everything else (EE-031). Standard: prov-o. Fields: broader ["information artifact"]; handoff_type false; usage "W3C PROV (PROV-DM: entity, activity, agent)". -/
 def «provenance» : Concept Placement := ⟨[
   ("level system", fun f => Decidable.decide (f.level = Level.«system»))]⟩
 
-/-- [D] provenance log (new). A venture's append-only record of writes, <venture>/provenance.jsonl: one line per write naming the file, the activity (write, draft, accept, baseline), the person or agent and the interface, what it was derived from and the decision; each line carries the previous line's hash (EE-031). Standard: W3C PROV; hash-chained append-only log (common audit usage). Fields: broader ["information artifact"]; handoff_type false. -/
+/-- [D] provenance log (new). A venture's append-only record of writes, <venture>/provenance.jsonl: one line per write naming the file, the activity (write, draft, accept, baseline), the person or agent and the interface, what it was derived from and the decision; each line carries the previous line's hash (EE-031). Standard: prov-o. Fields: broader ["information artifact"]; handoff_type false; usage "W3C PROV; hash-chained append-only log (common audit usage)". -/
 def «provenanceLog» : Concept Placement := ⟨[
   ("level system", fun f => Decidable.decide (f.level = Level.«system»))]⟩
 
-/-- [D] layout (new). The context that wraps a route: the system, layer and kit purpose, skills and references, the template, the gate and what need-now says, given to an agent before it acts on the route (EE-032). Standard: Next.js App Router (layout). Fields: broader ["information artifact"]; handoff_type false. -/
+/-- [D] layout (new). The context that wraps a route: the system, layer and kit purpose, skills and references, the template, the gate and what need-now says, given to an agent before it acts on the route (EE-032). Standard: nextjs-app-router. Fields: broader ["information artifact"]; handoff_type false; usage "Next.js App Router (layout)". -/
 def «layout» : Concept Placement := ⟨[
   ("level interface", fun f => Decidable.decide (f.level = Level.«interface»))]⟩
 
-/-- [D] view (new). A route rendered as a page for a person; the Markdown form of a record or command result. The operator console will render views (EE-032). Standard: Next.js App Router (page); MVC view. Fields: broader ["information artifact"]; handoff_type false. -/
+/-- [D] view (new). A route rendered as a page for a person; the Markdown form of a record or command result. The operator console will render views (EE-032). Standard: nextjs-app-router. Fields: broader ["information artifact"]; handoff_type false; usage "Next.js App Router (page); MVC view". -/
 def «view» : Concept Placement := ⟨[
   ("level interface", fun f => Decidable.decide (f.level = Level.«interface»))]⟩
 
-/-- [D] route group (new). A named set of routes that shares a layout without changing their paths; one per phase, (discovery) to (platform), holding the routes need-now suggests in that phase (EE-032). Standard: Next.js App Router (route groups). Fields: broader ["information artifact"]; handoff_type false. -/
+/-- [D] route group (new). A named set of routes that shares a layout without changing their paths; one per phase, (discovery) to (platform), holding the routes need-now suggests in that phase (EE-032). Standard: nextjs-app-router. Fields: broader ["information artifact"]; handoff_type false; usage "Next.js App Router (route groups)". -/
 def «routeGroup» : Concept Placement := ⟨[
   ("level interface", fun f => Decidable.decide (f.level = Level.«interface»))]⟩
 
-/-- [D] slot (new). One part of a page that renders on its own beside others, such as @validation in the venture overview; a slot that fails shows its error while the rest render (EE-032). Standard: Next.js App Router (parallel routes, @slot). Fields: broader ["information artifact"]; handoff_type false. -/
+/-- [D] slot (new). One part of a page that renders on its own beside others, such as @validation in the venture overview; a slot that fails shows its error while the rest render (EE-032). Standard: nextjs-app-router. Fields: broader ["information artifact"]; handoff_type false; usage "Next.js App Router (parallel routes, @slot)". -/
 def «slot» : Concept Placement := ⟨[
   ("level interface", fun f => Decidable.decide (f.level = Level.«interface»))]⟩
 
-/-- [D] route alias (new). An old route kept after a rename, which the router follows to the new one with a deprecation note (EE-032). Standard: common API usage (deprecation, redirects). Fields: broader ["route"]; handoff_type false. -/
+/-- [D] route alias (new). An old route kept after a rename, which the router follows to the new one with a deprecation note (EE-032). Standard: established. Fields: broader ["route"]; handoff_type false; usage "common API usage (deprecation, redirects)". -/
 def «routeAlias» : Concept Placement := ⟨[
   ("level interface", fun f => Decidable.decide (f.level = Level.«interface»))]⟩
 
-/-- [D] strategic foundation (new). The records a founder keeps in front of them every day until they are muscle memory, answering why, what, who, how, when, where and whether, with brand beside them (packages/naive/src/functions/strategy/strategic-foundation.json). Each foundation statement is an attribute of an existing record; changing one is deliberate (type to confirm) and confirmed statements unlock delegation (EE-051, EE-052). Standard: strategic foundation in strategic planning (mission, vision, values), widened by the Five Ws and How. Fields: broader ["information artifact"]; handoff_type false. -/
+/-- [D] strategic foundation (new). The records a founder keeps in front of them every day until they are muscle memory, answering why, what, who, how, when, where and whether, with brand beside them (packages/naive/src/functions/strategy/strategic-foundation.json). Each foundation statement is an attribute of an existing record; changing one is deliberate (type to confirm) and confirmed statements unlock delegation (EE-051, EE-052). Standard: established. Fields: broader ["information artifact"]; handoff_type false; usage "strategic foundation in strategic planning (mission, vision, values), widened by the Five Ws and How". -/
 def «strategicFoundation» : Concept Placement := ⟨[
   ("level venture", fun f => Decidable.decide (f.level = Level.«venture»))]⟩
 
@@ -475,42 +475,42 @@ def «strategicFoundation» : Concept Placement := ⟨[
 def «guidingStatement» : Concept Placement := ⟨[
   ("level venture", fun f => Decidable.decide (f.level = Level.«venture»))]⟩
 
-/-- [D] strategy (proposed). The function that sets the venture's direction: vision, and the choices that follow from it. A solo founder holds it with the others. Standard: APQC PCF 8.0 1.0 element 10002 Develop Vision and Strategy. Fields: broader ["function"]; capabilities ["founder appointment"]; handoff_type false. -/
+/-- [D] strategy (proposed). The function that sets the venture's direction: vision, and the choices that follow from it. A solo founder holds it with the others. Standard: apqc-pcf. Fields: broader ["function"]; capabilities ["founder appointment"]; handoff_type false; usage "APQC PCF 8.0 1.0 element 10002 Develop Vision and Strategy". -/
 def «strategy» : Concept Placement := ⟨[
   ("level function", fun f => Decidable.decide (f.level = Level.«function»)),
   ("function strategy", fun f => Decidable.decide (f.department = Option.some Department.«strategy»))]⟩
 
-/-- [D] products (proposed). The function that develops what the venture offers, and the decisions that change the offering. Standard: APQC PCF 8.0 2.0 element 10003 Develop and Manage Products and Services. Fields: broader ["function"]; capabilities ["product decision"]; handoff_type false. -/
+/-- [D] products (proposed). The function that develops what the venture offers, and the decisions that change the offering. Standard: apqc-pcf. Fields: broader ["function"]; capabilities ["product decision"]; handoff_type false; usage "APQC PCF 8.0 2.0 element 10003 Develop and Manage Products and Services". -/
 def «products» : Concept Placement := ⟨[
   ("level function", fun f => Decidable.decide (f.level = Level.«function»)),
   ("function products", fun f => Decidable.decide (f.department = Option.some Department.«products»))]⟩
 
-/-- [D] marketing-and-sales (proposed). The function that finds the buyer and sells the offering, including the price. Standard: APQC PCF 8.0 3.0 element 10004 Market and Sell Products and Services. Fields: broader ["function"]; capabilities ["pricing decision","customer@marketing-and-sales"]; handoff_type false. -/
+/-- [D] marketing-and-sales (proposed). The function that finds the buyer and sells the offering, including the price. Standard: apqc-pcf. Fields: broader ["function"]; capabilities ["pricing decision","customer@marketing-and-sales"]; handoff_type false; usage "APQC PCF 8.0 3.0 element 10004 Market and Sell Products and Services". -/
 def «marketingAndSales» : Concept Placement := ⟨[
   ("level function", fun f => Decidable.decide (f.level = Level.«function»)),
   ("function marketing-and-sales", fun f => Decidable.decide (f.department = Option.some Department.«marketingAndSales»))]⟩
 
-/-- [D] finance (proposed). The function that keeps the books: revenue, cost, and the customer as an account. Standard: APQC PCF 8.0 9.0 element 17058 Manage Financial Resources. Fields: broader ["function"]; capabilities ["customer@finance"]; handoff_type false. -/
+/-- [D] finance (proposed). The function that keeps the books: revenue, cost, and the customer as an account. Standard: apqc-pcf. Fields: broader ["function"]; capabilities ["customer@finance"]; handoff_type false; usage "APQC PCF 8.0 9.0 element 17058 Manage Financial Resources". -/
 def «finance» : Concept Placement := ⟨[
   ("level function", fun f => Decidable.decide (f.level = Level.«function»)),
   ("function finance", fun f => Decidable.decide (f.department = Option.some Department.«finance»))]⟩
 
-/-- [D] customer@marketing-and-sales (proposed). The buyer this function sells to. The finance sense of the same word is customer@finance. The @ scope is the one the term list uses for two senses of one word. Standard: Schema.org Customer. Fields: broader ["relationship"]; handoff_type false. -/
+/-- [D] customer@marketing-and-sales (proposed). The buyer this function sells to. The finance sense of the same word is customer@finance. The @ scope is the one the term list uses for two senses of one word. Standard: schema-org. Fields: broader ["relationship"]; handoff_type false; usage "Schema.org Customer". -/
 def «customer_marketingAndSales» : Concept Placement := ⟨[
   ("level venture", fun f => Decidable.decide (f.level = Level.«venture»)),
   ("function marketing-and-sales", fun f => Decidable.decide (f.department = Option.some Department.«marketingAndSales»))]⟩
 
-/-- [D] customer@finance (proposed). The party the books record as the source of revenue. The marketing sense of the same word is customer@marketing-and-sales. Standard: FIBO (Financial Industry Business Ontology), Customer. Fields: broader ["relationship"]; handoff_type false. -/
+/-- [D] customer@finance (proposed). The party the books record as the source of revenue. The marketing sense of the same word is customer@marketing-and-sales. Standard: fibo. Fields: broader ["relationship"]; handoff_type false; usage "FIBO (Financial Industry Business Ontology), Customer". -/
 def «customer_finance» : Concept Placement := ⟨[
   ("level venture", fun f => Decidable.decide (f.level = Level.«venture»)),
   ("function finance", fun f => Decidable.decide (f.department = Option.some Department.«finance»))]⟩
 
-/-- [D] pricing decision (proposed). A decision that sets or approves a price. Marketing and sales owns the decision. Every package of this type lists finance in touches, and the founder approves. Standard: APQC PCF 8.0 3.2.3 element 10123 Define pricing strategy; 3.2.3.4 element 10125 Approve pricing strategies/policies and targets. Fields: broader ["decision"]; handoff_type true; required_touches ["finance"]. -/
+/-- [D] pricing decision (proposed). A decision that sets or approves a price. Marketing and sales owns the decision. Every package of this type lists finance in touches, and the founder approves. Standard: apqc-pcf. Fields: broader ["decision"]; handoff_type true; required_touches ["finance"]; usage "APQC PCF 8.0 3.2.3 element 10123 Define pricing strategy; 3.2.3.4 element 10125 Approve pricing strategies/policies and targets". -/
 def «pricingDecision» : Concept Placement := ⟨[
   ("level operations", fun f => Decidable.decide (f.level = Level.«operations»)),
   ("function marketing-and-sales", fun f => Decidable.decide (f.department = Option.some Department.«marketingAndSales»))]⟩
 
-/-- [D] product decision (proposed). A decision that changes what the venture offers. The products function owns it. Standard: APQC PCF 8.0 2.0 element 10003 Develop and Manage Products and Services. Fields: broader ["decision"]; handoff_type true. -/
+/-- [D] product decision (proposed). A decision that changes what the venture offers. The products function owns it. Standard: apqc-pcf. Fields: broader ["decision"]; handoff_type true; usage "APQC PCF 8.0 2.0 element 10003 Develop and Manage Products and Services". -/
 def «productDecision» : Concept Placement := ⟨[
   ("level operations", fun f => Decidable.decide (f.level = Level.«operations»)),
   ("function products", fun f => Decidable.decide (f.department = Option.some Department.«products»))]⟩
@@ -520,159 +520,159 @@ def «founderAppointment» : Concept Placement := ⟨[
   ("level governance", fun f => Decidable.decide (f.level = Level.«governance»)),
   ("function strategy", fun f => Decidable.decide (f.department = Option.some Department.«strategy»))]⟩
 
-/-- [D] detector (proposed). The record of one yes or no call on evidence: its question, sensor, criterion, the costs of the four outcomes, base rate and resolver (governance/detectors/<id>.json). It names its sensor and never runs it. Signal detection design, 2026-11-07. Standard: Green and Swets 1966 (the observer). Fields: broader ["information artifact"]; handoff_type false; term "detector". -/
+/-- [D] detector (proposed). The record of one yes or no call on evidence: its question, sensor, criterion, the costs of the four outcomes, base rate and resolver (governance/detectors/<id>.json). It names its sensor and never runs it. Signal detection design, 2026-11-07. Standard: established. Fields: broader ["information artifact"]; handoff_type false; term "detector"; usage "Green and Swets 1966 (the observer)". -/
 def «detector» : Concept Placement := ⟨[
   ("level governance", fun f => Decidable.decide (f.level = Level.«governance»))]⟩
 
-/-- [D] seam (proposed). Where two functions' records should agree and can drift, such as IT's connection records against the spend register (tools against spend). Each seam is a detector whose sensor is a small check over both functions' records (packages/naive/src/checks/check-seams.ts); a yes call opens a decision put to the lead whose portfolio spans the seam, and acting on it resolves the trial as a hit, dismissing it as a false alarm. Lead agents design, 2026-11-08. Standard: interface (systems engineering interface management, ISO/IEC/IEEE 15288); interface control between subsystems. Fields: broader ["relationship"]; handoff_type false. -/
+/-- [D] seam (proposed). Where two functions' records should agree and can drift, such as IT's connection records against the spend register (tools against spend). Each seam is a detector whose sensor is a small check over both functions' records (packages/naive/src/checks/check-seams.ts); a yes call opens a decision put to the lead whose portfolio spans the seam, and acting on it resolves the trial as a hit, dismissing it as a false alarm. Lead agents design, 2026-11-08. Standard: established. Fields: broader ["relationship"]; handoff_type false; usage "interface (systems engineering interface management, ISO/IEC/IEEE 15288); interface control between subsystems". -/
 def «seam» : Concept Placement := ⟨[
   ("level governance", fun f => Decidable.decide (f.level = Level.«governance»))]⟩
 
-/-- [D] sensor (proposed). What turns the world into a score for a detector: a check, the founder's own agent, or a person. A detector names it and never runs it. Standard: Green and Swets 1966 (the sensory process). Fields: broader ["capacity"]; handoff_type false. -/
+/-- [D] sensor (proposed). What turns the world into a score for a detector: a check, the founder's own agent, or a person. A detector names it and never runs it. Standard: established. Fields: broader ["capacity"]; handoff_type false; usage "Green and Swets 1966 (the sensory process)". -/
 def «sensor» : Concept Placement := ⟨[
   ("level governance", fun f => Decidable.decide (f.level = Level.«governance»))]⟩
 
-/-- [D] criterion (proposed). The line a consumer draws to sort what reaches it. On a detector, the line on a sensor's score scale at or above which the call is yes; two lines make an unsure band. The optimal one rises with the noise base rate and the false alarm cost and falls with the miss cost (criterion_monotone in packages/naive/lean/Naive/Detection.lean). On a listener, the consumer's own rating bounds and predicates over the venture's facts that sort a heard signal into salient or noise (noise_salient_partition in packages/naive/lean/Naive/Signals.lean). Standard: Green and Swets 1966. Fields: broader ["information artifact"]; handoff_type false. -/
+/-- [D] criterion (proposed). The line a consumer draws to sort what reaches it. On a detector, the line on a sensor's score scale at or above which the call is yes; two lines make an unsure band. The optimal one rises with the noise base rate and the false alarm cost and falls with the miss cost (criterion_monotone in packages/naive/lean/Naive/Detection.lean). On a listener, the consumer's own rating bounds and predicates over the venture's facts that sort a heard signal into salient or noise (noise_salient_partition in packages/naive/lean/Naive/Signals.lean). Standard: established. Fields: broader ["information artifact"]; handoff_type false; usage "Green and Swets 1966". -/
 def «criterion» : Concept Placement := ⟨[
   ("level governance", fun f => Decidable.decide (f.level = Level.«governance»))]⟩
 
-/-- [D] sensitivity (proposed). How well a sensor's scores separate yes cases from no cases, as ROC area or d'. Moving the criterion changes the calls, not the sensitivity. Standard: Green and Swets 1966; Macmillan and Creelman 2004. Fields: broader ["information artifact"]; handoff_type false. -/
+/-- [D] sensitivity (proposed). How well a sensor's scores separate yes cases from no cases, as ROC area or d'. Moving the criterion changes the calls, not the sensitivity. Standard: established. Fields: broader ["information artifact"]; handoff_type false; usage "Green and Swets 1966; Macmillan and Creelman 2004". -/
 def «sensitivity» : Concept Placement := ⟨[
   ("level governance", fun f => Decidable.decide (f.level = Level.«governance»))]⟩
 
-/-- [D] trial (proposed). One call a detector made and, later, its resolution: the score, the criterion in force and the call. A line in governance/detectors/<id>.trials.jsonl. Standard: psychophysics (Fechner 1860; Green and Swets 1966). Fields: broader ["process"]; handoff_type false; term "trial". -/
+/-- [D] trial (proposed). One call a detector made and, later, its resolution: the score, the criterion in force and the call. A line in governance/detectors/<id>.trials.jsonl. Standard: established. Fields: broader ["process"]; handoff_type false; term "trial"; usage "psychophysics (Fechner 1860; Green and Swets 1966)". -/
 def «trial» : Concept Placement := ⟨[
   ("level governance", fun f => Decidable.decide (f.level = Level.«governance»))]⟩
 
-/-- [D] hit (proposed). A resolved trial called yes whose true answer was yes. Standard: Green and Swets 1966. Fields: broader ["trial"]; handoff_type false; term "hit". -/
+/-- [D] hit (proposed). A resolved trial called yes whose true answer was yes. Standard: established. Fields: broader ["trial"]; handoff_type false; term "hit"; usage "Green and Swets 1966". -/
 def «hit» : Concept Placement := ⟨[
   ("level governance", fun f => Decidable.decide (f.level = Level.«governance»))]⟩
 
-/-- [D] miss (proposed). A resolved trial called no whose true answer was yes. Standard: Green and Swets 1966. Fields: broader ["trial"]; handoff_type false; term "miss". -/
+/-- [D] miss (proposed). A resolved trial called no whose true answer was yes. Standard: established. Fields: broader ["trial"]; handoff_type false; term "miss"; usage "Green and Swets 1966". -/
 def «miss» : Concept Placement := ⟨[
   ("level governance", fun f => Decidable.decide (f.level = Level.«governance»))]⟩
 
-/-- [D] false alarm (proposed). A resolved trial called yes whose true answer was no. Standard: Green and Swets 1966. Fields: broader ["trial"]; handoff_type false; term "false-alarm". -/
+/-- [D] false alarm (proposed). A resolved trial called yes whose true answer was no. Standard: established. Fields: broader ["trial"]; handoff_type false; term "false-alarm"; usage "Green and Swets 1966". -/
 def «falseAlarm» : Concept Placement := ⟨[
   ("level governance", fun f => Decidable.decide (f.level = Level.«governance»))]⟩
 
-/-- [D] correct rejection (proposed). A resolved trial called no whose true answer was no. Noise keeps its standard meaning, the no case. Standard: Green and Swets 1966. Fields: broader ["trial"]; handoff_type false; term "correct-rejection". -/
+/-- [D] correct rejection (proposed). A resolved trial called no whose true answer was no. Noise keeps its standard meaning, the no case. Standard: established. Fields: broader ["trial"]; handoff_type false; term "correct-rejection"; usage "Green and Swets 1966". -/
 def «correctRejection» : Concept Placement := ⟨[
   ("level governance", fun f => Decidable.decide (f.level = Level.«governance»))]⟩
 
-/-- [D] base rate (proposed). How often the true answer to a detector's question is yes, stated by a person or computed from resolved trials. Standard: Kahneman and Tversky 1973. Fields: broader ["information artifact"]; handoff_type false. -/
+/-- [D] base rate (proposed). How often the true answer to a detector's question is yes, stated by a person or computed from resolved trials. Standard: established. Fields: broader ["information artifact"]; handoff_type false; usage "Kahneman and Tversky 1973". -/
 def «baseRate» : Concept Placement := ⟨[
   ("level governance", fun f => Decidable.decide (f.level = Level.«governance»))]⟩
 
-/-- [D] ROC curve (proposed). Hit rate against false alarm rate as the criterion moves. Its area equals the two-alternative proportion correct on the same scores (auc_eq_2afc in packages/naive/lean/Naive/Detection.lean). Standard: Peterson, Birdsall and Fox 1954. Fields: broader ["information artifact"]; handoff_type false. -/
+/-- [D] ROC curve (proposed). Hit rate against false alarm rate as the criterion moves. Its area equals the two-alternative proportion correct on the same scores (auc_eq_2afc in packages/naive/lean/Naive/Detection.lean). Standard: established. Fields: broader ["information artifact"]; handoff_type false; usage "Peterson, Birdsall and Fox 1954". -/
 def «rocCurve» : Concept Placement := ⟨[
   ("level governance", fun f => Decidable.decide (f.level = Level.«governance»))]⟩
 
-/-- [D] signal (proposed). An immutable, content-addressed, dated statement that something happened outside the venture, an element of one signal type, rated with the Admiralty code. Noise is never a field of it: whether it matters is decided at each listener (noise_relative in packages/naive/lean/Naive/Signals.lean). Not the yes case of signal detection. Signal library design, 2026-11-06. Standard: Shannon 1948; CloudEvents 1.0. Fields: broader ["information artifact"]; handoff_type false; term "signal". -/
+/-- [D] signal (proposed). An immutable, content-addressed, dated statement that something happened outside the venture, an element of one signal type, rated with the Admiralty code. Noise is never a field of it: whether it matters is decided at each listener (noise_relative in packages/naive/lean/Naive/Signals.lean). Not the yes case of signal detection. Signal library design, 2026-11-06. Standard: cloudevents. Fields: broader ["information artifact"]; handoff_type false; term "signal"; usage "Shannon 1948; CloudEvents 1.0". -/
 def «signal» : Concept Placement := ⟨[
   ("level knowledge", fun f => Decidable.decide (f.level = Level.«knowledge»))]⟩
 
-/-- [D] signal type (proposed). A typed, versioned definition of one kind of signal: its props as JSON Schema, the parts it composes, its projection into records and the default age bound for edge listeners (types/<id>/<version>.signal.json in a signal library). Standard: CloudEvents 1.0 type; React component definition (convention). Fields: broader ["information artifact"]; handoff_type false. -/
+/-- [D] signal type (proposed). A typed, versioned definition of one kind of signal: its props as JSON Schema, the parts it composes, its projection into records and the default age bound for edge listeners (types/<id>/<version>.signal.json in a signal library). Standard: cloudevents. Fields: broader ["information artifact"]; handoff_type false; usage "CloudEvents 1.0 type; React component definition (convention)". -/
 def «signalType» : Concept Placement := ⟨[
   ("level knowledge", fun f => Decidable.decide (f.level = Level.«knowledge»))]⟩
 
-/-- [D] signal library (proposed). A source that publishes signal types and signals in the naive-signal-library@1 layout and is read in place, listed in knowledge/sources.json with carries signals; nothing in it is copied into the venture. The name is tentative. Standard: component library; package registry. Fields: broader ["information artifact"]; handoff_type false. -/
+/-- [D] signal library (proposed). A source that publishes signal types and signals in the naive-signal-library@1 layout and is read in place, listed in knowledge/sources.json with carries signals; nothing in it is copied into the venture. The name is tentative. Standard: established. Fields: broader ["information artifact"]; handoff_type false; usage "component library; package registry". -/
 def «signalLibrary» : Concept Placement := ⟨[
   ("level knowledge", fun f => Decidable.decide (f.level = Level.«knowledge»))]⟩
 
-/-- [D] listener (proposed). The edge between a signal type and one consumer (a record route, a frame or a decision): the type range it hears, the consumer's criterion, and what happens (project, propose or revalidate). A listener for a part's type hears every composite with that part (part_heard in packages/naive/lean/Naive/Signals.lean). Listeners merge from config, packages, frames and kits, so there is no subscription list. Standard: W3C DOM event listener. Fields: broader ["information artifact"]; handoff_type false; term "listener". -/
+/-- [D] listener (proposed). The edge between a signal type and one consumer (a record route, a frame or a decision): the type range it hears, the consumer's criterion, and what happens (project, propose or revalidate). A listener for a part's type hears every composite with that part (part_heard in packages/naive/lean/Naive/Signals.lean). Listeners merge from config, packages, frames and kits, so there is no subscription list. Standard: whatwg-dom. Fields: broader ["information artifact"]; handoff_type false; term "listener"; usage "W3C DOM event listener". -/
 def «listener» : Concept Placement := ⟨[
   ("level knowledge", fun f => Decidable.decide (f.level = Level.«knowledge»))]⟩
 
-/-- [D] noise (proposed). A reception whose listener's criterion fails: a relation between one signal and one consumer, never a property of the signal, so the same signal can be salient at one listener and noise at another (noise_relative and noise_undefinable in packages/naive/lean/Naive/Signals.lean). In signal detection's standard sense noise is the no case of one question; a listener's criterion answers its consumer's question at once, where a detector's no is noise only once it resolves as a correct rejection. Standard: Green and Swets 1966. Fields: broader ["process"]; handoff_type false; term "noise". -/
+/-- [D] noise (proposed). A reception whose listener's criterion fails: a relation between one signal and one consumer, never a property of the signal, so the same signal can be salient at one listener and noise at another (noise_relative and noise_undefinable in packages/naive/lean/Naive/Signals.lean). In signal detection's standard sense noise is the no case of one question; a listener's criterion answers its consumer's question at once, where a detector's no is noise only once it resolves as a correct rejection. Standard: established. Fields: broader ["process"]; handoff_type false; term "noise"; usage "Green and Swets 1966". -/
 def «noise» : Concept Placement := ⟨[
   ("level knowledge", fun f => Decidable.decide (f.level = Level.«knowledge»))]⟩
 
-/-- [D] projection (proposed). The deterministic fold of a record from the signals salient for it, in (time, id) order with six fixed reducers. It reads no clock, writes through the router as the projector, and a second commit of the same render writes nothing (reconcile_idempotent in packages/naive/lean/Naive/Signals.lean). Standard: event sourcing projection (Fowler; Young). Fields: broader ["process"]; handoff_type false. -/
+/-- [D] projection (proposed). The deterministic fold of a record from the signals salient for it, in (time, id) order with six fixed reducers. It reads no clock, writes through the router as the projector, and a second commit of the same render writes nothing (reconcile_idempotent in packages/naive/lean/Naive/Signals.lean). Standard: established. Fields: broader ["process"]; handoff_type false; usage "event sourcing projection (Fowler; Young)". -/
 def «projection» : Concept Placement := ⟨[
   ("level knowledge", fun f => Decidable.decide (f.level = Level.«knowledge»))]⟩
 
-/-- [D] Admiralty rating (proposed). How far a signal can be trusted: source reliability A (completely reliable) to F (cannot be judged) and information credibility 1 (confirmed) to 6 (cannot be judged), computed in code by the producer. Standard: NATO STANAG 2511 (Admiralty code). Fields: broader ["characteristic"]; handoff_type false. -/
+/-- [D] Admiralty rating (proposed). How far a signal can be trusted: source reliability A (completely reliable) to F (cannot be judged) and information credibility 1 (confirmed) to 6 (cannot be judged), computed in code by the producer. Standard: established. Fields: broader ["characteristic"]; handoff_type false; usage "NATO STANAG 2511 (Admiralty code)". -/
 def «admiraltyRating» : Concept Placement := ⟨[
   ("level knowledge", fun f => Decidable.decide (f.level = Level.«knowledge»))]⟩
 
-/-- [D] competitor (proposed). A company serving the same customers with an offering that can replace the venture's. Its master record (competitors/<id>.json) is a person's: a projection may create it once and writes only competitors/<id>/signals.json beside it. Standard: Porter 1980. Fields: broader ["party"]; handoff_type false. -/
+/-- [D] competitor (proposed). A company serving the same customers with an offering that can replace the venture's. Its master record (competitors/<id>.json) is a person's: a projection may create it once and writes only competitors/<id>/signals.json beside it. Standard: established. Fields: broader ["party"]; handoff_type false; usage "Porter 1980". -/
 def «competitor» : Concept Placement := ⟨[
   ("level purpose", fun f => Decidable.decide (f.level = Level.«purpose»))]⟩
 
-/-- [D] recipe (proposed). The pure code that makes every record at one route pattern (<pattern>.recipe.ts beside the records) from the signals heard and the facts known as of a time; a kind of projection. It runs only in Naive's sandbox, and its records are written only by the projector. Autoresearch design, 2026-11-06. Standard: training recipe (Karpathy 2019); dbt model. Fields: broader ["projection"]; handoff_type false. -/
+/-- [D] recipe (proposed). The pure code that makes every record at one route pattern (<pattern>.recipe.ts beside the records) from the signals heard and the facts known as of a time; a kind of projection. It runs only in Naive's sandbox, and its records are written only by the projector. Autoresearch design, 2026-11-06. Standard: established. Fields: broader ["projection"]; handoff_type false; usage "training recipe (Karpathy 2019); dbt model". -/
 def «recipe» : Concept Placement := ⟨[
   ("level knowledge", fun f => Decidable.decide (f.level = Level.«knowledge»))]⟩
 
-/-- [D] experiment (proposed). One write of a recipe, scored in code inside the router against a frozen eval plan version and logged whether it is kept or discarded. The writer never supplies the score, and a retried write spends nothing (verdict_deterministic in packages/naive/lean/Naive/Recipes.lean). Standard: autoresearch; design of experiments (Fisher 1935). Fields: broader ["process"]; handoff_type false; term "experiment". -/
+/-- [D] experiment (proposed). One write of a recipe, scored in code inside the router against a frozen eval plan version and logged whether it is kept or discarded. The writer never supplies the score, and a retried write spends nothing (verdict_deterministic in packages/naive/lean/Naive/Recipes.lean). Standard: established. Fields: broader ["process"]; handoff_type false; term "experiment"; usage "autoresearch; design of experiments (Fisher 1935)". -/
 def «experiment» : Concept Placement := ⟨[
   ("level evidence", fun f => Decidable.decide (f.level = Level.«evidence»))]⟩
 
-/-- [D] experiment log (proposed). The append-only, hash-chained list of a recipe's experiments (<pattern>.experiments.jsonl beside the recipe), written by the evaluator only; the count of dev evaluations per plan version is the budget. Standard: results.tsv (autoresearch). Fields: broader ["information artifact"]; handoff_type false. -/
+/-- [D] experiment log (proposed). The append-only, hash-chained list of a recipe's experiments (<pattern>.experiments.jsonl beside the recipe), written by the evaluator only; the count of dev evaluations per plan version is the budget. Standard: established. Fields: broader ["information artifact"]; handoff_type false; usage "results.tsv (autoresearch)". -/
 def «experimentLog» : Concept Placement := ⟨[
   ("level evidence", fun f => Decidable.decide (f.level = Level.«evidence»))]⟩
 
-/-- [D] eval plan (proposed). A frozen version of the as-of points, windows, horizon, weights and budgets one recipe is scored against (<pattern>.plan.json), made by a person; its eval set sits in a folder the router never serves (windows_purged and holdout_unread in packages/naive/lean/Naive/Recipes.lean). Standard: pre-registration (Nosek et al. 2018). Fields: broader ["information artifact"]; handoff_type false; term "eval-plan". -/
+/-- [D] eval plan (proposed). A frozen version of the as-of points, windows, horizon, weights and budgets one recipe is scored against (<pattern>.plan.json), made by a person; its eval set sits in a folder the router never serves (windows_purged and holdout_unread in packages/naive/lean/Naive/Recipes.lean). Standard: established. Fields: broader ["information artifact"]; handoff_type false; term "eval-plan"; usage "pre-registration (Nosek et al. 2018)". -/
 def «evalPlan» : Concept Placement := ⟨[
   ("level evidence", fun f => Decidable.decide (f.level = Level.«evidence»))]⟩
 
-/-- [D] eval window (proposed). One of an eval plan's training, dev, holdout or forward sets of as-of points, each separated from the next by the horizon, so no outcome in one settles inside the next. Standard: dev and test sets; purged cross-validation (Lopez de Prado 2018). Fields: broader ["information artifact"]; handoff_type false. -/
+/-- [D] eval window (proposed). One of an eval plan's training, dev, holdout or forward sets of as-of points, each separated from the next by the horizon, so no outcome in one settles inside the next. Standard: established. Fields: broader ["information artifact"]; handoff_type false; usage "dev and test sets; purged cross-validation (Lopez de Prado 2018)". -/
 def «evalWindow» : Concept Placement := ⟨[
   ("level evidence", fun f => Decidable.decide (f.level = Level.«evidence»))]⟩
 
-/-- [D] as-of view (proposed). The venture as known at one transaction time: each record as provenance and the blob store held it then, and only the signals observed by then. Nothing written later changes it (as_of_no_lookahead in packages/naive/lean/Naive/Recipes.lean). Standard: SQL:2011 system time; Snodgrass 1999. Fields: broader ["information artifact"]; handoff_type false. -/
+/-- [D] as-of view (proposed). The venture as known at one transaction time: each record as provenance and the blob store held it then, and only the signals observed by then. Nothing written later changes it (as_of_no_lookahead in packages/naive/lean/Naive/Recipes.lean). Standard: established. Fields: broader ["information artifact"]; handoff_type false; usage "SQL:2011 system time; Snodgrass 1999". -/
 def «asOfView» : Concept Placement := ⟨[
   ("level system", fun f => Decidable.decide (f.level = Level.«system»))]⟩
 
-/-- [D] settled record (proposed). What people and producers established about valid times up to one as-of point once the horizon has passed, folded by Naive's reference fold. An outcome counts once a person states it or two distinct producers confirm it; an agent's write never resolves one (agent_never_resolves in packages/naive/lean/Naive/Recipes.lean). Standard: bitemporal data (Snodgrass 1999); forecast verification (Murphy and Winkler 1987). Fields: broader ["information artifact"]; handoff_type false; term "settled-record". -/
+/-- [D] settled record (proposed). What people and producers established about valid times up to one as-of point once the horizon has passed, folded by Naive's reference fold. An outcome counts once a person states it or two distinct producers confirm it; an agent's write never resolves one (agent_never_resolves in packages/naive/lean/Naive/Recipes.lean). Standard: established. Fields: broader ["information artifact"]; handoff_type false; term "settled-record"; usage "bitemporal data (Snodgrass 1999); forecast verification (Murphy and Winkler 1987)". -/
 def «settledRecord» : Concept Placement := ⟨[
   ("level evidence", fun f => Decidable.decide (f.level = Level.«evidence»))]⟩
 
-/-- [D] hindsight label (proposed). A signal's helpful, inert or harmful effect on one record, found once the horizon has passed by comparing the loss without the signal to the loss with it. A signal the check accepts as noise is always inert (noise_inert in packages/naive/lean/Naive/Recipes.lean). Standard: leave-one-out influence (Cook 1977). Fields: broader ["characteristic"]; handoff_type false. -/
+/-- [D] hindsight label (proposed). A signal's helpful, inert or harmful effect on one record, found once the horizon has passed by comparing the loss without the signal to the loss with it. A signal the check accepts as noise is always inert (noise_inert in packages/naive/lean/Naive/Recipes.lean). Standard: established. Fields: broader ["characteristic"]; handoff_type false; usage "leave-one-out influence (Cook 1977)". -/
 def «hindsightLabel» : Concept Placement := ⟨[
   ("level knowledge", fun f => Decidable.decide (f.level = Level.«knowledge»))]⟩
 
-/-- [D] spend register (proposed). The list of what the venture pays for, one line per paid service: vendor, purpose, amount, currency, cadence, renewal date, the paying account by reference, the function that uses it and its status (active, cancel-requested, cancelled). The finance function owns it and only its agent or a person writes it (finance/spend/[id]; lead agents design, 2026-11-08). Standard: SaaS spend management; the subsidiary ledger of recurring vendor charges (accounts payable). Fields: broader ["information artifact"]; handoff_type false. -/
+/-- [D] spend register (proposed). The list of what the venture pays for, one line per paid service: vendor, purpose, amount, currency, cadence, renewal date, the paying account by reference, the function that uses it and its status (active, cancel-requested, cancelled). The finance function owns it and only its agent or a person writes it (finance/spend/[id]; lead agents design, 2026-11-08). Standard: established. Fields: broader ["information artifact"]; handoff_type false; usage "SaaS spend management; the subsidiary ledger of recurring vendor charges (accounts payable)". -/
 def «spendRegister» : Concept Placement := ⟨[
   ("level purpose", fun f => Decidable.decide (f.level = Level.«purpose»)),
   ("function finance", fun f => Decidable.decide (f.department = Option.some Department.«finance»))]⟩
 
-/-- [D] access matrix (proposed). The source map's rules (EE-042) filled in for one shared record field by field: for each field, the system of record it is read from and written to, and the role that owns it. The spend register's is the first: the bank statement sync masters amounts and dates, finance owns status, IT's tool record masters approval. Standard: access matrix (Lampson 1971), with fields as the objects; data ownership matrix in master data management (DAMA-DMBOK 2017). Fields: broader ["information artifact"]; handoff_type false. -/
+/-- [D] access matrix (proposed). The source map's rules (EE-042) filled in for one shared record field by field: for each field, the system of record it is read from and written to, and the role that owns it. The spend register's is the first: the bank statement sync masters amounts and dates, finance owns status, IT's tool record masters approval. Standard: established. Fields: broader ["information artifact"]; handoff_type false; usage "access matrix (Lampson 1971), with fields as the objects; data ownership matrix in master data management (DAMA-DMBOK 2017)". -/
 def «accessMatrix» : Concept Placement := ⟨[
   ("level knowledge", fun f => Decidable.decide (f.level = Level.«knowledge»))]⟩
 
-/-- [D] research program (proposed). A function's person-edited instructions for its researcher (programs/<function>.md), one section per route pattern; the gate refuses an agent's write to it. Standard: program.md (autoresearch); research programme (Lakatos 1970). Fields: broader ["information artifact"]; handoff_type false. -/
+/-- [D] research program (proposed). A function's person-edited instructions for its researcher (programs/<function>.md), one section per route pattern; the gate refuses an agent's write to it. Standard: established. Fields: broader ["information artifact"]; handoff_type false; usage "program.md (autoresearch); research programme (Lakatos 1970)". -/
 def «researchProgram» : Concept Placement := ⟨[
   ("level operations", fun f => Decidable.decide (f.level = Level.«operations»))]⟩
 
-/-- [D] maker (proposed). Anyone who likes making things and has an idea of a thing to make, whether or not they would call themselves a founder. Naive's audience. A founder is a maker who starts a business; the word sits beside founder and never replaces it (EE-265). Standard: ours (plain English: one who makes things), beside founder. Fields: broader ["role"]; handoff_type false. -/
+/-- [D] maker (proposed). Anyone who likes making things and has an idea of a thing to make, whether or not they would call themselves a founder. Naive's audience. A founder is a maker who starts a business; the word sits beside founder and never replaces it (EE-265). Standard: ours. Fields: broader ["role"]; handoff_type false; usage "ours (plain English: one who makes things), beside founder". -/
 def «maker» : Concept Placement := ⟨[
   ("level venture", fun f => Decidable.decide (f.level = Level.«venture»))]⟩
 
-/-- [D] target architecture (proposed). The idea of a business or product written down: what the maker means it to be, part by part, held as an architecture description. Agents draft its parts and only the maker accepts one. Business targets nest product targets (EE-266). Standard: The Open Group, TOGAF Standard, 10th Edition (2022): target architecture; held to ISO/IEC/IEEE 42010:2022. Fields: broader ["information artifact"]; handoff_type false. -/
+/-- [D] target architecture (proposed). The idea of a business or product written down: what the maker means it to be, part by part, held as an architecture description. Agents draft its parts and only the maker accepts one. Business targets nest product targets (EE-266). Standard: togaf. Fields: broader ["information artifact"]; handoff_type false; usage "The Open Group, TOGAF Standard, 10th Edition (2022): target architecture; held to ISO/IEC/IEEE 42010:2022". -/
 def «targetArchitecture» : Concept Placement := ⟨[
   ("level purpose", fun f => Decidable.decide (f.level = Level.«purpose»)),
   ("function strategy", fun f => Decidable.decide (f.department = Option.some Department.«strategy»))]⟩
 
-/-- [D] baseline architecture (proposed). The business or product as made, part by part, read only from cited evidence and never stored; a part with no evidence is unknown (EE-267). Standard: The Open Group, TOGAF Standard, 10th Edition (2022): baseline architecture. Fields: broader ["information artifact"]; handoff_type false. -/
+/-- [D] baseline architecture (proposed). The business or product as made, part by part, read only from cited evidence and never stored; a part with no evidence is unknown (EE-267). Standard: togaf. Fields: broader ["information artifact"]; handoff_type false; usage "The Open Group, TOGAF Standard, 10th Edition (2022): baseline architecture". -/
 def «baselineArchitecture» : Concept Placement := ⟨[
   ("level purpose", fun f => Decidable.decide (f.level = Level.«purpose»)),
   ("function strategy", fun f => Decidable.decide (f.department = Option.some Department.«strategy»))]⟩
 
-/-- [D] gap (proposed). One part where the baseline architecture differs from the target architecture or is unknown, found by gap analysis. Where the phase gate looks, the maker settles it by changing the thing or changing the target with a reason (EE-269). Standard: The Open Group, TOGAF Standard, 10th Edition (2022): gap analysis. Fields: broader ["information artifact"]; handoff_type false. -/
+/-- [D] gap (proposed). One part where the baseline architecture differs from the target architecture or is unknown, found by gap analysis. Where the phase gate looks, the maker settles it by changing the thing or changing the target with a reason (EE-269). Standard: togaf. Fields: broader ["information artifact"]; handoff_type false; usage "The Open Group, TOGAF Standard, 10th Edition (2022): gap analysis". -/
 def «gap» : Concept Placement := ⟨[
   ("level purpose", fun f => Decidable.decide (f.level = Level.«purpose»)),
   ("function strategy", fun f => Decidable.decide (f.department = Option.some Department.«strategy»))]⟩
 
-/-- [D] building block (proposed). A reusable part a target can adopt instead of inventing, such as a business model pattern: its slot, what it requires, what it conflicts with, and the companies that use it as evidence. Companies are instances, never building blocks (EE-268). Standard: The Open Group, TOGAF Standard, 10th Edition (2022): architecture building block. Fields: broader ["information artifact"]; handoff_type false. -/
+/-- [D] building block (proposed). A reusable part a target can adopt instead of inventing, such as a business model pattern: its slot, what it requires, what it conflicts with, and the companies that use it as evidence. Companies are instances, never building blocks (EE-268). Standard: togaf. Fields: broader ["information artifact"]; handoff_type false; usage "The Open Group, TOGAF Standard, 10th Edition (2022): architecture building block". -/
 def «buildingBlock» : Concept Placement := ⟨[
   ("level knowledge", fun f => Decidable.decide (f.level = Level.«knowledge»))]⟩
 
-/-- [D] pattern catalog (proposed). A catalog of building blocks written in Naive's own words, each pointing to the source's own entry, such as the St. Gallen Business Model Navigator's 55 patterns (EE-268). Standard: The Open Group, TOGAF Standard, 10th Edition (2022): Architecture Repository, reference library. Fields: broader ["information artifact"]; handoff_type false. -/
+/-- [D] pattern catalog (proposed). A catalog of building blocks written in Naive's own words, each pointing to the source's own entry, such as the St. Gallen Business Model Navigator's 55 patterns (EE-268). Standard: togaf. Fields: broader ["information artifact"]; handoff_type false; usage "The Open Group, TOGAF Standard, 10th Edition (2022): Architecture Repository, reference library". -/
 def «patternCatalog» : Concept Placement := ⟨[
   ("level knowledge", fun f => Decidable.decide (f.level = Level.«knowledge»))]⟩
 
-/-- [D] concept of operations (proposed). What the maker means the thing to do for whom and how it will be used, the purpose half of a target architecture, linked from the telos, goals and requirements rather than copied (EE-266). Standard: ISO/IEC/IEEE 29148:2018: concept of operations (ConOps). Fields: broader ["information artifact"]; handoff_type false. -/
+/-- [D] concept of operations (proposed). What the maker means the thing to do for whom and how it will be used, the purpose half of a target architecture, linked from the telos, goals and requirements rather than copied (EE-266). Standard: iso-iec-ieee-29148. Fields: broader ["information artifact"]; handoff_type false; usage "ISO/IEC/IEEE 29148:2018: concept of operations (ConOps)". -/
 def «conceptOfOperations» : Concept Placement := ⟨[
   ("level purpose", fun f => Decidable.decide (f.level = Level.«purpose»)),
   ("function strategy", fun f => Decidable.decide (f.department = Option.some Department.«strategy»))]⟩

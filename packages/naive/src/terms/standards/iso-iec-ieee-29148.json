@@ -1,0 +1,20 @@
+{
+  "id": "iso-iec-ieee-29148",
+  "name": "Systems and software engineering: Life cycle processes, Requirements engineering",
+  "issuer": "ISO/IEC JTC 1/SC 7 and IEEE",
+  "identifier": "ISO/IEC/IEEE 29148:2018",
+  "version": "2018",
+  "url": "https://www.iso.org/standard/72089.html",
+  "status": "adopted",
+  "checked": null,
+  "copyright": "restricted",
+  "uses": "The concept of operations, the three requirements specifications and the quality characteristics of a requirement (unambiguous, consistent) that the premise lint's ambiguity rate counts.",
+  "used_by": {
+    "nouns": [
+      "concept of operations"
+    ],
+    "record_types": []
+  },
+  "gaps": [],
+  "note": "Added on 2026-12-08 when nouns' standards became catalog ids, from the citation in ontology.json and the url of reference iso-iec-ieee-29148-2018-requirements-engineering. Nobody has yet read the standard at its url and confirmed this record against it. ISO text is restricted: cite clause numbers and paraphrase."
+}

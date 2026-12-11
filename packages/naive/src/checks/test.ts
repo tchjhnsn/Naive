@@ -399,6 +399,24 @@ edit(join(repo, "packages/naive/src/records/layers/interface/tooling/integration
 expect("check-nouns passes on the repository", run("check-nouns.ts", [], { EE_ROOT: repo }).status === 0);
 writeFileSync(join(repo, "packages/naive/src/engine/README.md"), readFileSync(join(repo, "packages/naive/src/engine/README.md"), "utf8") + "\nEach sphere holds products.\n"); // a retired noun, on purpose
 { const r = run("check-nouns.ts", [], { EE_ROOT: repo }); expect("a retired noun in a checked file fails", r.status !== 0 && /retired noun "sphere"/.test(r.stderr)); }
+{
+  // A noun's standard is a catalog id or a reserved word (EE-150), and a reference's standard is a catalog id.
+  const ontologyFile = join(repo, "packages/naive/src/terms/ontology.json"), purposeRefs = join(repo, "packages/naive/src/records/layers/purpose/references/references.json");
+  const [ontologyText, refsText] = [readFileSync(ontologyFile, "utf8"), readFileSync(purposeRefs, "utf8")];
+  const nounsFail = (change: (_ontology: { nouns: { noun: string, standard: string }[] }) => void, pattern: RegExp): boolean => {
+    edit(ontologyFile, change);
+    const r = run("check-nouns.ts", [], { EE_ROOT: repo });
+    writeFileSync(ontologyFile, ontologyText);
+    return r.status !== 0 && pattern.test(r.stderr);
+  };
+  expect("a noun whose standard is free text fails", nounsFail((o) => { o.nouns.find((n) => n.noun === "schema")!.standard = "JSON Schema"; }, /schema: standard "JSON Schema" is not a standard/));
+  expect("a noun whose standard does not list it fails", nounsFail((o) => { o.nouns.find((n) => n.noun === "industry")!.standard = "togaf"; }, /industry: standard togaf does not list it under used_by\.nouns/));
+  expect("a noun resting on a standard only considered fails", nounsFail((o) => { o.nouns.find((n) => n.noun === "industry")!.standard = "gs1"; }, /industry: standard gs1 is considered/));
+  edit(purposeRefs, (b: { references: { id: string, standard?: string }[] }) => { b.references[0].standard = "no-such-standard"; });
+  const r = run("check-nouns.ts", [], { EE_ROOT: repo });
+  writeFileSync(purposeRefs, refsText);
+  expect("a reference naming a standard the catalog lacks fails", r.status !== 0 && /names standard no-such-standard, which is not in/.test(r.stderr));
+}
 
 // check-boundary reads a whole repository: Naive never names an app's module (EE-041, EE-118). The app
 // folder and the import keyword are built from variables so this file does not name or import one itself.

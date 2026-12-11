@@ -1,0 +1,18 @@
+{
+  "id": "stage-gate",
+  "name": "Stage-Gate",
+  "issuer": "Robert G. Cooper (Stage-Gate International)",
+  "url": "https://www.stage-gate.com/",
+  "status": "mapped",
+  "checked": null,
+  "copyright": "restricted",
+  "uses": "Exit criteria at a gate, and the go and recycle outcomes the phase change offers.",
+  "used_by": {
+    "nouns": [
+      "exit criterion"
+    ],
+    "record_types": []
+  },
+  "gaps": [],
+  "note": "Added on 2026-12-08 when nouns' standards became catalog ids, from the citation in ontology.json, with a url that answered that day. Nobody has yet read the standard at its url and confirmed this record against it."
+}

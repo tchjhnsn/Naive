@@ -1,0 +1,18 @@
+{
+  "id": "grade",
+  "name": "GRADE (Grading of Recommendations Assessment, Development and Evaluation)",
+  "issuer": "GRADE Working Group",
+  "url": "https://gdt.gradepro.org/app/handbook/handbook.html",
+  "status": "mapped",
+  "checked": null,
+  "copyright": "open",
+  "uses": "Certainty of evidence rated high, moderate, low or very low, which the evidence grade adapts from clinical research to a venture's validation records.",
+  "used_by": {
+    "nouns": [
+      "evidence grade"
+    ],
+    "record_types": []
+  },
+  "gaps": [],
+  "note": "Added on 2026-12-08 when nouns' standards became catalog ids, from the citation in ontology.json and the url of reference grade-handbook. Nobody has yet read the standard at its url and confirmed this record against it."
+}

@@ -1,6 +1,0 @@
-{
-  "file": "packages/naive/src/terms/standards/README.md",
-  "anchor": "2cde084ec3d773e3",
-  "owner": "F-standards",
-  "text": "- A noun's `standard` field in `ontology.json` is still free text, not an id from this catalog."
-}

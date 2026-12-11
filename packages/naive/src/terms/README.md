@@ -66,7 +66,7 @@ flowchart TD
 
 `judgeLabel` in [`labels.ts`](./labels.ts) runs the four terms. It returns the one label that passes, none when none pass, or illegal when more than one passes. The Lean theorems say the last case does not occur.
 
-`pcf-citation` (EE-199) judges one APQC citation. It passes when the element id is in `pcf.json`, the cited name is that element's name, and the cited version is that file's version. [`../checks/check-citations.ts`](../checks/check-citations.ts) runs it on every `departments.json` category and every ontology standard that names APQC PCF. The theorem `citation_needs_element` says an unknown element id does not pass. `check-pcf.ts` and `check-tools.ts` still compare ids as plain checks. EE-199 records that as debt.
+`pcf-citation` (EE-199) judges one APQC citation. It passes when the element id is in `pcf.json`, the cited name is that element's name, and the cited version is that file's version. [`../checks/check-citations.ts`](../checks/check-citations.ts) runs it on every `departments.json` category and every noun whose `usage` names APQC PCF. The theorem `citation_needs_element` says an unknown element id does not pass. `check-pcf.ts` and `check-tools.ts` still compare ids as plain checks. EE-199 records that as debt.
 
 ## Eval items
 
