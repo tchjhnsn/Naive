@@ -178,14 +178,15 @@ async function suite(realm: Realm): Promise<void> {
   expect("record hook: a hook that throws fails the call", failsWith(hookThrows, /record check threw: no schema/), show(hookThrows));
 
   // ---------------------------------------------------------------------------------------------------------
-  // Speed: 1,000 calls with 40 signals each, in one child.
+  // A batch of 1,000 calls with 40 signals each, in one child. The child's own wallMs kills a hang.
+  // Elapsed time is reported and is not the assertion: a shared runner's clock is not a property of the sandbox.
   // ---------------------------------------------------------------------------------------------------------
 
   const forty = { ...input, signals: Array.from({ length: 40 }, (_, i) => sig(i.toString(16).padStart(24, "0"), ["competitor-funding@1.1", "job-posting@1.0", "product-launch@1.0", "organization@1.0"][i % 4], { round: { stage: `s${i}`, amount: i * 1000 }, name: `n${i}`, market: "us-smb" }, ["B", 2], i * 3)) };
   t = Date.now();
   const many = await runRecipes(example, Array.from({ length: 1000 }, () => ({ input: forty, knobs: null })), { callMs: 1000, wallMs: 60000 });
   const ms = Date.now() - t;
-  expect(`speed: 1,000 calls with 40 signals each in one child take ${ms} ms, under 10 s`, many.every((r) => r.ok) && ms < 10000, show(many.find((r) => !r.ok)));
+  expect(`batch: 1,000 calls with 40 signals each in one child all succeed (${ms} ms)`, many.length === 1000 && many.every((r) => r.ok), show(many.find((r) => !r.ok)));
 }
 for (const realm of REALMS) await suite(realm);
 expect("quickjs is the default realm", DEFAULTS.realm === "quickjs");

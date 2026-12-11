@@ -2,10 +2,10 @@
 # PRs ship faster and use fewer Actions minutes. Its three jobs run only on events, never on a poll:
 #   merge     When the test workflow finishes, or someone comments PASS, it squash-merges a PR that has every check
 #             green and a PASS from the repo owner naming that exact head commit (`PASS <sha>` or `PASS+NOTES <sha>`
-#             on the comment's first line). The suite runs once per pull request, when it is marked ready for review,
-#             so a commit pushed afterwards has no run of its own: when every other guard passes and the head has no
-#             green test check, the steward starts test.yml on the head branch and stops, and that run's completion
-#             brings it back here to merge. It merges with sha pinned to the verified head, so a push that lands
+#             on the comment's first line). A push to a pull request runs the suite, and so does a push to main.
+#             When every other guard passes and the head has no green test check, the steward starts test.yml on the
+#             head branch and stops, and that run's completion brings it back here to merge. It merges with sha pinned
+#             to the verified head, so a push that lands
 #             between the guards and the merge fails the merge. Right after a merge it moves that PR's children to
 #             main itself, because events raised by GITHUB_TOKEN start no workflow and the retarget job below never
 #             sees the steward's own merges. Plain script, with no model.
@@ -146,12 +146,11 @@ jobs:
                 && new Date(c.created_at) > new Date(pass.created_at));
               if (fail) return `the owner posted FAIL after the PASS (comment ${fail.id})`;
 
-              // The suite runs once per pull request, when it is marked ready for review, so a
-              // commit pushed afterwards has no run of its own. Everything else is green and the
-              // owner has passed this commit, so start the suite and stop. Its completion fires
-              // this workflow's workflow_run trigger and brings the steward back here with a test
-              // check to read. A run already queued or in flight leaves a test check that the
-              // green scan above holds, so this never starts a second one.
+              // A push runs the suite. Everything else is green and the owner has passed this
+              // commit, and this head still has no green test check, so start the suite and stop.
+              // Its completion fires this workflow's workflow_run trigger and brings the steward
+              // back here with a test check to read. A run already queued or in flight leaves a
+              // test check that the green scan above holds, so this never starts a second one.
               if (!runs.some((r) => r.name === "test" && r.conclusion === "success")) return startTest(pr);
               return null;
             }
