@@ -1,6 +1,0 @@
-{
-  "file": "AGENTS.md",
-  "anchor": "97291b57c0dc7017",
-  "owner": "F-strategy-remap",
-  "text": "Remapping the catalog's strategy kinds onto the registry, the migration that folds the telos, exit criteria, constraints and the `core` fields into these records, and the moves and archives the decision names are not built."
-}

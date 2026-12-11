@@ -32,7 +32,7 @@ Nothing in this skill supplies a number. The line, the date and the odds are the
 ## When
 
 - The founder says what they believe about the world, the market, their customer or the future, in any words, and acts as though it were settled.
-- Before the mission and the vision. Those read differently once there is a claim they have to survive, and `lint-foundation` is where a rule that mission lines cite only registered bets would sit (not built).
+- Before the mission and the vision. Those read differently once there is a claim they have to survive. A mission or vision line that rests on a bet is named in that bet's `used_by` (`foundation/mission` or `foundation/vision`), and `lint-foundation`'s rule `statement-rests-on-unregistered-bet` reports each such bet that does not stand: one a person has not registered, or one refuted, superseded or withdrawn.
 - When a reason is given for a bet. A reason is a premise, not a second bet: write it as a bet of kind `premise` and name it in the first bet's `premises`.
 - When a bet is about to be tested. Then the pre-registration comes first, and it names the bet in its `tests`.
 

@@ -61,7 +61,7 @@ export const peopleLintCommands = (cmd: Cmd): CommandRoute[] => [
 
 /** packages/naive/src/checks/lint-foundation.ts: its command routes, built with the route table's cmd(). */
 export const foundationLintCommands = (cmd: Cmd): CommandRoute[] => [
-  cmd("foundation/lint", "packages/naive/src/checks/lint-foundation.ts", "Foundation lint: a mission that names no ICP, an ICP with no jobs, an alignment principle with no check, and a problem form no ICP has. Fail-open unless naive.config.json foundation_lint.rules.<id>.mode is fail-closed", { args: [] }),
+  cmd("foundation/lint", "packages/naive/src/checks/lint-foundation.ts", "Foundation lint: a mission that names no ICP, an ICP with no jobs, an alignment principle with no check, a problem form no ICP has, and a mission or vision that rests on a bet nobody registered. Fail-open unless naive.config.json foundation_lint.rules.<id>.mode is fail-closed", { args: [] }),
 ];
 
 /** packages/naive/src/engine/caching.ts: its command routes, built with the route table's cmd(). */

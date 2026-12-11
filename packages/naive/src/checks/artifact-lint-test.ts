@@ -73,12 +73,12 @@ t("format-allowed: a harness no adapter names", has(run(doc({ harness: "notepad"
 t("format-allowed: a harness whose artifacts list does not yield the format", has(run(doc({ format: "pdf", text: undefined, harness: "codex" })), "format-allowed", "protocol", "error", /codex lists no artifact/));
 t("format-allowed: a harness that yields the format passes", !run(doc({ format: "pdf", text: undefined, harness: "claude-code" })).some((f) => f.rule === "format-allowed"));
 t("sections-present: a Markdown artifact with no rendered copy", has(run(doc({ text: null })), "sections-present", "protocol", "error", /no rendered copy/));
-t("sections-present: a required section missing", has(run(doc({ text: onePager.replace(/## Why now\n\n[^\n]*\n\nSource: [^\n]*\n\n/, "") })), "sections-present", "protocol", "error", /Why now/));
+t("sections-present: a required section missing", has(run(doc({ text: onePager.replace(/## What it costs them today\n\n[^\n]*\n\nSource: [^\n]*\n\n/, "") })), "sections-present", "protocol", "error", /What it costs them today/));
 t("section-cited: a fact with no Source line", has(run(doc({ text: onePager.replace("Source: `foundation/problem.json` (`cost`)", "") })), "section-cited", "protocol", "error", /cites no record/));
 t("section-cited: a Source naming a record the section does not read", has(run(doc({ text: onePager.replace("Source: `foundation/problem.json` (`cost`)", "Source: `foundation/goals.json` (`cost`)") })), "section-cited", "protocol", "error", /not a record it reads/));
 t("section-cited: a Source naming another field", has(run(doc({ text: onePager.replace("Source: `foundation/problem.json` (`cost`)", "Source: `foundation/problem.json` (`statement`)") })), "section-cited", "protocol", "error", /not cost/));
 t("section-cited: a declared hole filled in with a fact", has(run(doc({ ref: { document_kind: "adr" }, text: adr.replace(/(## Consequences\n\n)_Still to prepare:[^\n]*/, "$1It will be fine.") })), "section-cited", "protocol", "error", /declared hole/));
-t("section-cited: a section the kind does not define", has(run(doc({ text: onePager.replace("## Why now", "## Our secret sauce\n\nWe are the best.\n\n## Why now") })), "section-cited", "protocol", "error", /does not define/));
+t("section-cited: a section the kind does not define", has(run(doc({ text: onePager.replace("## What it costs them today", "## Our secret sauce\n\nWe are the best.\n\n## What it costs them today") })), "section-cited", "protocol", "error", /does not define/));
 const ladderCtx = (approved?: string): LintContext => ({ ...branded, documents: [{ file: "artifacts/site-copy-reading-copy.json", kind: "site-copy", format: "md", approved_by: approved }] });
 const html = doc({ path: "artifacts/site-copy-interactive.json", ref: { document_kind: "site-copy" }, format: "html", text: undefined });
 t("ladder: an interactive page with no reading copy", has(run(html), "ladder", "protocol", "error", /no reading-copy/));
@@ -88,10 +88,10 @@ t("ladder: an interactive page over an approved reading copy passes", !run(html,
 // Design rules: warn by default, set by artifact_lint.rules.
 t("style-filled: the venture has no brand record", has(run(doc(), ctx), "style-filled", "design", "warn", /does not have/));
 t("style-filled: a brand field is empty", has(run(doc(), { ...ctx, style: new Map([["marketing-brand", { ...brand, body: { ...brand.body, colors: {} } }]]) }), "style-filled", "design", "warn", /colors, which is empty/));
-t("voice-terms: a phrase the voice avoids", has(run(doc(), { ...branded, voice: [{ id: "no-ship", avoid: "ship", use: "release" }] }), "voice-terms", "design", "warn", /"ship".*use release/));
+t("voice-terms: a phrase the voice avoids", has(run(doc(), { ...branded, voice: [{ id: "no-install", avoid: "install", use: "setup" }] }), "voice-terms", "design", "warn", /"install".*use setup/));
 t("heading-levels: two titles", has(run(doc({ text: onePager + "\n# Again\n" })), "heading-levels", "design", "warn", /has 2/));
-t("heading-levels: a skipped level", has(run(doc({ text: onePager.replace("## Why now", "#### Why now") })), "heading-levels", "design", "warn", /level 4 heading under a level 2/));
-t("length: over words_per_page times pages", has(run(doc({ text: onePager.replace("## Why now\n\n", `## Why now\n\n${"word ".repeat(500)}\n\n`) })), "length", "design", "warn", /over the 400/));
+t("heading-levels: a skipped level", has(run(doc({ text: onePager.replace("## What it costs them today", "#### What it costs them today") })), "heading-levels", "design", "warn", /level 4 heading under a level 2/));
+t("length: over words_per_page times pages", has(run(doc({ text: onePager.replace("## What it costs them today\n\n", `## What it costs them today\n\n${"word ".repeat(500)}\n\n`) })), "length", "design", "warn", /over the 400/));
 const off = levels({ artifact_lint: { rules: { "style-filled": "off", length: "error" } } });
 t("levels: a design rule set off writes nothing, one set error is an error", !run(doc(), ctx, off).some((f) => f.rule === "style-filled")
   && has(run(doc({ text: onePager + "word ".repeat(500) }), branded, off), "length", "design", "error"));
@@ -135,7 +135,7 @@ const fresh = (name: string) => {
   const f = join(d, "artifacts/one-pager-reading-copy.md");
   writeFileSync(f, readFileSync(f, "utf8")
     .replace(/Small teams that publish a command-line tool lose users at install[^\n[]*/, "Small teams never lose users at install.")
-    .replace("Source: `venture.json` (`core.promised_to`)", "Source: `foundation/missing.json` (`statement`)"));
+    .replace("Source: `venture.json` (`name`)", "Source: `foundation/missing.json` (`statement`)"));
   return d;
 };
 const standIn = join(tmp, "judge.mjs");

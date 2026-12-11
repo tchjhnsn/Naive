@@ -12,7 +12,13 @@
 //     schema does not have;
 //   - one field of one record type is the home of two elements (an element has exactly one home);
 //   - a document names an element the registry lacks, or a kind packages/naive/src/functions/documents.json lacks;
-//   - an element no document uses.
+//   - an element no document uses;
+//   - a document's kind has a section that reads a record type the registry homes but a field no element homes, or
+//     the whole of such a record with no field (every section names one registry field, so a missing record shows as
+//     a hole at once);
+//   - an element of a document that no section of the document's kind reads.
+// A section that reads a record type no element of the registry homes (a person, a product, a budget) is another
+// function's to hold, and is left alone until that function has a registry.
 // --json prints each registry's documents and elements with their homes.
 //
 // It reads files through VentureFs (EE-125). Findings exit 1; a file that cannot be read exits 2.
@@ -23,9 +29,10 @@ import { CannotRun } from "../core/effect/errors.ts";
 import { readJson, VentureFs } from "../core/effect/fs.ts";
 import { describe, runMain } from "../core/effect/run.ts";
 import { isFieldPath, schemaHasPath } from "../core/field-path.ts";
+import { recordPaths, recordTypesOf, type Section } from "../engine/document-sources.ts";
 import { recordsIn } from "../records/index.ts";
 import { validateValue } from "../records/validate.ts";
-import type { DataModel, DocumentElements } from "../records/types/records.d.ts";
+import type { DataModel, DocumentCatalog, DocumentElements } from "../records/types/records.d.ts";
 
 // EE_ROOT points the check at another copy of the repository (used by check-elements-test.ts).
 const root = process.env.EE_ROOT?.replace(/\/?$/, "/") ?? new URL("../../../..", import.meta.url).pathname;
@@ -36,8 +43,20 @@ export const registryPath = (fn: string) => `${FUNCTIONS}/${fn}/elements.json`;
 export type Context = {
   functions: Map<string, string>; // function id to its APQC category
   schemas: Map<string, unknown>; // record type id to its schema
-  kinds: Set<string>; // document kind ids in the catalog
+  kinds: Map<string, readonly Section[]>; // each document kind in the catalog, with its sections
+  typesOf: (from: string) => string[]; // the record types a section's from reads
 };
+
+/** The field paths one bound section reads: each column (under its items when it has items, a ^ column from the record
+ *  an item sits in), else its items or its field. Empty for a section that reads a whole record. Pure. */
+export function fieldsRead(s: Section): string[] {
+  if (s.columns?.length) return s.columns.map((c) => (c.field.startsWith("^") ? c.field.slice(1) : s.items ? `${s.items}[].${c.field}` : c.field));
+  const f = s.items ?? s.field;
+  return f ? [f] : [];
+}
+
+/** Whether field path f sits at or under field path h. Pure. */
+const under = (f: string, h: string): boolean => f === h || f.startsWith(`${h}.`) || f.startsWith(`${h}[`);
 
 const schemaErrors = (value: unknown): string[] => {
   const v = validateValue("document-elements.schema.json", value);
@@ -72,6 +91,38 @@ export function elementErrors(reg: DocumentElements, folder: string, ctx: Contex
     for (const e of d.elements) { used.add(e); if (!ids.has(e)) out.push(`document ${d.id} (${d.name}) names ${e}, which the registry lacks`); }
   }
   for (const e of reg.elements) if (!used.has(e.id)) out.push(`element ${e.id} (${e.name}) is used by no document`);
+  out.push(...sectionErrors(reg, ctx));
+  return out;
+}
+
+/** Every section of a registry document's kind names one registry field, and every element of the document is read by
+ *  a section. Pure. */
+export function sectionErrors(reg: DocumentElements, ctx: Context): string[] {
+  const out: string[] = [];
+  const homed = new Set(reg.elements.map((e) => e.home.record));
+  const byId = new Map(reg.elements.map((e) => [e.id, e]));
+  for (const d of reg.documents) {
+    const sections = d.kind ? ctx.kinds.get(d.kind) : undefined;
+    if (!d.kind || !sections) continue;
+    const read: { type: string; field: string }[] = [];
+    for (const s of sections) {
+      if (s.from === undefined) continue;
+      for (const type of ctx.typesOf(s.from).filter((t) => homed.has(t))) {
+        const fields = fieldsRead(s);
+        if (!fields.length) out.push(`${d.kind} section ${s.id} reads the whole of ${type}: name the field an element homes`);
+        for (const field of fields) {
+          read.push({ type, field });
+          if (!reg.elements.some((e) => e.home.record === type && e.home.fields.some((h) => under(field, h))))
+            out.push(`${d.kind} section ${s.id} reads ${type} ${field}, which no element of the registry homes`);
+        }
+      }
+    }
+    for (const id of d.elements) {
+      const e = byId.get(id);
+      if (e && !read.some((r) => r.type === e.home.record && e.home.fields.some((h) => under(r.field, h) || under(h, r.field))))
+        out.push(`document ${d.id} (${d.name}): no section of ${d.kind} reads element ${e.id} (${e.name}), at ${e.home.record} ${e.home.fields.join(", ")}`);
+    }
+  }
   return out;
 }
 
@@ -82,11 +133,12 @@ export const checkElements = Effect.gen(function* () {
   const fs = yield* VentureFs;
   const departments = (yield* read(`${FUNCTIONS}/departments.json`)) as { departments: { id: string; apqc: { id: string } }[] };
   const records = recordsIn(root), model: DataModel = records.readDataModel();
-  const catalog = (yield* read(`${FUNCTIONS}/documents.json`)) as { kinds: { id: string }[] };
+  const catalog = (yield* read(`${FUNCTIONS}/documents.json`)) as Pick<DocumentCatalog, "kinds">;
   const functions = new Map(departments.departments.map((d) => [d.id, d.apqc.id]));
   const schemas = new Map<string, unknown>();
   for (const r of model.records) if (r.schema) schemas.set(r.id, yield* readJson(records.recordPath(r.schema)).pipe(Effect.mapError((e) => new CannotRun({ message: `${r.schema}: ${describe(e)}`, cause: e }))));
-  const ctx: Context = { functions, schemas, kinds: new Set(catalog.kinds.map((k) => k.id)) };
+  const types = recordPaths(model.records);
+  const ctx: Context = { functions, schemas, kinds: new Map(catalog.kinds.map((k) => [k.id, k.sections])), typesOf: (from) => recordTypesOf(from, types) };
   const errors: string[] = [], registries: DocumentElements[] = [];
   for (const fn of functions.keys()) {
     const file = registryPath(fn);

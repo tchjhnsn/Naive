@@ -188,11 +188,11 @@ cpSync(EXAMPLE, copy, { recursive: true });
 const rendered = run(RENDER, [copy, "one-pager"]);
 const md = existsSync(join(copy, "artifacts/one-pager-reading-copy.md")) ? readFileSync(join(copy, "artifacts/one-pager-reading-copy.md"), "utf8") : "";
 t("render writes the reading copy and its artifact record", rendered.status === 0 && md.includes("# One-pager") && existsSync(join(copy, "artifacts/one-pager-reading-copy.json")), rendered);
-t("every section cites the record it came from", /Source: `foundation\/problem\.json` \(`statement`\)/.test(md) && /Source: `venture\.json` \(`core\.promise`\)/.test(md), md.slice(0, 400));
+t("every section cites the record it came from", /Source: `foundation\/problem\.json` \(`statement`\)/.test(md) && /Source: `venture\.json` \(`name`\)/.test(md), md.slice(0, 400));
 t("the reading copy opens with a title block and cites its records in footnotes", /^# One-pager\n\n\*\*Relay\*\* · .+ · Draft\n/.test(md) && /\n\[\^1\]: Source: /.test(md), md.slice(0, 400));
 const record = JSON.parse(readFileSync(join(copy, "artifacts/one-pager-reading-copy.json"), "utf8")) as Artifact;
 t("the artifact record names its kind, format and every record with a hash", record.document_kind === "one-pager" && record.format === "md"
-  && record.built_from.length === 2 && record.built_from.every((b) => typeof b.sha256 === "string"), record);
+  && record.built_from.length === 4 && record.built_from.every((b) => typeof b.sha256 === "string"), record);
 t("the render does not approve anything: that is a person's", record.approved_by === undefined, record);
 const adr = run(RENDER, [copy, "adr"]);
 const adrMd = existsSync(join(copy, "artifacts/adr-reading-copy.md")) ? readFileSync(join(copy, "artifacts/adr-reading-copy.md"), "utf8") : "";

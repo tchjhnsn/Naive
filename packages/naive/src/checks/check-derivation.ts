@@ -25,9 +25,10 @@
 // `elsewhere`: check-ventures for a capability's parent, goals and requirements, check-bets for premises and the
 // bets a plan tests, check-telos for an exit criterion's measures.
 //
-// Not built: mission and vision are no record types here and the telos is a framework over the goals
-// (frameworks/telos), so the chain starts at the goals and there is no telos-to-goal link; nothing reads the chain
-// downward (a met goal whose requirements are unfinished), and a goal nothing derives from is not reported.
+// The telos is the goal of kind venture (frameworks/telos renders the foundation/telos route from it), so the chain
+// starts there and a product or function goal's parent is the telos-to-goal link. Not built: no field of a goal
+// names the mission or the vision (EE-283 record types) it serves, so neither is a link here; nothing reads the
+// chain downward (a met goal whose requirements are unfinished), and a goal nothing derives from is not reported.
 //
 // It writes nothing. Reading is an Effect through VentureFs (EE-125) and the rules are pure (derivationProblems),
 // so the test runs them on records with no venture on disk.

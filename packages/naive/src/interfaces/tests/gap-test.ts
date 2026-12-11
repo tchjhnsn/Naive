@@ -146,6 +146,17 @@ try {
   const routed = await call({ venture: "v", workspace: ws, route: "foundation/target/gap", action: "run" });
   const body = (routed as { ok: boolean; result?: GapReport }).result;
   expect("the foundation/target/gap route returns the same report", routed.ok && body?.counts.blocking === 0 && body.targets[0]?.parts.length === 5, routed);
+
+  // The telos: this venture has no telos.json, so the telos is its goal of kind venture, and a part linking it reads that goal's status.
+  const end = join(ws, "end.json");
+  writeFileSync(end, JSON.stringify({ id: "end", slot: { record: "foundation/telos" }, origin: { kind: "original" } }));
+  const endProposed = naive(["target", "propose", "--part", end], "strategy-agent");
+  const endAccepted = naive(["target", "accept", "end", "--by", "Torian"]);
+  const telosMet = partOf(gap(), "end");
+  expect("a part linking the telos is accepted with no telos.json, and reads the venture goal a person set met",
+    endProposed.status === 0 && endAccepted.status === 0 && telosMet?.reading === "matches" && telosMet.baseline === "met" && telosMet.evidence.join(" ") === "foundation/goals/first-ten.json", { endProposed, endAccepted, telosMet });
+  put("foundation/goals/first-ten.json", { id: "first-ten", statement: "Ten makers pay for it", kind: "venture", status: "missed", status_by: "Torian", status_at: "2026-11-29T00:00:00Z", result: { note: "Four paid" } });
+  expect("the same part differs once a person settles the venture goal missed", partOf(gap(), "end")?.reading === "differs");
 } finally {
   rmSync(ws, { recursive: true, force: true });
 }

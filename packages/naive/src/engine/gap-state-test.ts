@@ -95,9 +95,12 @@ expect("a goal met matches, missed differs and active is unknown", linkedBaselin
   && linkedBaseline({ route: "foundation/goals/g", kind: "goal", status: "missed", exists: true }).reading === "differs"
   && linkedBaseline({ route: "foundation/goals/g", kind: "goal", status: "active", exists: true }).reading === "unknown");
 expect("a bet supported matches and refuted differs", linkedBaseline({ route: "foundation/bets/b", kind: "bet", status: "supported", exists: true }).reading === "matches" && linkedBaseline({ route: "foundation/bets/b", kind: "bet", status: "refuted", exists: true }).reading === "differs");
-expect("a requirement and the telos keep no status, so are unknown; a missing record too", linkedBaseline({ route: "foundation/requirements/r", kind: "requirement", status: null, exists: true }).reading === "unknown"
+expect("a requirement keeps no satisfaction status and an unmigrated telos no status, so both are unknown; a missing record too", linkedBaseline({ route: "foundation/requirements/r", kind: "requirement", status: null, exists: true }).reading === "unknown"
   && /not built/.test(linkedBaseline({ route: "foundation/requirements/r", kind: "requirement", status: null, exists: true }).why)
   && linkedBaseline({ route: "foundation/telos", kind: "telos", status: null, exists: true }).reading === "unknown" && linkedBaseline({ route: "foundation/goals/x", kind: "goal", status: "met", exists: false }).reading === "unknown");
+expect("the telos reads the venture goal's status: met matches, missed differs, proposed is unknown", linkedBaseline({ route: "foundation/telos", kind: "telos", status: "met", exists: true }).reading === "matches"
+  && linkedBaseline({ route: "foundation/telos", kind: "telos", status: "missed", exists: true }).reading === "differs"
+  && linkedBaseline({ route: "foundation/telos", kind: "telos", status: "proposed", exists: true }).reading === "unknown");
 expect("only supporting evidence items cite", supporting([{ id: "a", source: { path: "notes/a.md" } }, { id: "b", supports: false }], "f").join("|") === "f evidence a (notes/a.md)");
 const line = (agent: string, sha: string, activity = "write"): Entry => ({ entity: "f.json", activity, sha256: sha, at: "2026-11-29T00:00:00Z", agent: { kind: agent, id: agent === "person" ? "Torian" : "strategy-agent" }, hash: "abcdef0123456789" } as Entry);
 expect("a record is person-backed when its bytes are its last settling line and a person wrote it", personBacked("f.json", "s1", [line("person", "s1")]) !== null && personBacked("f.json", "s1", [line("agent", "s1")]) === null

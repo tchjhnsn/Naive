@@ -1,6 +1,0 @@
-{
-  "file": "AGENTS.md",
-  "anchor": "dd98cb51d08cdd1a",
-  "owner": "F-record-types",
-  "text": "Not built: mission and vision are no record types and the telos is a framework over the goals, so the chain starts at the goals and there is no telos-to-goal link; nothing reads the chain downward (a met goal whose requirements are unfinished), and a goal nothing derives from is not reported (`node packages/naive/src/checks/check-derivation-test.ts`)."
-}

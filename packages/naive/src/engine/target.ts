@@ -40,6 +40,7 @@ import { actingAgent, agentFromEnv } from "../core/provenance.ts";
 import { ventureFile } from "../core/venture-paths.ts";
 import { validateValue } from "../records/validate.ts";
 import { writeRecordEffect } from "../store/record-write.ts";
+import { TELOS_ROUTE, telosRecord } from "./telos-record.ts";
 import { addCandidate, approve, decisionFile, decisionFiles, merge, notVenturePerson, propose, refusedPerson } from "./decisions.ts";
 import { BORROW_PREFIX, BUSINESS_FILE, BUSINESS_ROUTE, CONOPS_FIELD, CONOPS_ID, isAccepted, partsById, productFile, productRoute, samePart, slotKind, slotText, unaccepted, type Part } from "./target-parts.ts";
 import type { DecisionRecord, PatternCatalog, TargetArchitecture } from "../records/types/records.d.ts";
@@ -131,6 +132,7 @@ export const linkError = Effect.fnUntraced(function* (dir: string, p: Part): Eff
   if (!("record" in p.slot)) return null;
   const fs = yield* VentureFs;
   const route = p.slot.record;
+  if (route === TELOS_ROUTE) return (yield* telosRecord(dir)) ? null : `part ${p.id} links ${route}, which the venture does not hold (no ${route}.json and no goal of kind venture): write the telos first, since a target links a record and never copies it`;
   return (yield* fs.exists(ventureFile(dir, `${route}.json`))) ? null : `part ${p.id} links ${route}, which the venture does not hold (${route}.json): write it first, since a target links a record and never copies it`;
 });
 

@@ -7,6 +7,7 @@
 //   exitCriteria(dir, ph)  { file, criteria, source } for a phase: canonical, else the telos fallback
 //   scale(dir)             the venture's scale goal's value, else the ambition-tier fallback
 //   measures(dir)          every goal's measures, else the unmigrated telos's measures
+// Where the telos record is held is telosRecord in telos-record.ts, not here, so this module stays off the clock.
 
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";

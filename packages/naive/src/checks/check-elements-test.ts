@@ -2,9 +2,10 @@
 //   node packages/naive/src/checks/check-elements-test.ts
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { elementErrors, type Context } from "./check-elements.ts";
+import { elementErrors, fieldsRead, type Context } from "./check-elements.ts";
+import { recordPaths, recordTypesOf } from "../engine/document-sources.ts";
 import { readDataModel, recordPath } from "../records/index.ts";
-import type { DocumentElements } from "../records/types/records.d.ts";
+import type { DocumentCatalog, DocumentElements } from "../records/types/records.d.ts";
 
 const repo = new URL("../../../..", import.meta.url).pathname;
 const read = (f: string): unknown => JSON.parse(readFileSync(join(repo, f), "utf8"));
@@ -16,8 +17,12 @@ const model = readDataModel();
 const ctx: Context = {
   functions: new Map((read("packages/naive/src/functions/departments.json") as { departments: { id: string; apqc: { id: string } }[] }).departments.map((d) => [d.id, d.apqc.id])),
   schemas: new Map(model.records.filter((r) => r.schema).map((r) => [r.id, JSON.parse(readFileSync(recordPath(r.schema as string), "utf8")) as object])),
-  kinds: new Set((read("packages/naive/src/functions/documents.json") as { kinds: { id: string }[] }).kinds.map((k) => k.id)),
+  kinds: new Map((read("packages/naive/src/functions/documents.json") as DocumentCatalog).kinds.map((k) => [k.id, k.sections])),
+  typesOf: (from) => recordTypesOf(from, recordPaths(model.records)),
 };
+type Sec = DocumentCatalog["kinds"][number]["sections"][number];
+/** The context with one kind's sections changed. */
+const withSections = (id: string, change: (s: Sec[]) => Sec[]): Context => ({ ...ctx, kinds: new Map([...ctx.kinds].map(([k, s]) => [k, k === id ? change(structuredClone([...s])) : s])) });
 const copy = (): DocumentElements => structuredClone(strategy);
 const has = (errs: string[], part: string) => errs.some((e) => e.includes(part));
 
@@ -35,6 +40,19 @@ c = copy(); c.elements[2].home = { record: "mission", fields: ["statement"] }; t
 c = copy(); c.documents[0].elements.push("E99"); t("a document naming a missing element fails", has(elementErrors(c, "strategy", ctx), "names E99"));
 c = copy(); c.documents[0].kind = "no-such-kind"; t("a kind the catalog lacks fails", has(elementErrors(c, "strategy", ctx), "kind no-such-kind"));
 c = copy(); c.documents = c.documents.map((d) => ({ ...d, elements: d.elements.filter((e) => e !== "E16") })); t("an element no document uses fails", has(elementErrors(c, "strategy", ctx), "E16 (Key partners) is used by no document"));
+
+
+// Every section names one registry field, and every element of a document is read by a section of its kind.
+t("a column reads under its items, and a ^ column from the record an item sits in",
+  fieldsRead({ id: "m", title: "M", from: "foundation/initiatives/*.json", as: "table", items: "milestones", columns: [{ title: "I", field: "^name" }, { title: "M", field: "name" }] }).join() === "name,milestones[].name");
+let k = withSections("one-pager", (s) => [...s, { id: "old", title: "Old", from: "venture.json", field: "core.promise" }]);
+t("a section reading a field no element homes fails", has(elementErrors(strategy, "strategy", k), "one-pager section old reads venture core.promise, which no element of the registry homes"));
+k = withSections("swot", (s) => [...s, { id: "all", title: "All", from: "foundation/swot.json" }]);
+t("a section reading the whole of a homed record fails", has(elementErrors(strategy, "strategy", k), "swot section all reads the whole of swot"));
+k = withSections("swot", (s) => s.filter((x) => x.id !== "threats"));
+t("an element of a document no section reads fails", has(elementErrors(strategy, "strategy", k), "no section of swot reads element E24 (Threats)"));
+k = withSections("swot", (s) => [...s, { id: "people", title: "People", from: "people/people.json", as: "table", items: "people", columns: [{ title: "Name", field: "name" }] }]);
+t("a section reading a record type no element homes is another function's, and passes", elementErrors(strategy, "strategy", k).length === 0);
 
 console.log(fails ? `${fails} failed` : "document elements check: all pass");
 process.exitCode = fails ? 1 : 0;
