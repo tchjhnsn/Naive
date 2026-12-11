@@ -166,6 +166,9 @@ export const stepEffect = Effect.fn("stepEffect")(function* (dir: string, flow: 
   const fs = yield* VentureFs;
   const session = sessionOf(run, step.id);
   const file = join(dir, ".naive", "runs", run, `${step.id}.json`);
+  // The run's folder has to exist before the harness writes its result. runEngineStep calls this program
+  // directly, so the folder is made here and not only in runStep.
+  yield* fs.makeDirectory(join(dir, ".naive", "runs", run));
   // Evidence first on resume (docs/design/models/workflow-run/WorkflowRun.tla): a run id is new for every run, so a
   // result file already under this run is from this step's attempt before a crash. The agent finished and wrote
   // it, so the step is settled from that file and the log, and the agent is not started again.
