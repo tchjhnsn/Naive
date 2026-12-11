@@ -5,7 +5,10 @@
 // override is logged and spends no second check; an agent never accepts. Then, with the clock pinned later (NAIVE_NOW),
 // a signal pull that commits runs monitor for the live recipe: it scores the forward points since the override against
 // the recipe live before it, finds the regression and proposes one open rollback decision; monitor run again files
-// nothing new, and check-recipes finds nothing wrong with the log. The venture is a temporary folder.
+// nothing new, and check-recipes finds nothing wrong with the log. Last, the three paths the recipe kind's TLA+ model
+// found in the route before it (docs/design/models/recipe/): a call as a person while an agent is acting is held, an
+// agent's keep is held when the venture's gate passes it, and a recipe that goes live twice carries one open rollback
+// question, not two. The venture is a temporary folder.
 //
 //   node packages/naive/src/interfaces/tests/recipe-accept-test.ts
 
@@ -29,6 +32,7 @@ const expect = (name: string, ok: boolean, detail: unknown = ""): void => { cons
 type Got = {
   kept_as: string, draft: boolean, result: string, over_holdout: boolean, status: string, live: string, previous: string,
   previous_score: number, live_score: number, rows: number, decision: string, proposed: boolean, kept: boolean,
+  state: string, verdict: string, tip: string,
 };
 const call = typed<Got>(routerCall);
 const repo = fileURLToPath(new URL("../../../../../", import.meta.url));
@@ -93,11 +97,11 @@ try {
   put("libs/a", signal("gamma-ai", "lib-a/research", "series-c", "2026-08-03", 2));
   put("libs/b", signal("gamma-ai", "lib-b/news", "series-c", "2026-08-03", 20));
 
-  // A person's live recipe and plan: three dev evaluations and two holdout checks.
+  // A person's live recipe and plan: seven dev evaluations and two holdout checks.
   mkdirSync(join(dir, "competitors/[id]"), { recursive: true });
   writeFileSync(join(dir, `${PATTERN}.recipe.ts`), example);
   record(dir, { entity: `${PATTERN}.recipe.ts`, activity: "create", agent: { kind: "person", via: "cli", id: "founder" } });
-  const plan = await planRecipe(dir, PATTERN, { by: "founder", made: "2026-06-01T00:00:00Z", budgets: { dev_evaluations: 3, holdout_checks: 2 } });
+  const plan = await planRecipe(dir, PATTERN, { by: "founder", made: "2026-06-01T00:00:00Z", budgets: { dev_evaluations: 7, holdout_checks: 2 } });
   if (!plan.ok) throw new Error(`no plan: ${plan.errors.join("; ")}`);
   const live = sha(example);
   const liveNow = () => readFileSync(join(dir, `${PATTERN}.recipe.ts`), "utf8");
@@ -172,6 +176,55 @@ try {
   expect("regression: monitor finds the live recipe worse on forward points than the one live before it", regressed.ok && regressed.result.status === "regressed" && regressed.result.live === sha(overfit)
     && regressed.result.previous === sha(smaller) && regressed.result.previous_score < regressed.result.live_score && regressed.result.rows >= 10, regressed);
   expect("regression: a rerun files nothing new", regressed.result.decision === id && regressed.result.kept === true, regressed);
+
+  // The recipe kind (engine/kinds/recipe.ts). Each step reads the node's state off the route, and each of the three
+  // paths below wrote live, or filed twice, on the route before the kind.
+  const personWrite = (source: string, base: string | null) => call({ venture: "lab", workspace: tmp, route: ROUTE, action: "write", input: { source, base }, actor: "person", actor_id: "founder", via: "cli" });
+  const stateNow = async () => (await call({ venture: "lab", workspace: tmp, route: ROUTE, action: "read", actor: "person", actor_id: "founder", via: "cli" })).result.state;
+  const writes = () => lines().filter((l) => l.kind === "experiment");
+  const heldNow = () => (existsSync(draft) ? readFileSync(draft, "utf8") : null);
+  expect("kind: with a rollback question open on the live recipe, the recipe is rollback-proposed", (await stateNow()) === "rollback-proposed");
+  process.env.NAIVE_NOW = "2026-06-05T00:00:00Z";
+  const back = await personWrite(smaller, sha(overfit));
+  expect("kind: a person's own write lands live whatever its verdict, and the recipe is live", back.ok && liveNow() === smaller && (await stateNow()) === "live", back);
+
+  // A venture whose gate passes recipes/** for agents (the evidence package's rule off) let an agent's keep land live.
+  // The kind holds it whatever the gate says, naming its own rule. The recipe is overfit like the last, to a different
+  // constant after the holdout window, so it is a new write and not a retry of one the log holds.
+  const overfit2 = overfit.replace(": 0.99)", ": 0.98)");
+  if (overfit2 === overfit) throw new Error("the second overfit recipe did not change");
+  writeFileSync(join(dir, "naive.config.json"), JSON.stringify({ traces: true, gate: { packages: { evidence: false } } }) + "\n");
+  process.env.NAIVE_NOW = "2026-06-06T00:00:00Z";
+  const passedGate = await agentWrite(overfit2, sha(smaller));
+  writeFileSync(join(dir, "naive.config.json"), JSON.stringify({ traces: true }) + "\n");
+  const sidecar = existsSync(`${draft}.gate`) ? JSON.parse(readFileSync(`${draft}.gate`, "utf8")) : null;
+  expect("kind: an agent's keep the gate passed is held for a person by the kind's own-write row, and the live recipe stays", passedGate.ok && passedGate.result.draft === true
+    && liveNow() === smaller && heldNow() === overfit2 && sidecar?.rule === "recipe-kind" && (await stateNow()) === "held", { passedGate, sidecar });
+
+  process.env.NAIVE_NOW = "2026-06-07T00:00:00Z";
+  const plain = await personWrite(example, sha(overfit2));
+  expect("kind: a person's own write over a held tip lands live and clears the draft", plain.ok && liveNow() === example && heldNow() === null && (await stateNow()) === "live", plain);
+
+  // A call that says person while MENTURA_MODEL says an agent is acting was written live as the person's. It is the
+  // agent's now: its keep is held for a person, and the log names the agent.
+  process.env.MENTURA_MODEL = "a-model";
+  process.env.NAIVE_NOW = "2026-06-08T00:00:00Z";
+  const maskedWrite = await personWrite(overfit, live);
+  delete process.env.MENTURA_MODEL;
+  expect("kind: a write as a person while an agent is acting is the agent's: kept, held as a draft, and the live recipe stays", maskedWrite.ok && maskedWrite.result.draft === true
+    && liveNow() === example && heldNow() === overfit && writes().at(-1)?.actor?.kind === "agent" && writes().at(-1)?.actor?.id === "a-model" && (await stateNow()) === "held", maskedWrite);
+
+  // The overfit recipe goes live a second time, now after the plain recipe: the monitor's pair (live, previous) is new,
+  // but the question filed against the overfit recipe's first time live is still open, so nothing more is filed.
+  process.env.NAIVE_NOW = "2026-06-09T00:00:00Z";
+  const second = await accept(true);
+  expect("kind: a person accepts over the failed check, reusing its bit, and the overfit recipe is live again", second.ok && liveNow() === overfit && second.result.over_holdout === true
+    && (await stateNow()) === "rollback-proposed", second);
+  process.env.NAIVE_NOW = "2027-03-01T00:00:00Z";
+  const again2 = await monitor();
+  const secondId = `recipe-rollback-${sha(`${PATTERN} ${sha(overfit)} ${live}`).slice(0, 12)}`;
+  expect("kind: the monitor finds the regression again and files no second open question for one live recipe", again2.ok && again2.result.status === "regressed" && again2.result.previous === live
+    && again2.result.kept === true && again2.result.decision === id && !decisionFile(dir, secondId), again2);
 
   const checked = await checkRecipes(dir);
   expect("check-recipes: the log the route wrote, with its holdout lines and override, agrees", checked.recipes === 1 && checked.findings.length === 0, checked.findings);

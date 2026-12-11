@@ -1,0 +1,6 @@
+{
+  "file": "docs/design/models/recipe/README.md",
+  "anchor": "06e1641118b66e16",
+  "owner": "V5",
+  "text": "- The recipe's events on the timeline, and the route kind's state computed at runtime. Propagation is built, and nothing emits this route's edges, so that state is not read from it."
+}
