@@ -612,7 +612,7 @@ A document is a surface a person reads; its sections are built from records and 
   The shipped graph's control nodes come from the element-anatomy records, and the harness and sandbox controls are declared, so an agent-performed element with such a record is refused until they are built.
   `--complete` grades each element with `frameworkCells`, so a required cell keeps the neighbours the graph holds and is not absent for lack of members.
   It fails on each element whose grade is not complete, naming each cell that is neither verified nor not applicable.
-  Built is the ceiling and complete means verified, so `--complete` fails on the shipped PCF.
+  A member is verified when code exercises it (`packages/naive/src/engine/anatomy/exercised.ts`: a record type with an example file that passes its schema, or a workflow with its own test), every other member stays built, and complete means verified, so `--complete` fails on the shipped PCF.
   `naive check` runs the check and does not pass `--complete`.
   The seven parts no other record holds are record type `element-anatomy`, one file per element at `packages/naive/src/functions/<function>/anatomy/<element>.json`, keyed by hierarchy id, drafted by an agent whose provenance cites EE-302.
   `packages/naive/src/engine/element-anatomy.ts` reads each of the seven cells as built or absent, and the route is `system/element-anatomy`.

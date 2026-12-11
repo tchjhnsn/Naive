@@ -1,6 +1,0 @@
-{
-  "file": "packages/naive/src/engine/anatomy/README.md",
-  "anchor": "35b18fd2138000c3",
-  "owner": "F-anatomy",
-  "text": "| [`framework.ts`](./framework.ts) | `frameworkCells` returns one framework cell per part. A member is a node of the part's kinds reached from the element along the part's edges. A workflow tied by `belongs-to` or `performs`, and a role tied by `raci`, carry a part edge that does not touch the element. Stakeholders keep consulted and informed only. Identity has no edges, and its member is the element. Every other part with no edges has no members. A member the graph holds is built. Nothing here reads a test or an example as exercising the cell, so built is the ceiling and no cell is verified. `cellOf` grades the members. A part whose framework text starts with `not built`, and whose cell has no members, is listed in `not_built`. Practice and control read their members from the element-anatomy records, and a control the catalog has not built is a declared member. `formatFramework` prints the report. `naive anatomy show <element> [--json]` prints it for the shipped graph, graded as an agent. |"
-}

@@ -16,8 +16,8 @@
 // With --complete it grades each element's framework cells through frameworkCells in
 // ../engine/anatomy/framework.ts and fails on each element whose grade is not complete, naming each cell that is
 // neither verified nor not applicable. The members are that element's neighbours on the element graph, so a
-// required cell with those neighbours is not absent. Built is the ceiling. A cell the graph holds is built, and
-// complete still means verified. The performer is agent, because --complete grades the framework layer.
+// required cell with those neighbours is not absent. A member the graph holds is built, and it is verified when
+// code exercises it (loadExercised in ../engine/anatomy/exercised.ts). Complete still means verified. The performer is agent, because --complete grades the framework layer.
 // The business layer is business.ts. A venture
 // directory on the command line is ignored. The files live in the framework. --json prints the counts and every finding.
 //
@@ -31,6 +31,7 @@ import { describe, runMain } from "../core/effect/run.ts";
 import { validateValue } from "../records/validate.ts";
 import { complete, grade, type Cell, type Level } from "../engine/anatomy/cells.ts";
 import { frameworkCells } from "../engine/anatomy/framework.ts";
+import { loadExercised, type Exercised } from "../engine/anatomy/exercised.ts";
 import { buildGraph, shippedInput, type ElementGraph } from "../engine/element-graph.ts";
 import { ruleId } from "../engine/generators/anatomy-profiles.ts";
 import type { AnatomyParts, AnatomyProfiles } from "../records/types/records.d.ts";
@@ -103,13 +104,13 @@ export function completeErrors(rows: readonly { element: string; cells: readonly
  * those members, and completeErrors names each cell that keeps the grade from complete. An element the graph
  * does not hold has no cells, so it is named and no empty cell is built for it.
  */
-export function gradeElements(graph: ElementGraph, parts: AnatomyParts, profiles: AnatomyProfiles, elements: readonly { id: string; level: number }[]): string[] {
+export function gradeElements(graph: ElementGraph, parts: AnatomyParts, profiles: AnatomyProfiles, elements: readonly { id: string; level: number }[], exercised: Exercised = new Set()): string[] {
   const errors: string[] = [];
   const rows: { element: string; cells: readonly Cell[] }[] = [];
   for (const element of elements) {
     const level = asLevel(element.level);
     if (level === null) { errors.push(`element ${element.id}: level ${element.level} is outside 1 to 5`); continue; }
-    const report = frameworkCells(graph, element.id, parts, profiles, "agent");
+    const report = frameworkCells(graph, element.id, parts, profiles, "agent", exercised);
     if (!report) { errors.push(`element ${element.id}: the element graph has no framework cells for it`); continue; }
     for (const defect of report.defects) errors.push(`element ${element.id}: cell ${defect.part} at level ${defect.level} for ${defect.performer} has ${defect.found} rules, so it has no grade`);
     rows.push({ element: element.id, cells: report.cells });
@@ -149,7 +150,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     if (wantComplete && checked.parts && checked.profiles) {
       const elements = elementsOf(yield* read(PCF));
       if (!elements) yield* Effect.fail(new CannotRun({ message: `${PCF}: it has no elements list` }));
-      else errors = [...errors, ...gradeElements(buildGraph(yield* shippedInput()), checked.parts, checked.profiles, elements)];
+      else errors = [...errors, ...gradeElements(buildGraph(yield* shippedInput()), checked.parts, checked.profiles, elements, yield* loadExercised())];
     }
     const { parts, profiles } = checked;
     const counts = parts && profiles ? { groups: parts.groups.length, parts: parts.parts.length, levels: profiles.levels.length, performers: profiles.performers.length, rules: profiles.rules.length } : null;
