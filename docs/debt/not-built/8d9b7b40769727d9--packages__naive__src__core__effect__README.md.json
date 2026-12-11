@@ -1,0 +1,6 @@
+{
+  "file": "packages/naive/src/core/effect/README.md",
+  "anchor": "8d9b7b40769727d9",
+  "owner": "F-workflows",
+  "text": "- The venture layer holds `VentureFs`, `NaiveConfig`, `Provenance`, `HostRuntime`, `Judge`, `NaiveProcess`, `Model` and the tracer. `RecordValidator` (`../../records/record-validator.ts`) and `Connectors` (`../../store/connectors/service.ts`) are references with defaults in their own units, because those units import core and not the other way, so they need no layer. The other services in [the design](../../../../../docs/design/TYPESCRIPT_AND_EFFECT_RUNTIME_2026-11-22.md) (`Clock`, and `WorkflowEngine` as a venture service: durable handoffs build their own engine in `packages/naive/src/router/orchestration/durable-handoff.ts`) are not built, and the MCP server and the local API do not boot a venture runtime of their own yet (the code among them written as Effects runs through the process's runtime in `run.ts`, as every CLI command does but the ones that call `runVenture`)."
+}

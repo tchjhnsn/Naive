@@ -80,6 +80,8 @@ import { NodeFs, VentureFs } from "../core/effect/fs.ts";
 import { runPromise, runSync } from "../core/effect/run.ts";
 import { actingAgent, entriesEffect } from "../core/provenance.ts";
 import { envCommand } from "../core/runtime.ts";
+import { theRouter, type RouterCall } from "../core/effect/router-port.ts";
+import { DEFAULT_BUDGET, loopRuns, reasoningLoop, toolsForStep } from "./agents/loop.ts";
 import { agentBrief } from "./agents/brief.ts";
 import { agentPrompt } from "./agents/run.ts";
 import { readRuns, recordRun, workflowsOf, type DueWorkflow, type WorkflowRun } from "./due.ts";
@@ -94,6 +96,12 @@ import { now } from "../platform/clock.ts";
 
 export type WorkflowRunOptions = {
   role?: string; harness?: string | null; engine?: DurableEngine; log?: (_line: string) => void; for?: string;
+  /**
+   * The router Naive's own reasoning loop calls its tools through, when there is no harness. The registered one
+   * (packages/naive/src/core/effect/router-port.ts) when nothing is given, which a process that loaded the router
+   * has and `node packages/naive/src/engine/workflow-run.ts` on its own command line does not.
+   */
+  call?: RouterCall;
   /** Wait for a person's step instead of skipping it (--wait). The resume path always waits. */
   wait?: boolean;
   /**
@@ -138,18 +146,29 @@ export function stepTask(flow: DueWorkflow & { goal?: string }, step: Step, sess
   ].filter(Boolean).join("\n\n");
 }
 
-/** One step: the harness run under the step's session, timed by the runner, its evidence read from the log. */
-export function runStep(dir: string, flow: DueWorkflow, step: Step, run: string, role: string, harness: string, judged?: string, about?: string | null, subject?: string, began?: string): StepResult & { failed?: string } {
+/**
+ * One step: the harness run under the step's session, or Naive's own reasoning loop when there is no harness, timed
+ * by the runner, its evidence read from the log either way. It returns the promise the step's Effect gives, so the
+ * runner gains no async function of its own (`check-effect-foundation.ts`).
+ */
+export function runStep(dir: string, flow: DueWorkflow, step: Step, run: string, role: string, harness: string | null, judged?: string, about?: string | null, subject?: string, began?: string, call?: RouterCall): Promise<StepResult & { failed?: string }> {
   // The run's folder exists before the harness starts, so the agent can write its result file into it.
   mkdirSync(join(dir, ".naive", "runs", run), { recursive: true });
-  return runSync(stepEffect(dir, flow, step, run, role, harness, judged, about, subject, began));
+  return runPromise(stepEffect(dir, flow, step, run, role, harness, judged, about, subject, began, call));
 }
 
-/** The step as one Effect program: files through VentureFs, the harness the one synchronous call it waits on. */
-export const stepEffect = Effect.fn("stepEffect")(function* (dir: string, flow: DueWorkflow, step: Step, run: string, role: string, harness: string, judged?: string, about?: string | null, subject?: string, began?: string) {
+/**
+ * The step as one Effect program: files through VentureFs, and either the harness, the one synchronous call it waits
+ * on, or Naive's own reasoning loop when there is no harness (packages/naive/src/engine/agents/loop.ts). Both are
+ * given the same prompt and the same session, so the step's evidence is gathered the same way.
+ */
+export const stepEffect = Effect.fn("stepEffect")(function* (dir: string, flow: DueWorkflow, step: Step, run: string, role: string, harness: string | null, judged?: string, about?: string | null, subject?: string, began?: string, call?: RouterCall) {
   const fs = yield* VentureFs;
   const session = sessionOf(run, step.id);
   const file = join(dir, ".naive", "runs", run, `${step.id}.json`);
+  // The run's folder has to exist before the harness writes its result. runEngineStep calls this program
+  // directly, so the folder is made here and not only in runStep.
+  yield* fs.makeDirectory(join(dir, ".naive", "runs", run));
   // Evidence first on resume (docs/design/models/workflow-run/WorkflowRun.tla): a run id is new for every run, so a
   // result file already under this run is from this step's attempt before a crash. The agent finished and wrote
   // it, so the step is settled from that file and the log, and the agent is not started again.
@@ -166,6 +185,23 @@ export const stepEffect = Effect.fn("stepEffect")(function* (dir: string, flow: 
   // A step run again after a crash keeps the start it had (began, stored as its own activity), so the lines its first
   // attempt wrote under the same session stay inside its window.
   const started = began ?? now().toISOString();
+  // No harness: the step runs through Naive's own reasoning loop, which is the `agent` hook `runWorkflow` checked
+  // (EE-300, the design's "A reasoning loop of our own"). Its tools are the routes this step writes and this
+  // workflow reads, its calls go to the router as this role under this session, and a loop that ends out of budget
+  // or stopped fails the step.
+  if (!harness) {
+    const loop = loopRuns();
+    const budget = loop?.budget ?? DEFAULT_BUDGET;
+    const ran = yield* reasoningLoop({ dir, run, step: step.id, role, prompt, tools: toolsForStep(flow, step), budget, ...(call ? { call } : {}) })
+      .pipe(Effect.catch((e) => Effect.succeed(e)));
+    const ended = now().toISOString();
+    if (!("state" in ran)) return { step: step.id, status: "skipped", why: `the reasoning loop could not run: ${ran.message}`, session, started, ended, failed: ran.message } as StepResult & { failed?: string };
+    if (ran.state !== "done") {
+      const why = `the reasoning loop ended ${ran.state} after ${ran.calls} model call${ran.calls === 1 ? "" : "s"}${ran.why ? `: ${ran.why}` : ""}`;
+      return { step: step.id, status: "skipped", why, session, started, ended, failed: why } as StepResult & { failed?: string };
+    }
+    return (yield* settle(dir, step.id, session, ran.output as Said, started, ended)) as StepResult & { failed?: string };
+  }
   const [bin, ...args] = harness.trim().split(/\s+/);
   const p = spawnSync(bin, args, { input: prompt, stdio: ["pipe", "inherit", "inherit"], cwd: dir, env: { ...process.env, MENTURA_ACTOR_ID: role, MENTURA_SESSION: session, NAIVE_RUN: run, NAIVE_STEP: step.id, NAIVE_STEP_RESULT: file, ...(subject ? { NAIVE_SUBJECT: subject } : {}) } });
   const ended = now().toISOString();
@@ -244,7 +280,7 @@ export const waitsForPerson = (step: Step, prior: Handoff | null, wait: boolean)
  * module holds a rule for is settled by it (`ruledStep`): a test that does not hold makes it not needed, and a code
  * body makes it nothing to record or fails it, with no agent and no judge.
  */
-export const runEngineStep = Effect.fn("runEngineStep")(function* (dir: string, flow: DueWorkflow, step: Step, run: string, role: string, harness: string, prior: Handoff | null, about?: string | null, subject?: string, began?: string, rules?: WorkflowModule | null): Effect.fn.Return<StepOutcome, Effect.Error<ReturnType<typeof ruledStep>>, Effect.Services<ReturnType<typeof ruledStep>> | "naive/VentureFs" | "naive/Judge"> {
+export const runEngineStep = Effect.fn("runEngineStep")(function* (dir: string, flow: DueWorkflow, step: Step, run: string, role: string, harness: string | null, prior: Handoff | null, about?: string | null, subject?: string, began?: string, rules?: WorkflowModule | null, call?: RouterCall): Effect.fn.Return<StepOutcome, Effect.Error<ReturnType<typeof ruledStep>> | Effect.Error<ReturnType<typeof stepEffect>>, Effect.Services<ReturnType<typeof ruledStep>> | Effect.Services<ReturnType<typeof stepEffect>> | "naive/VentureFs" | "naive/Judge"> {
   const session = sessionOf(run, step.id);
   const engine = step.engine ?? "generate";
   const takes = takenBy(prior, step.id);
@@ -259,11 +295,11 @@ export const runEngineStep = Effect.fn("runEngineStep")(function* (dir: string, 
     const o = yield* judgeStepEffect(dir, step, run, session, flow);
     if (o.kind === "judged") return { ...o.result, handoff: o.handoff };
     // The judge's call needs the step's own writes, so its agent runs it with the task and the result cites the answer line.
-    if (o.kind === "act") return { ...runStep(dir, flow, step, run, role, harness, o.task || undefined, about, subject, began), engine: { declared: "judge", by: "agent", why: `the agent ran this judge step to act on the judge's call: ${o.why}` }, ...(o.judged ? { judged: o.judged } : {}) };
-    return { ...runStep(dir, flow, step, run, role, harness, undefined, about, subject, began), engine: { declared: "judge", by: "agent", why: `the agent ran this judge step because ${o.why}` } };
+    if (o.kind === "act") return { ...(yield* stepEffect(dir, flow, step, run, role, harness, o.task || undefined, about, subject, began, call)), engine: { declared: "judge", by: "agent", why: `the agent ran this judge step to act on the judge's call: ${o.why}` }, ...(o.judged ? { judged: o.judged } : {}) };
+    return { ...(yield* stepEffect(dir, flow, step, run, role, harness, undefined, about, subject, began, call)), engine: { declared: "judge", by: "agent", why: `the agent ran this judge step because ${o.why}` } };
   }
-  if (engine === "code") return { ...runStep(dir, flow, step, run, role, harness, undefined, about, subject, began), engine: { declared: "code", by: "agent", why: "the workflow's module holds no body for this code step, so the agent ran it" } };
-  return { ...runStep(dir, flow, step, run, role, harness, takes?.task || undefined, about, subject, began), engine: { declared: engine, by: "agent" } };
+  if (engine === "code") return { ...(yield* stepEffect(dir, flow, step, run, role, harness, undefined, about, subject, began, call)), engine: { declared: "code", by: "agent", why: "the workflow's module holds no body for this code step, so the agent ran it" } };
+  return { ...(yield* stepEffect(dir, flow, step, run, role, harness, takes?.task || undefined, about, subject, began, call)), engine: { declared: engine, by: "agent" } };
 });
 
 /**
@@ -300,12 +336,15 @@ export function callChild(dir: string, step: Step, run: string, opts: { role?: s
 }
 
 /** Runs one workflow of the venture step by step through the harness, records the run with its package, and checks it. */
-export async function runWorkflow(dir: string, key: string, { role, harness = envCommand("NAIVE_AGENT_CMD"), engine, log = console.log, for: given, wait = false, onWait, child: childOf, rerun: reranFrom }: WorkflowRunOptions = {}): Promise<WorkflowRunResult> {
+export async function runWorkflow(dir: string, key: string, { role, harness = envCommand("NAIVE_AGENT_CMD"), engine, log = console.log, for: given, wait = false, onWait, child: childOf, rerun: reranFrom, call = theRouter() ?? undefined }: WorkflowRunOptions = {}): Promise<WorkflowRunResult> {
   dir = resolve(dir);
   const { flow, about, module: rules } = await runPromise(planRun(dir, key, given));
   const prereq = prerequisitesOf(dir, key);
   if (!prereq.met) throw new Error(`${key} is blocked, so it was not run: ${prereq.missing.map((m) => m.why).join("; ")}. Run naive blocked to see what unblocks it first.`);
-  if (!harness) throw new Error("no NAIVE_AGENT_CMD is set, so no agent can run the steps: set it (for example \"claude -p\"), or pass --print to see each step's prompt");
+  // With no harness the steps run through Naive's own reasoning loop, and only when the host registered the `agent`
+  // hook as the loop (packages/naive/src/engine/agents/loop.ts). NAIVE_AGENT_CMD is unchanged: where it is set, the
+  // harness runs the steps as before, and the loop is not consulted.
+  if (!harness && !loopRuns()) throw new Error("no NAIVE_AGENT_CMD is set, so no agent can run the steps: set it (for example \"claude -p\"), register the agent hook as Naive's own reasoning loop, or pass --print to see each step's prompt");
   const actor = role ?? `${flow.function}-agent`;
   const { Layer, Option, Schema } = await import("effect");
   const Workflow = await import("effect/workflow/Workflow");
@@ -352,7 +391,7 @@ export async function runWorkflow(dir: string, key: string, { role, harness = en
         return yield* Effect.promise(() => step(`step/${s.id}`, () => callChild(dir, s, run, { role: actor, harness, engine, log })));
       }
       if (!waitsForPerson(s, takes, wait)) {
-        return yield* Effect.promise(() => step(`step/${s.id}`, async () => runPromise(runEngineStep(dir, flow, s, run, actor, harness, takes, about, given, began, rules))));
+        return yield* Effect.promise(() => step(`step/${s.id}`, async () => runPromise(runEngineStep(dir, flow, s, run, actor, harness ?? null, takes, about, given, began, rules, call))));
       }
       // A person's step, with waiting on: file the question once, then read the decision record before the wait
       // and on every replay (answer first), so a person who answered while the process was down is seen even on

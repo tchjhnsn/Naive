@@ -1,0 +1,6 @@
+{
+  "file": "AGENTS.md",
+  "anchor": "3b6df5bf3a0c1a22",
+  "owner": "F-workflows",
+  "text": "Not built: streaming tokens, compaction of the transcript, parallel tool calls in one reply, any other provider, retries and rate limits, token budgets and costs, a surface that stops a running loop, and sub-agents; `node packages/naive/src/engine/workflow-run.ts` run as its own process loads no router, so the loop is reached in a process that has (`node packages/naive/src/engine/agents/loop-test.ts`, with a stand-in model and a stand-in router and no network)."
+}

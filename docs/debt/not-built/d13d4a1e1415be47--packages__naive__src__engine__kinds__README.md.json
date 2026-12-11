@@ -1,0 +1,6 @@
+{
+  "file": "packages/naive/src/engine/kinds/README.md",
+  "anchor": "d13d4a1e1415be47",
+  "owner": "F-workflows",
+  "text": "- The reasoning loop has no record of its own, so it has no `stored`, no coverage key and no timeline line: the program holds its state while it runs and nothing replays it. Its `stop` row is in the table and no surface fires it yet, so a running loop ends on its budget or its answer. One reply carries one tool call, because parallel calls in one reply are not built."
+}

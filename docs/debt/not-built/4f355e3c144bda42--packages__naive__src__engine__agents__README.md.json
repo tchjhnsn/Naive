@@ -1,0 +1,6 @@
+{
+  "file": "packages/naive/src/engine/agents/README.md",
+  "anchor": "4f355e3c144bda42",
+  "owner": "F-workflows",
+  "text": "Not built: streaming tokens, compaction of the transcript, parallel tool calls in one reply, other providers than the OpenAI-compatible one, retries and rate limits, token budgets and costs, a surface that stops a running loop, and sub-agents. Running `node packages/naive/src/engine/workflow-run.ts` as its own process loads no router, so the loop is reached in a process that has loaded it, which is a host or a caller that passes its own `call`."
+}
