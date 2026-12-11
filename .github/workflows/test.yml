@@ -1,15 +1,19 @@
 name: test
 
 on:
-  # The whole suite runs once per pull request, when it is marked ready for review, whatever its base, so a stacked pull request is
-  # tested too. A push to a ready pull request does not run it again, and a merge to main does not either: check each change locally
-  # with `node scripts/quick-check.ts` first. To run it again on a branch, run this workflow by hand (workflow_dispatch) or mark the
-  # pull request draft and then ready.
-  # Never restart the suite on a docs-only pull request. The docs job runs instead, and the test check passes without the shards
+  # A push to a pull request runs the suite, and so does a push to main, so a merge that breaks a test is seen on main
+  # and the next rebase does not inherit a red main. A stacked pull request is tested too, because the trigger has no
+  # base filter. A draft skips the shards: the jobs below require a pull request that is not a draft. A newer push
+  # cancels the run it replaces. Run it by hand with workflow_dispatch. Check a change locally with
+  # `node scripts/quick-check.ts` before the push.
+  # A docs-only change never runs the shards. The docs job runs instead, and the test check passes without the shards
   # or the site build. The site job starts only when a changed file is under site/ or is a file the site imports (scripts/ci-paths.ts).
-  # Classify labels the pull request docs-only or code, matching the path it takes. A script only the docs job runs is on the docs path.
+  # Classify labels a pull request docs-only or code, matching the path it takes. A push to main has no pull request to label.
+  # A script only the docs job runs is on the docs path.
   pull_request:
-    types: [ready_for_review]
+    types: [opened, synchronize, reopened, ready_for_review]
+  push:
+    branches: [main]
   workflow_dispatch:
 
 # A newer run on the same pull request or branch cancels the one it makes stale.
@@ -30,6 +34,8 @@ jobs:
       site: ${{ steps.gate.outputs.site }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: "22.19"
@@ -37,31 +43,51 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
+          EVENT_NAME: ${{ github.event_name }}
+          PUSH_BEFORE: ${{ github.event.before }}
         run: |
           set -euo pipefail
-          if [ "${{ github.event_name }}" = "pull_request" ]; then
+          files=()
+          labels=""
+          actor=""
+          NUM="${PR_NUMBER:-}"
+          if [ "$EVENT_NAME" = "push" ]; then
+            before="$PUSH_BEFORE"
+            if [ -z "$before" ] || [ "$before" = "0000000000000000000000000000000000000000" ]; then
+              before=$(git rev-parse HEAD^)
+            fi
+            while IFS= read -r line; do
+              [ -n "$line" ] && files+=("$line")
+            done < <(git diff --name-only "$before" "$GITHUB_SHA")
+            NUM=""
+          elif [ "$EVENT_NAME" = "pull_request" ]; then
             NUM="$PR_NUMBER"
           else
             NUM=$(gh pr list --head "$GITHUB_REF_NAME" --state open --json number --jq '.[0].number')
           fi
-          if [ -z "${NUM:-}" ]; then
+          if [ "$EVENT_NAME" != "push" ] && [ -z "${NUM:-}" ]; then
             echo "docs_only=false" >> "$GITHUB_OUTPUT"
             echo "site=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          gh api --paginate "repos/${GITHUB_REPOSITORY}/pulls/${NUM}/files" --jq '.[].filename' > /tmp/files
-          labels=$(gh api "repos/${GITHUB_REPOSITORY}/pulls/${NUM}" --jq '.labels[].name' | paste -sd ' ' -)
-          actor=$(gh api --paginate "repos/${GITHUB_REPOSITORY}/issues/${NUM}/events" --jq '.[] | select(.event=="labeled" and .label.name=="docs-only") | .actor.login' | tail -1 || true)
-          files=()
-          while IFS= read -r line; do
-            [ -n "$line" ] && files+=("$line")
-          done < /tmp/files
+          if [ -n "${NUM:-}" ]; then
+            gh api --paginate "repos/${GITHUB_REPOSITORY}/pulls/${NUM}/files" --jq '.[].filename' > /tmp/files
+            labels=$(gh api "repos/${GITHUB_REPOSITORY}/pulls/${NUM}" --jq '.labels[].name' | paste -sd ' ' -)
+            actor=$(gh api --paginate "repos/${GITHUB_REPOSITORY}/issues/${NUM}/events" --jq '.[] | select(.event=="labeled" and .label.name=="docs-only") | .actor.login' | tail -1 || true)
+            files=()
+            while IFS= read -r line; do
+              [ -n "$line" ] && files+=("$line")
+            done < /tmp/files
+          fi
           report=$(node scripts/ci-paths.ts gate --labels "$labels" --actor "${actor:-}" -- "${files[@]}")
           docs_only=$(printf '%s\n' "$report" | awk -F= '/^docs_only=/{print $2}')
           label=$(printf '%s\n' "$report" | awk -F= '/^label=/{print $2}')
           site=$(printf '%s\n' "$report" | awk -F= '/^site=/{print $2}')
           echo "docs_only=$docs_only" >> "$GITHUB_OUTPUT"
           echo "site=$site" >> "$GITHUB_OUTPUT"
+          if [ -z "${NUM:-}" ]; then
+            exit 0
+          fi
           if [ "$label" = "docs-only" ]; then
             want=docs-only
             drop=code

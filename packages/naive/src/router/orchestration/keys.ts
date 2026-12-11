@@ -56,11 +56,29 @@ const signKeyWrite = Effect.fnUntraced(function* (dir: string, rec: SigningKey, 
   return signed;
 });
 
-/** The active person key `by` holds that this laptop can sign with, or null. */
+/** A signature with this key still counts at `now`: no expiry, an expiry that does not parse, or an expiry still ahead.
+ *  `judgeSigned` refuses a parsed expiry at or before the act, so this is the same line. */
+const stillSigns = (k: SigningKey, now: number): boolean => {
+  if (!k.expires) return true;
+  const at = Date.parse(k.expires);
+  if (!Number.isFinite(at) || !Number.isFinite(now)) return true;
+  return now < at;
+};
+
+/** The active person key `by` holds that this laptop can sign with, or null.
+ *  A key whose time has passed is not chosen while another key of theirs still counts, because the sweep
+ *  signs the expiry write and `judgeSigned` refuses that signature. The last active person key of the
+ *  business is the exception `judgeSigned` already gives, so a sweep can still sign when that is all that is left. */
 const signerFor = Effect.fnUntraced(function* (dir: string, by: string): Effect.fn.Return<string | null, NaiveError, VentureServices> {
   const facts = yield* readIdentity(dir);
   const held = new Set(yield* heldKeys());
-  return activePersonKeys(facts).find((k) => k.holder.id === by && held.has(k.id))?.id ?? null;
+  const people = activePersonKeys(facts);
+  const mine = people.filter((k) => k.holder.id === by && held.has(k.id));
+  const live = mine.filter((k) => stillSigns(k, Date.parse(nowIso())));
+  if (live[0]) return live[0].id;
+  const only = mine.length === 1 ? mine[0] : undefined;
+  if (only && people.length === 1 && people[0].id === only.id) return only.id;
+  return null;
 });
 
 const keyOf = Effect.fnUntraced(function* (dir: string, id: string): Effect.fn.Return<SigningKey, NaiveError, VentureServices> {
