@@ -1,0 +1,90 @@
+{
+  "id": "noun-kind",
+  "realizes": [
+    "B17"
+  ],
+  "five_step": "2026-12-15b",
+  "decisions": [
+    "EE-404"
+  ],
+  "spec": {
+    "version": 1,
+    "kinds": [
+      {
+        "kind": "noun",
+        "model": "docs/master/B17-nouns-definitions-and-metrics/models/noun",
+        "design_cfg": "design.cfg",
+        "bug_cfgs": [
+          "todaygate.cfg",
+          "agentadmits.cfg",
+          "noengine.cfg",
+          "retirekeepsuses.cfg",
+          "norepoint.cfg",
+          "reopencited.cfg"
+        ]
+      }
+    ],
+    "effect": [
+      "packages/naive/src/platform/graph/machine.ts"
+    ],
+    "edge_cases": [
+      {
+        "source": "agentadmits.cfg",
+        "case": "an agent admits: held for a person, never moved",
+        "test": "packages/naive/src/engine/kinds/noun-test.ts"
+      },
+      {
+        "source": "noengine.cfg",
+        "case": "admit with no passing verdict, a failed one, or one made stale by an amend: refused by engine-passes",
+        "test": "packages/naive/src/engine/kinds/noun-test.ts"
+      },
+      {
+        "source": "reopencited.cfg",
+        "case": "reopen while code cites the noun or a retired noun points to it: refused by uncited",
+        "test": "packages/naive/src/engine/kinds/noun-test.ts"
+      },
+      {
+        "source": "norepoint.cfg",
+        "case": "retiring a replacement re-points every noun retired onto it",
+        "test": "packages/naive/src/engine/kinds/noun-test.ts"
+      },
+      {
+        "source": "retirekeepsuses.cfg",
+        "case": "the retiring change moves every code and design use to the replacement",
+        "test": "packages/naive/src/engine/kinds/noun-test.ts"
+      },
+      {
+        "source": "todaygate.cfg",
+        "case": "a proposed noun cited in code is a finding unless on the shrink-only list; designs may cite it",
+        "test": "packages/naive/src/engine/kinds/noun-test.ts"
+      },
+      {
+        "source": "the Nouns view section 6b, migration",
+        "case": "splitting ontology.json drops status and migrates no decision",
+        "test": "packages/naive/src/engine/kinds/noun-test.ts"
+      },
+      {
+        "source": "the Nouns view section 6b, migration",
+        "case": "writing the noun files, check-nouns and the gate reading the derived state, and the two person decisions: a later build, after this one",
+        "test": "none"
+      }
+    ],
+    "acceptance": [
+      "packages/naive/src/engine/kinds/noun-test.ts"
+    ],
+    "skeleton": "deb4cc7958f5b0e68dd0edaac7ca682f2969c8ed",
+    "frozen": [
+      "packages/naive/src/engine/kinds/noun-test.ts",
+      "docs/master/B17-nouns-definitions-and-metrics/kinds/noun.json",
+      "docs/master/B17-nouns-definitions-and-metrics/models/noun/Noun.tla",
+      "docs/master/B17-nouns-definitions-and-metrics/models/noun/agentadmits.cfg",
+      "docs/master/B17-nouns-definitions-and-metrics/models/noun/design.cfg",
+      "docs/master/B17-nouns-definitions-and-metrics/models/noun/noengine.cfg",
+      "docs/master/B17-nouns-definitions-and-metrics/models/noun/norepoint.cfg",
+      "docs/master/B17-nouns-definitions-and-metrics/models/noun/reopencited.cfg",
+      "docs/master/B17-nouns-definitions-and-metrics/models/noun/retirekeepsuses.cfg",
+      "docs/master/B17-nouns-definitions-and-metrics/models/noun/todaygate.cfg"
+    ],
+    "agreed_by": "cmsg_01TRojivaFzywKqAKrsycdv8Y179s9CnHEQ6f3bqWdhkTM"
+  }
+}

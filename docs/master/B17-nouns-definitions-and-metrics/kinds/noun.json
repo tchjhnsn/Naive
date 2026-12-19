@@ -55,12 +55,13 @@
         },
         {
           "kind": "check",
-          "class": "derived",
+          "class": "observation",
           "by": {
-            "who": "code"
+            "who": "system",
+            "id": "evaluator"
           },
           "agent": "refuse",
-          "refuse_rule": null,
+          "refuse_rule": "wrong-party",
           "overridable": false,
           "why": "the term engine and the catalog checks run on the noun's current text; code decides whether they pass"
         },

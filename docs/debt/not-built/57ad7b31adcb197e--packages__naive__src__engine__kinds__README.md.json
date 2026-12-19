@@ -1,0 +1,6 @@
+{
+  "file": "packages/naive/src/engine/kinds/README.md",
+  "anchor": "57ad7b31adcb197e",
+  "owner": "F-master",
+  "text": "The noun is a kind too (the Nouns view section 6b, EE-404), and it is not built: [`noun.ts`](./noun.ts) is the skeleton of the open build `noun-kind`, with its table (absent, proposed, admitted, retired, rejected; only a person admits, rejects, reopens or retires) and empty bodies that the frozen tests in [`noun-test.ts`](./noun-test.ts) reject until a builder fills them."
+}
