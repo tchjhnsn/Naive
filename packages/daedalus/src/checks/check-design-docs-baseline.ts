@@ -83,8 +83,21 @@ export const writeListed = Effect.fn("writeListed")(function* (listed: Listed) {
   yield* writeJson(join(root, EXCEPTIONS), listed).pipe(Effect.mapError(cannot(EXCEPTIONS)));
 });
 
-/** A view folder of docs/master and its README text. */
-export interface View { readonly id: string; readonly folder: string; readonly file: string; readonly text: string }
+/**
+ * A view folder of docs/master: its README (`file`), the part files beside it (`parts`, repository paths) and its text,
+ * the README followed by each part (EE-416: an oversized view is split by section into part files).
+ */
+export interface View { readonly id: string; readonly folder: string; readonly file: string; readonly parts?: readonly string[]; readonly text: string }
+
+/** The part files of a view folder, from the names of the files directly in it: every `.md` but README.md, by name. Pure. */
+export function viewParts(names: readonly string[]): string[] {
+  return [];
+}
+
+/** A view's text: the README, then each part in the order given, each after one blank line. Pure. */
+export function joinParts(readme: string, parts: readonly { readonly file: string; readonly text: string }[]): string {
+  return "";
+}
 
 /** The view id of a docs/master folder, or null when the folder is not a view: `C2-1-strategy-...` is `C2.1`. */
 export function viewId(folder: string): string | null {
@@ -92,17 +105,22 @@ export function viewId(folder: string): string | null {
   return m ? m[1]!.replace("-", ".") : null;
 }
 
-export const readViews = Effect.fn("readViews")(function* () {
+/** Every view under `<at>docs/master/`, with its part files joined into its text (joinParts). */
+export const readViewsAt = Effect.fn("readViewsAt")(function* (at: string) {
   const fs = yield* VentureFs;
-  const folders = (yield* fs.listEntries(join(root, MASTER)).pipe(Effect.mapError(cannot(MASTER)))).filter((e) => e.isDirectory).map((e) => e.name).sort();
+  const folders = (yield* fs.listEntries(join(at, MASTER)).pipe(Effect.mapError(cannot(MASTER)))).filter((e) => e.isDirectory).map((e) => e.name).sort();
   const views: View[] = [];
   for (const folder of folders) {
     const id = viewId(folder);
     if (!id) continue;
     const file = `${MASTER}/${folder}/README.md`;
-    views.push({ id, folder, file, text: yield* fs.readText(join(root, file)).pipe(Effect.mapError(cannot(file))) });
+    views.push({ id, folder, file, parts: [], text: yield* fs.readText(join(at, file)).pipe(Effect.mapError(cannot(file))) });
   }
   return views;
+});
+
+export const readViews = Effect.fn("readViews")(function* () {
+  return yield* readViewsAt(root);
 });
 
 /** Runs one check's gates for an entry point: --json, --fix (lowers only). Returns the lines to print and the exit code. */

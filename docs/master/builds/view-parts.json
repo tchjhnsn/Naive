@@ -1,0 +1,57 @@
+{
+  "id": "view-parts",
+  "realizes": [
+    "D11"
+  ],
+  "five_step": "2026-12-17-build-method",
+  "decisions": [
+    "EE-416"
+  ],
+  "spec": {
+    "version": 1,
+    "kinds": [],
+    "effect": [
+      "repos/effect/packages/effect/src/Effect.ts"
+    ],
+    "edge_cases": [
+      {
+        "source": "EE-416",
+        "case": "a view's parts are the .md files directly beside its README, by name; README.md, other files and subfolders are not parts",
+        "test": "packages/daedalus/src/checks/view-parts-test.ts"
+      },
+      {
+        "source": "EE-416",
+        "case": "a view's text is its README then each part after one blank line, so every check reading views through readViews (sections, header, bindings, interfaces, design docs) reads the parts",
+        "test": "packages/daedalus/src/checks/view-parts-test.ts"
+      },
+      {
+        "source": "EE-416",
+        "case": "readViewsAt lists each view's parts as repository paths and skips non-view folders such as models/",
+        "test": "packages/daedalus/src/checks/view-parts-test.ts"
+      },
+      {
+        "source": "EE-346",
+        "case": "a part file is a living doc: its not-built lines need ledger entries (add them with the owner its README line has), while a file in a model folder or a view's subfolder is not",
+        "test": "packages/daedalus/src/checks/view-parts-test.ts"
+      },
+      {
+        "source": "EE-416",
+        "case": "a part file has a view's 32 KB budget, and the budget check's readSizes measures part files too",
+        "test": "packages/daedalus/src/checks/check-context-budgets.ts"
+      },
+      {
+        "source": "EE-341",
+        "case": "check-gap-table reads views through readViewsAt, so a gap table in a part file counts",
+        "test": "packages/daedalus/src/checks/check-gap-table.ts"
+      }
+    ],
+    "acceptance": [
+      "packages/daedalus/src/checks/view-parts-test.ts"
+    ],
+    "skeleton": "665d0263d3d224488a849706503670a931c2b91e",
+    "frozen": [
+      "packages/daedalus/src/checks/view-parts-test.ts"
+    ],
+    "agreed_by": "cmsg_01TRojivaFzywKqAKrsycdv8MPmucAruBfAZ8tXkib1Rwd"
+  }
+}

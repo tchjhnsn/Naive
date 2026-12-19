@@ -12,7 +12,8 @@
   "builds": [
     "context-pack",
     "context-budgets",
-    "token-line"
+    "token-line",
+    "view-parts"
   ],
   "scope": "Built as three checks (Torian 2026-12-17 23:06Z). Still owed: shrink AGENTS.md to 12 KB and split the oversized views by section (the Programs view first), which needs the view checks to read a view's part files, not only its README.",
   "agreed_by": "cmsg_01TRojivaFzywKqAKrsycdv8Y179s9CnHEQ6f3bqWdhkTM"
