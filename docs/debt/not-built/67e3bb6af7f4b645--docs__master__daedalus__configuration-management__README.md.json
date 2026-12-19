@@ -1,6 +1,0 @@
-{
-  "file": "docs/master/daedalus/configuration-management/README.md",
-  "anchor": "67e3bb6af7f4b645",
-  "owner": "F-master",
-  "text": "| Effects | Check entrypoints run read-only via [run.ts](../../../../packages/naive/src/core/effect/run.ts); `--fix` mutates only marker-bounded spans via [fs.ts](../../../../packages/naive/src/core/effect/fs.ts) and never edits prose outside markers (not built). |"
-}

@@ -27,7 +27,7 @@
 
 import { execFileSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
-import { join, relative } from "node:path";
+import { dirname, join, relative } from "node:path";
 import { nowIso } from "../../../naive/src/platform/clock.ts";
 import { findPins, formatLock, hashLines, LOCK, matchEntries, repin, stateOf, type LockEntry, type Pin } from "./doc-pins.ts";
 
@@ -43,7 +43,7 @@ const walk = (d: string): string[] => !existsSync(d) ? [] : readdirSync(d, { wit
 // The docs this linter scans. The docs-required CI check counts a change as docs only when it touches one of these.
 // tools/repos/ holds vendored source that agents read as reference (AGENTS.md, Vendored repositories), and dist/ the compiled
 // package's copies of these docs (EE-159); neither is Naive's docs.
-const scanned = (r: string) => !r.startsWith("tools/repos/") && !r.startsWith("dist/") && !r.split("/").some((p) => p === "node_modules" || p.startsWith(".")) && (/^docs\/master\/[^/]+\.md$/.test(r) || /(^|\/)(SKILL|README)\.md$/.test(r) || /^packages\/naive\/library\/packages\/[^/]+\/playbooks\/[^/]+\.md$/.test(r));
+const scanned = (r: string) => !r.startsWith("tools/repos/") && !r.startsWith("dist/") && !r.split("/").some((p) => p === "node_modules" || p.startsWith(".")) && (/^docs\/master\/[^/]+\.md$/.test(r) || /(^|\/)(SKILL|README|BUILDERS|SPEC-WRITERS|AGENTS|CLAUDE)\.md$/.test(r) || /^packages\/daedalus\/work-instructions\/.*\.md$/.test(r) || /^packages\/naive\/library\/packages\/[^/]+\/playbooks\/[^/]+\.md$/.test(r));
 const stdinPaths = () => readFileSync(0, "utf8").split("\n").map((l) => l.trim()).filter(Boolean);
 if (argv[0] === "--scanned") {
   for (const r of stdinPaths()) if (scanned(r)) console.log(r);
@@ -106,7 +106,8 @@ function flagsOf(cmd: string) {
 }
 
 // --- The claims ---
-const REPO_DIRS = ["schema", "interface", "purpose", "packages", "docs"];
+const REPO_DIRS = ["scripts", "tools", "company", ".github", "packages", "docs", "schema", "interface", "purpose"];
+const MCP_METHODS = new Set(["tools/list", "tools/call"]);
 const VENTURE = /^(k-base|meta|codebase|artifacts|raw|inbox|founder|_drafts|_private|my-|\.release|\.naive|operations|evidence)\b/;
 const failures: string[] = [];
 let claims = 0;
@@ -145,9 +146,10 @@ function checkInline(f: string, n: number, c: string) {
   c = c.trim();
   if (/^(naive|mentura|npx) /.test(c)) return checkCommand(f, n, c);
   const top = c.split("/")[0];
-  if (REPO_DIRS.includes(top) && c.includes("/") && !/[<*{$\s]/.test(c)) {
+  if (REPO_DIRS.includes(top) && c.includes("/") && !/[<*{$\s]/.test(c) && !MCP_METHODS.has(c)) {
     claims++;
-    if (!existsSync(join(repo, c.replace(/[#:].*$/, ""))) && !isRoute(c.replace(/\.(json|md)$/, ""))) fail(f, n, c, "no such file in the repository, and not a route");
+    const clean = c.replace(/[#:].*$/, "");
+    if (![join(repo, clean), join(dirname(f), clean)].some((p) => existsSync(p)) && !isRoute(c.replace(/\.(json|md)$/, ""))) fail(f, n, c, "no such file in the repository, and not a route");
     return;
   }
   if (VENTURE.test(c) || /[<\s.@:]/.test(c)) return;

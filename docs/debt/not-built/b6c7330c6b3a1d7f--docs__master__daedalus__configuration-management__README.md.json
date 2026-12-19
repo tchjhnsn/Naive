@@ -1,6 +1,0 @@
-{
-  "file": "docs/master/daedalus/configuration-management/README.md",
-  "anchor": "b6c7330c6b3a1d7f",
-  "owner": "F-master",
-  "text": "| Implemented | partial: partial doc-path checking (`check-docs-claims.ts`), line-hash pinning (`doc-pins.ts`), and release pinning (`company/daedalus.json`) are built; the canonical manifest, inventory marker check, package/plugin metadata validator, widened root/doc coverage, and single-source check are not built |"
-}

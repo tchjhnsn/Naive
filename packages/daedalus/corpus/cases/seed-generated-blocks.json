@@ -1,0 +1,28 @@
+[
+  {
+    "id": "generated-blocks-fresh-on-main",
+    "check": "daedalus:generated-blocks",
+    "source": {
+      "_tag": "seed"
+    },
+    "about": "Every generated inventory block matches the manifest.",
+    "expect": "pass"
+  },
+  {
+    "id": "generated-blocks-hand-edited",
+    "check": "daedalus:generated-blocks",
+    "source": {
+      "_tag": "seed"
+    },
+    "about": "A generated inventory block was edited by hand.",
+    "edits": [
+      {
+        "replace": "docs/master/daedalus/configuration-management/README.md",
+        "from": "CLI scaffolder for creating a new Naive venture.",
+        "to": "CLI scaffolder for creating Naive ventures."
+      }
+    ],
+    "expect": "fail",
+    "says": "generated-block-drift"
+  }
+]

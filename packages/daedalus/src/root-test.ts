@@ -25,6 +25,7 @@ test("the placement walk finds no module inside a listed folder", () => {
 
 test("a root file the list does not name fails, and a listed entry that is gone fails until it comes off", () => {
   assert.deepEqual(rootErrors(files, list), []);
+  assert.deepEqual(rootErrors([...files, "daedalus.manifest.json"], list), []);
   const stray = rootErrors([...files, "notes.md"], list);
   assert.equal(stray.length, 1);
   assert.match(stray[0]!, /notes\.md/);

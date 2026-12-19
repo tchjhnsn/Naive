@@ -3,11 +3,17 @@
 // a listed folder and every folder below it is outside the graph, a root file the list does not name fails, and a
 // listed entry that is gone fails until it comes off. The list may only shrink, and preflight refuses a change that
 // adds to it, so a new root entry is a decision, not an edit.
+//
+// EE-471 places the canonical Daedalus repository manifest at daedalus.manifest.json at the repo root, so every
+// Daedalus-managed repository may carry that file without adding it to the shrink-only root.json baseline.
 
 import { Schema } from "effect";
 
 /** The list beside this file. */
 export const ROOT_LIST = "packages/daedalus/src/root.json";
+
+/** Canonical repository manifest permitted at the repo root by EE-471. */
+export const DAEDALUS_MANIFEST = "daedalus.manifest.json";
 
 export const RootList = Schema.Struct({
   says: Schema.String,
@@ -27,7 +33,9 @@ export function outsideGraph(folder: string, list: RootList): boolean {
 export function rootErrors(files: readonly string[], list: RootList): string[] {
   const atRoot = new Set(files.filter((f) => !f.includes("/")));
   const folders = new Set(files.filter((f) => f.includes("/")).map((f) => f.split("/")[0]!));
-  const out = [...atRoot].filter((f) => !list.files.includes(f)).map((f) => `${f}: a root file ${ROOT_LIST} does not name; move it into a zone (the list may only shrink)`);
+  const out = [...atRoot]
+    .filter((f) => f !== DAEDALUS_MANIFEST && !list.files.includes(f))
+    .map((f) => `${f}: a root file ${ROOT_LIST} does not name; move it into a zone (the list may only shrink)`);
   for (const f of list.files) if (!atRoot.has(f)) out.push(`${f}: listed in ${ROOT_LIST} but gone; take it off the list`);
   for (const f of list.folders) if (!folders.has(f)) out.push(`${f}/: listed in ${ROOT_LIST} but gone; take it off the list`);
   return out.sort();

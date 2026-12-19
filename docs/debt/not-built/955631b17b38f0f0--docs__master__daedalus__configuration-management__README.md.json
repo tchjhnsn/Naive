@@ -1,6 +1,0 @@
-{
-  "file": "docs/master/daedalus/configuration-management/README.md",
-  "anchor": "955631b17b38f0f0",
-  "owner": "F-master",
-  "text": "| Structure | Canonical manifest schema ([JSON Schema](ref:json-schema) / Effect Schema, not built), configuration item manifest per [EE-465](../../../decisions/EE-465.json) (not built), pin lockfile [doc-claims.lock.json](../../../../doc-claims.lock.json), and release pin [company/daedalus.json](../../../../company/daedalus.json). |"
-}

@@ -1,6 +1,0 @@
-{
-  "file": "docs/master/daedalus/configuration-management/README.md",
-  "anchor": "0884d0df8a433fcf",
-  "owner": "F-master",
-  "text": "4. **All-root backticked path and operational-doc coverage (not built):** Widen `packages/daedalus/src/checks/check-docs-claims.ts` to check all nine roots (`scripts/`, `tools/`, `company/`, `.github/`, `packages/`, `docs/`, `schema/`, `interface/`, `purpose/`) and scan `packages/daedalus/work-instructions/`, `BUILDERS.md`, `SPEC-WRITERS.md`, `AGENTS.md`, `CLAUDE.md`, and READMEs, fixing any existing broken references in the same PR with zero new waiver lists."
-}

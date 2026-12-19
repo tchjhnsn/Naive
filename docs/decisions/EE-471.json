@@ -17,8 +17,7 @@
     }
   ],
   "enforcer": {
-    "kind": "needs-judgment",
-    "breaks": "A Daedalus configuration management build that places the canonical repository manifest anywhere other than daedalus.manifest.json at the repo root, such as under company/. The manifest validator and its tests replace this judgment when they are built.",
-    "owner": "F-master"
+    "kind": "check",
+    "target": "packages/daedalus/src/checks/check-config-manifest.ts"
   }
 }

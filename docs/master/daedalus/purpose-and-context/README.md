@@ -135,7 +135,7 @@ Box-level extension gating and migration safety are specified by `Extension.tla`
 
 ### Structure
 
-The package layout keeps Daedalus self-contained under `packages/daedalus` (extension manifest in `src/extension.ts`, kinds in `src/kinds.ts`, placement check in `src/placement.ts`, release pin in `src/testing/release.ts`, bundle check in `scripts/check-extensions.ts`) and decodes its pin schema with Effect `Schema`. Binding: `packages/daedalus/src/extension.ts`, `packages/daedalus/src/kinds.ts`, `packages/daedalus/src/placement.ts`, `tools/repos/effect/packages/effect/src/Schema.ts`.
+The package layout keeps Daedalus self-contained under `packages/daedalus` (extension manifest in `src/extension.ts`, kinds in `src/kinds.ts`, placement check in `src/placement.ts`, release pin in `src/testing/release.ts`, bundle check in `packages/daedalus/scripts/check-extensions.ts`) and decodes its pin schema with Effect `Schema`. Binding: `packages/daedalus/src/extension.ts`, `packages/daedalus/src/kinds.ts`, `packages/daedalus/src/placement.ts`, `tools/repos/effect/packages/effect/src/Schema.ts`.
 
 ### Derivation
 

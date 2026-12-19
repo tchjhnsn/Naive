@@ -6,7 +6,7 @@ TLC 1.7.4 (`tla2tools.jar` sha256 `936a262061c914694dfd669a543be24573c45d5aa0ff2
 
 ## Regenerate
 
-The statechart script is the pstack `statechart` skill (`scripts/statechart`). It is not vendored in this repo. This run used system Java 21 and `TLA2TOOLS` pointing at tla2tools 1.7.4. The `--out` directory must be empty.
+The statechart script is the pstack `statechart` skill (`<statechart>/scripts/statechart`). It is not vendored in this repo. This run used system Java 21 and `TLA2TOOLS` pointing at tla2tools 1.7.4. The `--out` directory must be empty.
 
 ```bash
 TLA2TOOLS=/path/to/tla2tools.jar JAVA=java \

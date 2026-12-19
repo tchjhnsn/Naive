@@ -1,6 +1,0 @@
-{
-  "file": "docs/master/daedalus/README.md",
-  "anchor": "141cdc7d63d5055d",
-  "owner": "F-master",
-  "text": "| Configuration management: canonical manifest, generated inventories, metadata and prose checks (ISO/IEC/IEEE 15288 6.3.5) | [configuration-management](configuration-management/README.md) | described; canonical manifest, inventory generator, metadata validator, and widened path/doc checks not built |"
-}

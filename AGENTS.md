@@ -126,7 +126,7 @@ pstack is the plugin `pstack@cursor-plugins`, from the `pstack/` folder of the G
 
 - Before any design, spec, review or build work, read `skills/poteto-mode/SKILL.md` from pstack and follow it, then read each skill a step needs from the same `skills/` folder: architect before a design doc, statechart for any lifecycle or loop, swarm for parallel work.
 - Never use interrogate (the adversarial review).
-- A harness with no adapter of its own in pstack's `docs/harness/` maps tools the way `docs/harness/claude-code.md` does.
+- A harness with no adapter of its own in pstack's harness docs maps tools like `pstack/docs/harness/claude-code.md`.
 - The first message or pull request body of a task names the pstack skills it loaded.
 - A builder working from a build spec (`<id>.json`) runs poteto-mode's worker role, fills only skeleton bodies, and never edits frozen tests.
 
@@ -213,7 +213,7 @@ It moves with its pin in the same pull request, and `node packages/daedalus/scri
 - Use an established term with its standard meaning before coining one (EE-014).
   `packages/naive/src/terms/ontology.json` is canonical for nouns.
 - Decisions are logged one file per decision: write `docs/decisions/EE-<NNN>.json`, the next free id.
-  `node packages/daedalus/scripts/decisions.ts --check` fails when `docs/decisions/decisions.json` is back or a file's id is not its name.
+  `node packages/daedalus/scripts/decisions.ts --check` fails if combined `decisions.json` returns or a file's id is not its name.
   Two pull requests that take one id resolve it by renaming to the next free id.
   Take the id from `node packages/daedalus/scripts/decisions-ids.ts --next`, which reads main and every open pull request; the preflight workflow refuses an id main holds or an earlier open pull request adds.
 - Write a record through the router, never as a file.

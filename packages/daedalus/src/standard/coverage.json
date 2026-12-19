@@ -2,7 +2,6 @@
   "says": "Elements of a standard index with no home yet. It may only shrink: give each a home in its index and run --fix (EE-403).",
   "unhomed": [
     "iso15288:2023/6.3.4",
-    "iso15288:2023/6.3.5",
     "iso15288:2023/6.3.6",
     "iso15288:2023/6.3.7",
     "iso15288:2023/6.4.6",

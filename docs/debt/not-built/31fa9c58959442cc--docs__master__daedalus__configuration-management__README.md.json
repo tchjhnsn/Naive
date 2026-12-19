@@ -1,6 +1,0 @@
-{
-  "file": "docs/master/daedalus/configuration-management/README.md",
-  "anchor": "31fa9c58959442cc",
-  "owner": "F-master",
-  "text": "3. **All-root backticked path check (not built).** Widens `check-docs-claims.ts` to verify backticked paths across all nine top-level roots: `scripts/`, `tools/`, `company/`, `.github/`, `packages/`, `docs/`, `schema/`, `interface/`, and `purpose/` (today it checks only five)."
-}

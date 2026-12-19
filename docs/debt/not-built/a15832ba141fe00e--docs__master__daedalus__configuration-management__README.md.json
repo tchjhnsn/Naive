@@ -1,6 +1,0 @@
-{
-  "file": "docs/master/daedalus/configuration-management/README.md",
-  "anchor": "a15832ba141fe00e",
-  "owner": "F-master",
-  "text": "| Derivation | Pure TypeScript functions in `packages/daedalus/src/checks/` read the manifest and filesystem via Effect `VentureFs` ([fs.ts](../../../../packages/naive/src/core/effect/fs.ts)) and emit deterministic sorted Markdown blocks (generator is not built). |"
-}

@@ -1,0 +1,6 @@
+{
+  "file": "docs/master/daedalus/configuration-management/README.md",
+  "anchor": "9d4131525d84c14f",
+  "owner": "F-master",
+  "text": "| Structure | Canonical manifest Effect Schema (`DaedalusManifest` in [check-config-manifest.ts](../../../../packages/daedalus/src/checks/check-config-manifest.ts)), configuration item manifest per [EE-465](../../../decisions/EE-465.json) (not built), pin lockfile [doc-claims.lock.json](../../../../doc-claims.lock.json), and release pin [company/daedalus.json](../../../../company/daedalus.json). |"
+}

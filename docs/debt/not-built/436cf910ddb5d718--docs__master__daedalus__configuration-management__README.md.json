@@ -1,6 +1,0 @@
-{
-  "file": "docs/master/daedalus/configuration-management/README.md",
-  "anchor": "436cf910ddb5d718",
-  "owner": "F-master",
-  "text": "| Purpose | Realizes [ISO/IEC/IEEE 15288](ref:iso-iec-ieee-15288) clause 6.3.5 and [EIA-649](ref:eia-649) as a required capability of [The architecture standard](../architecture-standard/README.md). Binding: [check-docs-claims.ts](../../../../packages/daedalus/src/checks/check-docs-claims.ts) and [doc-pins.ts](../../../../packages/daedalus/src/checks/doc-pins.ts) (partial; manifest, generator, metadata validator, and widened checks are not built). |"
-}

@@ -22,7 +22,8 @@
     "view-sections-daedalus",
     "ci-paths-docs-catalog",
     "repo-urls-readme-cleanup",
-    "daedalus-repository-url"
+    "daedalus-repository-url",
+    "daedalus-configuration-management-guardrails"
   ],
   "agreed_by": "cmsg_01TRojivaFzywKqAKrsycdv8Y179s9CnHEQ6f3bqWdhkTM"
 }

@@ -15,4 +15,4 @@ A TLA+ model of the claims in D11 ([Claims: one agent per build](../../../D11-bu
 | [`noatomic.cfg`](noatomic.cfg) | Agents read the list and then write: `NeverStolen` breaks in 2 steps |
 | [`noguard.cfg`](noguard.cfg) | No claim check at merge: `NoOverlap` breaks in 7 steps |
 
-Run pstack's statechart command (its `scripts/statechart`, TLC) on `Claim.tla` once per config with `--config <file>`.
+Run pstack's statechart command (its `pstack/scripts/statechart`, TLC) on `Claim.tla` once per config with `--config <file>`.

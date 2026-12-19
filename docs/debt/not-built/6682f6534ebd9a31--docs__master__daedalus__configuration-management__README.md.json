@@ -1,6 +1,0 @@
-{
-  "file": "docs/master/daedalus/configuration-management/README.md",
-  "anchor": "6682f6534ebd9a31",
-  "owner": "F-master",
-  "text": "3. **`package.json` and `plugin.json` metadata validator (not built):** Validate root and workspace `package.json` files and `.claude-plugin/plugin.json` (plus `plugin-mcp.json`) against the canonical manifest and live filesystem paths."
-}

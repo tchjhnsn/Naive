@@ -1,6 +1,0 @@
-{
-  "file": "docs/master/daedalus/configuration-management/README.md",
-  "anchor": "f0b9a42f97dfcc75",
-  "owner": "F-master",
-  "text": "| Function | Extends [check-docs-claims.ts](../../../../packages/daedalus/src/checks/check-docs-claims.ts) to all nine roots and operational docs, and adds canonical manifest validation, marker-based inventory generation/drift checking, and `package.json`/`plugin.json` validation under `packages/daedalus/src/checks/` (the three new modules are not built). |"
-}

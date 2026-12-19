@@ -1,0 +1,6 @@
+{
+  "file": "docs/master/daedalus/README.md",
+  "anchor": "b77e56380c085e32",
+  "owner": "F-master",
+  "text": "| Configuration management: canonical manifest, generated inventories, metadata and prose checks (ISO/IEC/IEEE 15288 6.3.5) | [configuration-management](configuration-management/README.md) | built (`daedalus.manifest.json`, `check-config-manifest.ts`, `check-generated-blocks.ts`, widened `check-docs-claims.ts`); single-source registry check (`EE-465`) not built |"
+}

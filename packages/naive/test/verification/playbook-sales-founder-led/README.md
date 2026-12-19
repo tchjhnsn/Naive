@@ -17,7 +17,7 @@ export JAVA=java
   --out /tmp/founder-led-out
 ```
 
-`statechart` is the pstack statechart skill (`scripts/statechart`). It needs Node 22.18 or later in the 22 line, or Node 23.6 or later. This run used TLC 2.19 (the 1.7.4 jar) and Java 21.
+`statechart` is the pstack statechart skill (`<statechart>/scripts/statechart`). It needs Node 22.18 or later in the 22 line, or Node 23.6 or later. This run used TLC 2.19 (the 1.7.4 jar) and Java 21.
 
 Render the chart with Pele 1.9.0, then a PNG from the SVG:
 

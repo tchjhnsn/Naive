@@ -1,6 +1,0 @@
-{
-  "file": "docs/master/daedalus/configuration-management/README.md",
-  "anchor": "85b08f742e02bf00",
-  "owner": "F-master",
-  "text": "The canonical manifest file and validator are not built. It lives at `daedalus.manifest.json` at the repo root ([EE-471](../../../decisions/EE-471.json)), not under `company/`, because `company/` is Naive's own company folder and not every Daedalus-managed repository has it."
-}

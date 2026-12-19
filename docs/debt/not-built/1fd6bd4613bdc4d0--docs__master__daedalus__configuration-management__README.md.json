@@ -1,6 +1,0 @@
-{
-  "file": "docs/master/daedalus/configuration-management/README.md",
-  "anchor": "1fd6bd4613bdc4d0",
-  "owner": "F-master",
-  "text": "- **allocation:** Allocated to `packages/daedalus/src/checks/` and run by `packages/daedalus/scripts/preflight.ts` and the fast docs CI workflow (new check modules are not built)."
-}

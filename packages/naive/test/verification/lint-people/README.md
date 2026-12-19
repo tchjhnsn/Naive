@@ -4,7 +4,7 @@ TLA+ model of `packages/naive/src/checks/lint-people.ts` (route `people/lint`). 
 
 ## Regenerate
 
-`out/` has to be empty. TLC is `tla2tools.jar` 1.7.4 (TLC 2.19) and Java 21. The statechart script is the pstack `statechart` skill (`scripts/statechart.ts`).
+`out/` has to be empty. TLC is `tla2tools.jar` 1.7.4 (TLC 2.19) and Java 21. The statechart script is the pstack `statechart` skill (`<statechart>/scripts/statechart.ts`).
 
 ```sh
 export TLA2TOOLS=/path/to/tla2tools.jar

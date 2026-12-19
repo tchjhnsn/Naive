@@ -7845,6 +7845,10 @@
       "reason": "The build kit's canary corpus: the check registry, the cases (past pull requests and the models' bug configs) and the coverage baseline that may only shrink, read by packages/daedalus/src/testing/runner.ts (EE-359); repository tooling, not a record"
     },
     {
+      "path": "daedalus.manifest.json",
+      "reason": "The canonical repository manifest at the root (EE-471): owner, repo, packages, plugin paths and allowed top-level folders, decoded and compared with package.json, plugin.json and disk by packages/daedalus/src/checks/check-config-manifest.ts; repository tooling, not a record"
+    },
+    {
       "path": "company/daedalus.json",
       "reason": "The release of the build kit our CI runs (EE-359), read by .github/workflows/daedalus-health.yml and decoded by packages/daedalus/src/testing/release.ts; repository tooling, not a record"
     },

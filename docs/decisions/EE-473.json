@@ -17,8 +17,7 @@
     }
   ],
   "enforcer": {
-    "kind": "needs-judgment",
-    "breaks": "A build that widens check-docs-claims.ts and adds a waiver, ignore or baseline list for pre-existing broken paths instead of fixing them, or that flags a tracked not built entry or a <placeholder> token as broken. The widened check and its tests replace this judgment when they are built.",
-    "owner": "F-master"
+    "kind": "check",
+    "target": "packages/daedalus/src/checks/check-docs-claims.ts"
   }
 }

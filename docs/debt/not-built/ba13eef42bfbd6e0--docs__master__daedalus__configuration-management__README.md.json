@@ -1,0 +1,6 @@
+{
+  "file": "docs/master/daedalus/configuration-management/README.md",
+  "anchor": "ba13eef42bfbd6e0",
+  "owner": "F-master",
+  "text": "| Encoded as schema | partial: `DaedalusManifest` Effect Schema (`check-config-manifest.ts`), doc claim pins, and shrink-only baseline schemas exist; the configuration item registry record (`EE-465`) is not built |"
+}

@@ -1,6 +1,0 @@
-{
-  "file": "docs/master/daedalus/configuration-management/README.md",
-  "anchor": "c91635fa44740892",
-  "owner": "F-master",
-  "text": "1. **Canonical repository manifest and top-level folder check (not built):** Define the Effect Schema for `daedalus.manifest.json` at the repo root, seed it for `MGNMTY/Naive`, and add the manifest and `allowedTopLevelFolders` check to `packages/daedalus/src/checks/` and `preflight.ts`."
-}

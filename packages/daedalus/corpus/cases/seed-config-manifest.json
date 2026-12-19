@@ -1,0 +1,28 @@
+[
+  {
+    "id": "config-manifest-holds-on-main",
+    "check": "daedalus:config-manifest",
+    "source": {
+      "_tag": "seed"
+    },
+    "about": "The manifest, the top-level folders and the package and plugin metadata agree.",
+    "expect": "pass"
+  },
+  {
+    "id": "config-manifest-repo-renamed",
+    "check": "daedalus:config-manifest",
+    "source": {
+      "_tag": "seed"
+    },
+    "about": "The manifest names a repo that its canonical URL does not.",
+    "edits": [
+      {
+        "replace": "daedalus.manifest.json",
+        "from": "\"repo\": \"Naive\",",
+        "to": "\"repo\": \"NaiveX\","
+      }
+    ],
+    "expect": "fail",
+    "says": "manifest-identity"
+  }
+]

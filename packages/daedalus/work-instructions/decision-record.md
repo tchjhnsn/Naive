@@ -13,7 +13,7 @@ A card answer is not a record. Decisions decay when the answer stays in chat and
 
 ## Steps, same turn as the answer
 
-1. **Write the record** in `docs/decisions/decisions.json` (everything-ecosystem) or the entity's ledger (Polity D-NNN). Next free id. Fields: id, date, title, decision, status `in-force`, rationale, `related`, `supersedes`, and `affects`.
+1. **Write the record** in `docs/decisions/EE-<NNN>.json` (one file per decision) or the entity's ledger (Polity D-NNN). Next free id. Fields: id, date, title, decision, status `in-force`, rationale, `related`, `supersedes`, and `affects`.
 2. **Fill `affects`** with everything the decision changes, so a check can test it:
    - `term:<id>` for glossary terms (run the vocabulary pipeline on any new or changed term);
    - `path:<glob>` for folders or files that must exist, move or go away;

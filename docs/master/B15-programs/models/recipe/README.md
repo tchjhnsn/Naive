@@ -17,7 +17,7 @@ It was written and checked before the recipe node kind, and the kind and the rou
 | [`view.ts`](view.ts) | Plain-English state and arrow labels for the chart |
 | [`chart.mmd`](chart.mmd), [`report.md`](report.md) | What the checker wrote |
 
-Run pstack's statechart command (its `scripts/statechart`, TLC 1.7.4) on `Recipe.tla` once per config, with `--config <file>` and `--view view.ts`.
+Run pstack's statechart command (its `pstack/scripts/statechart`, TLC 1.7.4) on `Recipe.tla` once per config, with `--config <file>` and `--view view.ts`.
 
 ## The statechart
 

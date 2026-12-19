@@ -148,6 +148,8 @@ jobs:
           npm ci --ignore-scripts
           node packages/daedalus/scripts/decisions.ts --check
           node packages/daedalus/src/checks/check-not-built.ts
+          node packages/daedalus/src/checks/check-config-manifest.ts
+          node packages/daedalus/src/checks/check-generated-blocks.ts
           node packages/daedalus/scripts/md-reflow.ts --check AGENTS.md
 
   shard:

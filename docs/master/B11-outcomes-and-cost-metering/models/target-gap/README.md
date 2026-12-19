@@ -18,4 +18,4 @@ A TLA+ model of one part of a target architecture and the gap between that part 
 | [`tg-noreason.cfg`](tg-noreason.cfg) | No has-reason guard: `TargetChangedHasReason` breaks in 4 steps |
 | [`view.mjs`](view.mjs) | Plain-English labels for the chart |
 
-Run pstack's statechart command (its `scripts/statechart`, TLC) on `TargetGap.tla` once per config with `--config <file>` and `--view view.mjs`.
+Run pstack's statechart command (its `pstack/scripts/statechart`, TLC) on `TargetGap.tla` once per config with `--config <file>` and `--view view.mjs`.

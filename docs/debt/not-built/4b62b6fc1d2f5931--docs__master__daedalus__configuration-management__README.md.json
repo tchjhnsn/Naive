@@ -1,6 +1,0 @@
-{
-  "file": "docs/master/daedalus/configuration-management/README.md",
-  "anchor": "4b62b6fc1d2f5931",
-  "owner": "F-master",
-  "text": "The marker-based inventory generator and CI drift check are not built. Generated blocks are delimited by `<!-- generated:<block-id> start -->` and `<!-- generated:<block-id> end -->` ([EE-472](../../../decisions/EE-472.json))."
-}

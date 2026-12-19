@@ -274,7 +274,10 @@
       "level": "process",
       "title": "Configuration management process",
       "definition": "Identifying configuration items, fixing baselines and controlling changes to them.",
-      "home": null,
+      "home": {
+        "kind": "view",
+        "ref": "daedalus/configuration-management"
+      },
       "sources": [
         "vde-preview-2023",
         "wikipedia-iso-iec-15288"

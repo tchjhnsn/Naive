@@ -1,0 +1,6 @@
+{
+  "file": "docs/master/daedalus/configuration-management/README.md",
+  "anchor": "fa8f5bc0b4ab91c6",
+  "owner": "F-master",
+  "text": "| Implemented | partial: canonical manifest (`daedalus.manifest.json`), manifest and package/plugin metadata validator (`check-config-manifest.ts`), marker-based inventory generator and drift check (`check-generated-blocks.ts`), widened 9-root and operational-doc path checking (`check-docs-claims.ts`), line-hash pinning (`doc-pins.ts`), and release pinning (`company/daedalus.json`) are built; the single-source registry check (`EE-465`) is not built |"
+}

@@ -70,5 +70,29 @@
         "packages/daedalus/src/checks/check-contact-details.ts"
       ]
     }
+  },
+  {
+    "id": "daedalus:config-manifest",
+    "file": "packages/daedalus/src/checks/check-config-manifest.ts",
+    "about": "The canonical repository manifest daedalus.manifest.json, the allowed top-level folders, and package.json and plugin.json metadata agree with it and with disk (EE-471).",
+    "run": {
+      "_tag": "command",
+      "argv": [
+        "node",
+        "packages/daedalus/src/checks/check-config-manifest.ts"
+      ]
+    }
+  },
+  {
+    "id": "daedalus:generated-blocks",
+    "file": "packages/daedalus/src/checks/check-generated-blocks.ts",
+    "about": "Every marker-delimited generated inventory block in Markdown matches what daedalus.manifest.json and disk derive, and the markers are well formed (EE-472).",
+    "run": {
+      "_tag": "command",
+      "argv": [
+        "node",
+        "packages/daedalus/src/checks/check-generated-blocks.ts"
+      ]
+    }
   }
 ]

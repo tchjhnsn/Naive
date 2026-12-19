@@ -1,6 +1,0 @@
-{
-  "file": "docs/master/daedalus/configuration-management/README.md",
-  "anchor": "ff67bd5951e28c88",
-  "owner": "F-master",
-  "text": "2. **Inventory block generator and CI drift check (not built):** Implement the marker-based inventory generator (`--fix`) and read-only CI drift check (`<!-- generated:<block-id> start/end -->`)."
-}

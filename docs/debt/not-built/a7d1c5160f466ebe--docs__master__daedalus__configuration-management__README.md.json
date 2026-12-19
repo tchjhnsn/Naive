@@ -1,0 +1,6 @@
+{
+  "file": "docs/master/daedalus/configuration-management/README.md",
+  "anchor": "a7d1c5160f466ebe",
+  "owner": "F-master",
+  "text": "1. **Single-source configuration item registry check (not built):** Enforce [EE-465](../../../decisions/EE-465.json) across explicitly registered configuration items so no second file claims authority for a registered item."
+}

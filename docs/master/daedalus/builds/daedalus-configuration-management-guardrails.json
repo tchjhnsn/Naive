@@ -1,0 +1,22 @@
+{
+  "id": "daedalus-configuration-management-guardrails",
+  "realizes": [
+    "D11"
+  ],
+  "five_step": "2026-12-19-configuration-management",
+  "decisions": [
+    "EE-471",
+    "EE-472",
+    "EE-473"
+  ],
+  "spec": {
+    "version": 1,
+    "kinds": [],
+    "effect": [],
+    "edge_cases": [],
+    "acceptance": [],
+    "skeleton": "3a5025e944b6e855c23d995c64a6439a15942373",
+    "frozen": [],
+    "agreed_by": "EE-471"
+  }
+}

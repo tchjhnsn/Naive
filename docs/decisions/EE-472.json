@@ -17,8 +17,7 @@
     }
   ],
   "enforcer": {
-    "kind": "needs-judgment",
-    "breaks": "A generated inventory block delimited by any marker other than <!-- generated:<block-id> start --> and <!-- generated:<block-id> end -->, or a hand edit inside such a block that the drift check does not report. The inventory generator, drift check and their tests replace this judgment when they are built.",
-    "owner": "F-master"
+    "kind": "check",
+    "target": "packages/daedalus/src/checks/check-generated-blocks.ts"
   }
 }

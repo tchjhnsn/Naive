@@ -1,0 +1,44 @@
+{
+  "owner": "MGNMTY",
+  "repo": "Naive",
+  "canonicalUrl": "https://github.com/MGNMTY/Naive",
+  "visibility": "private",
+  "packages": [
+    {
+      "name": "naive-framework",
+      "path": ".",
+      "sourcePath": "packages/naive",
+      "description": "Naive, the venture development framework: conventions, routes, records, checks, and agent interface."
+    },
+    {
+      "name": "daedalus",
+      "path": "packages/daedalus",
+      "description": "Daedalus, the build kit: the build-method extension, architecture graph, and configuration checks."
+    },
+    {
+      "name": "create-venture",
+      "path": "packages/create-venture",
+      "description": "CLI scaffolder for creating a new Naive venture."
+    },
+    {
+      "name": "naive-site",
+      "path": "company/site",
+      "description": "Naive marketing pages and templates (Next.js / Nextra)."
+    }
+  ],
+  "plugin": {
+    "manifestPath": ".claude-plugin/plugin.json",
+    "mcpConfigPath": "packages/naive/src/interfaces/plugin-mcp.json",
+    "marketplaceUrl": "https://github.com/MGNMTY/Naive"
+  },
+  "allowedTopLevelFolders": [
+    ".claude",
+    ".claude-plugin",
+    ".github",
+    "company",
+    "docs",
+    "packages",
+    "scripts",
+    "tools"
+  ]
+}

@@ -6,7 +6,7 @@ The model covers 251 states. It leaves out three details the tests cover instead
 
 ## Regenerate
 
-From the repo root. Needs Java 11 or later, `tla2tools.jar` 1.7.4, and Node 22. `STATECHART` is `scripts/statechart.ts` from the pstack statechart skill. The output folder must be empty. Pele 1.9.0 renders the SVG; `png.sh` next to the example renderer writes the PNG.
+From the repo root. Needs Java 11 or later, `tla2tools.jar` 1.7.4, and Node 22. `STATECHART` is `<statechart>/scripts/statechart.ts` from the pstack statechart skill. The output folder must be empty. Pele 1.9.0 renders the SVG; `png.sh` next to the example renderer writes the PNG.
 
 ```sh
 rm -rf packages/naive/test/verification/lint-finance/out

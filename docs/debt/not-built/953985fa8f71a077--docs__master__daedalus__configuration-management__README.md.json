@@ -1,6 +1,0 @@
-{
-  "file": "docs/master/daedalus/configuration-management/README.md",
-  "anchor": "953985fa8f71a077",
-  "owner": "F-master",
-  "text": "1. **Manifest and top-level folder check (not built).** Validates the canonical manifest and fails if any unexpected top-level folder exists outside `allowedTopLevelFolders` (ignoring `.gitignore` outputs like `dist/` and `node_modules/`)."
-}
