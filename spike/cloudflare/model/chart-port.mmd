@@ -1,0 +1,50 @@
+---
+title: "Box Durable Object running one program"
+---
+stateDiagram-v2
+  state "Legend" as legend {
+    lg0: work
+    lg1: wait
+    lg2: done
+  }
+  class lg0 blue
+  class lg1 orange
+  class lg2 teal
+  state "Asleep (hibernated or evicted)" as s0 {
+    s1: No run
+    s2: Run open
+    s3: Waiting on a person
+    s4: Run done
+  }
+  state "Handling a request" as s5 {
+    s6: Run open
+    s7: Waiting on a person
+    s8: Run done
+  }
+  state "Awake, idle" as s9 {
+    s10: Waiting on a person
+    s11: Run done
+  }
+  [*] --> s1
+  s1 --> s6: a request arrives
+  s6 --> s2: the isolate dies
+  s2 --> s6: a request arrives
+  s6 --> s7: every activity done, run waits
+  s7 --> s8: a person answers
+  s7 --> s3: the isolate dies
+  s7 --> s10: the request ends
+  s8 --> s4: the isolate dies
+  s8 --> s11: the request ends
+  s3 --> s7: a request arrives
+  s10 --> s3: the isolate dies or idle, the object hibernates
+  s10 --> s7: a request arrives
+  s11 --> s4: the isolate dies or idle, the object hibernates
+  class s1 blue
+  class s2 blue
+  class s3 orange
+  class s4 teal
+  class s6 blue
+  class s7 orange
+  class s8 teal
+  class s10 orange
+  class s11 teal

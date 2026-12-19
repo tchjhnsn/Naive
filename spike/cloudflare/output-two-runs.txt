@@ -1,0 +1,225 @@
+seed: 200 in 91 ms {"seeded":271,"databaseSize":507904}
+
+run 1: HTTP 200 in 2414 ms
+program 1.1.1, version dfd4e597e2bb70fe
+1.1.1.1 open: entry guard holds: foundation/problem and foundation/icp exist
+  1.1.1.1.N1 s1 read (code) foundation/problem, foundation/icp: unchanged to unchanged. read foundation/problem (1), foundation/icp (1)
+  1.1.1.1.N1 s2 generate (worker). asked the model with identifyCompetitors
+  1.1.1.1.N1 s3 validate (code). refused: draft 1: sources/0: 'read' is a required property
+  1.1.1.1.N1 s2 generate (worker). asked the model with identifyCompetitors (draft 2)
+  1.1.1.1.N1 s3 validate (code). 1 draft valid against competitor.schema.json
+  1.1.1.1.N1 s4 write (code) purpose/competitor/gym-personal-training: written to drafted. through the door
+  1.1.1.1.N2 s1 read (code) purpose/competitor: drafted to drafted. read 3 purpose/competitor records
+  1.1.1.1.N2 s2 judge (worker). big-fitness-app: uncited
+  1.1.1.1.N2 s2 judge (worker). free-videos: cited
+  1.1.1.1.N2 s2 judge (worker). gym-personal-training: cited
+  1.1.1.1.N2 s3 write (code) verdict of purpose/competitor: absent to held in the run. 3 verdicts held in the run
+  1.1.1.1.N3 . not written yet: intake carried from strategy/intake; tasks not written yet
+1.1.1.1 unmet: exit check fails: 1.1.1.1.N2: big-fitness-app is uncited
+1.1.1.1 open: back to its tasks, try 2: 1.1.1.1.N2: big-fitness-app is uncited
+  1.1.1.1.N1 s1 read (code) foundation/problem, foundation/icp: unchanged to unchanged. read foundation/problem (1), foundation/icp (1)
+  1.1.1.1.N1 s2 generate (worker). asked the model with identifyCompetitors
+  1.1.1.1.N1 s3 validate (code). 1 draft valid against competitor.schema.json
+  1.1.1.1.N1 s4 write (code) purpose/competitor/gym-personal-training: written to drafted. through the door
+  1.1.1.1.N2 s1 read (code) purpose/competitor: drafted to drafted. read 3 purpose/competitor records
+  1.1.1.1.N2 s2 judge (worker). big-fitness-app: cited
+  1.1.1.1.N2 s2 judge (worker). free-videos: cited
+  1.1.1.1.N2 s2 judge (worker). gym-personal-training: cited
+  1.1.1.1.N2 s3 write (code) verdict of purpose/competitor: absent to held in the run. 3 verdicts held in the run
+  1.1.1.1.N3 . not written yet: intake carried from strategy/intake; tasks not written yet
+1.1.1.1 met: exit check passes: 3 purpose/competitor records, each names its domain, offering, who it is for, and a source with the date it was read; 1.1.1.1.N2 answered cited for all 3
+1.1.1.2 open: entry guard holds: 1.1.1.1 met
+  1.1.1.2.N1 s1 read (code) purpose/competitor, product: unchanged to unchanged. read purpose/competitor (3), product (1)
+  1.1.1.2.N1 s2 generate (worker). asked the model with fillDoes
+  1.1.1.2.N1 s3 validate (code). 0 drafts valid against competitor.schema.json, taking only does, does_not, notes
+  1.1.1.2.N2 s1 read (code) purpose/competitor, industries: unchanged to unchanged. read purpose/competitor, industries
+  1.1.1.2.N2 s2 compute (code). worked out 1 industries record
+  1.1.1.2.N2 s3 write (code) industries/primary: written to computed. through the door
+1.1.1.2 met: exit check passes: 3 purpose/competitor records, each says what it does and does not do; 1 industries record, each has rivalry known or estimated, dated and sourced
+1.1.1.3 open: entry guard holds: validation/interviews exists
+  1.1.1.3.N1 s1 read (code) validation/interviews, foundation/icp: unchanged to unchanged. read validation/interviews (5), foundation/icp (1)
+  1.1.1.3.N1 s2 generate (worker). asked the model with identifyAlternatives
+  1.1.1.3.N1 s3 validate (code). 1 draft valid against competitor.schema.json
+  1.1.1.3.N1 s4 write (code) purpose/competitor/spreadsheet-log: absent to drafted. through the door
+  1.1.1.3.N2 s1 read (code) purpose/competitor, validation/interviews: unchanged to unchanged. read purpose/competitor, validation/interviews
+  1.1.1.3.N2 s2 compute (code). worked out 1 purpose/competitor record
+  1.1.1.3.N2 s3 write (code) purpose/competitor/spreadsheet-log: written to computed. through the door
+1.1.1.3 met: exit check passes: 4 purpose/competitor records, each is an alternative whose basis is interview only where an interview names it
+1.1.1.4 open: entry guard holds: foundation/problem and foundation/icp and industries exist
+  1.1.1.4.N1 s1 read (code) foundation/icp, industries: unchanged to unchanged. read foundation/icp (1), industries (1)
+  1.1.1.4.N1 s2 generate (worker). asked the model with economicTrends
+  1.1.1.4.N1 s3 validate (code). 1 draft valid against industry-anatomy.schema.json, taking only cells.buyer_power, cells.capital_intensity, cells.time_to_revenue_days
+  1.1.1.4.N1 s4 write (code) industries/primary: written to drafted. through the door
+1.1.1.4 met: exit check passes: 1 industries record, each has buyer_power, capital_intensity, time_to_revenue_days known or estimated, dated and sourced
+1.1.1.5 open: entry guard holds: foundation/icp and industries exist
+  1.1.1.5.N1 s1 read (code) foundation/icp, industries: unchanged to unchanged. read foundation/icp (1), industries (1)
+  1.1.1.5.N1 s2 generate (worker). asked the model with regulation
+  1.1.1.5.N1 s3 validate (code). 1 draft valid against industry-anatomy.schema.json, taking only cells.regulation
+  1.1.1.5.N1 s4 write (code) industries/primary: written to drafted. through the door
+  1.1.1.5.N2 . not written yet: requests by type through the door (B8) are not built
+1.1.1.5 met: exit check passes: 1 industries record, each has a regulation cell of none, light, licensed or heavy; 1 industries record, each has regulation known or estimated, dated and sourced
+1.1.1.8 open: entry guard holds: industries exists, and 1.1.1.1 met
+  1.1.1.8.N1 s1 read (code) purpose/competitor, industries: unchanged to unchanged. read purpose/competitor (4), industries (1)
+  1.1.1.8.N1 s2 generate (worker). asked the model with technologies
+  1.1.1.8.N1 s3 validate (code). 1 draft valid against industry-anatomy.schema.json, taking only cells.clockspeed, cells.threat_of_substitutes
+  1.1.1.8.N1 s4 write (code) industries/primary: written to drafted. through the door
+1.1.1.8 met: exit check passes: 1 industries record, each has clockspeed, threat_of_substitutes known or estimated, dated and sourced
+1.1.1.10 open: entry guard holds: industries exists, and 1.1.1.1 met
+  1.1.1.10.N1 s1 read (code) purpose/competitor, industries: unchanged to unchanged. read purpose/competitor (4), industries (1)
+  1.1.1.10.N1 s2 generate (worker). asked the model with intellectualProperty
+  1.1.1.10.N1 s3 validate (code). 1 draft valid against industry-anatomy.schema.json, taking only cells.threat_of_entrants
+  1.1.1.10.N1 s4 write (code) industries/primary: written to drafted. through the door
+  1.1.1.10.N2 . not written yet: requests by type through the door (B8) are not built
+1.1.1.10 met: exit check passes: 1 industries record, each has threat_of_entrants known or estimated, dated and sourced
+waiting: 1.1.1.6 waits on the activity is written; 1.1.1.7 waits on the activity is written; 1.1.1.9 waits on the activity is written
+{
+ "timings": {
+  "hydrate": 4,
+  "run": 2301,
+  "record": 2,
+  "persist": 5
+ },
+ "persisted": {
+  "written": 14,
+  "deleted": 0,
+  "bytes": 118799
+ },
+ "recorded": {
+  "workflow": "strategy/1.1.1",
+  "at": "2026-12-15T21:50:22.294Z",
+  "outcome": "failed",
+  "by": "strategy-agent",
+  "steps": [
+   "1.1.1.1",
+   "1.1.1.2",
+   "1.1.1.3",
+   "1.1.1.4",
+   "1.1.1.5",
+   "1.1.1.8",
+   "1.1.1.10"
+  ],
+  "program": {
+   "version": "dfd4e597e2bb70fe"
+  },
+  "seq": 10,
+  "timeline_key": "2c177d7d27f71a3ed4dcb1201aae7cff9a77f73f58b218725411dcb1439f37f3",
+  "prev": "genesis",
+  "hash": "5f5084aeb8b310d0143dedb86a35cd9568b45741cef44b4008378348af0a9e69"
+ },
+ "databaseSize": 1249280,
+ "boxFiles": 271
+}
+
+run 2: HTTP 200 in 2190 ms
+program 1.1.1, version dfd4e597e2bb70fe
+1.1.1.1 open: entry guard holds: foundation/problem and foundation/icp exist
+  1.1.1.1.N1 s1 read (code) foundation/problem, foundation/icp: unchanged to unchanged. read foundation/problem (1), foundation/icp (1)
+  1.1.1.1.N1 s2 generate (worker). asked the model with identifyCompetitors
+  1.1.1.1.N1 s3 validate (code). refused: draft 1: sources/0: 'read' is a required property
+  1.1.1.1.N1 s2 generate (worker). asked the model with identifyCompetitors (draft 2)
+  1.1.1.1.N1 s3 validate (code). 1 draft valid against competitor.schema.json
+  1.1.1.1.N1 s4 write (code) purpose/competitor/gym-personal-training: written to drafted. through the door
+  1.1.1.1.N2 s1 read (code) purpose/competitor: drafted to drafted. read 4 purpose/competitor records
+  1.1.1.1.N2 s2 judge (worker). big-fitness-app: uncited
+  1.1.1.1.N2 s2 judge (worker). free-videos: cited
+  1.1.1.1.N2 s2 judge (worker). gym-personal-training: cited
+  1.1.1.1.N2 s2 judge (worker). spreadsheet-log: cited
+  1.1.1.1.N2 s3 write (code) verdict of purpose/competitor: absent to held in the run. 4 verdicts held in the run
+  1.1.1.1.N3 . not written yet: intake carried from strategy/intake; tasks not written yet
+1.1.1.1 unmet: exit check fails: 1.1.1.1.N2: big-fitness-app is uncited
+1.1.1.1 open: back to its tasks, try 2: 1.1.1.1.N2: big-fitness-app is uncited
+  1.1.1.1.N1 s1 read (code) foundation/problem, foundation/icp: unchanged to unchanged. read foundation/problem (1), foundation/icp (1)
+  1.1.1.1.N1 s2 generate (worker). asked the model with identifyCompetitors
+  1.1.1.1.N1 s3 validate (code). 1 draft valid against competitor.schema.json
+  1.1.1.1.N1 s4 write (code) purpose/competitor/gym-personal-training: written to drafted. through the door
+  1.1.1.1.N2 s1 read (code) purpose/competitor: drafted to drafted. read 4 purpose/competitor records
+  1.1.1.1.N2 s2 judge (worker). big-fitness-app: cited
+  1.1.1.1.N2 s2 judge (worker). free-videos: cited
+  1.1.1.1.N2 s2 judge (worker). gym-personal-training: cited
+  1.1.1.1.N2 s2 judge (worker). spreadsheet-log: cited
+  1.1.1.1.N2 s3 write (code) verdict of purpose/competitor: absent to held in the run. 4 verdicts held in the run
+  1.1.1.1.N3 . not written yet: intake carried from strategy/intake; tasks not written yet
+1.1.1.1 met: exit check passes: 4 purpose/competitor records, each names its domain, offering, who it is for, and a source with the date it was read; 1.1.1.1.N2 answered cited for all 4
+1.1.1.2 open: entry guard holds: 1.1.1.1 met
+  1.1.1.2.N1 s1 read (code) purpose/competitor, product: unchanged to unchanged. read purpose/competitor (4), product (1)
+  1.1.1.2.N1 s2 generate (worker). asked the model with fillDoes
+  1.1.1.2.N1 s3 validate (code). 0 drafts valid against competitor.schema.json, taking only does, does_not, notes
+  1.1.1.2.N2 s1 read (code) purpose/competitor, industries: unchanged to unchanged. read purpose/competitor, industries
+  1.1.1.2.N2 s2 compute (code). worked out 1 industries record
+  1.1.1.2.N2 s3 write (code) industries/primary: written to computed. through the door
+1.1.1.2 met: exit check passes: 4 purpose/competitor records, each says what it does and does not do; 1 industries record, each has rivalry known or estimated, dated and sourced
+1.1.1.3 open: entry guard holds: validation/interviews exists
+  1.1.1.3.N1 s1 read (code) validation/interviews, foundation/icp: unchanged to unchanged. read validation/interviews (5), foundation/icp (1)
+  1.1.1.3.N1 s2 generate (worker). asked the model with identifyAlternatives
+  1.1.1.3.N1 s3 validate (code). 1 draft valid against competitor.schema.json
+  1.1.1.3.N1 s4 write (code) purpose/competitor/spreadsheet-log: written to drafted. through the door
+  1.1.1.3.N2 s1 read (code) purpose/competitor, validation/interviews: unchanged to unchanged. read purpose/competitor, validation/interviews
+  1.1.1.3.N2 s2 compute (code). worked out 1 purpose/competitor record
+  1.1.1.3.N2 s3 write (code) purpose/competitor/spreadsheet-log: written to computed. through the door
+1.1.1.3 met: exit check passes: 4 purpose/competitor records, each is an alternative whose basis is interview only where an interview names it
+1.1.1.4 open: entry guard holds: foundation/problem and foundation/icp and industries exist
+  1.1.1.4.N1 s1 read (code) foundation/icp, industries: unchanged to unchanged. read foundation/icp (1), industries (1)
+  1.1.1.4.N1 s2 generate (worker). asked the model with economicTrends
+  1.1.1.4.N1 s3 validate (code). 1 draft valid against industry-anatomy.schema.json, taking only cells.buyer_power, cells.capital_intensity, cells.time_to_revenue_days
+  1.1.1.4.N1 s4 write (code) industries/primary: written to drafted. through the door
+1.1.1.4 met: exit check passes: 1 industries record, each has buyer_power, capital_intensity, time_to_revenue_days known or estimated, dated and sourced
+1.1.1.5 open: entry guard holds: foundation/icp and industries exist
+  1.1.1.5.N1 s1 read (code) foundation/icp, industries: unchanged to unchanged. read foundation/icp (1), industries (1)
+  1.1.1.5.N1 s2 generate (worker). asked the model with regulation
+  1.1.1.5.N1 s3 validate (code). 1 draft valid against industry-anatomy.schema.json, taking only cells.regulation
+  1.1.1.5.N1 s4 write (code) industries/primary: written to drafted. through the door
+  1.1.1.5.N2 . not written yet: requests by type through the door (B8) are not built
+1.1.1.5 met: exit check passes: 1 industries record, each has a regulation cell of none, light, licensed or heavy; 1 industries record, each has regulation known or estimated, dated and sourced
+1.1.1.8 open: entry guard holds: industries exists, and 1.1.1.1 met
+  1.1.1.8.N1 s1 read (code) purpose/competitor, industries: unchanged to unchanged. read purpose/competitor (4), industries (1)
+  1.1.1.8.N1 s2 generate (worker). asked the model with technologies
+  1.1.1.8.N1 s3 validate (code). 1 draft valid against industry-anatomy.schema.json, taking only cells.clockspeed, cells.threat_of_substitutes
+  1.1.1.8.N1 s4 write (code) industries/primary: written to drafted. through the door
+1.1.1.8 met: exit check passes: 1 industries record, each has clockspeed, threat_of_substitutes known or estimated, dated and sourced
+1.1.1.10 open: entry guard holds: industries exists, and 1.1.1.1 met
+  1.1.1.10.N1 s1 read (code) purpose/competitor, industries: unchanged to unchanged. read purpose/competitor (4), industries (1)
+  1.1.1.10.N1 s2 generate (worker). asked the model with intellectualProperty
+  1.1.1.10.N1 s3 validate (code). 1 draft valid against industry-anatomy.schema.json, taking only cells.threat_of_entrants
+  1.1.1.10.N1 s4 write (code) industries/primary: written to drafted. through the door
+  1.1.1.10.N2 . not written yet: requests by type through the door (B8) are not built
+1.1.1.10 met: exit check passes: 1 industries record, each has threat_of_entrants known or estimated, dated and sourced
+waiting: 1.1.1.6 waits on the activity is written; 1.1.1.7 waits on the activity is written; 1.1.1.9 waits on the activity is written
+{
+ "timings": {
+  "hydrate": 3,
+  "run": 2092,
+  "record": 1,
+  "persist": 5
+ },
+ "persisted": {
+  "written": 3,
+  "deleted": 0,
+  "bytes": 109329
+ },
+ "recorded": {
+  "workflow": "strategy/1.1.1",
+  "at": "2026-12-15T21:50:24.498Z",
+  "outcome": "failed",
+  "by": "strategy-agent",
+  "steps": [
+   "1.1.1.1",
+   "1.1.1.2",
+   "1.1.1.3",
+   "1.1.1.4",
+   "1.1.1.5",
+   "1.1.1.8",
+   "1.1.1.10"
+  ],
+  "program": {
+   "version": "dfd4e597e2bb70fe"
+  },
+  "seq": 20,
+  "timeline_key": "81e0349091db650840dde6ac0a6ac8fab90986c743a6a863fa050faa402f22f6",
+  "prev": "5f5084aeb8b310d0143dedb86a35cd9568b45741cef44b4008378348af0a9e69",
+  "hash": "515c1e10724470f81de2ca843d85009117107b9bdf1837f56fa05cc7ef237b45"
+ },
+ "databaseSize": 1884160,
+ "boxFiles": 282
+}
+
+stats: {"databaseSize":1859584,"files":{"n":282,"bytes":434987},"tables":["__miniflare_do_name","box_files","cluster_locks","cluster_messages","cluster_migrations","cluster_replies","cluster_runner_migrations","cluster_runners","sqlite_sequence"]}

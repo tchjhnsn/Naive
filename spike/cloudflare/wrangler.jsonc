@@ -1,0 +1,12 @@
+{
+  "name": "naive-box-spike",
+  "main": "dist/worker.js",
+  "no_bundle": true,
+  "base_dir": "dist",
+  "find_additional_modules": true,
+  "rules": [{ "type": "Text", "globs": ["repo/**/*.json"], "fallthrough": false }],
+  "compatibility_date": "2026-08-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "durable_objects": { "bindings": [{ "name": "BOX", "class_name": "Box" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Box"] }]
+}

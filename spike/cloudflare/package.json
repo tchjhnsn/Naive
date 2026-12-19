@@ -1,0 +1,17 @@
+{
+  "name": "naive-cloudflare-spike",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev",
+    "build": "node build.ts", "drive": "node drive.ts"
+  },
+  "dependencies": {
+    "@cloudflare/workers-types": "^5.20261214.1",
+    "@effect/platform-cloudflare": "^4.2.1",
+    "@effect/sql-sqlite-do": "^4.2.1",
+    "effect": "^4.2.1",
+    "esbuild": "^0.28.2",
+    "wrangler": "^4.173.1"
+  }
+}
