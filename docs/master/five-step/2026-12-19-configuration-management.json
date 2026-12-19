@@ -27,6 +27,16 @@
       "paths": "company/site/AGENTS.md",
       "verdict": "keep",
       "why": "Fixes the stale role path uncovered by the widened operational-doc scan (EE-473)."
+    },
+    {
+      "paths": "packages/naive/src/records/data-model.json",
+      "verdict": "keep",
+      "why": "Lists daedalus.manifest.json at the repo root (EE-471) as repository tooling, not a record, so the data model check covers it."
+    },
+    {
+      "paths": "packages/naive/src/terms/bypass-guard-test.ts",
+      "verdict": "keep",
+      "why": "Registers check-config-manifest.ts and check-generated-blocks.ts and their tests (EE-471, EE-472) as plain checks in the EE-095 bypass guard."
     }
   ]
 }
